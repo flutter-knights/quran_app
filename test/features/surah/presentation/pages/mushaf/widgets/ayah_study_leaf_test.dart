@@ -10,7 +10,6 @@ import 'package:quran_app/features/ayah_share/presentation/widgets/ayah_share_sh
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
-import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_strip.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_study_leaf.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
 import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
@@ -64,8 +63,6 @@ Widget _host(
           height: 640,
           child: AyahStudyLeaf(
             ayah: ayah,
-            page: 50,
-            lines: const [],
             colors: colors ?? MushafPaper.cream.colors,
             onBack: calls.tap('back'),
             onListen: calls.tap('listen'),
@@ -98,7 +95,6 @@ void main() {
     await tester.pumpWidget(_host(cubit, calls));
     expect(find.text('آل عمران، الآية ٧'), findsOneWidget);
     expect(find.text('العودة إلى المصحف'), findsOneWidget);
-    expect(find.byType(AyahStrip), findsOneWidget);
   });
 
   testWidgets('listen and فاصل reach their handlers', (tester) async {

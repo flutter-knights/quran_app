@@ -116,6 +116,8 @@ double pageHeadroom({required Size area, required double pageTop}) {
   return (area.height - pageHeight) / 2 + pageTop * pageHeight;
 }
 
+const studySheetFraction = 0.62;
+
 double leafSlide({
   required Size area,
   required double lineBottom,

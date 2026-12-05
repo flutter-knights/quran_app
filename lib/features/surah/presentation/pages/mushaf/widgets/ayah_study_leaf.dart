@@ -7,9 +7,7 @@ import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/design/app_status_badge.dart';
 import 'package:quran_app/core/widgets/design/directional_icons.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
-import 'package:quran_app/features/surah/domain/entities/normalized_rect.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_actions.dart';
-import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_strip.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
 import 'package:quran_app/features/tafsir/presentation/widgets/tafsir_section.dart';
 import 'package:quran_app/generated/l10n.dart';
@@ -18,8 +16,6 @@ class AyahStudyLeaf extends StatelessWidget {
   const AyahStudyLeaf({
     super.key,
     required this.ayah,
-    required this.page,
-    required this.lines,
     required this.colors,
     required this.onBack,
     required this.onListen,
@@ -29,8 +25,6 @@ class AyahStudyLeaf extends StatelessWidget {
   });
 
   final AyahIdentifier ayah;
-  final int page;
-  final List<NormalizedRect> lines;
   final MushafPaperColors colors;
   final VoidCallback onBack;
   final VoidCallback onListen;
@@ -112,7 +106,6 @@ class AyahStudyLeaf extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 16,
                 children: [
-                  AyahStrip(page: page, lines: lines, colors: colors),
                   AyahActions(
                     ayah: ayah,
                     colors: colors,

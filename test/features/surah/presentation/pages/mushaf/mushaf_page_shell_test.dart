@@ -24,7 +24,6 @@ import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_leaf.dart';
-import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_strip.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_view.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/player_leaf.dart';
@@ -1256,6 +1255,43 @@ void main() {
       expect(mushaf.state.followPlayback, isFalse);
     });
 
+    testWidgets('the held ayah stays visible and highlighted above the sheet', (
+      tester,
+    ) async {
+      const low = AyahIdentifier(surah: 2, ayah: 20);
+      final (mushaf, _) = await pump(
+        tester,
+        state: _state(ayahs: [_bound(_a6), _bound(low, y: 0.85)]),
+      );
+
+      mushaf.select(low);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('leaf-tafsir')));
+      await tester.pumpAndSettle();
+
+      final sheet = tester.getRect(find.byKey(const ValueKey('study-leaf')));
+      final page = box(tester);
+      expect(page.top + page.height * 0.9, lessThanOrEqualTo(sheet.top + 0.5));
+      expect(
+        page.top + page.height * 0.85,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(RunningHead)).bottom - 0.5,
+        ),
+      );
+    });
+
+    testWidgets('a tap on the page above the sheet closes it', (tester) async {
+      final (mushaf, _) = await pump(tester);
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(box(tester).topCenter + const Offset(0, 30));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('study-leaf')), findsNothing);
+      expect(mushaf.state.selectedAyah, isNull);
+    });
+
     testWidgets('only a long press retires the first-open hint', (
       tester,
     ) async {
@@ -1484,21 +1520,6 @@ void main() {
       expect(h.repo.saved?.page, 8);
     });
 
-    testWidgets("the strip shows the ayah's own page, not the current "
-        'page', (tester) async {
-      const own = AyahIdentifier(surah: 3, ayah: 9);
-      setUpMushafHarness(pageService: _PageMap({own: 51}));
-      await pump(
-        tester,
-        state: _state(page: 50, selected: own),
-        args: const MushafArgs(page: 50),
-      );
-
-      await openStudy(tester);
-
-      expect(tester.widget<AyahStrip>(find.byType(AyahStrip)).page, 51);
-    });
-
     testWidgets('the selection moving to a surah start closes the full '
         'detent and frees the compact leaf', (tester) async {
       const end = AyahIdentifier(surah: 4, ayah: 176);
@@ -1559,31 +1580,6 @@ void main() {
 
       expect(mushaf.state.selectedAyah, next);
       expect(mushaf.state.followPlayback, isFalse);
-    });
-
-    testWidgets("the strip fills in from the page's ayat after a step "
-        'to another page', (tester) async {
-      setUpMushafHarness(pageService: _PageMap({next: 8}));
-      final (mushaf, _) = await pump(tester, state: _state(selected: _a6));
-      await openStudy(tester);
-
-      mushaf.push(
-        mushaf.state.copyWith(
-          currentPage: 8,
-          selectedAyah: next,
-          pageAyahs: const [],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.widget<AyahStrip>(find.byType(AyahStrip)).lines, isEmpty);
-
-      mushaf.push(mushaf.state.copyWith(pageAyahs: [_bound(next)]));
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.widget<AyahStrip>(find.byType(AyahStrip)).lines,
-        isNotEmpty,
-      );
     });
 
     testWidgets('with الخيارات the compact leaf has no tafsir line', (
