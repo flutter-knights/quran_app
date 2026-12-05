@@ -56,39 +56,41 @@ class PlayerLeaf extends StatelessWidget {
                       )
                     : const SizedBox.shrink(),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 12,
-                  children: [
-                    if (away != null)
-                      Wrap(
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            pending.mushaf_nowReciting(
-                              surahDisplayName(context, away.ayah.surah),
-                              away.ayah.realAyah.toLocalized(context),
-                              away.page.toLocalized(context),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      if (away != null)
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              pending.mushaf_nowReciting(
+                                surahDisplayName(context, away.ayah.surah),
+                                away.ayah.realAyah.toLocalized(context),
+                                away.page.toLocalized(context),
+                              ),
+                              style: TS.medium14.copyWith(color: colors.ink),
                             ),
-                            style: TS.medium14.copyWith(color: colors.ink),
-                          ),
-                          FilledButton(
-                            key: const ValueKey('player-return'),
-                            style: _tapSize,
-                            onPressed: onReturnToPlaying,
-                            child: Text(pending.mushaf_returnToReciting),
-                          ),
-                        ],
-                      ),
-                    _Title(colors: colors),
-                    _Controls(colors: colors, onNewPlay: onNewPlay),
-                  ],
+                            FilledButton(
+                              key: const ValueKey('player-return'),
+                              style: _tapSize,
+                              onPressed: onReturnToPlaying,
+                              child: Text(pending.mushaf_returnToReciting),
+                            ),
+                          ],
+                        ),
+                      _Title(colors: colors),
+                      _Controls(colors: colors, onNewPlay: onNewPlay),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -311,16 +313,23 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pending = PendingS.of(context);
+    final strings = S.of(context);
     final cubit = context.read<PlaybackCubit>();
-    return BlocSelector<PlaybackCubit, PlaybackState, (bool, int, int, int?)>(
+    return BlocSelector<
+      PlaybackCubit,
+      PlaybackState,
+      (bool, int, int, int?, Reciter, double)
+    >(
       selector: (state) => (
         state.infiniteRepeat,
         state.eachAyahRepeat,
         state.rangeRepeat,
         state.skipOrigin?.surah,
+        state.reciter,
+        state.speed,
       ),
       builder: (context, actions) {
-        final (infinite, each, range, surah) = actions;
+        final (infinite, each, range, surah, reciter, speed) = actions;
         final repeat = infinite
             ? pending.player_repeatForever
             : each > 1 || range > 1
@@ -329,30 +338,92 @@ class _Actions extends StatelessWidget {
                 range.toLocalized(context),
               )
             : pending.player_repeatOnce;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton.icon(
-              key: const ValueKey('player-repeat'),
-              style: _tapSize,
-              icon: const Icon(Icons.repeat),
-              label: Text(pending.player_repeat(repeat), style: TS.medium14),
-              onPressed: () =>
-                  PlaybackOptionsSheet.show(context, onNewPlay: onNewPlay),
-            ),
-            if (surah != null)
-              SurahDownloadButton(
-                surah: surah,
-                labelled: true,
-                foreground: colors.ink,
+        Widget tile(
+          PlaybackSection section,
+          IconData icon,
+          String label,
+          String value,
+        ) => Expanded(
+          child: OutlinedButton(
+            key: ValueKey('player-${section.name}'),
+            style: const ButtonStyle(
+              minimumSize: WidgetStatePropertyAll(Size(0, 64)),
+              padding: WidgetStatePropertyAll(EdgeInsets.all(6)),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(16)),
+                ),
               ),
-            TextButton.icon(
-              key: const ValueKey('player-end'),
-              style: _tapSize,
-              icon: const Icon(Icons.stop),
-              label: Text(pending.mushaf_endRecitation, style: TS.medium14),
-              onPressed: cubit.stop,
+            ),
+            onPressed: () => PlaybackOptionsSheet.show(
+              context,
+              section: section,
+              onNewPlay: onNewPlay,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 2,
+              children: [
+                Icon(icon, size: 20),
+                Text(label, textAlign: TextAlign.center, style: TS.semi14),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TS.medium12,
+                ),
+              ],
+            ),
+          ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  tile(
+                    PlaybackSection.reciter,
+                    Icons.record_voice_over,
+                    strings.reciter_label,
+                    reciter.arabicName,
+                  ),
+                  tile(
+                    PlaybackSection.repeat,
+                    Icons.repeat,
+                    pending.player_repeatTitle,
+                    repeat,
+                  ),
+                  tile(
+                    PlaybackSection.speed,
+                    Icons.speed,
+                    strings.playback_speed,
+                    speedLabel(context, speed),
+                  ),
+                ],
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (surah != null)
+                  SurahDownloadButton(
+                    surah: surah,
+                    labelled: true,
+                    foreground: colors.ink,
+                  ),
+                TextButton.icon(
+                  key: const ValueKey('player-end'),
+                  style: _tapSize,
+                  icon: const Icon(Icons.stop),
+                  label: Text(pending.mushaf_endRecitation, style: TS.medium14),
+                  onPressed: cubit.stop,
+                ),
+              ],
             ),
           ],
         );

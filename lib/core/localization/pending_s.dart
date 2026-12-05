@@ -223,14 +223,11 @@ class PendingS {
   String get player_previous => _ar ? 'السابقة' : 'Previous';
   String get player_next => _ar ? 'التالية' : 'Next';
   String get player_resume => _ar ? 'متابعة' : 'Resume';
-  String player_repeat(String value) =>
-      _ar ? 'التكرار: $value' : 'Repeat: $value';
   String get player_repeatOnce => _ar ? 'مرة واحدة' : 'once';
   String get player_repeatForever => _ar ? 'بلا توقف' : 'endless';
   String player_repeatCounts(String ayah, String passage) =>
       _ar ? 'الآية ×$ayah، المقطع ×$passage' : 'ayah ×$ayah, passage ×$passage';
-  String get player_optionsTitle =>
-      _ar ? 'خيارات التلاوة' : 'Recitation options';
+  String get player_repeatTitle => _ar ? 'التكرار' : 'Repeat';
   String get mushaf_audioErrorHint => _ar
       ? 'تحقق من الاتصال بالإنترنت، ثم أعِد المحاولة'
       : 'Check your internet connection, then try again';

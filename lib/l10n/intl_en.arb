@@ -452,17 +452,13 @@
   "player_previous": "Previous",
   "player_next": "Next",
   "player_resume": "Resume",
-  "player_repeat": "Repeat: {value}",
-  "@player_repeat": {
-    "placeholders": { "value": { "type": "String" } }
-  },
   "player_repeatOnce": "once",
   "player_repeatForever": "endless",
   "player_repeatCounts": "ayah ×{ayah}, passage ×{passage}",
   "@player_repeatCounts": {
     "placeholders": { "ayah": { "type": "String" }, "passage": { "type": "String" } }
   },
-  "player_optionsTitle": "Recitation options",
+  "player_repeatTitle": "Repeat",
   "mushaf_audioErrorHint": "Check your internet connection, then try again",
   "playback_repeatEachAyah": "Repeat each ayah",
   "playback_repeatPassage": "Repeat the passage",
