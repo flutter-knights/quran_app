@@ -7,12 +7,12 @@ import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.
 
 Widget _host({
   String surahName = 'آل عمران',
-  int page = 50,
   int juz = 3,
-  int hizb = 5,
   double scale = 1,
   VoidCallback? onBack,
   VoidCallback? onOpenMenu,
+  VoidCallback? onSearch,
+  VoidCallback? onPlaces,
 }) => MaterialApp(
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
   supportedLocales: const [Locale('ar'), Locale('en')],
@@ -28,12 +28,12 @@ Widget _host({
           width: 360,
           child: RunningHead(
             surahName: surahName,
-            page: page,
             juz: juz,
-            hizb: hizb,
             colors: MushafPaper.cream.colors,
             onBack: onBack ?? () {},
             onOpenMenu: onOpenMenu ?? () {},
+            onSearch: onSearch ?? () {},
+            onPlaces: onPlaces ?? () {},
           ),
         ),
       ],
@@ -42,13 +42,23 @@ Widget _host({
 );
 
 void main() {
-  testWidgets('prints the surah, the page and the juz and hizb', (
-    tester,
-  ) async {
+  testWidgets('prints the surah and the juz', (tester) async {
     await tester.pumpWidget(_host());
     expect(find.text('آل عمران'), findsOneWidget);
-    expect(find.text('٥٠'), findsOneWidget);
-    expect(find.text('الجزء ٣، الحزب ٥'), findsOneWidget);
+    expect(find.text('الجزء ٣'), findsOneWidget);
+  });
+
+  testWidgets('search and the bookmark call their handlers', (tester) async {
+    final taps = <String>[];
+    await tester.pumpWidget(
+      _host(
+        onSearch: () => taps.add('search'),
+        onPlaces: () => taps.add('places'),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('head-search')));
+    await tester.tap(find.byKey(const ValueKey('head-places')));
+    expect(taps, ['search', 'places']);
   });
 
   testWidgets('a page still loading shows a placeholder for the surah', (
@@ -115,9 +125,7 @@ void main() {
   }
 
   testWidgets('long labels stay on one line at 2x text', (tester) async {
-    await tester.pumpWidget(
-      _host(surahName: 'الأحزاب', juz: 30, hizb: 60, scale: 2),
-    );
+    await tester.pumpWidget(_host(surahName: 'الأحزاب', juz: 30, scale: 2));
     expect(tester.takeException(), isNull);
     for (final key in ['head-surah', 'head-juz']) {
       final text = tester.widget<Text>(

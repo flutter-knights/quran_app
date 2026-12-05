@@ -254,10 +254,10 @@ class PendingS {
   String surahDownload_progress(String percent) =>
       _ar ? 'جارٍ التنزيل $percent٪' : 'Downloading $percent%';
 
-  String head_juzHizb(String juz, String hizb) =>
-      _ar ? 'الجزء $juz، الحزب $hizb' : 'Juzʼ $juz, hizb $hizb';
+  String head_juz(String juz) => _ar ? 'الجزء $juz' : 'Juzʼ $juz';
+  String foot_pageHizb(String page, String hizb) =>
+      _ar ? 'صفحة $page · الحزب $hizb' : 'Page $page · hizb $hizb';
   String get foot_listen => _ar ? 'استماع' : 'Listen';
-  String get foot_menu => _ar ? 'القائمة' : 'Menu';
   String get foot_previousPage => _ar ? 'الصفحة السابقة' : 'Previous page';
   String get foot_nextPage => _ar ? 'الصفحة التالية' : 'Next page';
   String notice_returnToPage(String page) =>

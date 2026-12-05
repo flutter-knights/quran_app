@@ -104,7 +104,7 @@ void main() {
       const MushafArgs(page: 7),
       mushafState: const MushafState(currentPage: 7),
       act: (_) async {
-        await tester.tap(find.byKey(const ValueKey('foot-menu')));
+        await tester.tap(find.byKey(const ValueKey('head-surah')));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const ValueKey('menu-search')),
@@ -127,7 +127,7 @@ void main() {
       const MushafArgs(page: 7),
       mushafState: const MushafState(currentPage: 7),
       act: (_) async {
-        await tester.tap(find.byKey(const ValueKey('foot-menu')));
+        await tester.tap(find.byKey(const ValueKey('head-surah')));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const ValueKey('menu-search')),
@@ -187,7 +187,7 @@ void main() {
         await tester.pumpAndSettle();
         mushaf.push(mushaf.state.copyWith(currentPage: 9));
         await tester.pump(const Duration(milliseconds: 100));
-        await tester.tap(find.byKey(const ValueKey('foot-menu')));
+        await tester.tap(find.byKey(const ValueKey('head-surah')));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const ValueKey('menu-search')),

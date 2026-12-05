@@ -163,7 +163,7 @@ void main() {
   ) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('menu-search')), '120');
     await tester.pump();

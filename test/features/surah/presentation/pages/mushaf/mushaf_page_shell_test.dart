@@ -381,7 +381,7 @@ void main() {
   testWidgets('menu jump moves in place once', (tester) async {
     final (mushaf, _) = await pump(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('menu-search')), '120');
     await tester.pump();
@@ -619,10 +619,37 @@ void main() {
     });
   });
 
+  testWidgets('search, bookmark and the footer reach what they name', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await tester.tap(find.byKey(const ValueKey('head-search')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('menu-search')))
+          .autofocus,
+      isTrue,
+    );
+    Navigator.of(tester.element(find.byType(TextField))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('head-places')));
+    await tester.pumpAndSettle();
+    expect(find.text('أماكني'), findsOneWidget);
+    Navigator.of(tester.element(find.text('أماكني'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('foot-display')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DisplaySheet), findsOneWidget);
+  });
+
   testWidgets('menu display opens the display sheet', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-display')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -639,7 +666,7 @@ void main() {
     );
     final (mushaf, _) = await pump(tester, saved: saved);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-places')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -657,7 +684,7 @@ void main() {
   ) async {
     final (mushaf, _) = await pump(tester, stored: const LastRead(page: 50));
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-places')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -676,7 +703,7 @@ void main() {
   testWidgets('menu play page plays the page range', (tester) async {
     final (_, h) = await pump(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-play')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -687,7 +714,7 @@ void main() {
     ]);
   });
 
-  testWidgets('the head names the running surah and the juz and hizb', (
+  testWidgets('the head names the surah and juz, the footer page and hizb', (
     tester,
   ) async {
     await pump(
@@ -707,9 +734,13 @@ void main() {
     expect(
       find.descendant(
         of: head,
-        matching: find.text(
-          'الجزء ${'${meta.juz}'.toIndicNumerals('ar')}، الحزب ${'${meta.hizb}'.toIndicNumerals('ar')}',
-        ),
+        matching: find.text('الجزء ${'${meta.juz}'.toIndicNumerals('ar')}'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'صفحة ${'50'.toIndicNumerals('ar')} · الحزب ${'${meta.hizb}'.toIndicNumerals('ar')}',
       ),
       findsOneWidget,
     );
@@ -761,7 +792,7 @@ void main() {
   );
 
   Future<void> jumpFromMenu(WidgetTester tester, String page) async {
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('menu-search')), page);
     await tester.pump();
@@ -1290,6 +1321,26 @@ void main() {
 
       expect(find.byKey(const ValueKey('study-leaf')), findsNothing);
       expect(mushaf.state.selectedAyah, isNull);
+    });
+
+    testWidgets('on a short screen the sheet takes the whole reading area', (
+      tester,
+    ) async {
+      final (mushaf, _) = await pump(tester, textScale: 1.5);
+      tester.view.physicalSize = const Size(800, 380);
+      await tester.pumpAndSettle();
+
+      mushaf.select(_a6);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('leaf-tafsir')));
+      await tester.pumpAndSettle();
+
+      final sheet = tester.getRect(find.byKey(const ValueKey('study-leaf')));
+      expect(
+        sheet.top,
+        closeTo(tester.getRect(find.byType(RunningHead)).bottom, 1),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('only a long press retires the first-open hint', (

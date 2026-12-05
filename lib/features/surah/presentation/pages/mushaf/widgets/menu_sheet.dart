@@ -56,16 +56,19 @@ class MenuSheet extends StatefulWidget {
     required this.currentSurah,
     required this.currentJuz,
     required this.juzEntries,
+    this.focusSearch = false,
   });
 
   final int? currentSurah;
   final int currentJuz;
   final List<JuzBrowseEntry> juzEntries;
+  final bool focusSearch;
 
   static Future<MenuAction?> show(
     BuildContext context, {
     required int? currentSurah,
     required int currentJuz,
+    bool focusSearch = false,
   }) => showModalBottomSheet<MenuAction>(
     context: context,
     isScrollControlled: true,
@@ -80,6 +83,7 @@ class MenuSheet extends StatefulWidget {
         currentSurah: currentSurah,
         currentJuz: currentJuz,
         juzEntries: sl<QuranBrowseService>().juzEntries(),
+        focusSearch: focusSearch,
       ),
     ),
   );
@@ -104,6 +108,7 @@ class _MenuSheetState extends State<MenuSheet> {
       key: _searchKey,
       child: TextField(
         key: const ValueKey('menu-search'),
+        autofocus: widget.focusSearch,
         textInputAction: TextInputAction.go,
         decoration: InputDecoration(hintText: pending.menu_searchHint),
         onSubmitted: (_) {

@@ -9,7 +9,7 @@ Widget _host({
   VoidCallback? onPrevious,
   VoidCallback? onNext,
   VoidCallback? onListen,
-  VoidCallback? onMenu,
+  VoidCallback? onDisplay,
   double scale = 1,
 }) => MaterialApp(
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -29,7 +29,7 @@ Widget _host({
             onPrevious: onPrevious,
             onNext: onNext,
             onListen: onListen,
-            onMenu: onMenu ?? () {},
+            onDisplay: onDisplay ?? () {},
           ),
         ),
       ],
@@ -47,13 +47,13 @@ void main() {
     for (final key in [
       'foot-previous',
       'foot-listen',
-      'foot-menu',
+      'foot-display',
       'foot-next',
     ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget);
     }
     expect(find.text('استماع'), findsOneWidget);
-    expect(find.text('القائمة'), findsOneWidget);
+    expect(find.text('العرض'), findsOneWidget);
     expect(find.byTooltip('الصفحة السابقة'), findsOneWidget);
     expect(find.byTooltip('الصفحة التالية'), findsOneWidget);
   });
@@ -65,18 +65,18 @@ void main() {
         onPrevious: () => taps.add('previous'),
         onNext: () => taps.add('next'),
         onListen: () => taps.add('listen'),
-        onMenu: () => taps.add('menu'),
+        onDisplay: () => taps.add('display'),
       ),
     );
     for (final key in [
       'foot-previous',
       'foot-listen',
-      'foot-menu',
+      'foot-display',
       'foot-next',
     ]) {
       await tester.tap(find.byKey(ValueKey(key)));
     }
-    expect(taps, ['previous', 'listen', 'menu', 'next']);
+    expect(taps, ['previous', 'listen', 'display', 'next']);
   });
 
   testWidgets('null callbacks disable previous and listen', (tester) async {
@@ -97,7 +97,7 @@ void main() {
 
   testWidgets('both pills are at least 56 px tall', (tester) async {
     await tester.pumpWidget(_host(onListen: _noop));
-    for (final key in ['foot-listen', 'foot-menu']) {
+    for (final key in ['foot-listen', 'foot-display']) {
       expect(
         tester.getSize(find.byKey(ValueKey(key))).height,
         greaterThanOrEqualTo(56),

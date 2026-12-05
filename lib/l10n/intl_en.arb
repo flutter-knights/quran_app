@@ -482,12 +482,15 @@
   "@surahDownload_progress": {
     "placeholders": { "percent": { "type": "String" } }
   },
-  "head_juzHizb": "Juzʼ {juz}, hizb {hizb}",
-  "@head_juzHizb": {
-    "placeholders": { "juz": { "type": "String" }, "hizb": { "type": "String" } }
+  "head_juz": "Juzʼ {juz}",
+  "@head_juz": {
+    "placeholders": { "juz": { "type": "String" } }
+  },
+  "foot_pageHizb": "Page {page} · hizb {hizb}",
+  "@foot_pageHizb": {
+    "placeholders": { "page": { "type": "String" }, "hizb": { "type": "String" } }
   },
   "foot_listen": "Listen",
-  "foot_menu": "Menu",
   "foot_previousPage": "Previous page",
   "foot_nextPage": "Next page",
   "notice_returnToPage": "Back to page {page}",

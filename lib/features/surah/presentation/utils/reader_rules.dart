@@ -118,6 +118,17 @@ double pageHeadroom({required Size area, required double pageTop}) {
 
 const studySheetFraction = 0.62;
 
+const pageFooterHeight = 32.0;
+
+double aboveFooter(double covered) => math.max(0, covered - pageFooterHeight);
+
+double studyFraction(double height) => height < 500 ? 1 : studySheetFraction;
+
+double studyCover(double readingHeight) {
+  final height = readingHeight + pageFooterHeight;
+  return aboveFooter(height * studyFraction(height));
+}
+
 double leafSlide({
   required Size area,
   required double lineBottom,
