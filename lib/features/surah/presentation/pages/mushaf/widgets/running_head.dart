@@ -6,6 +6,7 @@ import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/design/directional_icons.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/khatam_medallion.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class RunningHead extends StatelessWidget {
   const RunningHead({
@@ -62,12 +63,32 @@ class RunningHead extends StatelessWidget {
                               constraints: const BoxConstraints(minHeight: 48),
                               child: Center(
                                 widthFactor: 1,
-                                child: Text(
-                                  surahName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TS.bold16.copyWith(color: colors.ink),
-                                ),
+                                child: surahName.isEmpty
+                                    ? Skeletonizer(
+                                        key: const ValueKey(
+                                          'head-surah-loading',
+                                        ),
+                                        effect: SolidColorEffect(
+                                          color: colors.ink.withValues(
+                                            alpha: 0.12,
+                                          ),
+                                        ),
+                                        child: Bone(
+                                          width: 64,
+                                          height: 14,
+                                          borderRadius: BorderRadius.circular(
+                                            7,
+                                          ),
+                                        ),
+                                      )
+                                    : Text(
+                                        surahName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TS.bold16.copyWith(
+                                          color: colors.ink,
+                                        ),
+                                      ),
                               ),
                             ),
                           ),

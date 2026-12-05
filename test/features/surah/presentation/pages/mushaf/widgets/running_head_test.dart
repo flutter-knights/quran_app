@@ -51,6 +51,15 @@ void main() {
     expect(find.text('الجزء ٣، الحزب ٥'), findsOneWidget);
   });
 
+  testWidgets('a page still loading shows a placeholder for the surah', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(surahName: ''));
+    expect(find.byKey(const ValueKey('head-surah-loading')), findsOneWidget);
+    await tester.pumpWidget(_host());
+    expect(find.byKey(const ValueKey('head-surah-loading')), findsNothing);
+  });
+
   testWidgets('back calls onBack', (tester) async {
     var backs = 0;
     await tester.pumpWidget(_host(onBack: () => backs++));
