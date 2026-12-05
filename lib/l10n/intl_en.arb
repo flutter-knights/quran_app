@@ -498,7 +498,7 @@
   "@notice_returnToPage": {
     "placeholders": { "page": { "type": "String" } }
   },
-  "notice_tapHint": "Tap any ayah to see its meaning and actions",
+  "notice_tapHint": "Hold an ayah for its meaning; tap the page for controls",
   "notice_gotIt": "Got it",
   "leaf_listenFromHere": "Listen from here",
   "leaf_saveAyah": "Save ayah",
@@ -529,7 +529,7 @@
   "display_paper": "Paper colour",
   "display_readingMode": "Reading mode",
   "display_keepScreenOn": "Keep the screen on",
-  "display_tapAction": "When you tap an ayah",
+  "display_tapAction": "When you press and hold an ayah",
   "display_tapMeaning": "Meaning",
   "display_tapOptions": "Options",
   "display_done": "Done",
@@ -605,12 +605,6 @@
   "tafsir_source": "Source: Al-Tafsir al-Muyassar, King Fahd Complex, via alquran.cloud",
   "tafsir_loadFailed": "Couldn't load the tafsir",
   "tafsir_backToMushaf": "Back to the mushaf",
-  "tafsir_behind": "The mushaf behind you is on this ayah",
-  "tafsir_sectionTafsir": "Tafsir",
-  "tafsir_sectionTranslation": "Translation",
-  "tafsir_sectionWords": "Word meanings",
-  "tafsir_sectionNote": "My note",
-  "tafsir_sectionLater": "Later",
   "savedAyat_saved": "Saved ayah {ayah} of {surah}",
   "@savedAyat_saved": {
     "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }

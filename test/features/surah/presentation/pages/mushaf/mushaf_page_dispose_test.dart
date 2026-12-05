@@ -102,6 +102,7 @@ void main() {
     final (repo, _) = await disposeOn(
       tester,
       const MushafArgs(page: 7),
+      mushafState: const MushafState(currentPage: 7),
       act: (_) async {
         await tester.tap(find.byKey(const ValueKey('foot-menu')));
         await tester.pumpAndSettle();

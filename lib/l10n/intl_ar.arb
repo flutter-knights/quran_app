@@ -482,7 +482,7 @@
   "@notice_returnToPage": {
     "placeholders": { "page": { "type": "String" } }
   },
-  "notice_tapHint": "اضغط على أي آية لترى معناها وأزرارها",
+  "notice_tapHint": "اضغط مطولًا على الآية لمعناها، واضغط الصفحة للأزرار",
   "notice_gotIt": "فهمت",
   "leaf_listenFromHere": "استماع من هنا",
   "leaf_saveAyah": "حفظ الآية",
@@ -513,7 +513,7 @@
   "display_paper": "لون الورق",
   "display_readingMode": "طريقة القراءة",
   "display_keepScreenOn": "إبقاء الشاشة مضيئة",
-  "display_tapAction": "عند الضغط على الآية",
+  "display_tapAction": "عند الضغط المطوّل على الآية",
   "display_tapMeaning": "المعنى",
   "display_tapOptions": "الخيارات",
   "display_done": "تم",
@@ -589,12 +589,6 @@
   "tafsir_source": "المصدر: التفسير الميسر، مجمع الملك فهد، عبر alquran.cloud",
   "tafsir_loadFailed": "تعذّر تحميل التفسير",
   "tafsir_backToMushaf": "العودة إلى المصحف",
-  "tafsir_behind": "المصحف خلفك على هذه الآية",
-  "tafsir_sectionTafsir": "التفسير",
-  "tafsir_sectionTranslation": "الترجمة",
-  "tafsir_sectionWords": "معاني الكلمات",
-  "tafsir_sectionNote": "ملاحظتي",
-  "tafsir_sectionLater": "لاحقًا",
   "savedAyat_saved": "حُفظت الآية {ayah} من {surah}",
   "@savedAyat_saved": {
     "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }

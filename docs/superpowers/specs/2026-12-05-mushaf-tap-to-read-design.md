@@ -14,7 +14,7 @@ actions and its tafsir together, with previous and next.
 | Tap the page | selects the ayah (blank paper clears) | shows or hides the bottom bar; with an ayah open, closes it |
 | Long press an ayah | same as tap | actions and full tafsir together |
 | Finger turns the page | nothing | hides the bottom bar |
-| Bottom bar | always takes 64 px from the page | floats over the page, so the page is larger |
+| Bottom bar | always takes 64 px from the page | floats over the page; the page is slightly larger (about 2% on a 1080×2424 screen) |
 
 ## Decisions (owner delegated them)
 1. The running head never hides. It holds back, which a multi-feature app needs, and opens القائمة.
@@ -28,6 +28,9 @@ actions and its tafsir together, with previous and next.
 8. The disabled «لاحقًا» chips and the «المصحف خلفك» line are removed from the sheet.
 9. The first-open hint is reworded and shown once more to existing users (new persisted key).
 10. The system status bar is left as it is.
+11. When the bar shows, the page may move up a few pixels so the bar never covers its last line.
+12. A long press during a recitation holds the page; closing the sheet resumes following unless the
+    reader stepped to another page.
 
 ## Approaches
 - **Change the gestures over the existing widgets (chosen).** Smallest change; every feature keeps its code.

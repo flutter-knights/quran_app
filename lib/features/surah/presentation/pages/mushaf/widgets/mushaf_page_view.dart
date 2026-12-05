@@ -31,10 +31,12 @@ class MushafPageView extends StatefulWidget {
     super.key,
     required this.pageNumber,
     required this.onOpenFawasil,
+    this.onHoldAyah,
   });
 
   final int pageNumber;
   final void Function(FasilSlot? slot) onOpenFawasil;
+  final ValueChanged<AyahIdentifier>? onHoldAyah;
 
   @override
   State<MushafPageView> createState() => _MushafPageViewState();
@@ -217,12 +219,6 @@ class _MushafPageViewState extends State<MushafPageView>
                       Positioned.fill(
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTapUp: (details) => _handleTap(
-                            context,
-                            details.localPosition,
-                            constraints,
-                            entity.ayahs,
-                          ),
                           onLongPressStart: (details) => _handleLongPress(
                             context,
                             details.localPosition,
@@ -278,18 +274,9 @@ class _MushafPageViewState extends State<MushafPageView>
     List<AyahBoundEntity> ayahs,
   ) {
     final hit = _hitTest(local, c, ayahs);
-    if (hit != null) context.read<MushafCubit>().select(hit);
-  }
-
-  void _handleTap(
-    BuildContext context,
-    Offset local,
-    BoxConstraints c,
-    List<AyahBoundEntity> ayahs,
-  ) {
-    final cubit = context.read<MushafCubit>();
-    final hit = _hitTest(local, c, ayahs);
-    hit == null ? cubit.clearSelection() : cubit.toggleSelection(hit);
+    if (hit == null) return;
+    context.read<MushafCubit>().select(hit);
+    widget.onHoldAyah?.call(hit);
   }
 }
 

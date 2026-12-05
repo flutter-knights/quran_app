@@ -135,7 +135,7 @@ class SettingsModel extends Settings {
         map['tapAction'],
         LeafTapAction.meaning,
       ),
-      hintSeen: _readBool(map['hintSeen']),
+      hintSeen: _readBool(map['holdHintSeen']),
       keepScreenOn: _readBool(map['keepScreenOn'], true),
       calculationMethod: CalculationMethod.values.firstWhere(
         (m) => m.name == (map['calculationMethod'] as String?),
@@ -185,7 +185,7 @@ class SettingsModel extends Settings {
       'notificationHintDismissed': notificationHintDismissed,
       'downloadHintSeen': downloadHintSeen,
       'tapAction': tapAction.name,
-      'hintSeen': hintSeen,
+      'holdHintSeen': hintSeen,
       'keepScreenOn': keepScreenOn,
       'calculationMethod': calculationMethod.name,
       'asrSchool': asrSchool.name,

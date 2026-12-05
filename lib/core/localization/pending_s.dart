@@ -266,8 +266,8 @@ class PendingS {
   String notice_returnToPage(String page) =>
       _ar ? 'العودة إلى صفحة $page' : 'Back to page $page';
   String get notice_tapHint => _ar
-      ? 'اضغط على أي آية لترى معناها وأزرارها'
-      : 'Tap any ayah to see its meaning and actions';
+      ? 'اضغط مطولًا على الآية لمعناها، واضغط الصفحة للأزرار'
+      : 'Hold an ayah for its meaning; tap the page for controls';
   String get notice_gotIt => _ar ? 'فهمت' : 'Got it';
 
   String get leaf_listenFromHere => _ar ? 'استماع من هنا' : 'Listen from here';
@@ -286,14 +286,6 @@ class PendingS {
       _ar ? 'تعذّر تحميل التفسير' : 'Couldn\'t load the tafsir';
   String get tafsir_backToMushaf =>
       _ar ? 'العودة إلى المصحف' : 'Back to the mushaf';
-  String get tafsir_behind => _ar
-      ? 'المصحف خلفك على هذه الآية'
-      : 'The mushaf behind you is on this ayah';
-  String get tafsir_sectionTafsir => _ar ? 'التفسير' : 'Tafsir';
-  String get tafsir_sectionTranslation => _ar ? 'الترجمة' : 'Translation';
-  String get tafsir_sectionWords => _ar ? 'معاني الكلمات' : 'Word meanings';
-  String get tafsir_sectionNote => _ar ? 'ملاحظتي' : 'My note';
-  String get tafsir_sectionLater => _ar ? 'لاحقًا' : 'Later';
   String get leaf_sajda => _ar ? 'سجدة' : 'Sajda';
   String mushaf_surahTitle(String surah) =>
       _ar ? 'سورة $surah' : 'Surah $surah';
@@ -317,7 +309,7 @@ class PendingS {
   String get display_keepScreenOn =>
       _ar ? 'إبقاء الشاشة مضيئة' : 'Keep the screen on';
   String get display_tapAction =>
-      _ar ? 'عند الضغط على الآية' : 'When you tap an ayah';
+      _ar ? 'عند الضغط المطوّل على الآية' : 'When you press and hold an ayah';
   String get display_tapMeaning => _ar ? 'المعنى' : 'Meaning';
   String get display_tapOptions => _ar ? 'الخيارات' : 'Options';
   String get display_done => _ar ? 'تم' : 'Done';

@@ -1,5 +1,3 @@
-import 'dart:ui' show SemanticsFlags, Tristate;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -9,6 +7,7 @@ import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/widgets/design/directional_icons.dart';
 import 'package:quran_app/features/ayah_share/presentation/widgets/ayah_share_sheet.dart';
+import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_strip.dart';
@@ -18,6 +17,7 @@ import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
 import 'package:quran_app/generated/l10n.dart';
 
 import '../../../../../ayah_share/ayah_share_fakes.dart';
+import '../../../../../bookmarks/place_fakes.dart';
 import '../../../../../tafsir/tafsir_fakes.dart';
 import '../mushaf_page_harness.dart';
 
@@ -37,8 +37,12 @@ Widget _host(
   double scale = 1,
   bool previous = true,
   bool next = true,
-}) => BlocProvider<SettingsCubit>.value(
-  value: FakeSettings(),
+  AyahIdentifier ayah = _ayah,
+}) => MultiBlocProvider(
+  providers: [
+    BlocProvider<SettingsCubit>.value(value: FakeSettings()),
+    BlocProvider<SavedAyatCubit>.value(value: FakeSavedAyatCubit()),
+  ],
   child: MaterialApp(
     localizationsDelegates: const [
       S.delegate,
@@ -59,11 +63,13 @@ Widget _host(
           width: 360,
           height: 640,
           child: AyahStudyLeaf(
-            ayah: _ayah,
+            ayah: ayah,
             page: 50,
             lines: const [],
             colors: colors ?? MushafPaper.cream.colors,
             onBack: calls.tap('back'),
+            onListen: calls.tap('listen'),
+            onFasil: calls.tap('fasil'),
             onPrevious: previous ? calls.tap('previous') : null,
             onNext: next ? calls.tap('next') : null,
           ),
@@ -86,74 +92,38 @@ void main() {
     addTearDown(cubit.close);
   });
 
-  testWidgets('the header carries العودة إلى المصحف, the title and مشاركة', (
+  testWidgets('the header carries the title and العودة إلى المصحف', (
     tester,
   ) async {
     await tester.pumpWidget(_host(cubit, calls));
     expect(find.text('آل عمران، الآية ٧'), findsOneWidget);
     expect(find.text('العودة إلى المصحف'), findsOneWidget);
-    expect(find.text('مشاركة'), findsOneWidget);
-  });
-
-  testWidgets('shows the strip and المصحف خلفك على هذه الآية', (tester) async {
-    await tester.pumpWidget(_host(cubit, calls));
     expect(find.byType(AyahStrip), findsOneWidget);
-    expect(find.text('المصحف خلفك على هذه الآية'), findsOneWidget);
   });
 
-  testWidgets(
-    'التفسير is selected and the other three are disabled with لاحقًا',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_host(cubit, calls));
-      SemanticsFlags flags(String key) => tester
-          .getSemantics(find.byKey(ValueKey(key)))
-          .getSemanticsData()
-          .flagsCollection;
-      expect(flags('study-chip-tafsir').isSelected, Tristate.isTrue);
-      expect(flags('study-chip-tafsir').isEnabled, Tristate.isTrue);
-      for (final key in [
-        'study-chip-translation',
-        'study-chip-words',
-        'study-chip-note',
-      ]) {
-        expect(flags(key).isEnabled, Tristate.isFalse);
-        expect(flags(key).isSelected, Tristate.isFalse);
-      }
-      expect(find.text('لاحقًا'), findsNWidgets(3));
-      for (final label in ['التفسير', 'الترجمة', 'معاني الكلمات', 'ملاحظتي']) {
-        expect(find.text(label), findsOneWidget);
-      }
-      handle.dispose();
-    },
-  );
+  testWidgets('listen and فاصل reach their handlers', (tester) async {
+    await tester.pumpWidget(_host(cubit, calls));
+    await tester.tap(find.byKey(const ValueKey('leaf-listen')));
+    await tester.tap(find.byKey(const ValueKey('leaf-fasil')));
+    expect(calls.taps, ['listen', 'fasil']);
+    expect(find.byKey(const ValueKey('leaf-save')), findsOneWidget);
+    expect(find.byKey(const ValueKey('leaf-share')), findsOneWidget);
+    expect(find.byKey(const ValueKey('leaf-tafsir')), findsNothing);
+  });
 
-  for (final scale in [1.0, 2.0]) {
-    testWidgets('all four section chips show at 360 px, text ${scale}x', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_host(cubit, calls, scale: scale));
-      await tester.pumpAndSettle();
-      for (final chip in ['tafsir', 'translation', 'words', 'note']) {
-        final rect = tester.getRect(find.byKey(ValueKey('study-chip-$chip')));
-        expect(rect.left, greaterThanOrEqualTo(0), reason: chip);
-        expect(rect.right, lessThanOrEqualTo(360), reason: chip);
-      }
-    });
-  }
+  testWidgets('a sajda ayah carries the badge', (tester) async {
+    await tester.pumpWidget(
+      _host(cubit, calls, ayah: const AyahIdentifier(surah: 32, ayah: 15)),
+    );
+    expect(find.text('سجدة'), findsOneWidget);
+  });
 
-  testWidgets('التفسير is the first chip, at the right edge in Arabic', (
+  testWidgets('previous and next stay on screen without scrolling', (
     tester,
   ) async {
     await tester.pumpWidget(_host(cubit, calls));
-    await tester.pumpAndSettle();
-    final tafsir = tester.getRect(
-      find.byKey(const ValueKey('study-chip-tafsir')),
-    );
-    final translation = tester.getRect(
-      find.byKey(const ValueKey('study-chip-translation')),
-    );
-    expect(tafsir.left, greaterThan(translation.left));
+    await tester.tap(find.byKey(const ValueKey('study-next')));
+    expect(calls.taps, ['next']);
   });
 
   testWidgets('the book row, caption, body and source show', (tester) async {
@@ -207,12 +177,7 @@ void main() {
     final colors = MushafPaper.night.colors;
     await tester.pumpWidget(_host(cubit, calls, colors: colors));
     await tester.ensureVisible(find.byKey(const ValueKey('study-next')));
-    for (final key in [
-      'study-back',
-      'study-share',
-      'study-previous',
-      'study-next',
-    ]) {
+    for (final key in ['study-back', 'study-previous', 'study-next']) {
       final style = _button(tester, key).style!;
       expect(style.foregroundColor!.resolve({}), colors.ink, reason: key);
     }
@@ -289,7 +254,7 @@ void main() {
     final fakes = registerFakeAyahShare();
     addTearDown(sl.reset);
     await tester.pumpWidget(_host(cubit, calls));
-    await tester.tap(find.byKey(const ValueKey('study-share')));
+    await tester.tap(find.byKey(const ValueKey('leaf-share')));
     await tester.pumpAndSettle();
     expect(find.byType(AyahShareSheet), findsOneWidget);
     expect(fakes.content.requests, [_ayah]);

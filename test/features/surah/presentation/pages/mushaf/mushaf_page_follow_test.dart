@@ -74,7 +74,7 @@ void main() {
     await pumpMushafPage(tester, const MushafArgs(page: 50), mushaf: mushaf);
     await tester.pump();
     playing.value = a50;
-    mushaf.toggleSelection(a50);
+    mushaf.select(a50);
     await tester.pump();
     mushaf.calls.clear();
   }

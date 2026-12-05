@@ -47,11 +47,8 @@ class _FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
 
 class _FakeMushaf extends Cubit<MushafState> implements MushafCubit {
   _FakeMushaf() : super(const MushafState(currentPage: 3));
-  final toggled = <AyahIdentifier>[];
   final selected = <AyahIdentifier>[];
   int cleared = 0;
-  @override
-  void toggleSelection(AyahIdentifier ayah) => toggled.add(ayah);
   @override
   void select(AyahIdentifier ayah) => selected.add(ayah);
   @override
@@ -131,22 +128,14 @@ void main() {
     return rect.topLeft + Offset(rect.width * nx, rect.height * ny);
   }
 
-  testWidgets('a tap on an ayah toggles it', (tester) async {
+  testWidgets('a tap leaves the selection alone', (tester) async {
     await pumpView(tester);
 
     await tester.tapAt(at(tester, 0.5, 0.125));
-
-    expect(mushaf.toggled, [_ayah]);
-    expect(mushaf.cleared, 0);
-  });
-
-  testWidgets('a tap on blank paper clears the selection', (tester) async {
-    await pumpView(tester);
-
     await tester.tapAt(at(tester, 0.5, 0.9));
 
-    expect(mushaf.cleared, 1);
-    expect(mushaf.toggled, isEmpty);
+    expect(mushaf.selected, isEmpty);
+    expect(mushaf.cleared, 0);
   });
 
   testWidgets('a long-press selects', (tester) async {
@@ -155,7 +144,6 @@ void main() {
     await tester.longPressAt(at(tester, 0.5, 0.125));
 
     expect(mushaf.selected, [_ayah]);
-    expect(mushaf.toggled, isEmpty);
   });
 
   testWidgets('the page keeps the image aspect', (tester) async {

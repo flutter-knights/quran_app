@@ -103,6 +103,19 @@ double? pageBottomOf(List<AyahBoundEntity> ayahs) {
   return bottoms.isEmpty ? null : bottoms.reduce(math.max);
 }
 
+double? pageTopOf(List<AyahBoundEntity> ayahs) {
+  final tops = [
+    for (final b in ayahs)
+      for (final l in b.lines) l.y,
+  ];
+  return tops.isEmpty ? null : tops.reduce(math.min);
+}
+
+double pageHeadroom({required Size area, required double pageTop}) {
+  final pageHeight = math.min(area.height, area.width / mushafPageAspect);
+  return (area.height - pageHeight) / 2 + pageTop * pageHeight;
+}
+
 double leafSlide({
   required Size area,
   required double lineBottom,
