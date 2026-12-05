@@ -174,7 +174,18 @@ void main() {
     expect(find.text('$reciter، حتى نهاية الصفحة'), findsOneWidget);
 
     await _pump(tester, PlaybackState(currentAyah: _a(3, 4)));
-    expect(find.text(reciter), findsOneWidget);
+    expect(find.text(reciter), findsNWidgets(2));
+  });
+
+  testWidgets('the reciter, repeat and speed each have their own tile', (
+    tester,
+  ) async {
+    await _pump(tester, PlaybackState(currentAyah: _a(2, 5)));
+    for (final key in ['player-reciter', 'player-repeat', 'player-speed']) {
+      expect(_key(key), findsOneWidget, reason: key);
+    }
+    expect(find.text('القارئ'), findsOneWidget);
+    expect(find.text('١×'), findsOneWidget);
   });
 
   testWidgets('pause and resume', (tester) async {
@@ -363,20 +374,20 @@ void main() {
       tester,
       PlaybackState(currentAyah: _a(2, 5), eachAyahRepeat: 3),
     );
-    expect(find.text('التكرار: الآية ×٣، المقطع ×١'), findsOneWidget);
+    expect(find.text('الآية ×٣، المقطع ×١'), findsOneWidget);
 
     await _pump(tester, PlaybackState(currentAyah: _a(2, 5)));
-    expect(find.text('التكرار: مرة واحدة'), findsOneWidget);
+    expect(find.text('مرة واحدة'), findsOneWidget);
 
     await _pump(
       tester,
       PlaybackState(currentAyah: _a(2, 5), infiniteRepeat: true),
     );
-    expect(find.text('التكرار: بلا توقف'), findsOneWidget);
+    expect(find.text('بلا توقف'), findsOneWidget);
 
     await tester.tap(_key('player-repeat'));
     await tester.pumpAndSettle();
-    expect(find.text('خيارات التلاوة'), findsOneWidget);
+    expect(find.byKey(const ValueKey('range-from')), findsOneWidget);
   });
 
   testWidgets('download chip follows the playing surah', (tester) async {
@@ -494,7 +505,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpAndSettle();
-    expect(find.text('خيارات التلاوة'), findsOneWidget);
+    expect(find.byKey(const ValueKey('range-from')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

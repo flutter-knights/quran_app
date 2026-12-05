@@ -112,7 +112,6 @@ class FakeMushaf extends Cubit<MushafState> implements MushafCubit {
   final jumps = <(int, AyahIdentifier?)>[];
   final selects = <AyahIdentifier>[];
   final steps = <(AyahIdentifier, int)>[];
-  final toggles = <AyahIdentifier>[];
   var clearCalls = 0;
   var resumeCalls = 0;
   final followFroms = <AyahIdentifier>[];
@@ -166,16 +165,6 @@ class FakeMushaf extends Cubit<MushafState> implements MushafCubit {
               selectedAyah: ayah,
               clearJumpFrom: true,
             ),
-    );
-  }
-
-  @override
-  void toggleSelection(AyahIdentifier ayah) {
-    toggles.add(ayah);
-    emit(
-      state.selectedAyah == ayah
-          ? state.copyWith(clearSelected: true)
-          : state.copyWith(selectedAyah: ayah),
     );
   }
 

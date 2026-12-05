@@ -452,17 +452,13 @@
   "player_previous": "Previous",
   "player_next": "Next",
   "player_resume": "Resume",
-  "player_repeat": "Repeat: {value}",
-  "@player_repeat": {
-    "placeholders": { "value": { "type": "String" } }
-  },
   "player_repeatOnce": "once",
   "player_repeatForever": "endless",
   "player_repeatCounts": "ayah ×{ayah}, passage ×{passage}",
   "@player_repeatCounts": {
     "placeholders": { "ayah": { "type": "String" }, "passage": { "type": "String" } }
   },
-  "player_optionsTitle": "Recitation options",
+  "player_repeatTitle": "Repeat",
   "mushaf_audioErrorHint": "Check your internet connection, then try again",
   "playback_repeatEachAyah": "Repeat each ayah",
   "playback_repeatPassage": "Repeat the passage",
@@ -486,19 +482,22 @@
   "@surahDownload_progress": {
     "placeholders": { "percent": { "type": "String" } }
   },
-  "head_juzHizb": "Juzʼ {juz}, hizb {hizb}",
-  "@head_juzHizb": {
-    "placeholders": { "juz": { "type": "String" }, "hizb": { "type": "String" } }
+  "head_juz": "Juzʼ {juz}",
+  "@head_juz": {
+    "placeholders": { "juz": { "type": "String" } }
+  },
+  "foot_pageHizb": "Page {page} · hizb {hizb}",
+  "@foot_pageHizb": {
+    "placeholders": { "page": { "type": "String" }, "hizb": { "type": "String" } }
   },
   "foot_listen": "Listen",
-  "foot_menu": "Menu",
   "foot_previousPage": "Previous page",
   "foot_nextPage": "Next page",
   "notice_returnToPage": "Back to page {page}",
   "@notice_returnToPage": {
     "placeholders": { "page": { "type": "String" } }
   },
-  "notice_tapHint": "Tap any ayah to see its meaning and actions",
+  "notice_tapHint": "Hold an ayah for its meaning; tap the page for controls",
   "notice_gotIt": "Got it",
   "leaf_listenFromHere": "Listen from here",
   "leaf_saveAyah": "Save ayah",
@@ -529,7 +528,7 @@
   "display_paper": "Paper colour",
   "display_readingMode": "Reading mode",
   "display_keepScreenOn": "Keep the screen on",
-  "display_tapAction": "When you tap an ayah",
+  "display_tapAction": "When you press and hold an ayah",
   "display_tapMeaning": "Meaning",
   "display_tapOptions": "Options",
   "display_done": "Done",
@@ -605,12 +604,6 @@
   "tafsir_source": "Source: Al-Tafsir al-Muyassar, King Fahd Complex, via alquran.cloud",
   "tafsir_loadFailed": "Couldn't load the tafsir",
   "tafsir_backToMushaf": "Back to the mushaf",
-  "tafsir_behind": "The mushaf behind you is on this ayah",
-  "tafsir_sectionTafsir": "Tafsir",
-  "tafsir_sectionTranslation": "Translation",
-  "tafsir_sectionWords": "Word meanings",
-  "tafsir_sectionNote": "My note",
-  "tafsir_sectionLater": "Later",
   "savedAyat_saved": "Saved ayah {ayah} of {surah}",
   "@savedAyat_saved": {
     "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }

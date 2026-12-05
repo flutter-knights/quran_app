@@ -280,7 +280,7 @@ void main() {
       'لون الورق',
       'السطوع',
       'طريقة القراءة',
-      'عند الضغط على الآية',
+      'عند الضغط المطوّل على الآية',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }

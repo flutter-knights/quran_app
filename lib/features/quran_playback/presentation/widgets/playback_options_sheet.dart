@@ -13,7 +13,9 @@ import 'package:quran_app/generated/l10n.dart';
 
 const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 
-String _speedLabel(BuildContext context, double speed) {
+enum PlaybackSection { reciter, speed, repeat }
+
+String speedLabel(BuildContext context, double speed) {
   final raw = speed == speed.truncateToDouble()
       ? speed.toInt().toString()
       : speed.toString();
@@ -21,11 +23,20 @@ String _speedLabel(BuildContext context, double speed) {
 }
 
 class PlaybackOptionsSheet extends StatelessWidget {
-  const PlaybackOptionsSheet({super.key, this.onNewPlay});
+  const PlaybackOptionsSheet({
+    super.key,
+    required this.section,
+    this.onNewPlay,
+  });
 
+  final PlaybackSection section;
   final VoidCallback? onNewPlay;
 
-  static Future<void> show(BuildContext context, {VoidCallback? onNewPlay}) {
+  static Future<void> show(
+    BuildContext context, {
+    required PlaybackSection section,
+    VoidCallback? onNewPlay,
+  }) {
     final playback = context.read<PlaybackCubit>();
     return showModalBottomSheet<void>(
       context: context,
@@ -33,7 +44,7 @@ class PlaybackOptionsSheet extends StatelessWidget {
       isScrollControlled: true,
       builder: (_) => BlocProvider.value(
         value: playback,
-        child: PlaybackOptionsSheet(onNewPlay: onNewPlay),
+        child: PlaybackOptionsSheet(section: section, onNewPlay: onNewPlay),
       ),
     );
   }
@@ -50,12 +61,18 @@ class PlaybackOptionsSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            Text(PendingS.of(context).player_optionsTitle, style: TS.bold16),
-            Text(s.reciter_label, style: TS.medium14),
-            const _ReciterGrid(),
-            Text(s.playback_speed, style: TS.medium14),
-            const _SpeedGrid(),
-            PlaybackRepeatOptions(onNewPlay: onNewPlay),
+            Text(switch (section) {
+              PlaybackSection.reciter => s.reciter_label,
+              PlaybackSection.speed => s.playback_speed,
+              PlaybackSection.repeat => PendingS.of(context).player_repeatTitle,
+            }, style: TS.bold16),
+            switch (section) {
+              PlaybackSection.reciter => const _ReciterGrid(),
+              PlaybackSection.speed => const _SpeedGrid(),
+              PlaybackSection.repeat => PlaybackRepeatOptions(
+                onNewPlay: onNewPlay,
+              ),
+            },
           ],
         ),
       ),
@@ -98,7 +115,7 @@ class _SpeedGrid extends StatelessWidget {
           children: [
             for (final speed in _speeds)
               _OptionChip(
-                label: _speedLabel(context, speed),
+                label: speedLabel(context, speed),
                 selected: state.speed == speed,
                 onTap: () => context.read<PlaybackCubit>().setSpeed(speed),
               ),

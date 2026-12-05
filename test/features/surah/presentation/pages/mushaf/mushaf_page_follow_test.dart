@@ -74,7 +74,7 @@ void main() {
     await pumpMushafPage(tester, const MushafArgs(page: 50), mushaf: mushaf);
     await tester.pump();
     playing.value = a50;
-    mushaf.toggleSelection(a50);
+    mushaf.select(a50);
     await tester.pump();
     mushaf.calls.clear();
   }
@@ -163,7 +163,7 @@ void main() {
   ) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('menu-search')), '120');
     await tester.pump();
