@@ -27,13 +27,13 @@ class QuranSearchIndexImpl implements QuranSearchIndex {
 
   factory QuranSearchIndexImpl.build() {
     final ayahs = <_IndexedAyah>[];
-    for (final raw in corpus.quran_text_normal) {
-      final e = raw as Map;
-      final s = e['surah_number'] as int;
-      final a = e['verse_number'] as int;
-      final t = e['content'] as String;
-      final display = display_text.quranData[s]?[a] ?? t;
-      ayahs.add(_IndexedAyah(s, a, display, normalizeArabic(t)));
+    for (var s = 1; s <= 114; s++) {
+      final texts = corpus.quranTextNormal[s - 1];
+      for (var a = 1; a <= texts.length; a++) {
+        final t = texts[a - 1];
+        final display = display_text.quranData[s]?[a] ?? t;
+        ayahs.add(_IndexedAyah(s, a, display, normalizeArabic(t)));
+      }
     }
 
     final surahs = <SurahResult>[];
