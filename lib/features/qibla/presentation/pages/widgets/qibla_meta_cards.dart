@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
+import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/widgets/design/surface_card.dart';
-import 'package:quran_app/features/qibla/presentation/utils/compass_rose_localization.dart';
 import 'package:quran_app/generated/l10n.dart';
 
 class QiblaMetaCards extends StatelessWidget {
@@ -32,9 +32,7 @@ class QiblaMetaCards extends StatelessWidget {
         Expanded(
           child: _MetaCard(
             icon: HugeIcons.strokeRoundedGlobe02,
-            value: s.qibla_distance_km(
-              localizeDigits(context, distanceKm.round()),
-            ),
+            value: s.qibla_distance_km(distanceKm.round().toLocalized(context)),
             label: s.qibla_to_makkah,
           ),
         ),

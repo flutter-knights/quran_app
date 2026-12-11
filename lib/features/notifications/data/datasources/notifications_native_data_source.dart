@@ -16,19 +16,16 @@ class PlatformNotImplementedException implements Exception {
 abstract class NotificationsNativeDataSource {
   Future<void> enableStrip(PrayerStripWindow window);
   Future<void> disableStrip();
-  Future<void> refreshStrip(PrayerStripWindow window);
   Future<void> scheduleDailyAdhans({
     required List<Map<String, dynamic>> days,
     required Map<String, Map<String, Object>> alerts,
     required String localeCode,
   });
-  Future<void> cancelAllAdhans();
   Future<void> schedulePrayerReminders({
     required List<Map<String, dynamic>> days,
     required Map<String, Map<String, Object>> reminders,
     required String localeCode,
   });
-  Future<void> cancelAllReminders();
 
   /// Debug-only. Fires a one-off adhan `delay` from now via the native pipeline.
   Future<void> scheduleTestAdhan({
@@ -81,10 +78,6 @@ class NotificationsNativeDataSourceImpl
   Future<void> disableStrip() => _invoke('disableStrip');
 
   @override
-  Future<void> refreshStrip(PrayerStripWindow window) =>
-      _invoke('refreshStrip', window.toJson());
-
-  @override
   Future<void> scheduleDailyAdhans({
     required List<Map<String, dynamic>> days,
     required Map<String, Map<String, Object>> alerts,
@@ -96,9 +89,6 @@ class NotificationsNativeDataSourceImpl
   });
 
   @override
-  Future<void> cancelAllAdhans() => _invoke('cancelAllAdhans');
-
-  @override
   Future<void> schedulePrayerReminders({
     required List<Map<String, dynamic>> days,
     required Map<String, Map<String, Object>> reminders,
@@ -108,9 +98,6 @@ class NotificationsNativeDataSourceImpl
     'reminders': reminders,
     'localeCode': localeCode,
   });
-
-  @override
-  Future<void> cancelAllReminders() => _invoke('cancelAllReminders');
 
   @override
   Future<void> scheduleTestAdhan({

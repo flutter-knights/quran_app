@@ -11,14 +11,13 @@ import 'package:quran_app/features/quran_playback/presentation/cubit/playback/pl
 import 'package:quran_app/features/quran_playback/presentation/widgets/surah_download_button.dart';
 import 'package:quran_app/features/surah/domain/entities/surah_entity.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
+import 'package:quran_app/features/surah/presentation/utils/surah_caption.dart';
 import 'package:quran_app/generated/l10n.dart';
 
 class SurahListTile extends StatelessWidget {
   final SurahEntity surah;
 
   const SurahListTile({super.key, required this.surah});
-
-  String _ayahLabel(int count) => count > 10 ? "آية" : "آيات";
 
   void _openMushaf(BuildContext context) => context.push(
     AppRouter.mushafPath,
@@ -28,10 +27,12 @@ class SurahListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
+    final strings = S.of(context);
+    final (place, ayahs) = surahRevelationLabel(context, surah.number);
     final meta = [
-      surah.revelationType,
-      "${surah.numberOfAyahs.toLocalized(context)} ${_ayahLabel(surah.numberOfAyahs)}",
-      "صفحة ${surah.pageNumber.toLocalized(context)}",
+      place,
+      ayahs,
+      strings.page_label(surah.pageNumber.toLocalized(context)),
     ].join(' · ');
 
     return PrettierTap(

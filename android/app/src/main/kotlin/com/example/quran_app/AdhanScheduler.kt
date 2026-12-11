@@ -84,17 +84,6 @@ object AdhanScheduler {
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, healIntent(context))
     }
 
-    fun cancelAll(context: Context) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        AlarmSlots.cancelAll(context, AdhanAlarmReceiver::class.java, AlertPlanner.ADHAN_BASE)
-        am.cancel(healIntent(context))
-        AlertStore.writeSnapshot(context, AlertStore.ADHAN_PREFS, AlertStore.ADHAN_SNAPSHOT, null)
-        val now = System.currentTimeMillis()
-        AlertStore.writeArmed(context, AlertPlanner.pruneArmed(AlertStore.readArmed(context).filterValues { it.triggerAt <= now }, now))
-        AlertStore.remove(context, AlertStore.SCHEDULED_UNTIL)
-        Log.i(TAG, "cancelAll: cleared adhan slots, heal alarm and snapshot")
-    }
-
     fun testExtras(localeCode: String, sound: String, ringInSilent: Boolean, triggerAt: Long): Map<String, Any> = mapOf(
         AdhanAlarmReceiver.EXTRA_PRAYER to "dhuhr",
         AdhanAlarmReceiver.EXTRA_LOCALE to localeCode,

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_data_source.dart';
@@ -11,24 +12,22 @@ class _MockLocal extends Mock implements AhadithLocalDataSource {}
 class _MockRemote extends Mock implements AhadithRemoteDataSource {}
 
 Hadith _h(String number) => Hadith(
-      hadithNumber: number,
-      englishHadith: '',
-      arabicHadith: '',
-      englishNarrator: '',
-      englishHeader: '',
-      arabicHeader: '',
-      status: HadithStatus.sahih,
-      chapterId: 1,
-    );
+  hadithNumber: number,
+  englishHadith: '',
+  arabicHadith: '',
+  englishNarrator: '',
+  englishHeader: '',
+  arabicHeader: '',
+  status: HadithStatus.sahih,
+  chapterId: 1,
+);
 
 /// A densely-numbered page: page p holds numbers (p-1)*100+1 .. p*100.
 HadithPage _numericPage(int p) => HadithPage(
-      ahadithList: [
-        for (var i = (p - 1) * 100 + 1; i <= p * 100; i++) _h('$i'),
-      ],
-      currentPage: p,
-      lastPage: false,
-    );
+  ahadithList: [for (var i = (p - 1) * 100 + 1; i <= p * 100; i++) _h('$i')],
+  currentPage: p,
+  lastPage: false,
+);
 
 void main() {
   late _MockLocal local;
@@ -126,6 +125,87 @@ void main() {
         (f) => fail('expected Right, got Left($f)'),
         (h) => expect(h?.hadithNumber, '7a'),
       );
+    });
+  });
+
+  group('errors and lookups', () {
+    setUp(() => when(() => local.getCachedPage(any(), any())).thenReturn(null));
+
+    test(
+      'a network failure during the next scan is a Left, not the end',
+      () async {
+        when(
+          () => remote.getAhadithPage(any(), any()),
+        ).thenThrow(DioException(requestOptions: RequestOptions(path: '')));
+
+        final next = await sut.getNextHadith(
+          bookSlug: 'sahih-bukhari',
+          currentHadithNumber: '5',
+        );
+        final previous = await sut.getPreviousHadith(
+          bookSlug: 'sahih-bukhari',
+          currentHadithNumber: '5',
+        );
+
+        expect(next.isLeft(), isTrue);
+        expect(previous.isLeft(), isTrue);
+      },
+    );
+
+    test('a non-Dio exception while fetching a page becomes a Left', () async {
+      when(
+        () => remote.getAhadithPage(any(), any()),
+      ).thenThrow(StateError('x'));
+
+      final result = await sut.getAhadithPage(1, 'sahih-bukhari');
+
+      expect(result.isLeft(), isTrue);
+    });
+
+    test(
+      'getHadithByNumber reads the local cache before the network',
+      () async {
+        when(
+          () => local.getAhadithByNumbers(any(), any()),
+        ).thenReturn((found: [_h('7')], missing: []));
+
+        final result = await sut.getHadithByNumber(
+          bookSlug: 'sahih-bukhari',
+          hadithNumber: '7',
+        );
+
+        expect(result.getOrElse(() => null)?.hadithNumber, '7');
+        verifyNever(() => remote.getAhadithByNumbers(any(), any()));
+      },
+    );
+
+    test(
+      'getHadithByNumber falls back to the network when not cached',
+      () async {
+        when(
+          () => local.getAhadithByNumbers(any(), any()),
+        ).thenReturn((found: [], missing: ['7']));
+        when(
+          () => remote.getAhadithByNumbers(any(), any()),
+        ).thenAnswer((_) async => [_h('7')]);
+
+        final result = await sut.getHadithByNumber(
+          bookSlug: 'sahih-bukhari',
+          hadithNumber: '7',
+        );
+
+        expect(result.getOrElse(() => null)?.hadithNumber, '7');
+      },
+    );
+
+    test('getCachedBook returns every cached hadith of the book', () async {
+      when(
+        () => local.getBookHadiths('sahih-bukhari'),
+      ).thenReturn([_h('1'), _h('2')]);
+
+      final result = await sut.getCachedBook('sahih-bukhari');
+
+      expect(result.getOrElse(() => []).map((h) => h.hadithNumber), ['1', '2']);
     });
   });
 }

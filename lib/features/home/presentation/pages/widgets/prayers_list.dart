@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/core/constants/prayers_list_constants.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/helper%20functions/time_helpers.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_countdown_cubit.dart';
@@ -20,23 +19,33 @@ class PrayersList extends StatelessWidget {
     // DateTime.now() — so the label stays correct after the post-Isha roll.
     final isFriday =
         prayerTimes.date.gregorianDate.gregorianDate().weekday ==
-            DateTime.friday;
-    return BlocBuilder<PrayerCountdownCubit, PrayerCountdownState>(
-      builder: (context, state) {
+        DateTime.friday;
+    final is24 = context.select(
+      (SettingsCubit c) => c.state.settingsModel.isFormat12Hours,
+    );
+    final s = S.of(context);
+    final prayers = prayersMap(s);
+    return BlocSelector<
+      PrayerCountdownCubit,
+      PrayerCountdownState,
+      PrayerName?
+    >(
+      selector: (state) => state is PrayerCountdownTick
+          ? state.prayerCountdown.nextPrayer
+          : null,
+      builder: (context, nextPrayer) {
         return Row(
           spacing: 6,
           children: prayersList.map((prayerName) {
             final label = (isFriday && prayerName == PrayerName.dhuhr)
-                ? S.of(context).jumuah
-                : prayersMap[prayerName]!.prayerName;
+                ? s.jumuah
+                : prayers[prayerName]!.prayerName;
             return SinglePrayerCard(
-              iconDir: prayersMap[prayerName]!.prayerIcon,
+              iconDir: prayers[prayerName]!.prayerIcon,
               prayerName: label,
               time24: prayerTimes.timings[prayerName]!,
-              is24: sl<SettingsCubit>().state.settingsModel.isFormat12Hours,
-              isNext: state is PrayerCountdownTick
-                  ? state.prayerCountdown.nextPrayer == prayerName
-                  : false,
+              is24: is24,
+              isNext: nextPrayer == prayerName,
             );
           }).toList(),
         );

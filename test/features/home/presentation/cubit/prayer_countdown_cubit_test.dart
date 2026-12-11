@@ -171,6 +171,27 @@ void main() {
       await cubit.close();
     },
   );
+  test(
+    'before Fajr on the context day does NOT fire an after-Isha refresh',
+    () async {
+      final day = DateTime(2026, 11, 15);
+      final cubit = PrayerCountdownCubit(
+        clock: () => day.add(const Duration(hours: 3)),
+      );
+      final emitted = <PrayerCountdownState>[];
+      final sub = cubit.stream.listen(emitted.add);
+
+      cubit.startTimer(ctxFor(day));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(emitted.whereType<PrayerCountdownTick>().isNotEmpty, isTrue);
+      expect(emitted.whereType<PrayerCountdownRequestRefresh>(), isEmpty);
+
+      await sub.cancel();
+      await cubit.close();
+    },
+  );
+
   group('next prayer with a fixed clock', () {
     const timings = {
       PrayerName.fajr: '04:52',

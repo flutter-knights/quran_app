@@ -2,7 +2,6 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:quran_app/core/constants/hadith_constants.dart';
 import 'package:quran_app/core/errors/failure.dart';
-import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_data_source.dart';
 import 'package:quran_app/features/ahadith/data/datasources/remote/ahadith_remote_data_source.dart';
 import 'package:quran_app/features/ahadith/data/repositories/hadith_lookups.dart';
@@ -11,6 +10,8 @@ import 'package:quran_app/features/ahadith/domain/entities/download_progress.dar
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_page.dart';
 import 'package:quran_app/features/ahadith/domain/repositories/ahadith_repository.dart';
+
+typedef _Located = ({int page, int index, List<Hadith> list});
 
 class AhadithRepositoryImpl implements AhadithRepository {
   final AhadithLocalDataSource ahadithLocalDataSource;
@@ -41,9 +42,9 @@ class AhadithRepositoryImpl implements AhadithRepository {
           pageNumber,
           bookSlug,
         );
-        ahadithLocalDataSource.cachePage(page, pageNumber, bookSlug);
-      } on DioException catch (e) {
-        return left(UnknownFailure(e.toString()));
+        await ahadithLocalDataSource.cachePage(page, pageNumber, bookSlug);
+      } catch (e) {
+        return left(Failure.fromException(e));
       }
     }
 
@@ -68,26 +69,36 @@ class AhadithRepositoryImpl implements AhadithRepository {
         chapterNumber: chapterNumber,
       );
       return Right(_decoratePage(page, chapterLookup));
-    } on DioException catch (e) {
+    } catch (e) {
       // The API answers a filter with no matches (e.g. Hasan in an all-Sahih
       // book) with 404 — that's an empty result, not an error.
-      if (e.response?.statusCode == 404) {
+      if (e is DioException && e.response?.statusCode == 404) {
         return Right(
           HadithPage(ahadithList: const [], currentPage: pageNumber, lastPage: true),
         );
       }
-      return left(UnknownFailure(e.toString()));
+      return left(Failure.fromException(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Hadith>>> getCachedBook(String bookSlug) async {
+    final chapterLookup = _bookLookupMaps[bookSlug] ?? {};
+    try {
+      final hadiths = ahadithLocalDataSource.getBookHadiths(bookSlug);
+      return Right([
+        for (final hadith in hadiths)
+          hadith.copyWith(chapter: chapterLookup[hadith.chapterId]),
+      ]);
+    } catch (e) {
+      return left(Failure.fromException(e));
     }
   }
 
   HadithPage _decoratePage(HadithPage page, Map<int, Chapter> chapterLookup) {
     final decorated = page.ahadithList
         .map(
-          (hadith) => hadith.copyWith(
-            chapter: chapterLookup[hadith.chapterId],
-            arabicNormalized:
-                AhadithHelpers.cleanArabicQuery(hadith.arabicHadith),
-          ),
+          (hadith) => hadith.copyWith(chapter: chapterLookup[hadith.chapterId]),
         )
         .toList();
     return page.copyWith(ahadithList: decorated);
@@ -117,7 +128,7 @@ class AhadithRepositoryImpl implements AhadithRepository {
           pageNumber,
           bookSlug,
         );
-        ahadithLocalDataSource.cachePage(page, pageNumber, bookSlug);
+        await ahadithLocalDataSource.cachePage(page, pageNumber, bookSlug);
         progress = ((pageNumber / totalPages) * 100).toInt();
         yield DownloadProgress(bookSlug: bookSlug, progress: progress);
 
@@ -144,38 +155,13 @@ class AhadithRepositoryImpl implements AhadithRepository {
     required String currentHadithNumber,
   }) async {
     final totalPages = HadithPagination.getTotalPages(bookSlug);
-
-    // Fast path: hadith numbers are roughly sequential, so the current hadith
-    // is near page ceil(number / kPageLimit). This avoids scanning (and, for
-    // an uncached book, re-fetching) every page from 1 on each navigation.
-    final located =
-        await _locateByEstimate(bookSlug, currentHadithNumber, totalPages);
-    if (located != null) {
-      return _nextFrom(
-        located.page,
-        located.index,
-        located.list,
-        bookSlug,
-        totalPages,
-      );
-    }
-
-    // Fallback: sparse/non-sequential numbering — scan from the start.
-    int page = 1;
-    while (page <= totalPages) {
-      final pageResult = await getAhadithPage(page, bookSlug);
-      final hadithList =
-          pageResult.fold((_) => <Hadith>[], (p) => p.ahadithList);
-      if (hadithList.isEmpty) return const Right(null);
-      final idx = hadithList.indexWhere(
-        (h) => h.hadithNumber == currentHadithNumber,
-      );
-      if (idx >= 0) {
-        return _nextFrom(page, idx, hadithList, bookSlug, totalPages);
-      }
-      page++;
-    }
-    return const Right(null);
+    final located = await _locate(bookSlug, currentHadithNumber, totalPages);
+    return located.fold(
+      (failure) async => Left(failure),
+      (found) => found == null
+          ? Future.value(const Right(null))
+          : _nextFrom(found.page, found.index, found.list, bookSlug, totalPages),
+    );
   }
 
   @override
@@ -184,24 +170,37 @@ class AhadithRepositoryImpl implements AhadithRepository {
     required String currentHadithNumber,
   }) async {
     final totalPages = HadithPagination.getTotalPages(bookSlug);
+    final located = await _locate(bookSlug, currentHadithNumber, totalPages);
+    return located.fold(
+      (failure) async => Left(failure),
+      (found) => found == null
+          ? Future.value(const Right(null))
+          : _prevFrom(found.page, found.index, found.list, bookSlug),
+    );
+  }
 
-    final located =
+  Future<Either<Failure, _Located?>> _locate(
+    String bookSlug,
+    String currentHadithNumber,
+    int totalPages,
+  ) async {
+    final estimated =
         await _locateByEstimate(bookSlug, currentHadithNumber, totalPages);
-    if (located != null) {
-      return _prevFrom(located.page, located.index, located.list, bookSlug);
-    }
+    if (estimated != null) return Right(estimated);
 
-    int page = 1;
-    while (page <= totalPages) {
-      final pageResult = await getAhadithPage(page, bookSlug);
-      final hadithList =
-          pageResult.fold((_) => <Hadith>[], (p) => p.ahadithList);
-      if (hadithList.isEmpty) return const Right(null);
-      final idx = hadithList.indexWhere(
-        (h) => h.hadithNumber == currentHadithNumber,
-      );
-      if (idx >= 0) return _prevFrom(page, idx, hadithList, bookSlug);
-      page++;
+    for (var page = 1; page <= totalPages; page++) {
+      final result = await getAhadithPage(page, bookSlug);
+      switch (result) {
+        case Left(:final value):
+          return Left(value);
+        case Right(:final value):
+          final list = value.ahadithList;
+          if (list.isEmpty) return const Right(null);
+          final index = list.indexWhere(
+            (h) => h.hadithNumber == currentHadithNumber,
+          );
+          if (index >= 0) return Right((page: page, index: index, list: list));
+      }
     }
     return const Right(null);
   }
@@ -209,7 +208,7 @@ class AhadithRepositoryImpl implements AhadithRepository {
   /// Locates [currentHadithNumber] by probing the estimated page (and its
   /// neighbors). Returns null when the estimate misses, so callers fall back to
   /// a full scan.
-  Future<({int page, int index, List<Hadith> list})?> _locateByEstimate(
+  Future<_Located?> _locateByEstimate(
     String bookSlug,
     String currentHadithNumber,
     int totalPages,
@@ -283,20 +282,20 @@ class AhadithRepositoryImpl implements AhadithRepository {
   }) async {
     final chapterLookup = _bookLookupMaps[bookSlug] ?? {};
     try {
-      final results = await ahadithRemoteDataSource.getAhadithByNumbers(
-        [hadithNumber],
-        bookSlug,
-      );
+      var results = ahadithLocalDataSource
+          .getAhadithByNumbers([hadithNumber], bookSlug)
+          .found;
+      if (results.isEmpty) {
+        results = await ahadithRemoteDataSource.getAhadithByNumbers(
+          [hadithNumber],
+          bookSlug,
+        );
+      }
       if (results.isEmpty) return const Right(null);
       final h = results.first;
-      return Right(
-        h.copyWith(
-          chapter: chapterLookup[h.chapterId],
-          arabicNormalized: AhadithHelpers.cleanArabicQuery(h.arabicHadith),
-        ),
-      );
-    } on DioException catch (e) {
-      return left(UnknownFailure(e.toString()));
+      return Right(h.copyWith(chapter: chapterLookup[h.chapterId]));
+    } catch (e) {
+      return left(Failure.fromException(e));
     }
   }
 

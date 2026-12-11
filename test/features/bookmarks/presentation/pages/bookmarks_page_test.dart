@@ -192,4 +192,25 @@ void main() {
         .map((i) => i.icon);
     expect(icons, contains(HugeIcons.strokeRoundedArrowLeft02));
   });
+
+  testWidgets('hadith rows sort by number, not by string', (tester) async {
+    await open(
+      tester,
+      hadiths: {
+        const HadithBookmark(bookSlug: 'bukhari', hadithNumber: '100'),
+        const HadithBookmark(bookSlug: 'bukhari', hadithNumber: '10'),
+        const HadithBookmark(bookSlug: 'bukhari', hadithNumber: '2'),
+        const HadithBookmark(bookSlug: 'bukhari', hadithNumber: '5, 6'),
+      },
+    );
+
+    await tester.scrollUntilVisible(find.text('الأحاديث'), 200);
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final rows = tester
+        .widgetList<Text>(find.textContaining('#'))
+        .map((t) => t.data!.split('#').last)
+        .toList();
+    expect(rows, ['٢', '٥, ٦', '١٠', '١٠٠']);
+  });
 }

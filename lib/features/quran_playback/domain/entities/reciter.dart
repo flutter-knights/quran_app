@@ -28,9 +28,9 @@ enum Reciter {
   String downloadKey(int surah) => '$name:$surah';
 
   String getAyahUrl(int surah, int ayah) {
-    const String baseUrl = "https://mirrors.quranicaudio.com/everyayah/";
-    String s = surah.toString().padLeft(3, '0');
-    String a = ayah.toString().padLeft(3, '0');
+    const baseUrl = "https://mirrors.quranicaudio.com/everyayah/";
+    final s = surah.toString().padLeft(3, '0');
+    final a = ayah.toString().padLeft(3, '0');
     return "$baseUrl$folderName/$s$a.mp3";
   }
 }

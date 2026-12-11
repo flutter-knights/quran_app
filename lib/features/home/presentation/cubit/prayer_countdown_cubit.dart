@@ -52,7 +52,7 @@ class PrayerCountdownCubit extends Cubit<PrayerCountdownState> {
     final now = _clock();
     final contextDate = ctx.date.gregorianDate();
 
-    PrayerName currentPrayer = PrayerName.isha;
+    PrayerName? passed;
     PrayerName nextPrayer = PrayerName.fajr;
 
     DateTime targetNextPrayerTime = ctx.prayerTimes.timings[PrayerName.fajr]!
@@ -65,7 +65,7 @@ class PrayerCountdownCubit extends Cubit<PrayerCountdownState> {
       );
 
       if (now.isAfter(prayerTime)) {
-        currentPrayer = prayerName;
+        passed = prayerName;
         continue;
       }
       // now <= prayerTime -> first upcoming (exact-equal counts as upcoming)
@@ -77,7 +77,7 @@ class PrayerCountdownCubit extends Cubit<PrayerCountdownState> {
     emit(
       PrayerCountdownTick(
         PrayerCountdown(
-          currentPrayer: currentPrayer,
+          currentPrayer: passed ?? PrayerName.isha,
           nextPrayer: nextPrayer,
           remainingTime: targetNextPrayerTime.difference(now),
         ),
@@ -85,7 +85,7 @@ class PrayerCountdownCubit extends Cubit<PrayerCountdownState> {
     );
 
     // After-Isha refresh: same gregorian day, current prayer is Isha.
-    if (currentPrayer == PrayerName.isha &&
+    if (passed == PrayerName.isha &&
         now.day == contextDate.day &&
         now.month == contextDate.month &&
         now.year == contextDate.year &&

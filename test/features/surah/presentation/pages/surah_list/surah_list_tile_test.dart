@@ -48,8 +48,6 @@ class _FakeDownloads extends Cubit<SurahDownloadState>
 final _surah = SurahEntity(
   number: 2,
   name: 'البقرة',
-  englishName: 'Al-Baqarah',
-  qcfSurahName: 'سُورَةُ ٱلْبَقَرَةِ',
   revelationType: 'مدنية',
   numberOfAyahs: 286,
   pageNumber: 2,
@@ -60,6 +58,7 @@ Future<Object?> _tap(
   _FakePlayback playback,
   Finder target, [
   List<(Reciter, int)>? downloads,
+  Locale? locale,
 ]) async {
   Object? extra;
   final router = GoRouter(
@@ -91,8 +90,10 @@ Future<Object?> _tap(
         S.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: S.delegate.supportedLocales,
+      locale: locale,
       routerConfig: router,
     ),
   );
@@ -149,4 +150,22 @@ void main() {
       2,
     );
   });
+
+  for (final (locale, meta) in [
+    (const Locale('en'), 'Madaniyya · 286 ayahs · Page 2'),
+    (const Locale('ar'), 'مدنية · ٢٨٦ آية · الصفحة ٢'),
+  ]) {
+    testWidgets('the meta line follows the ${locale.languageCode} locale', (
+      tester,
+    ) async {
+      await _tap(
+        tester,
+        _FakePlayback(),
+        find.byIcon(Icons.download_for_offline_outlined),
+        null,
+        locale,
+      );
+      expect(find.text(meta), findsOneWidget);
+    });
+  }
 }

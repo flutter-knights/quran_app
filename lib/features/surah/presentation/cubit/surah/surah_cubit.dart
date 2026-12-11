@@ -10,6 +10,7 @@ class SurahCubit extends Cubit<List<SurahEntity>> {
 
   Future<void> fetchSurahs() async {
     final result = await getSurahList.call(NoParams());
+    if (isClosed) return;
     emit(result);
   }
 }

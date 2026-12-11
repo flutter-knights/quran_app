@@ -13,7 +13,6 @@ import 'package:quran_app/features/notifications/domain/entities/system_settings
 abstract class NotificationsRepository {
   Future<Either<Failure, Unit>> enableStrip(PrayerStripWindow window);
   Future<Either<Failure, Unit>> disableStrip();
-  Future<Either<Failure, Unit>> refreshStrip(PrayerStripWindow window);
 
   Future<Either<Failure, Unit>> scheduleDailyAdhans({
     required List<PrayerTimes> days,
@@ -21,15 +20,11 @@ abstract class NotificationsRepository {
     required String localeCode,
   });
 
-  Future<Either<Failure, Unit>> cancelAllAdhans();
-
   Future<Either<Failure, Unit>> schedulePrayerReminders({
     required List<PrayerTimes> days,
     required Map<PrayerName, PrayerAlert> alerts,
     required String localeCode,
   });
-
-  Future<Either<Failure, Unit>> cancelAllReminders();
 
   Future<Either<Failure, Unit>> scheduleTestAdhan({
     required PrayerAlert alert,

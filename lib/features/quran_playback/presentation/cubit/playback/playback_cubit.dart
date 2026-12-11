@@ -7,7 +7,6 @@ import '../../../domain/entities/ayah_identifier.dart';
 import '../../../domain/entities/reciter.dart';
 import '../../../domain/repositories/quran_playback_repo.dart';
 import '../../../domain/services/aya_sequence_service.dart';
-import '../../../domain/services/quran_page_service.dart';
 import 'playback_state.dart';
 
 enum PlaybackStepKind { repeatAyah, advance, restartRange, stop }
@@ -77,7 +76,6 @@ PlaybackStep nextPlaybackStep(PlaybackState s, AyahSequenceService seq) {
 class PlaybackCubit extends Cubit<PlaybackState> {
   final AyahSequenceService ayahSequenceService;
   final QuranPlaybackRepo repository;
-  final QuranPageService pageService;
   final SettingsCubit settingsCubit;
 
   late final StreamSubscription _ayahSub;
@@ -88,12 +86,12 @@ class PlaybackCubit extends Cubit<PlaybackState> {
 
   int _playGeneration = 0;
   var _held = false;
+  var _readyGeneration = 0;
   AyahIdentifier? _heldAyah;
 
   PlaybackCubit({
     required this.ayahSequenceService,
     required this.repository,
-    required this.pageService,
     required this.settingsCubit,
   }) : super(
          PlaybackState(
@@ -203,6 +201,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
 
     Future<void> fail(String message) async {
       if (stale()) return;
+      _readyGeneration = generation;
       if (state.currentAyah != null) {
         await repository.stop();
         if (stale()) return;
@@ -218,7 +217,11 @@ class PlaybackCubit extends Cubit<PlaybackState> {
     }
 
     await result.fold((failure) async => fail(failure.message), (path) async {
-      await repository.setSpeed(state.speed);
+      try {
+        await repository.setSpeed(state.speed);
+      } finally {
+        if (!stale()) _readyGeneration = generation;
+      }
       if (stale()) return;
       if (_held) {
         _heldAyah = ayah;
@@ -228,6 +231,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
             isPlaying: false,
             isPaused: true,
             isLoading: false,
+            isPlayingBasmala: false,
             playedFromNetwork: !cached,
           ),
         );
@@ -259,7 +263,9 @@ class PlaybackCubit extends Cubit<PlaybackState> {
         );
         await played.fold((failure) => fail(failure.message), (_) async {});
       } else {
-        emit(state.copyWith(playedFromNetwork: !cached));
+        emit(
+          state.copyWith(playedFromNetwork: !cached, isPlayingBasmala: false),
+        );
         repository.notifyAyahChanged(ayah);
         final played = await repository.playPreparedAudio(path);
         await played.fold((failure) => fail(failure.message), (_) async {});
@@ -268,6 +274,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
   }
 
   void _handleNextAyah() {
+    if (_readyGeneration != _playGeneration) return;
     if (!state.isAutoPlaying || state.currentAyah == null) return;
     final step = nextPlaybackStep(state, ayahSequenceService);
     switch (step.kind) {
@@ -324,14 +331,6 @@ class PlaybackCubit extends Cubit<PlaybackState> {
       (_) {},
     );
   }
-
-  int? getPageForCurrentAyah() {
-    final ayah = state.currentAyah;
-    if (ayah == null) return null;
-    return pageService.getPageForAyah(ayah.surah, ayah.ayah);
-  }
-
-  Future<void> playFromAyah(AyahIdentifier ayah) => playSelected(ayah);
 
   Future<void> retry() async {
     final ayah = state.requestedAyah;
@@ -392,15 +391,6 @@ class PlaybackCubit extends Cubit<PlaybackState> {
   void setInfiniteRepeat(bool value, RepeatTarget target) =>
       emit(state.copyWith(infiniteRepeat: value, infiniteTarget: target));
 
-  /// Seeds the range without starting audio. Used to pre-populate the options
-  /// sheet when an ayah is selected but playback hasn't started yet, so the
-  /// sheet shows the correct surah instead of defaulting to Al-Fatiha.
-  void setRange({required AyahIdentifier start, required AyahIdentifier end}) {
-    _endSurah = end.surah;
-    _endAyah = end.ayah;
-    emit(state.copyWith(rangeStart: start, rangeEnd: end));
-  }
-
   /// Updates the active range end live (used by the expanded panel).
   void setRangeEnd(AyahIdentifier end) {
     _endSurah = end.surah;
@@ -419,12 +409,6 @@ class PlaybackCubit extends Cubit<PlaybackState> {
       await repository.stop();
       await _playAyah(activeAyah);
     }
-  }
-
-  void autoPlayPage(int pageNumber) {
-    final startAyah = pageService.getFirstAyahOfPage(pageNumber);
-    if (startAyah == null) return;
-    playSelected(startAyah);
   }
 
   Future<void> stop() async {

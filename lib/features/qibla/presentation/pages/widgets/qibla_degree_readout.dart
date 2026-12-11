@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
+import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/features/qibla/domain/entities/compass_rose.dart';
 import 'package:quran_app/features/qibla/presentation/utils/compass_rose_localization.dart';
 import 'package:quran_app/generated/l10n.dart';
@@ -18,7 +19,7 @@ class QiblaDegreeReadout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final deg = localizeDigits(context, bearing.round());
+    final deg = bearing.round().toLocalized(context);
     return Column(
       children: [
         Text(

@@ -32,6 +32,16 @@ class AhadithLocalDataSource {
     );
   }
 
+  List<Hadith> getBookHadiths(String bookSlug) {
+    final prefix = "${bookSlug}_";
+    final hadiths = [
+      for (final key in hadithBox.keys)
+        if (key.toString().startsWith(prefix))
+          ?hadithBox.get(key)?.toEntity(),
+    ];
+    return AhadithHelpers.sortHadiths(hadiths);
+  }
+
   ({List<Hadith> found, List<String> missing}) getAhadithByNumbers(
     List<String> ahadithNumbers,
     String bookSlug,
@@ -122,7 +132,11 @@ class AhadithLocalDataSource {
     return AhadithHelpers.sortHadiths(results);
   }
 
-  void cachePage(HadithPage hadithPage, int pageNumber, String bookSlug) {
+  Future<void> cachePage(
+    HadithPage hadithPage,
+    int pageNumber,
+    String bookSlug,
+  ) async {
     final Map<String, HadithHiveModel> entries = {};
 
     for (var hadith in hadithPage.ahadithList) {
@@ -138,22 +152,6 @@ class AhadithLocalDataSource {
       );
     }
 
-    hadithBox.putAll(entries);
-  }
-
-  Future<void> clearBookCache(String bookSlug) async {
-    final String prefix = "${bookSlug}_";
-
-    final keysToDelete = hadithBox.keys
-        .where((key) => key.toString().startsWith(prefix))
-        .toList();
-
-    if (keysToDelete.isNotEmpty) {
-      await hadithBox.deleteAll(keysToDelete);
-    }
-  }
-
-  Future<void> clearAllCache() async {
-    await hadithBox.clear();
+    await hadithBox.putAll(entries);
   }
 }

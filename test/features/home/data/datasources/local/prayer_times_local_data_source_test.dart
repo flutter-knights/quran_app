@@ -35,25 +35,25 @@ void main() {
   });
 
   PrayerTimes mkEntry(String ddMMyyyy) => PrayerTimes(
-        key: ddMMyyyy,
-        timings: const {
-          PrayerName.fajr: '04:00',
-          PrayerName.sunrise: '05:30',
-          PrayerName.dhuhr: '12:00',
-          PrayerName.asr: '15:30',
-          PrayerName.maghrib: '18:00',
-          PrayerName.isha: '19:30',
-        },
-        date: Date(
-          month: '1',
-          weekDay: 'Mon',
-          year: '1446',
-          day: '1',
-          enMonth: 'Muharram',
-          enWeekDay: 'Mon',
-          gregorianDate: ddMMyyyy,
-        ),
-      );
+    key: ddMMyyyy,
+    timings: const {
+      PrayerName.fajr: '04:00',
+      PrayerName.sunrise: '05:30',
+      PrayerName.dhuhr: '12:00',
+      PrayerName.asr: '15:30',
+      PrayerName.maghrib: '18:00',
+      PrayerName.isha: '19:30',
+    },
+    date: Date(
+      month: '1',
+      weekDay: 'Mon',
+      year: '1446',
+      day: '1',
+      enMonth: 'Muharram',
+      enWeekDay: 'Mon',
+      gregorianDate: ddMMyyyy,
+    ),
+  );
 
   String fmt(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}-'
@@ -79,21 +79,56 @@ void main() {
     });
   });
 
-  group('clearOldCache', () {
-    test('deletes entries strictly before yesterday (dd-MM-yyyy keys)',
-        () async {
+  group('isMonthCached', () {
+    List<PrayerTimes> monthFrom(DateTime start, DateTime end) => [
+      for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1)))
+        mkEntry(formatKey(date: d)),
+    ];
+
+    test('is true for the current month once past days are pruned', () async {
       final now = DateTime.now();
-      final older = fmt(now.subtract(const Duration(days: 10)));
-      final yesterday = fmt(now.subtract(const Duration(days: 1)));
-      final today = fmt(now);
+      final yesterday = DateTime(now.year, now.month, now.day - 1);
+      final lastDay = DateTime(yesterday.year, yesterday.month + 1, 0);
+      await ds.cache(monthFrom(yesterday, lastDay));
 
-      await ds.cache([mkEntry(older), mkEntry(yesterday), mkEntry(today)]);
-
-      expect(box.containsKey(older), isFalse,
-          reason: 'entry older than yesterday should be removed');
-      expect(box.containsKey(yesterday), isTrue);
-      expect(box.containsKey(today), isTrue);
+      expect(ds.isMonthCached(yesterday.year, yesterday.month), isTrue);
     });
+
+    test('is false when a needed day is missing', () async {
+      final now = DateTime.now();
+      final yesterday = DateTime(now.year, now.month, now.day - 1);
+      final lastDay = DateTime(yesterday.year, yesterday.month + 1, 0);
+      await ds.cache(monthFrom(yesterday, lastDay));
+      await box.delete(formatKey(date: lastDay));
+
+      expect(ds.isMonthCached(yesterday.year, yesterday.month), isFalse);
+    });
+
+    test('is false for a future month with no entries', () {
+      expect(ds.isMonthCached(2099, 1), isFalse);
+    });
+  });
+
+  group('clearOldCache', () {
+    test(
+      'deletes entries strictly before yesterday (dd-MM-yyyy keys)',
+      () async {
+        final now = DateTime.now();
+        final older = fmt(now.subtract(const Duration(days: 10)));
+        final yesterday = fmt(now.subtract(const Duration(days: 1)));
+        final today = fmt(now);
+
+        await ds.cache([mkEntry(older), mkEntry(yesterday), mkEntry(today)]);
+
+        expect(
+          box.containsKey(older),
+          isFalse,
+          reason: 'entry older than yesterday should be removed',
+        );
+        expect(box.containsKey(yesterday), isTrue);
+        expect(box.containsKey(today), isTrue);
+      },
+    );
 
     test('keeps entries from a future month', () async {
       final now = DateTime.now();

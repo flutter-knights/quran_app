@@ -25,9 +25,9 @@ class QiblaCubit extends Cubit<QiblaState> {
     DateTime Function()? now,
     bool? rawHeadingIsTrue,
     this.sensorTimeout = const Duration(seconds: 4),
-  })  : _now = now ?? DateTime.now,
-        _rawHeadingIsTrue = rawHeadingIsTrue ?? Platform.isIOS,
-        super(const QiblaInitial());
+  }) : _now = now ?? DateTime.now,
+       _rawHeadingIsTrue = rawHeadingIsTrue ?? Platform.isIOS,
+       super(const QiblaInitial());
 
   final GetCurrentLocationUseCase getCurrentLocation;
   final GetQiblaDirection getQiblaDirection;
@@ -45,34 +45,41 @@ class QiblaCubit extends Cubit<QiblaState> {
 
   /// Entry point — call once when the page mounts.
   Future<void> start() async {
+    if (isClosed) return;
     emit(const QiblaLoading());
-    await _locationSub?.cancel();
-    await _compassSub?.cancel();
+    final oldLocation = _locationSub;
+    final oldCompass = _compassSub;
+    _compassSub = null;
     _sensorTimer?.cancel();
     _locationSub = getCurrentLocation(NoParams()).listen(
       (result) {
         if (isClosed) return;
-        result.fold(
-          (failure) => emit(QiblaError(failure)),
-          _onLocation,
-        );
+        result.fold((failure) => emit(QiblaError(failure)), _onLocation);
       },
       onError: (Object e) {
         if (!isClosed) emit(QiblaError(UnknownFailure(e.toString())));
       },
     );
+    oldLocation?.cancel();
+    oldCompass?.cancel();
   }
 
   /// Re-run the whole pipeline (recalibrate button).
   Future<void> recalibrate() => start();
 
+  void retryIfFailed() {
+    if (state is QiblaError) start();
+  }
+
   Future<void> _onLocation(Location location) async {
     final direction = await getQiblaDirection(location);
-    _declination = await getMagneticDeclination(DeclinationParams(
-      latitude: location.latitude,
-      longitude: location.longitude,
-      date: _now(),
-    ));
+    _declination = await getMagneticDeclination(
+      DeclinationParams(
+        latitude: location.latitude,
+        longitude: location.longitude,
+        date: _now(),
+      ),
+    );
     if (isClosed) return;
 
     final current = state;
@@ -80,21 +87,25 @@ class QiblaCubit extends Cubit<QiblaState> {
         (current.direction.bearing - direction.bearing).abs() < 0.5) {
       // Near-identical re-emit (cached -> fresh location): refresh the facts but
       // keep the live compass subscription running (no needle dropout/restart).
-      emit(QiblaLoaded(
-        direction: direction,
-        locationName: _locationName(location),
-        hasCompass: current.hasCompass,
-        trueHeading: current.trueHeading,
-        accuracy: current.accuracy,
-      ));
+      emit(
+        QiblaLoaded(
+          direction: direction,
+          locationName: _locationName(location),
+          hasCompass: current.hasCompass,
+          trueHeading: current.trueHeading,
+          accuracy: current.accuracy,
+        ),
+      );
       return;
     }
 
-    emit(QiblaLoaded(
-      direction: direction,
-      locationName: _locationName(location),
-      hasCompass: true, // optimistic; flipped false on null/timeout
-    ));
+    emit(
+      QiblaLoaded(
+        direction: direction,
+        locationName: _locationName(location),
+        hasCompass: true, // optimistic; flipped false on null/timeout
+      ),
+    );
 
     _listenToCompass();
   }
@@ -128,11 +139,13 @@ class QiblaCubit extends Cubit<QiblaState> {
         declination: _declination,
         rawIsTrue: _rawHeadingIsTrue,
       );
-      emit(s.copyWith(
-        trueHeading: trueHeading,
-        accuracy: reading.accuracy,
-        hasCompass: true,
-      ));
+      emit(
+        s.copyWith(
+          trueHeading: trueHeading,
+          accuracy: reading.accuracy,
+          hasCompass: true,
+        ),
+      );
     });
   }
 

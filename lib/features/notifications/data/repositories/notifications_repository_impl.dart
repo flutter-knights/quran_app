@@ -84,10 +84,6 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       _runAndroidOnly(native.disableStrip);
 
   @override
-  Future<Either<Failure, Unit>> refreshStrip(PrayerStripWindow window) =>
-      _run(() => native.refreshStrip(window));
-
-  @override
   Future<Either<Failure, Unit>> scheduleDailyAdhans({
     required List<PrayerTimes> days,
     required Map<PrayerName, PrayerAlert> alerts,
@@ -116,16 +112,6 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   });
 
   @override
-  Future<Either<Failure, Unit>> cancelAllAdhans() => _run(() async {
-    if (_isAndroid) {
-      await native.cancelAllAdhans();
-    } else {
-      await legacyScheduler.cancelAll();
-      await local.writeIosScheduledUntil(null);
-    }
-  });
-
-  @override
   Future<Either<Failure, Unit>> schedulePrayerReminders({
     required List<PrayerTimes> days,
     required Map<PrayerName, PrayerAlert> alerts,
@@ -146,12 +132,6 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       localeCode: localeCode,
     );
   });
-
-  @override
-  Future<Either<Failure, Unit>> cancelAllReminders() =>
-      _runOptional('cancelAllReminders', () async {
-        if (_isAndroid) await native.cancelAllReminders();
-      });
 
   @override
   Future<Either<Failure, Unit>> scheduleTestAdhan({

@@ -4,8 +4,10 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/design/surface_card.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
+import 'package:quran_app/core/widgets/design/app_retry_message.dart';
 import 'package:quran_app/core/widgets/design/app_screen_app_bar.dart';
 import 'package:quran_app/core/widgets/design/app_section_header.dart';
 import 'package:quran_app/core/widgets/design/icon_chip.dart';
@@ -176,16 +178,28 @@ class _AhadithListViewState extends State<AhadithListView> {
     final scheme = context.colorScheme;
     return BlocBuilder<AhadithCubit, AhadithState>(
       builder: (context, state) {
-        if (state is AhadithError && !state.paginationError) {
-          return Center(child: Text('error', style: TS.regular14));
+        void retry() =>
+            context.read<AhadithCubit>().fetchAhadith(bookSlug: widget.bookSlug);
+        final paginationError = state is AhadithError && state.paginationError;
+        if (state is AhadithError && !paginationError) {
+          return Center(
+            child: AppRetryMessage(
+              message: PendingS.of(context).mushaf_pageLoadFailed,
+              onRetry: retry,
+            ),
+          );
         }
         if (state is AhadithLoading) {
           return const AppListSkeleton();
         }
-        if (state is AhadithLoaded || state is AhadithLoadingMore) {
-          final List<Hadith> all = (state is AhadithLoaded)
-              ? state.ahadith
-              : (state as AhadithLoadingMore).oldAhadith;
+        if (state is AhadithLoaded ||
+            state is AhadithLoadingMore ||
+            paginationError) {
+          final all = switch (state) {
+            AhadithLoaded(:final ahadith) => ahadith,
+            AhadithLoadingMore(:final oldAhadith) => oldAhadith,
+            _ => context.read<AhadithCubit>().ahadith,
+          };
           final bool lastPage = (state is AhadithLoaded)
               ? state.lastPage
               : false;
@@ -219,7 +233,12 @@ class _AhadithListViewState extends State<AhadithListView> {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     if (index >= ahadith.length) {
-                      return const _LoadMoreSkeleton();
+                      return paginationError
+                          ? AppRetryMessage(
+                              message: PendingS.of(context).mushaf_pageLoadFailed,
+                              onRetry: retry,
+                            )
+                          : const _LoadMoreSkeleton();
                     }
                     return AhadithListItem(
                       hadith: ahadith[index],

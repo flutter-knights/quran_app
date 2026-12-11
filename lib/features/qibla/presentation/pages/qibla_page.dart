@@ -17,8 +17,29 @@ import 'package:quran_app/features/qibla/presentation/pages/widgets/qibla_skelet
 import 'package:quran_app/features/qibla/presentation/pages/widgets/qibla_status_pill.dart';
 import 'package:quran_app/generated/l10n.dart';
 
-class QiblaPage extends StatelessWidget {
+class QiblaPage extends StatefulWidget {
   const QiblaPage({super.key});
+
+  @override
+  State<QiblaPage> createState() => _QiblaPageState();
+}
+
+class _QiblaPageState extends State<QiblaPage> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => context.read<QiblaCubit>().retryIfFailed(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +60,12 @@ class QiblaPage extends StatelessWidget {
             ),
             Expanded(
               child: BlocBuilder<QiblaCubit, QiblaState>(
+                buildWhen: (previous, current) =>
+                    previous is! QiblaLoaded ||
+                    current is! QiblaLoaded ||
+                    previous.direction != current.direction ||
+                    previous.locationName != current.locationName ||
+                    previous.hasCompass != current.hasCompass,
                 builder: (context, state) {
                   if (state is QiblaLoading || state is QiblaInitial) {
                     return const QiblaSkeleton();
@@ -51,18 +78,7 @@ class QiblaPage extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
                       child: Column(
                         children: [
-                          QiblaStatusPill(
-                            isAligned: state.isAligned,
-                            needsCalibration: state.needsCalibration,
-                          ),
-                          const SizedBox(height: 18),
-                          QiblaCompassDial(
-                            bearing: state.direction.bearing,
-                            trueHeading: state.hasCompass
-                                ? state.trueHeading
-                                : null,
-                            size: 280,
-                          ),
+                          const _LiveCompass(),
                           const SizedBox(height: 18),
                           QiblaDegreeReadout(
                             bearing: state.direction.bearing,
@@ -115,5 +131,33 @@ class QiblaPage extends StatelessWidget {
       );
     }
     return Center(child: Text(failure.message, style: TS.regular14));
+  }
+}
+
+class _LiveCompass extends StatelessWidget {
+  const _LiveCompass();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<QiblaCubit, QiblaState>(
+      buildWhen: (_, current) => current is QiblaLoaded,
+      builder: (context, state) {
+        if (state is! QiblaLoaded) return const SizedBox.shrink();
+        return Column(
+          children: [
+            QiblaStatusPill(
+              isAligned: state.isAligned,
+              needsCalibration: state.needsCalibration,
+            ),
+            const SizedBox(height: 18),
+            QiblaCompassDial(
+              bearing: state.direction.bearing,
+              trueHeading: state.hasCompass ? state.trueHeading : null,
+              size: 280,
+            ),
+          ],
+        );
+      },
+    );
   }
 }
