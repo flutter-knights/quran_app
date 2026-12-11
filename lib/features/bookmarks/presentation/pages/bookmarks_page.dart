@@ -6,6 +6,7 @@ import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/design/app_screen_app_bar.dart';
@@ -51,7 +52,10 @@ class _BookmarksView extends StatelessWidget {
                     ..sort(
                       (a, b) => a.bookSlug != b.bookSlug
                           ? a.bookSlug.compareTo(b.bookSlug)
-                          : a.hadithNumber.compareTo(b.hadithNumber),
+                          : AhadithHelpers.compareHadithNumbers(
+                              a.hadithNumber,
+                              b.hadithNumber,
+                            ),
                     );
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),

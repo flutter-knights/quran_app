@@ -20,12 +20,18 @@ class _FakeRepo implements AhadithRepository {
     String bookSlug,
   ) async {
     final list = _pages[pageNumber] ?? const <Hadith>[];
-    return Right(HadithPage(
-      ahadithList: list,
-      currentPage: pageNumber,
-      lastPage: !_pages.containsKey(pageNumber + 1),
-    ));
+    return Right(
+      HadithPage(
+        ahadithList: list,
+        currentPage: pageNumber,
+        lastPage: !_pages.containsKey(pageNumber + 1),
+      ),
+    );
   }
+
+  @override
+  Future<Either<Failure, List<Hadith>>> getCachedBook(String bookSlug) async =>
+      const Right([]);
 
   @override
   Stream<DownloadProgress> downloadAllAhadith(String bookSlug) async* {}
@@ -34,15 +40,17 @@ class _FakeRepo implements AhadithRepository {
   List<Chapter> getBookChapters(String bookSlug) => const [];
 
   @override
-  Set<HadithStatus> getBookStatuses(String bookSlug) =>
-      const {HadithStatus.sahih, HadithStatus.hasan, HadithStatus.daeef};
+  Set<HadithStatus> getBookStatuses(String bookSlug) => const {
+    HadithStatus.sahih,
+    HadithStatus.hasan,
+    HadithStatus.daeef,
+  };
 
   @override
   Future<Either<Failure, Hadith?>> getHadithByNumber({
     required String bookSlug,
     required String hadithNumber,
-  }) async =>
-      const Right(null);
+  }) async => const Right(null);
 
   @override
   Future<Either<Failure, HadithPage>> getFilteredAhadithPage({
@@ -50,12 +58,9 @@ class _FakeRepo implements AhadithRepository {
     required String bookSlug,
     HadithStatus? status,
     int? chapterId,
-  }) async =>
-      Right(HadithPage(
-        ahadithList: const [],
-        currentPage: pageNumber,
-        lastPage: true,
-      ));
+  }) async => Right(
+    HadithPage(ahadithList: const [], currentPage: pageNumber, lastPage: true),
+  );
 
   @override
   Future<Either<Failure, Hadith?>> getNextHadith({
@@ -96,64 +101,81 @@ class _FakeRepo implements AhadithRepository {
 }
 
 Hadith _h(int n) => Hadith(
-      hadithNumber: '$n',
-      englishHadith: '',
-      arabicHadith: '',
-      englishNarrator: '',
-      englishHeader: '',
-      arabicHeader: '',
-      status: HadithStatus.sahih,
-      chapterId: 1,
-    );
+  hadithNumber: '$n',
+  englishHadith: '',
+  arabicHadith: '',
+  englishNarrator: '',
+  englishHeader: '',
+  arabicHeader: '',
+  status: HadithStatus.sahih,
+  chapterId: 1,
+);
 
 void main() {
   test('returns next hadith within same page', () async {
-    final sut = GetNextHadith(_FakeRepo({
-      1: [_h(1), _h(2), _h(3)]
-    }));
+    final sut = GetNextHadith(
+      _FakeRepo({
+        1: [_h(1), _h(2), _h(3)],
+      }),
+    );
     final r = await sut(bookSlug: 'b', currentHadithNumber: '1');
     r.fold((l) => fail('expected Right'), (h) => expect(h?.hadithNumber, '2'));
   });
 
   test('rolls to next page when current is last of its page', () async {
-    final sut = GetNextHadith(_FakeRepo({
-      1: [_h(1), _h(2)],
-      2: [_h(3)]
-    }));
+    final sut = GetNextHadith(
+      _FakeRepo({
+        1: [_h(1), _h(2)],
+        2: [_h(3)],
+      }),
+    );
     final r = await sut(bookSlug: 'b', currentHadithNumber: '2');
     r.fold((l) => fail('expected Right'), (h) => expect(h?.hadithNumber, '3'));
   });
 
   test('returns null at the end of the book', () async {
-    final sut = GetNextHadith(_FakeRepo({
-      1: [_h(1)]
-    }));
+    final sut = GetNextHadith(
+      _FakeRepo({
+        1: [_h(1)],
+      }),
+    );
     final r = await sut(bookSlug: 'b', currentHadithNumber: '1');
     r.fold((l) => fail('expected Right'), (h) => expect(h, isNull));
   });
 
   test('previous: returns prior hadith within same page', () async {
-    final sut = GetPreviousHadith(_FakeRepo({
-      1: [_h(1), _h(2), _h(3)]
-    }));
+    final sut = GetPreviousHadith(
+      _FakeRepo({
+        1: [_h(1), _h(2), _h(3)],
+      }),
+    );
     final r = await sut(bookSlug: 'b', currentHadithNumber: '2');
     r.fold((l) => fail('expected Right'), (h) => expect(h?.hadithNumber, '1'));
   });
 
-  test('previous: rolls to prior page when current is first of its page',
-      () async {
-    final sut = GetPreviousHadith(_FakeRepo({
-      1: [_h(1), _h(2)],
-      2: [_h(3)]
-    }));
-    final r = await sut(bookSlug: 'b', currentHadithNumber: '3');
-    r.fold((l) => fail('expected Right'), (h) => expect(h?.hadithNumber, '2'));
-  });
+  test(
+    'previous: rolls to prior page when current is first of its page',
+    () async {
+      final sut = GetPreviousHadith(
+        _FakeRepo({
+          1: [_h(1), _h(2)],
+          2: [_h(3)],
+        }),
+      );
+      final r = await sut(bookSlug: 'b', currentHadithNumber: '3');
+      r.fold(
+        (l) => fail('expected Right'),
+        (h) => expect(h?.hadithNumber, '2'),
+      );
+    },
+  );
 
   test('previous: returns null at the start of the book', () async {
-    final sut = GetPreviousHadith(_FakeRepo({
-      1: [_h(1), _h(2)]
-    }));
+    final sut = GetPreviousHadith(
+      _FakeRepo({
+        1: [_h(1), _h(2)],
+      }),
+    );
     final r = await sut(bookSlug: 'b', currentHadithNumber: '1');
     r.fold((l) => fail('expected Right'), (h) => expect(h, isNull));
   });

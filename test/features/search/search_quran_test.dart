@@ -76,6 +76,14 @@ void main() {
     expect(juz.page, 100); // _FakeBrowse.firstPageOfJuz(5) == 100
   });
 
+  test('Arabic-Indic digits add page and juz suggestions', () {
+    final r = sut('٥');
+    expect(r.suggestions.map((s) => s.kind),
+        containsAll([JumpKind.page, JumpKind.juz]));
+    final juz = r.suggestions.firstWhere((s) => s.kind == JumpKind.juz);
+    expect(juz.page, 100);
+  });
+
   test('out-of-range number yields no suggestions', () {
     expect(sut('999').suggestions, isEmpty);
   });

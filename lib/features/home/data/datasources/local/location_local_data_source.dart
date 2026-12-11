@@ -7,16 +7,12 @@ class LocationLocalDataSource {
   LocationLocalDataSource({required this.locationHiveBox});
 
   Future<void> cache(Location location) async {
-    locationHiveBox.put('userLocation', location.toHive());
+    await locationHiveBox.put('userLocation', location.toHive());
   }
 
   Location? getCached() {
     final locationHiveModel = locationHiveBox.get('userLocation');
     if (locationHiveModel == null) return null;
     return locationHiveModel.toEntity();
-  }
-
-  void clearCache() {
-    locationHiveBox.clear();
   }
 }

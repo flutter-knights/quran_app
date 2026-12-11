@@ -10,7 +10,6 @@ import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifie
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/domain/repositories/quran_playback_repo.dart';
 import 'package:quran_app/features/quran_playback/domain/services/aya_sequence_service.dart';
-import 'package:quran_app/features/quran_playback/domain/services/quran_page_service.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/settings/data/models/settings_model.dart';
@@ -20,8 +19,6 @@ import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.da
 class _MockRepo extends Mock implements QuranPlaybackRepo {}
 
 class _MockSeq extends Mock implements AyahSequenceService {}
-
-class _MockPage extends Mock implements QuranPageService {}
 
 class _FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
   _FakeSettings(super.initial);
@@ -48,7 +45,6 @@ class _FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
 void main() {
   late _MockRepo repo;
   late _MockSeq seq;
-  late _MockPage page;
   late _FakeSettings settings;
 
   const ayah25 = AyahIdentifier(surah: 2, ayah: 5);
@@ -66,7 +62,6 @@ void main() {
   setUp(() {
     repo = _MockRepo();
     seq = _MockSeq();
-    page = _MockPage();
     settings = _FakeSettings(
       SettingsState(
         SettingsModel(
@@ -98,7 +93,6 @@ void main() {
   PlaybackCubit build() => PlaybackCubit(
     ayahSequenceService: seq,
     repository: repo,
-    pageService: page,
     settingsCubit: settings,
   );
 
@@ -1542,6 +1536,159 @@ void main() {
         () => repo.playPreparedAudio('/a.mp3'),
       ]);
       await c.close();
+    });
+  });
+
+  group('interrupting a play', () {
+    const a21 = AyahIdentifier(surah: 2, ayah: 1);
+    const a22 = AyahIdentifier(surah: 2, ayah: 2);
+
+    setUp(() {
+      when(
+        () => repo.prepareAyahAudio(
+          ayah: any(named: 'ayah'),
+          reciter: any(named: 'reciter'),
+        ),
+      ).thenAnswer((_) async => const Right('/p.mp3'));
+      when(() => repo.notifyAyahChanged(any())).thenReturn(null);
+      when(
+        () => repo.playPreparedAudio(any()),
+      ).thenAnswer((_) async => const Right(null));
+      when(
+        () => repo.playPreparedAudioSequence(
+          any(),
+          onAdvanceToFinalTrack: any(named: 'onAdvanceToFinalTrack'),
+        ),
+      ).thenAnswer((_) async => const Right(null));
+      when(
+        () => seq.getNextAyah(
+          current: any(named: 'current'),
+          endSurah: any(named: 'endSurah'),
+          endAyah: any(named: 'endAyah'),
+        ),
+      ).thenReturn(a22);
+      when(
+        () => seq.getNextAyahs(
+          current: any(named: 'current'),
+          count: any(named: 'count'),
+          endSurah: any(named: 'endSurah'),
+          endAyah: any(named: 'endAyah'),
+        ),
+      ).thenReturn([]);
+    });
+
+    test('a skip during the basmala intro drops isPlayingBasmala', () async {
+      final c = build();
+
+      await c.playRange(
+        start: a21,
+        end: const AyahIdentifier(surah: 2, ayah: 9),
+      );
+      expect(c.state.isPlayingBasmala, isTrue);
+      await c.skipNext();
+
+      expect(c.state.isPlayingBasmala, isFalse);
+      await c.close();
+    });
+
+    test('a play without a basmala drops isPlayingBasmala', () async {
+      final c = build();
+
+      await c.playRange(
+        start: a21,
+        end: const AyahIdentifier(surah: 2, ayah: 9),
+      );
+      expect(c.state.isPlayingBasmala, isTrue);
+      await c.playRange(
+        start: ayah25,
+        end: const AyahIdentifier(surah: 2, ayah: 9),
+      );
+
+      expect(c.state.isPlayingBasmala, isFalse);
+      await c.close();
+    });
+
+    test(
+      'the old track completing while a new play prepares is ignored',
+      () async {
+        final done = StreamController<void>.broadcast();
+        final prepare = Completer<Either<Failure, String>>();
+        when(() => repo.onAudioCompleted).thenAnswer((_) => done.stream);
+        final c = build()
+          ..emit(const PlaybackState(isAutoPlaying: true, currentAyah: ayah25));
+        when(
+          () => repo.prepareAyahAudio(
+            ayah: a22,
+            reciter: any(named: 'reciter'),
+          ),
+        ).thenAnswer((_) => prepare.future);
+
+        final play = c.playRange(
+          start: a22,
+          end: const AyahIdentifier(surah: 2, ayah: 9),
+        );
+        await pumpEventQueue();
+        done.add(null);
+        await pumpEventQueue();
+        prepare.complete(const Right('/b.mp3'));
+        await play;
+
+        verifyNever(
+          () => seq.getNextAyah(
+            current: any(named: 'current'),
+            endSurah: any(named: 'endSurah'),
+            endAyah: any(named: 'endAyah'),
+          ),
+        );
+        verify(() => repo.playPreparedAudio('/b.mp3')).called(1);
+        await c.close();
+        await done.close();
+      },
+    );
+
+    test('auto-advance works again after a prepare throws', () async {
+      final done = StreamController<void>.broadcast();
+      when(() => repo.onAudioCompleted).thenAnswer((_) => done.stream);
+      when(() => repo.notifyAyahChanged(any())).thenReturn(null);
+      when(
+        () => repo.playPreparedAudio(any()),
+      ).thenAnswer((_) async => const Right(null));
+      when(
+        () => seq.getNextAyah(
+          current: any(named: 'current'),
+          endSurah: any(named: 'endSurah'),
+          endAyah: any(named: 'endAyah'),
+        ),
+      ).thenReturn(ayah26);
+      final c = build();
+      when(
+        () => repo.prepareAyahAudio(
+          ayah: a22,
+          reciter: any(named: 'reciter'),
+        ),
+      ).thenThrow(StateError('prepare failed'));
+
+      await expectLater(c.playSelected(a22), throwsStateError);
+      when(
+        () => repo.prepareAyahAudio(
+          ayah: a22,
+          reciter: any(named: 'reciter'),
+        ),
+      ).thenAnswer((_) async => const Right('/a.mp3'));
+      await c.playSelected(a22);
+      c.emit(c.state.copyWith(currentAyah: a22));
+      when(
+        () => repo.prepareAyahAudio(
+          ayah: ayah26,
+          reciter: any(named: 'reciter'),
+        ),
+      ).thenAnswer((_) async => const Right('/b.mp3'));
+      done.add(null);
+      await pumpEventQueue();
+
+      verify(() => repo.playPreparedAudio('/b.mp3')).called(1);
+      await c.close();
+      await done.close();
     });
   });
 }

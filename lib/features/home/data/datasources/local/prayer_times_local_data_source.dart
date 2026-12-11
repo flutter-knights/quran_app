@@ -35,13 +35,26 @@ class PrayerTimesLocalDataSource {
     return result;
   }
 
-  void clearCache() {
-    prayerTimesBox.clear();
+  bool isMonthCached(int year, int month) {
+    final threshold = _keepFrom();
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    final needed = [
+      for (var day = 1; day <= daysInMonth; day++)
+        if (!DateTime(year, month, day).isBefore(threshold)) day,
+    ].length;
+    final cached = getCachedKeysForMonth(
+      year: year,
+      month: month,
+    ).where((key) => !_tryParseKey(key)!.isBefore(threshold)).length;
+    return cached >= needed;
+  }
+
+  Future<void> clearCache() async {
+    await prayerTimesBox.clear();
   }
 
   Future<void> clearOldCache() async {
-    final now = DateTime.now();
-    final threshold = DateTime(now.year, now.month, now.day - 1);
+    final threshold = _keepFrom();
 
     final keysToRemove = <dynamic>[];
 
@@ -62,6 +75,11 @@ class PrayerTimesLocalDataSource {
       await prayerTimesBox.deleteAll(keysToRemove);
     }
   }
+}
+
+DateTime _keepFrom() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day - 1);
 }
 
 String formatKey({DateTime? date}) {

@@ -12,8 +12,8 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Handles the `quran_app/notifications` MethodChannel.
  *
- * Strip routes: enableStrip / refreshStrip / disableStrip → PrayerStripController.
- * Adhan routes: scheduleDailyAdhans / cancelAllAdhans / scheduleTestAdhan → AdhanScheduler.
+ * Strip routes: enableStrip / disableStrip → PrayerStripController.
+ * Adhan routes: scheduleDailyAdhans / scheduleTestAdhan → AdhanScheduler.
  */
 class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
@@ -40,13 +40,11 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             return
         }
         when (call.method) {
-            "enableStrip", "refreshStrip" -> handleEnableOrRefreshStrip(ctx, call, result)
+            "enableStrip" -> handleEnableStrip(ctx, call, result)
             "disableStrip" -> handleDisableStrip(ctx, result)
             "scheduleDailyAdhans" -> handleScheduleDailyAdhans(ctx, call, result)
-            "cancelAllAdhans" -> handleCancelAllAdhans(ctx, result)
             "scheduleTestAdhan" -> handleScheduleTestAdhan(ctx, call, result)
             "schedulePrayerReminders" -> handleSchedulePrayerReminders(ctx, call, result)
-            "cancelAllReminders" -> handleCancelAllReminders(ctx, result)
             "getReliabilityStatus" -> replyFromStore(ctx, result) { ReliabilityReader.read(it) }
             "ackMissed" -> handleAckMissed(ctx, call, result)
             "openSystemSettings" -> handleOpenSystemSettings(ctx, call, result)
@@ -60,7 +58,7 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    private fun handleEnableOrRefreshStrip(
+    private fun handleEnableStrip(
         ctx: Context, call: MethodCall, result: MethodChannel.Result
     ) {
         val json = PrayerStripWindow.channelArgsToJson(call.arguments)
@@ -94,10 +92,6 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         runInStore(ctx, result) { AdhanScheduler.sync(it, snapshot) }
     }
 
-    private fun handleCancelAllAdhans(ctx: Context, result: MethodChannel.Result) {
-        runInStore(ctx, result) { AdhanScheduler.cancelAll(it) }
-    }
-
     private fun handleScheduleTestAdhan(
         ctx: Context, call: MethodCall, result: MethodChannel.Result
     ) {
@@ -125,12 +119,6 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }.toMap()
         val snapshot = AlertPlanner.ReminderSnapshot(parseDays(args), reminders, localeOf(args), legacy = false)
         runInStore(ctx, result) { PrayerReminderScheduler.sync(it, snapshot) }
-    }
-
-    private fun handleCancelAllReminders(
-        ctx: Context, result: MethodChannel.Result,
-    ) {
-        runInStore(ctx, result) { PrayerReminderScheduler.cancelAll(it) }
     }
 
     private fun handleOpenSystemSettings(ctx: Context, call: MethodCall, result: MethodChannel.Result) {

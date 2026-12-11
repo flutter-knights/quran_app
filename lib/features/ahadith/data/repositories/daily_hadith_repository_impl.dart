@@ -82,9 +82,6 @@ class DailyHadithRepositoryImpl implements DailyHadithRepository {
       }
     }
     if (chapter == null) return hadith;
-    return hadith.copyWith(
-      chapter: chapter,
-      arabicNormalized: hadith.arabicHadithNormalized ?? hadith.arabicHadith,
-    );
+    return hadith.copyWith(chapter: chapter);
   }
 }

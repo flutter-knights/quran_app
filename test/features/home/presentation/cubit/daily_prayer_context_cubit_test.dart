@@ -184,4 +184,16 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('fetch after close is a no-op and does not throw', () async {
+    final cubit = DailyPrayerContextCubit(getDailyPrayerContext: usecase);
+    await cubit.close();
+
+    await cubit.fetchDailyPrayerContext(
+      method: CalculationMethod.auto,
+      school: AsrSchool.shafi,
+    );
+
+    verifyNever(() => usecase.call(any()));
+  });
 }

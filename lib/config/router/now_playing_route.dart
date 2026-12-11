@@ -12,9 +12,7 @@ void openNowPlaying(GoRouter router, AyahIdentifier? playing) {
   if (playing == null) return;
   final matches = router.routerDelegate.currentConfiguration.matches;
   final reader = matches.lastIndexWhere(
-    (m) =>
-        m.matchedLocation == AppRouter.mushafPath ||
-        m.matchedLocation == AppRouter.mushafImagePath,
+    (m) => m.matchedLocation == AppRouter.mushafPath,
   );
   if (reader == -1) {
     router.push(AppRouter.mushafPath, extra: MushafArgs.nowPlaying(playing));

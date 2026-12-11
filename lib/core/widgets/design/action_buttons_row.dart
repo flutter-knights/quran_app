@@ -50,7 +50,7 @@ class ActionBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final fg = _primary ? Colors.white : scheme.onSurfaceVariant;
+    final fg = _primary ? scheme.onPrimary : scheme.onSurfaceVariant;
     final bg = _primary
         ? scheme.primary
         : scheme.onSurface.withValues(alpha: 0.06);

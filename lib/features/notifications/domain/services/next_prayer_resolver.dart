@@ -5,7 +5,7 @@ import 'package:quran_app/core/constants/prayer_name.dart';
 class NextPrayerResolver {
   const NextPrayerResolver._();
 
-  static const _order = <PrayerName>[
+  static const _order = [
     PrayerName.fajr,
     PrayerName.dhuhr,
     PrayerName.asr,

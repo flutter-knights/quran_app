@@ -55,7 +55,6 @@ Future<void> initPlayback() async {
     () => PlaybackCubit(
       ayahSequenceService: sl<AyahSequenceService>(),
       repository: sl<QuranPlaybackRepo>(),
-      pageService: sl<QuranPageService>(),
       settingsCubit: sl<SettingsCubit>(),
     ),
   );

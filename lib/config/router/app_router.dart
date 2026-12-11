@@ -37,7 +37,6 @@ abstract class AppRouter {
   static const String splashPath = "/splash";
   static const String onboardingPath = "/onboarding";
   static const String mushafPath = "/mushaf";
-  static const String mushafImagePath = "/mushafImage";
   static const String surahListPath = "/surahList";
   static const String booksPath = "/books";
   static const String ahadithPath = "/ahadith";
@@ -161,12 +160,6 @@ abstract class AppRouter {
       ),
       GoRoute(
         path: mushafPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => _mushafScope(state),
-        ),
-      ),
-      GoRoute(
-        path: mushafImagePath,
         pageBuilder: _fadePage(
           builder: (context, state) => _mushafScope(state),
         ),
