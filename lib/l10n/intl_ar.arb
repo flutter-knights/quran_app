@@ -614,5 +614,28 @@
   "ayah_range_label": "سورة {surah}، الآيات {from}–{to}",
   "@ayah_range_label": {
     "placeholders": { "surah": { "type": "String" }, "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "failure_timeout": "استغرق الخادم وقتًا طويلًا في الرد.",
+  "failure_badCertificate": "شهادة الأمان غير صالحة.",
+  "failure_noInternet": "لا يوجد اتصال بالإنترنت.",
+  "failure_cancelled": "أُلغي الطلب.",
+  "failure_unexpected": "حدث خطأ غير متوقع.",
+  "failure_badRequest": "الطلب غير صالح.",
+  "failure_unauthorized": "الطلب غير مصرّح به.",
+  "failure_notFound": "لم يتم العثور على البيانات المطلوبة.",
+  "failure_server": "حدث خطأ في الخادم.",
+  "failure_locationDisabled": "خدمة الموقع متوقفة. فعّل GPS من الإعدادات.",
+  "failure_locationDeniedForever": "إذن الموقع مرفوض نهائيًا. فعّله يدويًا من إعدادات الجهاز.",
+  "failure_locationDenied": "تم رفض إذن الموقع. اسمح به لاستخدام الموقع.",
+  "failure_locationTimeout": "تعذّر تحديد الموقع خلال المهلة المحددة.",
+  "failure_locationUnknown": "حدث خطأ غير متوقع في تحديد الموقع.",
+  "failure_cache": "تعذّر الوصول إلى البيانات المحفوظة.",
+  "palette_neutralDark": "محايد داكن",
+  "palette_neutralLight": "محايد فاتح",
+  "palette_slateDark": "أردوازي داكن",
+  "palette_slateLight": "أردوازي فاتح",
+  "failure_serverStatus": "خطأ غير معروف في الخادم ({status}).",
+  "@failure_serverStatus": {
+    "placeholders": { "status": { "type": "int" } }
   }
 }

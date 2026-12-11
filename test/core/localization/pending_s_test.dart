@@ -60,7 +60,7 @@ void main() {
       final matches = method.allMatches(source).toList();
       expect(
         matches.length,
-        RegExp(r'String \w+\(String').allMatches(source).length,
+        RegExp(r'String \w+\((String|int)').allMatches(source).length,
       );
       for (final m in matches) {
         expect(ar[m[1]], toArb(unescape(m[3]!)), reason: 'ar ${m[1]}');

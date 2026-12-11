@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:quran_app/core/helper%20functions/coordinate_helpers.dart';
 import 'package:quran_app/features/home/data/models/prayer_times_model.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
@@ -15,8 +16,8 @@ class PrayerTimeRemoteDataSource {
     required int school,
   }) async {
     final queryParameters = <String, dynamic>{
-      'latitude': location.latitude,
-      'longitude': location.longitude,
+      'latitude': roundCoordinate(location.latitude),
+      'longitude': roundCoordinate(location.longitude),
       'method': method,
       'school': school,
     };

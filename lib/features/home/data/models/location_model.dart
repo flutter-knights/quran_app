@@ -11,6 +11,8 @@ class LocationModel extends Location {
   });
 
   factory LocationModel.fromJson({
+    required double latitude,
+    required double longitude,
     required Map<String, dynamic> arJson,
     required Map<String, dynamic> enJson,
   }) {
@@ -18,8 +20,8 @@ class LocationModel extends Location {
     final enAddress = enJson['address'];
 
     return LocationModel(
-      latitude: double.parse(arJson['lat']),
-      longitude: double.parse(arJson['lon']),
+      latitude: latitude,
+      longitude: longitude,
       country: arAddress['country'] ?? '',
       city:
           arAddress['city'] ??

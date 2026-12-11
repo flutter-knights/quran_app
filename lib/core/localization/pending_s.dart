@@ -405,4 +405,49 @@ class PendingS {
     if (mod >= 3 && mod <= 10) return 'مفعّل لـ$n صلوات';
     return 'مفعّل لـ$n صلاة';
   }
+
+  String get failure_timeout => _ar
+      ? 'استغرق الخادم وقتًا طويلًا في الرد.'
+      : 'Server took too long to respond.';
+  String get failure_badCertificate =>
+      _ar ? 'شهادة الأمان غير صالحة.' : 'Bad SSL certificate.';
+  String get failure_noInternet =>
+      _ar ? 'لا يوجد اتصال بالإنترنت.' : 'No internet connection.';
+  String get failure_cancelled =>
+      _ar ? 'أُلغي الطلب.' : 'Request was cancelled.';
+  String get failure_unexpected =>
+      _ar ? 'حدث خطأ غير متوقع.' : 'Unexpected error occurred.';
+  String get failure_badRequest => _ar ? 'الطلب غير صالح.' : 'Bad request.';
+  String get failure_unauthorized =>
+      _ar ? 'الطلب غير مصرّح به.' : 'Unauthorized request.';
+  String get failure_notFound => _ar
+      ? 'لم يتم العثور على البيانات المطلوبة.'
+      : 'Requested data not found.';
+  String get failure_server =>
+      _ar ? 'حدث خطأ في الخادم.' : 'Server error occurred.';
+  String failure_serverStatus(int status) => _ar
+      ? 'خطأ غير معروف في الخادم ($status).'
+      : 'Unknown server error ($status).';
+  String get failure_locationDisabled => _ar
+      ? 'خدمة الموقع متوقفة. فعّل GPS من الإعدادات.'
+      : 'Location services are disabled. Please enable GPS in settings.';
+  String get failure_locationDeniedForever => _ar
+      ? 'إذن الموقع مرفوض نهائيًا. فعّله يدويًا من إعدادات الجهاز.'
+      : 'Location permission is permanently denied. You must enable it manually in your device settings.';
+  String get failure_locationDenied => _ar
+      ? 'تم رفض إذن الموقع. اسمح به لاستخدام الموقع.'
+      : 'Location permission was denied. Please accept the request to use location.';
+  String get failure_locationTimeout => _ar
+      ? 'تعذّر تحديد الموقع خلال المهلة المحددة.'
+      : 'Failed to get location within the specified time.';
+  String get failure_locationUnknown => _ar
+      ? 'حدث خطأ غير متوقع في تحديد الموقع.'
+      : 'An unexpected location error occurred.';
+  String get failure_cache => _ar
+      ? 'تعذّر الوصول إلى البيانات المحفوظة.'
+      : 'Couldn\'t access the saved data.';
+  String get palette_neutralDark => _ar ? 'محايد داكن' : 'Neutral Dark';
+  String get palette_neutralLight => _ar ? 'محايد فاتح' : 'Neutral Light';
+  String get palette_slateDark => _ar ? 'أردوازي داكن' : 'Slate Dark';
+  String get palette_slateLight => _ar ? 'أردوازي فاتح' : 'Slate Light';
 }

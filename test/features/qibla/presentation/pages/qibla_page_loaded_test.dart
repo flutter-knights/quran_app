@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/features/qibla/domain/entities/compass_rose.dart';
 import 'package:quran_app/features/qibla/domain/entities/qibla_direction.dart';
 import 'package:quran_app/features/qibla/presentation/cubit/qibla_cubit.dart';
 import 'package:quran_app/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:quran_app/features/qibla/presentation/pages/widgets/qibla_compass_dial.dart';
+import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/generated/l10n.dart';
+
+import '../../../notifications/presentation/alerts_test_harness.dart';
 
 class _MockQiblaCubit extends MockCubit<QiblaState> implements QiblaCubit {}
 
@@ -18,9 +22,13 @@ class _MockQiblaCubit extends MockCubit<QiblaState> implements QiblaCubit {}
 /// Arabic locale. (The original page test only exercised the skeleton and the
 /// no-compass fallback.)
 void main() {
+  setUpAll(() => HydratedBloc.storage = MemStorage());
+
   testWidgets('renders the live compass view without overflow (Arabic locale)',
       (tester) async {
     final cubit = _MockQiblaCubit();
+    final settings = SettingsCubit();
+    addTearDown(settings.close);
     when(() => cubit.state).thenReturn(const QiblaLoaded(
       direction:
           QiblaDirection(bearing: 136, distanceKm: 1287, rose: CompassRose.se),
@@ -39,8 +47,13 @@ void main() {
       ],
       locale: const Locale('ar'),
       supportedLocales: S.delegate.supportedLocales,
-      home:
-          BlocProvider<QiblaCubit>.value(value: cubit, child: const QiblaPage()),
+      home: MultiBlocProvider(
+        providers: [
+          BlocProvider<QiblaCubit>.value(value: cubit),
+          BlocProvider<SettingsCubit>.value(value: settings),
+        ],
+        child: const QiblaPage(),
+      ),
     ));
     await tester.pump(const Duration(milliseconds: 500));
 

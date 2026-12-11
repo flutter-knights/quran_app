@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../core/helper functions/basmala_helpers.dart';
 import '../../../../settings/presentation/cubit/settings_cubit.dart';
 import '../../../domain/entities/ayah_identifier.dart';
 import '../../../domain/entities/reciter.dart';
@@ -182,7 +183,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
     // Prepare the basmala when starting any surah other than Al-Fatiha (1) or
     // At-Tawbah (9), so the canonical opening verse plays before ayah 1.
     String? basmalaPath;
-    if (ayah.ayah == 1 && ayah.surah != 1 && ayah.surah != 9) {
+    if (ayah.ayah == 1 && surahHasBasmala(ayah.surah)) {
       final basmalaResult = await repository.prepareAyahAudio(
         ayah: const AyahIdentifier(surah: 1, ayah: 1),
         reciter: state.reciter,

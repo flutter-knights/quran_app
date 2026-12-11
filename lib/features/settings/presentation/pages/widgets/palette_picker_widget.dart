@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:quran_app/config/theme/app_palette.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 
 class PalettePickerWidget extends StatelessWidget {
   const PalettePickerWidget({
@@ -46,15 +47,15 @@ class _PaletteTile extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  String get _label => switch (palette) {
-    ColorPalette.neutralDark => 'Neutral Dark',
-    ColorPalette.neutralLight => 'Neutral Light',
-    ColorPalette.slateDark => 'Slate Dark',
-    ColorPalette.slateLight => 'Slate Light',
-  };
-
   @override
   Widget build(BuildContext context) {
+    final ps = PendingS.of(context);
+    final label = switch (palette) {
+      ColorPalette.neutralDark => ps.palette_neutralDark,
+      ColorPalette.neutralLight => ps.palette_neutralLight,
+      ColorPalette.slateDark => ps.palette_slateDark,
+      ColorPalette.slateLight => ps.palette_slateLight,
+    };
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -72,7 +73,7 @@ class _PaletteTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 30, 0),
               child: Text(
-                _label,
+                label,
                 style: TS.bold12.copyWith(color: palette.onSurface),
                 maxLines: 2,
               ),

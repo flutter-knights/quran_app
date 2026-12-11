@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="root" path="app_flutter/userlocationcache.hive" />
+    <exclude domain="root" path="app_flutter/userlocationcache.hivec" />
+    <exclude domain="root" path="app_flutter/userlocationcache.lock" />
+</full-backup-content>

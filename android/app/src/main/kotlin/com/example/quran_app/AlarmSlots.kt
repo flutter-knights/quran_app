@@ -31,11 +31,6 @@ object AlarmSlots {
         AlertStore.writeSlots(context, base, slots.slots)
     }
 
-    fun cancelAll(context: Context, receiver: Class<out BroadcastReceiver>, base: Int) {
-        cancel(context, receiver, AlertPlanner.staleRequestCodes(base, emptySet()))
-        AlertStore.writeSlots(context, base, emptyList())
-    }
-
     fun schedule(context: Context, triggerAt: Long, pi: PendingIntent, alarmClock: Boolean) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {

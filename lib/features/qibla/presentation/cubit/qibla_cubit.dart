@@ -57,7 +57,7 @@ class QiblaCubit extends Cubit<QiblaState> {
         result.fold((failure) => emit(QiblaError(failure)), _onLocation);
       },
       onError: (Object e) {
-        if (!isClosed) emit(QiblaError(UnknownFailure(e.toString())));
+        if (!isClosed) emit(QiblaError(Failure.fromException(e)));
       },
     );
     oldLocation?.cancel();

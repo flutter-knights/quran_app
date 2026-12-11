@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:quran/quran.dart' as quran;
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/helper functions/basmala_helpers.dart';
 import '../../../../core/utils/dio_error_handler.dart';
 import '../../domain/entities/ayah_identifier.dart';
 import '../../domain/repositories/quran_playback_repo.dart';
@@ -254,7 +255,7 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
     };
     controller.onListen = () {
       final ayat = [
-        if (surah != 1 && surah != 9) const AyahIdentifier(surah: 1, ayah: 1),
+        if (surahHasBasmala(surah)) const AyahIdentifier(surah: 1, ayah: 1),
         for (var a = 1; a <= quran.getVerseCount(surah); a++)
           AyahIdentifier(surah: surah, ayah: a),
       ];
