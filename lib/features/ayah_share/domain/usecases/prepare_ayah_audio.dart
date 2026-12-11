@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/helper functions/basmala_helpers.dart';
 import '../../../quran_playback/domain/entities/ayah_identifier.dart';
 import '../../../quran_playback/domain/entities/reciter.dart';
 import '../../../quran_playback/domain/repositories/quran_playback_repo.dart';
@@ -21,7 +22,7 @@ class PrepareAyahAudio {
     AyahIdentifier ayah,
     Reciter reciter,
   ) async {
-    final hasBasmala = ayah.ayah == 1 && ayah.surah != 1 && ayah.surah != 9;
+    final hasBasmala = ayah.ayah == 1 && surahHasBasmala(ayah.surah);
     final tracks = <ReelAudio>[];
     for (final part in [
       if (hasBasmala) const AyahIdentifier(surah: 1, ayah: 1),

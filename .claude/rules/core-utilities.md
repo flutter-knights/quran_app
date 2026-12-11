@@ -9,6 +9,8 @@ Check here before writing a helper. Keep these pure: no widgets, no feature impo
 
 ## Helper functions (`core/helper functions/`, with a space; imported as `helper%20functions`)
 - **`normalizeArabic(String)`** (`arabic_normalizer.dart`): strips diacritics and folds letter variants for Quran search; apply it to both the query and the index. Pure Dart, safe in domain.
+- **`roundCoordinate(double)`** (`coordinate_helpers.dart`): rounds a latitude or longitude to 2 decimals (about 1 km); apply it to coordinates before they leave the device for a third-party API.
+- **`surahHasBasmala(surah)`** (`basmala_helpers.dart`): true for every surah except 1 and 9; use it instead of hand-writing `surah != 1 && surah != 9`.
 - **`AhadithHelpers`**: `cleanArabicQuery` (hadith search's own normalizer, kept separate on purpose), `sortHadiths`, `isArabic(text)`.
 - **`String.toIndicNumerals(localeCode)`** (`numeral_helpers.dart`) and **`Object.toLocalized(context)`** (`locale_helpers.dart`): ASCII → Arabic-Indic digits when the locale is Arabic. Use one of them for every number shown in Arabic; never hand-roll the digit map again.
 - **`toAsciiDigits(String)`** (`numeral_helpers.dart`): folds Arabic-Indic and Extended Arabic-Indic digits to ASCII before parsing user input.

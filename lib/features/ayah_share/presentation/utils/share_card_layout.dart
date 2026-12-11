@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/helper functions/basmala_helpers.dart';
 import '../../../quran_playback/domain/entities/ayah_identifier.dart';
 import '../../../surah/domain/entities/ayah_bound_entity.dart';
 import '../../../surah/domain/entities/normalized_rect.dart';
@@ -169,7 +170,7 @@ ShareCardLayout shareCardLayout({
   }
   y += box.height * headerScale + _headerGap * pitch;
 
-  if (ayah.surah != 1 && ayah.surah != 9) {
+  if (surahHasBasmala(ayah.surah)) {
     final rect = startPageBounds
         .firstWhere((b) => b.ayah.surah == ayah.surah && b.ayah.ayah == 0)
         .lines
