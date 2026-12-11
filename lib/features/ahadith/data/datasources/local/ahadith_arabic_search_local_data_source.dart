@@ -58,24 +58,24 @@ List<String> searchIndexEntries(
 class AhadithArabicSearchLocalDataSource {
   Map<String, ArabicIndexEntry>? _currentMapInMemory;
   Future<void>? _initFuture;
+  int _generation = 0;
 
   Future<void> initBook(String bookSlug) {
-    _initFuture = _loadIndex(bookSlug);
+    _initFuture = _loadIndex(bookSlug, ++_generation);
     return _initFuture!;
   }
 
-  Future<void> _loadIndex(String bookSlug) async {
+  Future<void> _loadIndex(String bookSlug, int generation) async {
+    Map<String, ArabicIndexEntry> index;
     try {
       final data = await rootBundle.load(
         AssetsDir.jsonDir('ahadith/$bookSlug.json.xz'),
       );
-      _currentMapInMemory = await compute(
-        decodeArabicIndex,
-        Uint8List.sublistView(data),
-      );
+      index = await compute(decodeArabicIndex, Uint8List.sublistView(data));
     } catch (_) {
-      _currentMapInMemory = {};
+      index = {};
     }
+    if (generation == _generation) _currentMapInMemory = index;
   }
 
   Future<List<String>> getSearchedHadithsNumbers({
@@ -101,6 +101,7 @@ class AhadithArabicSearchLocalDataSource {
   }
 
   void clearCurrentBook() {
+    _generation++;
     _currentMapInMemory = null;
     _initFuture = null;
   }

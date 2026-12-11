@@ -143,4 +143,23 @@ void main() {
       );
     });
   });
+
+  testWidgets('a book opened after going back keeps its own index', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      const query = 'حدثنا الحميدي';
+      final expected = AhadithArabicSearchLocalDataSource();
+      await expected.initBook('ibn-e-majah');
+      final source = AhadithArabicSearchLocalDataSource();
+      final bukhari = source.initBook('sahih-bukhari');
+      source.clearCurrentBook();
+      await source.initBook('ibn-e-majah');
+      await bukhari;
+      expect(
+        await source.getSearchedHadithsNumbers(query: query),
+        await expected.getSearchedHadithsNumbers(query: query),
+      );
+    });
+  });
 }
