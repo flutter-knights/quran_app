@@ -26,8 +26,22 @@ Hive adapters, for `*_model.dart` files (`build.yaml`).
 `test/tools/generate_mushaf_assets_test.dart` rewrites `assets/mushaf/**`, so it is skipped unless
 `GENERATE_MUSHAF_ASSETS=true` is set. Regenerate the mushaf only when its layout or fonts change:
 `GENERATE_MUSHAF_ASSETS=true flutter test test/tools/generate_mushaf_assets_test.dart --concurrency=1`.
+It writes 16-level lossless WebP pages through `cwebp` (`brew install webp`).
 
 There is no CI workflow. Run `analyze` and `test` locally before pushing; both must be clean.
+
+## Release
+
+`scripts/build_release.sh` builds two APKs into `build/release/`:
+
+- `al-furqan-<version>.apk`: for any Android phone (32- and 64-bit ARM).
+- `al-furqan-<version>-arm64.apk`: smaller, for 64-bit phones (almost every phone since 2019).
+
+It fails unless both are signed with the same certificate as 1.2.0 (today this Mac's debug key, the
+fallback in `android/app/build.gradle.kts`), because an APK signed with another key cannot install
+over the old one. Moving to a dedicated release key is a separate decision. Debug symbols go to
+`release-symbols/<version>/` (gitignored): attach them to the GitHub release and keep them for
+`flutter symbolize`. iOS: `flutter build ipa --split-debug-info=release-symbols/<version>/ios`.
 
 Localization regenerates from `lib/l10n/intl_*.arb` through the flutter_intl IDE extension on save.
 Do not run `intl_utils:generate` by hand, and never edit `lib/generated/`.
