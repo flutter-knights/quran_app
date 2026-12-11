@@ -20,13 +20,15 @@ Future<void> writeMushafWebp(
   final dir = await Directory.systemTemp.createTemp('mushaf_webp');
   try {
     final pam = File('${dir.path}/page.pam');
-    await pam.writeAsBytes([
-      ...ascii.encode(
-        'P7\nWIDTH $width\nHEIGHT $height\nDEPTH 4\nMAXVAL 255\n'
-        'TUPLTYPE RGB_ALPHA\nENDHDR\n',
-      ),
-      ...rgba,
-    ]);
+    final sink = pam.openWrite()
+      ..add(
+        ascii.encode(
+          'P7\nWIDTH $width\nHEIGHT $height\nDEPTH 4\nMAXVAL 255\n'
+          'TUPLTYPE RGB_ALPHA\nENDHDR\n',
+        ),
+      )
+      ..add(rgba);
+    await sink.close();
     final ProcessResult result;
     try {
       result = await Process.run(cwebp, [
@@ -44,7 +46,7 @@ Future<void> writeMushafWebp(
       throw StateError('$cwebp not found: brew install webp');
     }
     if (result.exitCode != 0) {
-      throw StateError('cwebp failed: ${result.stderr}');
+      throw StateError('$cwebp failed: ${result.stderr}');
     }
   } finally {
     await dir.delete(recursive: true);
