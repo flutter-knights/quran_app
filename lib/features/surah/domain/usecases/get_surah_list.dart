@@ -7,7 +7,7 @@ class GetSurahList extends UseCase<List<SurahEntity>, NoParams> {
   GetSurahList(this.repository);
 
   @override
-  Future<List<SurahEntity>> call(NoParams) {
+  Future<List<SurahEntity>> call(NoParams params) {
     return repository.getAllSurahs();
   }
 }
