@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
@@ -203,7 +204,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               onPressed: _onPrimary,
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
-                foregroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: context.colorScheme.primary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
