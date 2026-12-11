@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:quran_app/core/constants/assets_dir.dart';
 import 'package:quran_app/core/constants/hadith_constants.dart';
 import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
@@ -64,10 +65,17 @@ class AhadithArabicSearchLocalDataSource {
   }
 
   Future<void> _loadIndex(String bookSlug) async {
-    final data = await rootBundle.load('assets/json/ahadith_indices.zip');
-    final bytes = data.buffer.asUint8List();
-    _currentMapInMemory =
-        await compute(_parseZipInBackground, _ZipArgs(bytes, bookSlug));
+    try {
+      final data = await rootBundle.load(
+        AssetsDir.jsonDir('ahadith/$bookSlug.json.xz'),
+      );
+      _currentMapInMemory = await compute(
+        decodeArabicIndex,
+        Uint8List.sublistView(data),
+      );
+    } catch (_) {
+      _currentMapInMemory = {};
+    }
   }
 
   Future<List<String>> getSearchedHadithsNumbers({
@@ -98,21 +106,8 @@ class AhadithArabicSearchLocalDataSource {
   }
 }
 
-Map<String, ArabicIndexEntry> _parseZipInBackground(_ZipArgs args) {
-  final archive = ZipDecoder().decodeBytes(args.bytes);
-  final file = archive.findFile('${args.slug}.json');
-  if (file == null) return {};
-
-  final content = utf8.decode(file.content as List<int>);
-  final Map<String, dynamic> decoded = jsonDecode(content);
-  // Entries are expected in the enriched {t,c,s} form. Legacy bare-string
-  // entries parse with null chapter/grade, so chapter/grade filtering yields
-  // no Arabic matches until the asset is regenerated with chapter data.
+Map<String, ArabicIndexEntry> decodeArabicIndex(Uint8List xzBytes) {
+  final json = utf8.decode(XZDecoder().decodeBytes(xzBytes, verify: true));
+  final decoded = jsonDecode(json) as Map<String, dynamic>;
   return decoded.map((key, value) => MapEntry(key, parseIndexValue(value)));
-}
-
-class _ZipArgs {
-  final Uint8List bytes;
-  final String slug;
-  _ZipArgs(this.bytes, this.slug);
 }

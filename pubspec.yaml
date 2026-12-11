@@ -93,6 +93,7 @@ flutter:
     - assets/icons/
     - assets/images/
     - assets/json/
+    - assets/json/ahadith/
     - assets/mushaf/pages/
     - assets/mushaf/bounds/
 
