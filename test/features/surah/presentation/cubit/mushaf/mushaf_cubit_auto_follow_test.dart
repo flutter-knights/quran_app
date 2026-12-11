@@ -204,7 +204,7 @@ void main() {
       final n = _FakeNotifier();
       final cubit = _cubit(n, page: 50, playingPage: 50);
       n.value = a;
-      cubit.toggleSelection(a);
+      cubit.select(a);
       cubit.setPage(60, byUser: true);
       expect(cubit.state.selectedAyah, isNull);
       expect(cubit.state.followPlayback, isFalse);
@@ -236,7 +236,7 @@ void main() {
 
   group('in-place jumps', () {
     test('jumpTo records where the reader came from and clears selection', () {
-      final m = _tracked(page: 50)..toggleSelection(a);
+      final m = _tracked(page: 50)..select(a);
       m.jumpTo(582);
       expect(
         (m.state.currentPage, m.state.jumpFrom, m.state.selectedAyah),
@@ -245,7 +245,7 @@ void main() {
     });
 
     test('jumping to the page already showing changes nothing', () {
-      final m = _tracked(page: 50)..toggleSelection(a);
+      final m = _tracked(page: 50)..select(a);
       final states = <MushafState>[];
       final sub = m.stream.listen(states.add);
       addTearDown(sub.cancel);

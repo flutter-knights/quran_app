@@ -114,23 +114,23 @@ void main() {
 
   group('MushafCubit selection', () {
     blocTest<MushafCubit, MushafState>(
-      'toggleSelection sets when null',
+      'select sets when null',
       build: () => _buildCubit(_FakeNotifier()),
-      act: (c) => c.toggleSelection(a),
+      act: (c) => c.select(a),
       expect: () => [const MushafState(currentPage: 1, selectedAyah: a)],
     );
 
     blocTest<MushafCubit, MushafState>(
-      'toggleSelection clears when same key',
-      build: () => _buildCubit(_FakeNotifier())..toggleSelection(a),
-      act: (c) => c.toggleSelection(a),
-      expect: () => [const MushafState(currentPage: 1)],
+      'select emits nothing for the same key',
+      build: () => _buildCubit(_FakeNotifier())..select(a),
+      act: (c) => c.select(a),
+      expect: () => <MushafState>[],
     );
 
     blocTest<MushafCubit, MushafState>(
-      'toggleSelection replaces when different key',
-      build: () => _buildCubit(_FakeNotifier())..toggleSelection(a),
-      act: (c) => c.toggleSelection(b),
+      'select replaces when different key',
+      build: () => _buildCubit(_FakeNotifier())..select(a),
+      act: (c) => c.select(b),
       expect: () => [const MushafState(currentPage: 1, selectedAyah: b)],
     );
 
@@ -164,7 +164,7 @@ void main() {
 
   group('MushafCubit.setPage', () {
     test('byUser false keeps selection and follow', () {
-      final c = _buildCubit(_FakeNotifier())..toggleSelection(a);
+      final c = _buildCubit(_FakeNotifier())..select(a);
       c.setPage(5, byUser: false);
       expect(c.state.currentPage, 5);
       expect(c.state.selectedAyah, a);
@@ -179,7 +179,7 @@ void main() {
         final c = _buildCubit(n);
         c.setPage(5, byUser: true);
         expect(c.state.followPlayback, isFalse);
-        c.toggleSelection(b);
+        c.select(b);
         c.setPage(7, byUser: false);
         expect(c.state.currentPage, 7);
         expect(c.state.selectedAyah, b);
@@ -193,7 +193,7 @@ void main() {
       () {
         final n = _FakeNotifier()
           ..value = const AyahIdentifier(surah: 2, ayah: 1);
-        final c = _buildCubit(n)..toggleSelection(b);
+        final c = _buildCubit(n)..select(b);
         c.setPage(5, byUser: true);
         expect(c.state.currentPage, 5);
         expect(c.state.selectedAyah, isNull);

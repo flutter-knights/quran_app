@@ -38,8 +38,7 @@ MushafCubit _cubit() => MushafCubit(
 void main() {
   blocTest<MushafCubit, MushafState>(
     'clearSelection clears selectedAyah, leaves playingAyah intact',
-    build: () =>
-        _cubit()..toggleSelection(const AyahIdentifier(surah: 1, ayah: 1)),
+    build: () => _cubit()..select(const AyahIdentifier(surah: 1, ayah: 1)),
     act: (c) => c.clearSelection(),
     expect: () => [const MushafState(currentPage: 1)],
   );

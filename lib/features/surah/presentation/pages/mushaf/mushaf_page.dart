@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +30,6 @@ import '../../../../quran_playback/presentation/cubit/playback/playback_state.da
 import '../../../../quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 import '../../../../settings/presentation/cubit/settings_cubit.dart';
 import '../../../../tafsir/presentation/cubit/tafsir_cubit.dart';
-import '../../../domain/entities/ayah_bound_entity.dart';
 import '../../../domain/entities/last_read.dart';
 import '../../cubit/last_read/last_read_cubit.dart';
 import '../../cubit/mushaf/mushaf_cubit.dart';
@@ -48,6 +48,7 @@ import 'widgets/fasil_chooser.dart';
 import 'widgets/menu_sheet.dart';
 import 'widgets/mushaf_page_view.dart';
 import 'widgets/notice_chip.dart';
+import 'widgets/page_footer.dart';
 import 'widgets/player_leaf.dart';
 import 'widgets/reader_foot.dart';
 import 'widgets/running_head.dart';
@@ -80,7 +81,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   late final SettingsCubit _settingsCubit;
   late final TafsirCubit _tafsirCubit;
   final _studying = ValueNotifier(false);
+  final _controls = ValueNotifier(true);
+  bool _held = false;
+  bool _resumeOnClose = false;
   final _overlayHeight = ValueNotifier(0.0);
+  final _footHeight = ValueNotifier(0.0);
   final _chipHeight = ValueNotifier(0.0);
   AyahIdentifier? _slidFor;
 
@@ -121,7 +126,6 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (_settingsCubit.state.settingsModel.keepScreenOn) {
       widget.screenWake.hold(this, on: true);
     }
-    if (widget.args.focusAyah != null) _settingsCubit.markHintSeen();
     _resumeSub = nowPlayingResume.stream.listen(
       (_) => _mushafCubit.resumeFollow(),
     );
@@ -224,6 +228,8 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _studying.dispose();
     _overlayHeight.dispose();
     _chipHeight.dispose();
+    _controls.dispose();
+    _footHeight.dispose();
     widget.screenWake.hold(this, on: false);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -367,21 +373,26 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openMenu() async {
+  Future<void> _openPlaces() async {
+    final open = await PlacesSheet.show(context);
+    if (!mounted || open == null) return;
+    _jumpInPlace(open.page, focus: open.focus);
+  }
+
+  Future<void> _openMenu({bool search = false}) async {
     final state = _mushafCubit.state;
     final action = await MenuSheet.show(
       context,
       currentSurah: state.runningSurah,
       currentJuz: sl<QuranMetaService>().getPageMeta(state.currentPage).juz,
+      focusSearch: search,
     );
     if (!mounted) return;
     switch (action) {
       case MenuJump(:final page):
         _jumpInPlace(page);
       case MenuOpenPlaces():
-        final open = await PlacesSheet.show(context);
-        if (!mounted || open == null) return;
-        _jumpInPlace(open.page, focus: open.focus);
+        await _openPlaces();
       case MenuOpenDisplay():
         DisplaySheet.show(context);
       case MenuPlayPage():
@@ -432,7 +443,10 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
         _scrollOffsetFor(page) -
         position.pixels +
         lineBottom * _scrollPageHeight;
-    final need = bottom - (position.viewportDimension - _overlayHeight.value);
+    final covered = _studying.value
+        ? studyCover(position.viewportDimension)
+        : aboveFooter(_overlayHeight.value);
+    final need = bottom - (position.viewportDimension - covered);
     if (need <= 0) return;
     final turn = _turns.begin(_mushafCubit.state.currentPage);
     _scrollController
@@ -536,17 +550,54 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     }
   }
 
-  void _openStudy() {
+  void _openStudy({bool held = false}) {
+    _held = held;
     _studying.value = true;
     _holdStudiedPage();
+    final selected = _mushafCubit.state.selectedAyah;
+    if (selected != null &&
+        _effectiveMode(context) == MushafReadingMode.scroll) {
+      _slideScrollTo(selected);
+    }
+  }
+
+  void _closeStudy() {
+    _studying.value = false;
+    if (!_held) return;
+    _mushafCubit.clearSelection();
+    if (_resumeOnClose) _mushafCubit.resumeFollow();
   }
 
   void _closeLeaf() {
     if (_studying.value) {
-      _studying.value = false;
+      _closeStudy();
     } else {
       _mushafCubit.clearSelection();
     }
+  }
+
+  void _onHoldAyah(AyahIdentifier ayah) {
+    _settingsCubit.markHintSeen();
+    if (!_studying.value) {
+      _resumeOnClose = _mushafCubit.state.followPlayback;
+    }
+    final action = _settingsCubit.state.settingsModel.tapAction;
+    if (ayah.ayah != 0 && action == LeafTapAction.meaning) {
+      _openStudy(held: true);
+    }
+  }
+
+  void _onPageTap() {
+    if (_mushafCubit.state.selectedAyah != null) {
+      _closeLeaf();
+    } else {
+      _controls.value = !_controls.value;
+    }
+  }
+
+  bool _onPageDrag(ScrollStartNotification notification) {
+    if (notification.dragDetails != null) _controls.value = false;
+    return false;
   }
 
   void _stepAyah(int delta) {
@@ -558,6 +609,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       target.surah,
       target.ayah,
     );
+    if (page != _mushafCubit.state.currentPage) _resumeOnClose = false;
     if (page == _mushafCubit.state.currentPage) {
       _mushafCubit.stepTo(target, page: page);
       return;
@@ -593,11 +645,6 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                 a.playingAyah != b.playingAyah ||
                 (!a.followPlayback && b.followPlayback),
             listener: (_, state) => _onFollowChanged(state),
-          ),
-          BlocListener<MushafCubit, MushafState>(
-            listenWhen: (a, b) =>
-                a.selectedAyah == null && b.selectedAyah != null,
-            listener: (_, _) => _settingsCubit.markHintSeen(),
           ),
           BlocListener<MushafCubit, MushafState>(
             listenWhen: (a, b) => a.selectedAyah != b.selectedAyah,
@@ -652,12 +699,12 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                       surahName: surah == null
                           ? ''
                           : surahDisplayName(context, surah),
-                      page: page,
                       juz: meta.juz,
-                      hizb: meta.hizb,
                       colors: colors,
                       onBack: () => context.pop(),
                       onOpenMenu: _openMenu,
+                      onSearch: () => _openMenu(search: true),
+                      onPlaces: _openPlaces,
                     );
                   },
                 ),
@@ -665,12 +712,45 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                   child: LayoutBuilder(
                     builder: (context, constraints) => Stack(
                       children: [
-                        Positioned.fill(
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          bottom: pageFooterHeight,
                           child: ClipRect(
-                            child: _buildReadingArea(
-                              context,
-                              effectiveMode,
-                              constraints.biggest,
+                            child:
+                                NotificationListener<ScrollStartNotification>(
+                                  onNotification: _onPageDrag,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.translucent,
+                                    excludeFromSemantics: true,
+                                    onTap: _onPageTap,
+                                    child: _buildReadingArea(
+                                      context,
+                                      effectiveMode,
+                                      Size(
+                                        constraints.maxWidth,
+                                        constraints.maxHeight -
+                                            pageFooterHeight,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: BlocSelector<MushafCubit, MushafState, int>(
+                            selector: (s) => s.currentPage,
+                            builder: (context, page) => PageFooter(
+                              page: page,
+                              hizb: sl<QuranMetaService>()
+                                  .getPageMeta(page)
+                                  .hizb,
+                              colors: colors,
+                              onTap: _openMenu,
                             ),
                           ),
                         ),
@@ -705,6 +785,44 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                                   studying: _studying,
                                   onExpand: _openStudy,
                                 ),
+                                _MeasuredSize(
+                                  onChange: (size) =>
+                                      _footHeight.value = size.height,
+                                  child: _FootSlot(
+                                    controls: _controls,
+                                    child:
+                                        BlocBuilder<MushafCubit, MushafState>(
+                                          buildWhen: (a, b) =>
+                                              a.currentPage != b.currentPage ||
+                                              a.selectedAyah !=
+                                                  b.selectedAyah ||
+                                              a.pageAyahs != b.pageAyahs,
+                                          builder: (context, state) =>
+                                              ReaderFoot(
+                                                colors: colors,
+                                                onPrevious:
+                                                    state.currentPage > 1
+                                                    ? () => _turnBy(-1)
+                                                    : null,
+                                                onNext: state.currentPage < 604
+                                                    ? () => _turnBy(1)
+                                                    : null,
+                                                onListen:
+                                                    listenRange(
+                                                          selected: state
+                                                              .selectedAyah,
+                                                          ayahs:
+                                                              state.pageAyahs,
+                                                        ) ==
+                                                        null
+                                                    ? null
+                                                    : _onListen,
+                                                onDisplay: () =>
+                                                    DisplaySheet.show(context),
+                                              ),
+                                        ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -713,8 +831,10 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                           child: _StudyLayer(
                             studying: _studying,
                             colors: colors,
-                            onBack: () => _studying.value = false,
+                            onBack: _closeStudy,
                             onStep: _stepAyah,
+                            onListen: _onListen,
+                            onFasil: () => _openFawasil(null),
                           ),
                         ),
                       ],
@@ -732,28 +852,6 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                             onDownload: _downloadPlaying,
                           ),
                   ),
-                BlocBuilder<MushafCubit, MushafState>(
-                  buildWhen: (a, b) =>
-                      a.currentPage != b.currentPage ||
-                      a.selectedAyah != b.selectedAyah ||
-                      a.pageAyahs != b.pageAyahs,
-                  builder: (context, state) => ReaderFoot(
-                    colors: colors,
-                    onPrevious: state.currentPage > 1
-                        ? () => _turnBy(-1)
-                        : null,
-                    onNext: state.currentPage < 604 ? () => _turnBy(1) : null,
-                    onListen:
-                        listenRange(
-                              selected: state.selectedAyah,
-                              ayahs: state.pageAyahs,
-                            ) ==
-                            null
-                        ? null
-                        : _onListen,
-                    onMenu: _openMenu,
-                  ),
-                ),
               ],
             ),
           ),
@@ -803,7 +901,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           valueListenable: _overlayHeight,
           builder: (context, overlay, _) => ListView.builder(
             controller: _scrollController,
-            padding: EdgeInsets.only(bottom: overlay),
+            padding: EdgeInsets.only(bottom: aboveFooter(overlay)),
             itemCount: 604,
             itemExtent: _scrollPageHeight + _scrollPageGap,
             itemBuilder: (_, i) => Padding(
@@ -811,6 +909,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
               child: MushafPageView(
                 pageNumber: i + 1,
                 onOpenFawasil: _openFawasil,
+                onHoldAyah: _onHoldAyah,
               ),
             ),
           ),
@@ -833,6 +932,8 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       area: area,
       overlayHeight: _overlayHeight,
       chipHeight: _chipHeight,
+      footHeight: _footHeight,
+      studying: _studying,
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: PageView.builder(
@@ -843,6 +944,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
             child: MushafPageView(
               pageNumber: i + 1,
               onOpenFawasil: _openFawasil,
+              onHoldAyah: _onHoldAyah,
             ),
           ),
         ),
@@ -888,37 +990,66 @@ class _PageSlide extends StatelessWidget {
     required this.area,
     required this.overlayHeight,
     required this.chipHeight,
+    required this.footHeight,
+    required this.studying,
     required this.child,
   });
 
   final Size area;
   final ValueNotifier<double> overlayHeight;
   final ValueNotifier<double> chipHeight;
+  final ValueNotifier<double> footHeight;
+  final ValueNotifier<bool> studying;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([overlayHeight, chipHeight]),
+    listenable: Listenable.merge([
+      overlayHeight,
+      chipHeight,
+      footHeight,
+      studying,
+    ]),
     child: child,
     builder: (context, child) =>
-        BlocSelector<MushafCubit, MushafState, (double?, double?)>(
+        BlocSelector<
+          MushafCubit,
+          MushafState,
+          (double?, double?, double?, double?)
+        >(
           selector: (s) => (
             lineBottomOf(s.pageAyahs, s.selectedAyah ?? s.playingAyah),
+            s.selectedAyah == null
+                ? null
+                : firstLineOf(s.pageAyahs, s.selectedAyah!)?.y,
             pageBottomOf(s.pageAyahs),
+            pageTopOf(s.pageAyahs),
           ),
           builder: (context, bottoms) {
-            final (ayahBottom, pageBottom) = bottoms;
-            final end = ayahBottom != null
+            final (ayahBottom, ayahTop, pageBottom, pageTop) = bottoms;
+            final end = studying.value && ayahBottom != null && ayahTop != null
+                ? math.min(
+                    leafSlide(
+                      area: area,
+                      lineBottom: ayahBottom,
+                      overlay: studyCover(area.height),
+                    ),
+                    pageHeadroom(area: area, pageTop: ayahTop),
+                  )
+                : ayahBottom != null
                 ? leafSlide(
                     area: area,
                     lineBottom: ayahBottom,
-                    overlay: overlayHeight.value,
+                    overlay: aboveFooter(overlayHeight.value),
                   )
                 : pageBottom != null
-                ? leafSlide(
-                    area: area,
-                    lineBottom: pageBottom,
-                    overlay: chipHeight.value,
+                ? math.min(
+                    leafSlide(
+                      area: area,
+                      lineBottom: pageBottom,
+                      overlay: aboveFooter(chipHeight.value + footHeight.value),
+                    ),
+                    pageHeadroom(area: area, pageTop: pageTop!),
                   )
                 : 0.0;
             return TweenAnimationBuilder<double>(
@@ -1097,15 +1228,43 @@ class _LeafSlot extends StatelessWidget {
   }
 }
 
+class _FootSlot extends StatelessWidget {
+  const _FootSlot({required this.controls, required this.child});
+
+  final ValueListenable<bool> controls;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final screenReader = MediaQuery.accessibleNavigationOf(context);
+    final noAyah = context.select(
+      (MushafCubit c) => c.state.selectedAyah == null,
+    );
+    return ValueListenableBuilder(
+      valueListenable: controls,
+      builder: (context, shown, _) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: noAyah && (shown || screenReader)
+            ? child
+            : const SizedBox.shrink(key: ValueKey('no-foot')),
+      ),
+    );
+  }
+}
+
 class _StudyLayer extends StatefulWidget {
   const _StudyLayer({
     required this.studying,
     required this.colors,
     required this.onBack,
     required this.onStep,
+    required this.onListen,
+    required this.onFasil,
   });
 
   final ValueListenable<bool> studying;
+  final VoidCallback onListen;
+  final VoidCallback onFasil;
   final MushafPaperColors colors;
   final VoidCallback onBack;
   final void Function(int delta) onStep;
@@ -1115,64 +1274,46 @@ class _StudyLayer extends StatefulWidget {
 }
 
 class _StudyLayerState extends State<_StudyLayer> {
-  int? _boundsPage;
-  Future<List<AyahBoundEntity>>? _bounds;
-
-  Widget _leaf(BuildContext context, MushafState state, AyahIdentifier ayah) {
-    final page = sl<QuranPageService>().getPageForAyah(ayah.surah, ayah.ayah);
-    if (page != _boundsPage) {
-      _boundsPage = page;
-      _bounds = context.read<MushafCubit>().boundsFor(page).then((bounds) {
-        if (bounds.isEmpty && _boundsPage == page) _boundsPage = null;
-        return bounds;
-      });
-    }
-    final onPage = page == state.currentPage && state.pageAyahs.isNotEmpty;
+  Widget _leaf(AyahIdentifier ayah) {
     final previous = adjacentAyah(ayah, -1);
     final next = adjacentAyah(ayah, 1);
-    return FutureBuilder(
-      key: ValueKey(ayah),
-      future: _bounds,
-      initialData: onPage ? state.pageAyahs : null,
-      builder: (context, snapshot) => AyahStudyLeaf(
-        key: const ValueKey('study-leaf'),
-        ayah: ayah,
-        page: page,
-        lines:
-            (onPage ? state.pageAyahs : snapshot.data)
-                ?.where((b) => b.ayah == ayah)
-                .firstOrNull
-                ?.lines ??
-            const [],
-        colors: widget.colors,
-        onBack: widget.onBack,
-        onPrevious: previous == null ? null : () => widget.onStep(-1),
-        onNext: next == null ? null : () => widget.onStep(1),
-      ),
+    return AyahStudyLeaf(
+      key: const ValueKey('study-leaf'),
+      ayah: ayah,
+      colors: widget.colors,
+      onBack: widget.onBack,
+      onPrevious: previous == null ? null : () => widget.onStep(-1),
+      onNext: next == null ? null : () => widget.onStep(1),
+      onListen: widget.onListen,
+      onFasil: widget.onFasil,
     );
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: widget.studying,
-    builder: (context, studying, _) => BlocBuilder<MushafCubit, MushafState>(
-      buildWhen: (a, b) =>
-          a.selectedAyah != b.selectedAyah ||
-          a.currentPage != b.currentPage ||
-          a.pageAyahs != b.pageAyahs,
-      builder: (context, state) {
-        final ayah = state.selectedAyah;
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: studying && ayah != null && ayah.ayah != 0
-              ? GestureDetector(
-                  key: const ValueKey('study'),
-                  behavior: HitTestBehavior.opaque,
-                  child: _leaf(context, state, ayah),
-                )
-              : const SizedBox.shrink(key: ValueKey('no-study')),
-        );
-      },
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Align(
+      alignment: Alignment.bottomCenter,
+      child: FractionallySizedBox(
+        heightFactor: studyFraction(constraints.maxHeight),
+        widthFactor: 1,
+        child: ValueListenableBuilder(
+          valueListenable: widget.studying,
+          builder: (context, studying, _) =>
+              BlocSelector<MushafCubit, MushafState, AyahIdentifier?>(
+                selector: (s) => s.selectedAyah,
+                builder: (context, ayah) => AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: studying && ayah != null && ayah.ayah != 0
+                      ? GestureDetector(
+                          key: ValueKey(ayah),
+                          behavior: HitTestBehavior.opaque,
+                          child: _leaf(ayah),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('no-study')),
+                ),
+              ),
+        ),
+      ),
     ),
   );
 }

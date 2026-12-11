@@ -24,7 +24,6 @@ import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_leaf.dart';
-import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_strip.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_view.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/player_leaf.dart';
@@ -134,7 +133,9 @@ void main() {
     return (mushaf, h);
   }
 
-  testWidgets('head and foot are always visible', (tester) async {
+  testWidgets('the head and the bar show when the reader opens', (
+    tester,
+  ) async {
     await pump(tester);
 
     expect(find.byType(RunningHead), findsOneWidget);
@@ -280,15 +281,10 @@ void main() {
     expect(find.byType(AyahLeaf), findsNothing);
   });
 
-  testWidgets('the foot listen plays the selected ayah to the surah end', (
-    tester,
-  ) async {
-    final (_, h) = await pump(tester, state: _state(selected: _a6));
+  testWidgets('an open ayah hides the bar', (tester) async {
+    await pump(tester, state: _state(selected: _a6));
 
-    await tester.tap(find.byKey(const ValueKey('foot-listen')));
-    await tester.pumpAndSettle();
-
-    expect(h.playback.playRanges, [(_a6, _end)]);
+    expect(find.byType(ReaderFoot), findsNothing);
   });
 
   testWidgets("the foot listen with nothing selected starts from the page's "
@@ -385,7 +381,7 @@ void main() {
   testWidgets('menu jump moves in place once', (tester) async {
     final (mushaf, _) = await pump(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('menu-search')), '120');
     await tester.pump();
@@ -623,10 +619,37 @@ void main() {
     });
   });
 
+  testWidgets('search, bookmark and the footer reach what they name', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await tester.tap(find.byKey(const ValueKey('head-search')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('menu-search')))
+          .autofocus,
+      isTrue,
+    );
+    Navigator.of(tester.element(find.byType(TextField))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('head-places')));
+    await tester.pumpAndSettle();
+    expect(find.text('أماكني'), findsOneWidget);
+    Navigator.of(tester.element(find.text('أماكني'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('foot-display')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DisplaySheet), findsOneWidget);
+  });
+
   testWidgets('menu display opens the display sheet', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-display')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -643,7 +666,7 @@ void main() {
     );
     final (mushaf, _) = await pump(tester, saved: saved);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-places')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -661,7 +684,7 @@ void main() {
   ) async {
     final (mushaf, _) = await pump(tester, stored: const LastRead(page: 50));
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-places')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -680,7 +703,7 @@ void main() {
   testWidgets('menu play page plays the page range', (tester) async {
     final (_, h) = await pump(tester);
 
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-tile-play')));
     await tester.pump(const Duration(milliseconds: 300));
@@ -691,7 +714,7 @@ void main() {
     ]);
   });
 
-  testWidgets('the head names the running surah and the juz and hizb', (
+  testWidgets('the head names the surah and juz, the footer page and hizb', (
     tester,
   ) async {
     await pump(
@@ -711,9 +734,13 @@ void main() {
     expect(
       find.descendant(
         of: head,
-        matching: find.text(
-          'الجزء ${'${meta.juz}'.toIndicNumerals('ar')}، الحزب ${'${meta.hizb}'.toIndicNumerals('ar')}',
-        ),
+        matching: find.text('الجزء ${'${meta.juz}'.toIndicNumerals('ar')}'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'صفحة ${'50'.toIndicNumerals('ar')} · الحزب ${'${meta.hizb}'.toIndicNumerals('ar')}',
       ),
       findsOneWidget,
     );
@@ -765,7 +792,7 @@ void main() {
   );
 
   Future<void> jumpFromMenu(WidgetTester tester, String page) async {
-    await tester.tap(find.byKey(const ValueKey('foot-menu')));
+    await tester.tap(find.byKey(const ValueKey('head-surah')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('menu-search')), page);
     await tester.pump();
@@ -801,23 +828,16 @@ void main() {
     final settings = FakeSettings(hintSeen: false);
     await pump(tester, settings: settings);
 
-    expect(find.text('اضغط على أي آية لترى معناها وأزرارها'), findsOneWidget);
+    expect(
+      find.text('اضغط مطولًا على الآية لمعناها، واضغط الصفحة للأزرار'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('notice-action')));
     await tester.pumpAndSettle();
 
     expect(settings.markHintSeenCalls, 1);
     expect(find.byKey(const ValueKey('notice-chip')), findsNothing);
-  });
-
-  testWidgets('selecting an ayah marks the hint seen', (tester) async {
-    final settings = FakeSettings(hintSeen: false);
-    final (mushaf, _) = await pump(tester, settings: settings);
-
-    mushaf.select(_a6);
-    await tester.pumpAndSettle();
-
-    expect(settings.markHintSeenCalls, 1);
   });
 
   testWidgets('the download hint downloads the playing surah', (tester) async {
@@ -897,6 +917,11 @@ void main() {
       .getTranslation()
       .y;
 
+  Future<void> hideBar(WidgetTester tester) async {
+    await tester.tapAt(tester.getCenter(find.byType(PageView)));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('an ayah under the leaf slides the page up, one above it does '
       'not', (tester) async {
     const low = AyahIdentifier(surah: 2, ayah: 20);
@@ -904,6 +929,7 @@ void main() {
       tester,
       state: _state(ayahs: [_bound(_a6), _bound(low, y: 0.9)]),
     );
+    await hideBar(tester);
     expect(slideOf(tester), 0);
 
     mushaf.select(low);
@@ -947,9 +973,17 @@ void main() {
     expect(find.text('العودة إلى صفحة ٧'), findsOneWidget);
     expect(chip.top, greaterThanOrEqualTo(lastLineBottom - 0.5));
     expect(
-      box.top + box.height * 0.065,
+      box.top + box.height * 0.1,
       greaterThanOrEqualTo(tester.getRect(find.byType(RunningHead)).bottom),
     );
+  });
+
+  testWidgets('the bar never covers the last line of the page', (tester) async {
+    await pump(tester, state: _state(ayahs: fullPage));
+
+    final foot = tester.getRect(find.byType(ReaderFoot));
+    final box = pageBox(tester);
+    expect(foot.top, greaterThanOrEqualTo(box.top + box.height * 0.9648 - 0.5));
   });
 
   testWidgets('the first-open hint never covers the last line', (tester) async {
@@ -993,11 +1027,13 @@ void main() {
       playback: const PlaybackState(currentAyah: away, isPlaying: true),
     );
 
+    await hideBar(tester);
+
     expect(find.byType(PlayerLeaf), findsOneWidget);
     expect(slideOf(tester), 0);
   });
 
-  testWidgets('a jump arrival with focusAyah marks the tap hint seen', (
+  testWidgets('a jump arrival with focusAyah leaves the hint unseen', (
     tester,
   ) async {
     const focus = AyahIdentifier(surah: 3, ayah: 7);
@@ -1014,8 +1050,11 @@ void main() {
       settings: settings,
     );
 
-    expect(settings.markHintSeenCalls, 1);
-    expect(find.text('اضغط على أي آية لترى معناها وأزرارها'), findsNothing);
+    expect(settings.markHintSeenCalls, 0);
+    expect(
+      find.text('اضغط مطولًا على الآية لمعناها، واضغط الصفحة للأزرار'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the raised page never covers the running head', (tester) async {
@@ -1038,6 +1077,290 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MushafPage), findsNothing);
+  });
+
+  group('tap to read, hold for meaning', () {
+    Rect box(WidgetTester tester) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(MushafPageView),
+            matching: find.byType(AspectRatio),
+          )
+          .first,
+    );
+
+    Offset blank(WidgetTester tester) =>
+        box(tester).topLeft +
+        Offset(box(tester).width * 0.5, box(tester).height * 0.5);
+
+    Offset onAyah(WidgetTester tester) =>
+        box(tester).topLeft +
+        Offset(box(tester).width * 0.5, box(tester).height * 0.125);
+
+    setUp(() {
+      GetIt.instance.unregister<GetMushafPage>();
+      GetIt.instance.registerSingleton<GetMushafPage>(
+        GetMushafPage(_BoundsRepo([_bound(_a6)])),
+      );
+    });
+
+    testWidgets('a tap on the page hides the bar and a second tap shows it', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.byType(ReaderFoot), findsOneWidget);
+
+      await tester.tapAt(blank(tester));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderFoot), findsNothing);
+      expect(find.byType(RunningHead), findsOneWidget);
+
+      await tester.tapAt(blank(tester));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderFoot), findsOneWidget);
+    });
+
+    testWidgets('a tap on an ayah does not select it', (tester) async {
+      final (mushaf, _) = await pump(tester);
+
+      await tester.tapAt(onAyah(tester));
+      await tester.pumpAndSettle();
+
+      expect(mushaf.state.selectedAyah, isNull);
+      expect(find.byType(ReaderFoot), findsNothing);
+    });
+
+    testWidgets('a finger turn hides the bar', (tester) async {
+      await pump(tester);
+
+      await tester.drag(find.byType(PageView), const Offset(300, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReaderFoot), findsNothing);
+    });
+
+    testWidgets('the bar stays for a screen reader', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pump(tester);
+
+      await tester.tapAt(blank(tester));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReaderFoot), findsOneWidget);
+    });
+
+    testWidgets('a long press opens the actions and the tafsir together, and '
+        'closing returns to the page', (tester) async {
+      final (mushaf, _) = await pump(tester);
+
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+
+      expect(mushaf.state.selectedAyah, _a6);
+      final sheet = find.byKey(const ValueKey('study-leaf'));
+      expect(sheet, findsOneWidget);
+      for (final key in ['listen', 'fasil', 'save', 'share']) {
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.byKey(ValueKey('leaf-$key')),
+          ),
+          findsOneWidget,
+          reason: key,
+        );
+      }
+      expect(find.byType(ReaderFoot), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('study-back')));
+      await tester.pumpAndSettle();
+
+      expect(sheet, findsNothing);
+      expect(mushaf.state.selectedAyah, isNull);
+      expect(find.byType(ReaderFoot), findsOneWidget);
+    });
+
+    testWidgets('system back after a long press closes in one step', (
+      tester,
+    ) async {
+      final (mushaf, _) = await pump(tester, pushed: true);
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(mushaf.state.selectedAyah, isNull);
+      expect(find.byType(MushafPage), findsOneWidget);
+    });
+
+    testWidgets('with الخيارات a long press opens the compact leaf', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        settings: FakeSettings(tapAction: LeafTapAction.options),
+      );
+
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AyahLeaf), findsOneWidget);
+      expect(find.byKey(const ValueKey('study-leaf')), findsNothing);
+    });
+
+    testWidgets('a tap on the page closes an open leaf and leaves the bar', (
+      tester,
+    ) async {
+      final (mushaf, _) = await pump(tester, state: _state(selected: _a6));
+
+      await tester.tapAt(
+        box(tester).topLeft + Offset(box(tester).width * 0.5, 120),
+      );
+      await tester.pumpAndSettle();
+
+      expect(mushaf.state.selectedAyah, isNull);
+      expect(find.byType(ReaderFoot), findsOneWidget);
+    });
+
+    testWidgets('peeking at an ayah during a recitation keeps following', (
+      tester,
+    ) async {
+      final (mushaf, _) = await pump(
+        tester,
+        state: _state(playingAyah: _a5),
+        playback: _playing,
+      );
+
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+      expect(mushaf.state.followPlayback, isFalse);
+      await tester.tap(find.byKey(const ValueKey('study-back')));
+      await tester.pumpAndSettle();
+
+      expect(mushaf.state.followPlayback, isTrue);
+    });
+
+    testWidgets('a peek never turns following on by itself', (tester) async {
+      final (mushaf, _) = await pump(
+        tester,
+        state: _state(playingAyah: _a5, follow: false),
+        playback: _playing,
+      );
+
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('study-back')));
+      await tester.pumpAndSettle();
+
+      expect(mushaf.state.followPlayback, isFalse);
+    });
+
+    testWidgets('stepping to another page leaves following off', (
+      tester,
+    ) async {
+      setUpMushafHarness(
+        pageService: _PageMap({const AyahIdentifier(surah: 2, ayah: 7): 8}),
+      );
+      GetIt.instance.unregister<GetMushafPage>();
+      GetIt.instance.registerSingleton<GetMushafPage>(
+        GetMushafPage(_BoundsRepo([_bound(_a6)])),
+      );
+      final (mushaf, _) = await pump(
+        tester,
+        state: _state(playingAyah: _a5),
+        playback: _playing,
+      );
+
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('study-next')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('study-back')));
+      await tester.pumpAndSettle();
+
+      expect(mushaf.state.currentPage, 8);
+      expect(mushaf.state.followPlayback, isFalse);
+    });
+
+    testWidgets('the held ayah stays visible and highlighted above the sheet', (
+      tester,
+    ) async {
+      const low = AyahIdentifier(surah: 2, ayah: 20);
+      final (mushaf, _) = await pump(
+        tester,
+        state: _state(ayahs: [_bound(_a6), _bound(low, y: 0.85)]),
+      );
+
+      mushaf.select(low);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('leaf-tafsir')));
+      await tester.pumpAndSettle();
+
+      final sheet = tester.getRect(find.byKey(const ValueKey('study-leaf')));
+      final page = box(tester);
+      expect(page.top + page.height * 0.9, lessThanOrEqualTo(sheet.top + 0.5));
+      expect(
+        page.top + page.height * 0.85,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(RunningHead)).bottom - 0.5,
+        ),
+      );
+    });
+
+    testWidgets('a tap on the page above the sheet closes it', (tester) async {
+      final (mushaf, _) = await pump(tester);
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(box(tester).topCenter + const Offset(0, 30));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('study-leaf')), findsNothing);
+      expect(mushaf.state.selectedAyah, isNull);
+    });
+
+    testWidgets('on a short screen the sheet takes the whole reading area', (
+      tester,
+    ) async {
+      final (mushaf, _) = await pump(tester, textScale: 1.5);
+      tester.view.physicalSize = const Size(800, 380);
+      await tester.pumpAndSettle();
+
+      mushaf.select(_a6);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('leaf-tafsir')));
+      await tester.pumpAndSettle();
+
+      final sheet = tester.getRect(find.byKey(const ValueKey('study-leaf')));
+      expect(
+        sheet.top,
+        closeTo(tester.getRect(find.byType(RunningHead)).bottom, 1),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('only a long press retires the first-open hint', (
+      tester,
+    ) async {
+      final (mushaf, h) = await pump(
+        tester,
+        settings: FakeSettings(hintSeen: false),
+      );
+
+      mushaf.select(_a6);
+      await tester.pumpAndSettle();
+      mushaf.clearSelection();
+      await tester.pumpAndSettle();
+      expect(h.settings.markHintSeenCalls, 0);
+
+      await tester.longPressAt(onAyah(tester));
+      await tester.pumpAndSettle();
+      expect(h.settings.markHintSeenCalls, 1);
+    });
   });
 
   group('tafsir', () {
@@ -1200,7 +1523,7 @@ void main() {
         'the top', (tester) async {
       setUpMushafHarness(pageService: _PageMap({}));
       await pump(tester, state: _state(selected: _a6), textScale: 2);
-      tester.view.physicalSize = const Size(360, 800);
+      tester.view.physicalSize = const Size(360, 560);
       await tester.pumpAndSettle();
       await openStudy(tester);
       double offset() => tester
@@ -1215,7 +1538,13 @@ void main() {
           .position
           .pixels;
 
-      await tester.ensureVisible(find.byKey(const ValueKey('study-next')));
+      await tester.drag(
+        find.descendant(
+          of: find.byKey(const ValueKey('study-leaf')),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        const Offset(0, -300),
+      );
       await tester.pumpAndSettle();
       expect(offset(), greaterThan(0));
 
@@ -1240,21 +1569,6 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(h.repo.saved?.page, 8);
-    });
-
-    testWidgets("the strip shows the ayah's own page, not the current "
-        'page', (tester) async {
-      const own = AyahIdentifier(surah: 3, ayah: 9);
-      setUpMushafHarness(pageService: _PageMap({own: 51}));
-      await pump(
-        tester,
-        state: _state(page: 50, selected: own),
-        args: const MushafArgs(page: 50),
-      );
-
-      await openStudy(tester);
-
-      expect(tester.widget<AyahStrip>(find.byType(AyahStrip)).page, 51);
     });
 
     testWidgets('the selection moving to a surah start closes the full '
@@ -1317,31 +1631,6 @@ void main() {
 
       expect(mushaf.state.selectedAyah, next);
       expect(mushaf.state.followPlayback, isFalse);
-    });
-
-    testWidgets("the strip fills in from the page's ayat after a step "
-        'to another page', (tester) async {
-      setUpMushafHarness(pageService: _PageMap({next: 8}));
-      final (mushaf, _) = await pump(tester, state: _state(selected: _a6));
-      await openStudy(tester);
-
-      mushaf.push(
-        mushaf.state.copyWith(
-          currentPage: 8,
-          selectedAyah: next,
-          pageAyahs: const [],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.widget<AyahStrip>(find.byType(AyahStrip)).lines, isEmpty);
-
-      mushaf.push(mushaf.state.copyWith(pageAyahs: [_bound(next)]));
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.widget<AyahStrip>(find.byType(AyahStrip)).lines,
-        isNotEmpty,
-      );
     });
 
     testWidgets('with الخيارات the compact leaf has no tafsir line', (
@@ -1471,12 +1760,13 @@ void main() {
           .controller!
           .position;
       final before = position.maxScrollExtent;
+      final bar = tester.getSize(find.byType(ReaderFoot)).height;
 
       mushaf.select(low);
       await tester.pumpAndSettle();
 
       final overlay = tester.getSize(find.byType(AyahLeaf)).height;
-      expect(position.maxScrollExtent - before, overlay);
+      expect(position.maxScrollExtent - before, overlay - bar);
     });
 
     testWidgets('arrival with focusAyah slides once', (tester) async {

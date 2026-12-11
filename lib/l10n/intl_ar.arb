@@ -436,17 +436,13 @@
   "player_previous": "السابقة",
   "player_next": "التالية",
   "player_resume": "متابعة",
-  "player_repeat": "التكرار: {value}",
-  "@player_repeat": {
-    "placeholders": { "value": { "type": "String" } }
-  },
   "player_repeatOnce": "مرة واحدة",
   "player_repeatForever": "بلا توقف",
   "player_repeatCounts": "الآية ×{ayah}، المقطع ×{passage}",
   "@player_repeatCounts": {
     "placeholders": { "ayah": { "type": "String" }, "passage": { "type": "String" } }
   },
-  "player_optionsTitle": "خيارات التلاوة",
+  "player_repeatTitle": "التكرار",
   "mushaf_audioErrorHint": "تحقق من الاتصال بالإنترنت، ثم أعِد المحاولة",
   "playback_repeatEachAyah": "تكرار كل آية",
   "playback_repeatPassage": "تكرار المقطع",
@@ -470,19 +466,22 @@
   "@surahDownload_progress": {
     "placeholders": { "percent": { "type": "String" } }
   },
-  "head_juzHizb": "الجزء {juz}، الحزب {hizb}",
-  "@head_juzHizb": {
-    "placeholders": { "juz": { "type": "String" }, "hizb": { "type": "String" } }
+  "head_juz": "الجزء {juz}",
+  "@head_juz": {
+    "placeholders": { "juz": { "type": "String" } }
+  },
+  "foot_pageHizb": "صفحة {page} · الحزب {hizb}",
+  "@foot_pageHizb": {
+    "placeholders": { "page": { "type": "String" }, "hizb": { "type": "String" } }
   },
   "foot_listen": "استماع",
-  "foot_menu": "القائمة",
   "foot_previousPage": "الصفحة السابقة",
   "foot_nextPage": "الصفحة التالية",
   "notice_returnToPage": "العودة إلى صفحة {page}",
   "@notice_returnToPage": {
     "placeholders": { "page": { "type": "String" } }
   },
-  "notice_tapHint": "اضغط على أي آية لترى معناها وأزرارها",
+  "notice_tapHint": "اضغط مطولًا على الآية لمعناها، واضغط الصفحة للأزرار",
   "notice_gotIt": "فهمت",
   "leaf_listenFromHere": "استماع من هنا",
   "leaf_saveAyah": "حفظ الآية",
@@ -513,7 +512,7 @@
   "display_paper": "لون الورق",
   "display_readingMode": "طريقة القراءة",
   "display_keepScreenOn": "إبقاء الشاشة مضيئة",
-  "display_tapAction": "عند الضغط على الآية",
+  "display_tapAction": "عند الضغط المطوّل على الآية",
   "display_tapMeaning": "المعنى",
   "display_tapOptions": "الخيارات",
   "display_done": "تم",
@@ -589,12 +588,6 @@
   "tafsir_source": "المصدر: التفسير الميسر، مجمع الملك فهد، عبر alquran.cloud",
   "tafsir_loadFailed": "تعذّر تحميل التفسير",
   "tafsir_backToMushaf": "العودة إلى المصحف",
-  "tafsir_behind": "المصحف خلفك على هذه الآية",
-  "tafsir_sectionTafsir": "التفسير",
-  "tafsir_sectionTranslation": "الترجمة",
-  "tafsir_sectionWords": "معاني الكلمات",
-  "tafsir_sectionNote": "ملاحظتي",
-  "tafsir_sectionLater": "لاحقًا",
   "savedAyat_saved": "حُفظت الآية {ayah} من {surah}",
   "@savedAyat_saved": {
     "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }

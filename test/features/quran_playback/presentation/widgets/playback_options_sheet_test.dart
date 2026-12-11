@@ -28,8 +28,9 @@ class _FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
 Future<void> _pump(
   WidgetTester tester,
   _FakePlayback playback,
-  String locale,
-) async {
+  String locale, [
+  PlaybackSection section = PlaybackSection.speed,
+]) async {
   await tester.pumpWidget(
     MaterialApp(
       locale: Locale(locale),
@@ -43,7 +44,7 @@ Future<void> _pump(
       home: Scaffold(
         body: BlocProvider<PlaybackCubit>.value(
           value: playback,
-          child: const PlaybackOptionsSheet(),
+          child: PlaybackOptionsSheet(section: section),
         ),
       ),
     ),
@@ -80,17 +81,19 @@ void main() {
 
   testWidgets('a reciter chip calls setReciter', (tester) async {
     final playback = _FakePlayback();
-    await _pump(tester, playback, 'ar');
+    await _pump(tester, playback, 'ar', PlaybackSection.reciter);
     await tester.tap(find.text(Reciter.husary.arabicName));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     expect(playback.reciter, Reciter.husary);
   });
 
-  testWidgets('shows the title and the repeat options', (tester) async {
-    await _pump(tester, _FakePlayback(), 'ar');
-    expect(find.text('خيارات التلاوة'), findsOneWidget);
+  testWidgets('each section shows only its own controls', (tester) async {
+    await _pump(tester, _FakePlayback(), 'ar', PlaybackSection.repeat);
+    expect(find.text('التكرار'), findsWidgets);
     expect(find.byType(PlaybackRepeatOptions), findsOneWidget);
+    expect(find.text(Reciter.husary.arabicName), findsNothing);
+    expect(find.text('١٫٢٥×'), findsNothing);
   });
 
   testWidgets('every chip is at least 48 high', (tester) async {

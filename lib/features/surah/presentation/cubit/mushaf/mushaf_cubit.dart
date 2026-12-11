@@ -128,14 +128,6 @@ class MushafCubit extends Cubit<MushafState> {
     });
   }
 
-  void toggleSelection(AyahIdentifier ayah) {
-    if (state.selectedAyah == ayah) {
-      emit(state.copyWith(clearSelected: true));
-    } else {
-      emit(state.copyWith(selectedAyah: ayah));
-    }
-  }
-
   void select(AyahIdentifier ayah) {
     if (state.selectedAyah != ayah) emit(state.copyWith(selectedAyah: ayah));
   }

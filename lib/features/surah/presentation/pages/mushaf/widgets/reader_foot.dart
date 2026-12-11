@@ -12,14 +12,14 @@ class ReaderFoot extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onListen,
-    required this.onMenu,
+    required this.onDisplay,
   });
 
   final MushafPaperColors colors;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback? onListen;
-  final VoidCallback onMenu;
+  final VoidCallback onDisplay;
 
   @override
   Widget build(BuildContext context) {
@@ -75,17 +75,17 @@ class ReaderFoot extends StatelessWidget {
           ),
           Expanded(
             child: FilledButton.tonalIcon(
-              key: const ValueKey('foot-menu'),
+              key: const ValueKey('foot-display'),
               style: pill.copyWith(
                 backgroundColor: WidgetStatePropertyAll(colors.leaf),
                 foregroundColor: WidgetStatePropertyAll(colors.ink),
               ),
-              onPressed: onMenu,
+              onPressed: onDisplay,
               icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedMenu01,
+                icon: HugeIcons.strokeRoundedSettings02,
                 size: 18,
               ),
-              label: label(s.foot_menu),
+              label: label(s.menu_display),
             ),
           ),
           arrow(

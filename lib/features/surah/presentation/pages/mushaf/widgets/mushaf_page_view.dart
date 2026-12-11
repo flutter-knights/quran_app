@@ -8,7 +8,6 @@ import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_state.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/fasil_rules.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
-import 'package:quran_app/core/constants/assets_dir.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
@@ -25,16 +24,19 @@ import '../../../cubit/mushaf/mushaf_state.dart';
 import '../../../utils/reader_rules.dart';
 import 'ayah_highlight_painter.dart';
 import 'fasil_ribbon_cluster.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
 
 class MushafPageView extends StatefulWidget {
   const MushafPageView({
     super.key,
     required this.pageNumber,
     required this.onOpenFawasil,
+    this.onHoldAyah,
   });
 
   final int pageNumber;
   final void Function(FasilSlot? slot) onOpenFawasil;
+  final ValueChanged<AyahIdentifier>? onHoldAyah;
 
   @override
   State<MushafPageView> createState() => _MushafPageViewState();
@@ -83,11 +85,6 @@ class _MushafPageViewState extends State<MushafPageView>
     _controller.dispose();
     super.dispose();
   }
-
-  String get _imagePath => AssetsDir.mushafPage(widget.pageNumber);
-
-  // Accent layer: header frame + ayah-number rosettes, tinted separately.
-  String get _accentPath => AssetsDir.mushafPageAccent(widget.pageNumber);
 
   @override
   Widget build(BuildContext context) {
@@ -150,22 +147,7 @@ class _MushafPageViewState extends State<MushafPageView>
                     Positioned.fill(
                       child: ColoredBox(color: paperColors.background),
                     ),
-                    Image.asset(
-                      _imagePath,
-                      color: paperColors.ink,
-                      colorBlendMode: BlendMode.srcIn,
-                      gaplessPlayback: true,
-                      filterQuality: FilterQuality.medium,
-                      fit: BoxFit.fill,
-                    ),
-                    Image.asset(
-                      _accentPath,
-                      color: paperColors.accent,
-                      colorBlendMode: BlendMode.srcIn,
-                      gaplessPlayback: true,
-                      filterQuality: FilterQuality.medium,
-                      fit: BoxFit.fill,
-                    ),
+                    MushafPageInk(page: widget.pageNumber, colors: paperColors),
                     if (settings.pageBrightness < 1.0)
                       Positioned.fill(
                         child: IgnorePointer(
@@ -217,12 +199,6 @@ class _MushafPageViewState extends State<MushafPageView>
                       Positioned.fill(
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTapUp: (details) => _handleTap(
-                            context,
-                            details.localPosition,
-                            constraints,
-                            entity.ayahs,
-                          ),
                           onLongPressStart: (details) => _handleLongPress(
                             context,
                             details.localPosition,
@@ -278,18 +254,9 @@ class _MushafPageViewState extends State<MushafPageView>
     List<AyahBoundEntity> ayahs,
   ) {
     final hit = _hitTest(local, c, ayahs);
-    if (hit != null) context.read<MushafCubit>().select(hit);
-  }
-
-  void _handleTap(
-    BuildContext context,
-    Offset local,
-    BoxConstraints c,
-    List<AyahBoundEntity> ayahs,
-  ) {
-    final cubit = context.read<MushafCubit>();
-    final hit = _hitTest(local, c, ayahs);
-    hit == null ? cubit.clearSelection() : cubit.toggleSelection(hit);
+    if (hit == null) return;
+    context.read<MushafCubit>().select(hit);
+    widget.onHoldAyah?.call(hit);
   }
 }
 
