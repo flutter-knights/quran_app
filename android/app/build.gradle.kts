@@ -43,6 +43,19 @@ android {
         }
     }
 
+    project.findProperty("target-platform")?.toString()?.split(",")?.let { platforms ->
+        val abis = mapOf(
+            "android-arm" to "armeabi-v7a",
+            "android-arm64" to "arm64-v8a",
+            "android-x64" to "x86_64",
+        )
+        packaging {
+            jniLibs {
+                abis.filterKeys { it !in platforms }.values.forEach { excludes += "lib/$it/**" }
+            }
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
