@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +145,24 @@ void main() {
       verify(() => watchHeading.call(any())).called(1);
     },
   );
+
+  test('restart does not wait for a stuck cancel and keeps one live subscription',
+      () async {
+    final stuck = StreamController<Either<Failure, Location>>(
+      onCancel: () => Completer<void>().future,
+    );
+    final fresh = StreamController<Either<Failure, Location>>();
+    final streams = [stuck.stream, fresh.stream];
+    when(() => getLocation.call(any())).thenAnswer((_) => streams.removeAt(0));
+    final c = build();
+
+    await c.start();
+    await c.start().timeout(const Duration(seconds: 1));
+
+    expect(fresh.hasListener, isTrue);
+    await c.close();
+    expect(fresh.hasListener, isFalse);
+  });
 }
 
 final _epoch = DateTime(2024, 1, 1);

@@ -1,5 +1,6 @@
 // lib/features/search/domain/usecases/search_quran.dart
 import 'package:quran_app/core/helper%20functions/arabic_normalizer.dart';
+import 'package:quran_app/core/helper%20functions/numeral_helpers.dart';
 
 import '../entities/search_result.dart';
 import '../repositories/quran_search_index.dart';
@@ -15,7 +16,7 @@ class SearchQuran {
   static const int ayahLimit = 100;
 
   SearchResults call(String rawQuery) {
-    final trimmed = rawQuery.trim();
+    final trimmed = toAsciiDigits(rawQuery.trim());
     if (trimmed.isEmpty) return SearchResults.empty;
 
     final suggestions = _numberJump(trimmed);

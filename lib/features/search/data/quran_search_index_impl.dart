@@ -38,7 +38,7 @@ class QuranSearchIndexImpl implements QuranSearchIndex {
 
     final surahs = <SurahResult>[];
     final surahNorms = <String>[];
-    for (int id = 1; id <= 114; id++) {
+    for (var id = 1; id <= 114; id++) {
       final ar = quran.getSurahNameArabic(id);
       final en = quran.getSurahNameEnglish(id);
       surahs.add(SurahResult(
@@ -57,7 +57,7 @@ class QuranSearchIndexImpl implements QuranSearchIndex {
   @override
   List<SurahResult> searchSurahNames(String nq) {
     final out = <SurahResult>[];
-    for (int i = 0; i < _surahs.length; i++) {
+    for (var i = 0; i < _surahs.length; i++) {
       if (_surahNorms[i].contains(nq)) out.add(_surahs[i]);
     }
     return out;
@@ -67,7 +67,7 @@ class QuranSearchIndexImpl implements QuranSearchIndex {
   ({List<AyahResult> results, int total}) searchAyahText(String nq,
       {int limit = 100}) {
     final results = <AyahResult>[];
-    int total = 0;
+    var total = 0;
     for (final a in _ayahs) {
       if (!a.norm.contains(nq)) continue;
       total++;
