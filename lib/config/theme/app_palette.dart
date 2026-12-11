@@ -76,6 +76,13 @@ extension AppPaletteX on ColorPalette {
 
   Color get onError => isDark ? bg : const Color(0xFFF5F5F2);
 
+  Color get qiblaGold => const Color(0xFFC8A24A);
+
+  Color get qiblaAligned =>
+      isDark ? const Color(0xFF3D9E6E) : const Color(0xFF1A6340);
+
+  Color get qiblaAlignedTint => const Color(0x1F3D9E6E);
+
   Color get mushafBg => switch (this) {
     ColorPalette.neutralDark => const Color(0xFF1C1A14),
     ColorPalette.neutralLight => const Color(0xFFFFFCF5),

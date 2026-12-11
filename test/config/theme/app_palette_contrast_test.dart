@@ -19,6 +19,11 @@ void main() {
       expect(contrast(p.onSurfaceVar, p.surface), greaterThanOrEqualTo(4.5));
       expect(contrast(p.primaryInk, p.surface), greaterThanOrEqualTo(3));
     });
+    test('$p qibla colours read on their backgrounds', () {
+      final tinted = Color.alphaBlend(p.qiblaAlignedTint, p.bg);
+      expect(contrast(p.qiblaAligned, tinted), greaterThanOrEqualTo(4.5));
+      expect(contrast(p.qiblaGold, p.primary), greaterThanOrEqualTo(3));
+    });
     test('$p fill contrast', () {
       expect(contrast(p.onPrimary, p.primary), greaterThanOrEqualTo(4.5));
       expect(contrast(p.onError, p.error), greaterThanOrEqualTo(4.5));
