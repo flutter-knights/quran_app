@@ -110,7 +110,7 @@ class _SplashPageState extends State<SplashPage> {
                             spacing: 16,
                             children: [
                               Image.asset(
-                                AssetsDir.imagesDir('logo.png'),
+                                AssetsDir.imagesDir('logo.webp'),
                                 height: 156,
                                 color: Colors.white,
                               ),

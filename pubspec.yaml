@@ -98,9 +98,6 @@ flutter:
     - assets/mushaf/bounds/
 
   fonts:
-    - family: QCF2BSML
-      fonts:
-        - asset: assets/QCF2BSMLfonts/QCF2BSML.ttf
     - family: Cairo
       fonts:
         - asset: assets/fonts/Cairo-Regular.ttf
@@ -115,7 +112,6 @@ flutter:
           weight: 800
     - family: Amiri
       fonts:
-        - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
     - family: ScheherazadeNew
