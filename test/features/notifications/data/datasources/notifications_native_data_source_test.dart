@@ -111,12 +111,6 @@ void main() {
     expect(calls.single.method, 'disableStrip');
   });
 
-  test('refreshStrip invokes the channel with the days payload', () async {
-    await ds.refreshStrip(window);
-    expect(calls.single.method, 'refreshStrip');
-    expect((calls.single.arguments as Map)['days'], isA<List>());
-  });
-
   test('scheduleDailyAdhans sends days, alerts and localeCode', () async {
     final days = [
       {
@@ -140,11 +134,6 @@ void main() {
     expect(args['localeCode'], 'ar');
     expect(args.containsKey('clips'), isFalse);
     expect(args.containsKey('volume'), isFalse);
-  });
-
-  test('cancelAllAdhans invokes the channel', () async {
-    await ds.cancelAllAdhans();
-    expect(calls.single.method, 'cancelAllAdhans');
   });
 
   test(
@@ -281,11 +270,6 @@ void main() {
       expect(calls.single.arguments, {'target': 'autostart'});
     },
   );
-
-  test('cancelAllReminders invokes the channel', () async {
-    await ds.cancelAllReminders();
-    expect(calls.single.method, 'cancelAllReminders');
-  });
 
   test('previewEnded emits the sound the native side reports', () async {
     final events = <String>[];

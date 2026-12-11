@@ -7,7 +7,7 @@ import 'package:quran_app/features/notifications/domain/services/prayer_labels.d
 
 /// Fixed Fajr→Isha render order (5 prayers; sunrise is excluded).
 /// Independent of localization.
-const _renderOrder = <PrayerName>[
+const _renderOrder = [
   PrayerName.fajr,
   PrayerName.dhuhr,
   PrayerName.asr,
