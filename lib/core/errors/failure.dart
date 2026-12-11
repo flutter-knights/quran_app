@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../localization/pending_s.dart';
 import '../utils/dio_error_handler.dart';
 import '../utils/geolocator_error_handler.dart';
 import 'exceptions.dart';
@@ -13,7 +14,7 @@ abstract class Failure {
     } else if (exception is LocationException) {
       return GeolocatorErrorHandler.handle(exception);
     } else {
-      return UnknownFailure("Unexpected error occurred.");
+      return UnknownFailure(PendingS.current.failure_unexpected);
     }
   }
 }

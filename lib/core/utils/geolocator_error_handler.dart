@@ -1,34 +1,31 @@
 import 'package:quran_app/core/errors/exceptions.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 
 class GeolocatorErrorHandler {
   static Failure handle(Object error) {
     if (error is LocationServiceDisabledException) {
-      return const LocationServiceDisabledFailure(
-        'Location services are disabled. Please enable GPS in settings.',
+      return LocationServiceDisabledFailure(
+        PendingS.current.failure_locationDisabled,
       );
     }
 
     if (error is LocationPermissionDeniedForeverException) {
-      return const LocationPermissionDeniedForeverFailure(
-        'Location permission is permanently denied. You must enable it manually in your device settings.',
+      return LocationPermissionDeniedForeverFailure(
+        PendingS.current.failure_locationDeniedForever,
       );
     }
 
     if (error is LocationPermissionDeniedException) {
-      return const LocationPermissionDeniedFailure(
-        'Location permission was denied. Please accept the request to use location.',
+      return LocationPermissionDeniedFailure(
+        PendingS.current.failure_locationDenied,
       );
     }
 
     if (error is LocationTimeoutException) {
-      return const TimeoutFailure(
-        'Failed to get location within the specified time.',
-      );
+      return TimeoutFailure(PendingS.current.failure_locationTimeout);
     }
 
-    return UnknownFailure(
-      'An unexpected location error occurred: ${error.toString()}',
-    );
+    return UnknownFailure(PendingS.current.failure_locationUnknown);
   }
 }

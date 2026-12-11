@@ -630,5 +630,28 @@
   "ayah_range_label": "Surah {surah}, Ayat {from}–{to}",
   "@ayah_range_label": {
     "placeholders": { "surah": { "type": "String" }, "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "failure_timeout": "Server took too long to respond.",
+  "failure_badCertificate": "Bad SSL certificate.",
+  "failure_noInternet": "No internet connection.",
+  "failure_cancelled": "Request was cancelled.",
+  "failure_unexpected": "Unexpected error occurred.",
+  "failure_badRequest": "Bad request.",
+  "failure_unauthorized": "Unauthorized request.",
+  "failure_notFound": "Requested data not found.",
+  "failure_server": "Server error occurred.",
+  "failure_locationDisabled": "Location services are disabled. Please enable GPS in settings.",
+  "failure_locationDeniedForever": "Location permission is permanently denied. You must enable it manually in your device settings.",
+  "failure_locationDenied": "Location permission was denied. Please accept the request to use location.",
+  "failure_locationTimeout": "Failed to get location within the specified time.",
+  "failure_locationUnknown": "An unexpected location error occurred.",
+  "failure_cache": "Couldn't access the saved data.",
+  "palette_neutralDark": "Neutral Dark",
+  "palette_neutralLight": "Neutral Light",
+  "palette_slateDark": "Slate Dark",
+  "palette_slateLight": "Slate Light",
+  "failure_serverStatus": "Unknown server error ({status}).",
+  "@failure_serverStatus": {
+    "placeholders": { "status": { "type": "int" } }
   }
 }
