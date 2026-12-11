@@ -22,6 +22,7 @@ import 'package:quran_app/features/ahadith/domain/usecases/download_ahadith_book
 import 'package:quran_app/features/ahadith/domain/usecases/get_ahadith_page_use_case.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_book_chapters.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_book_statuses.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/get_cached_book.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_filtered_ahadith_page_use_case.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_by_number.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_daily_hadith.dart';
@@ -35,7 +36,7 @@ import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubi
 import 'package:quran_app/features/ahadith/presentation/cubit/hadith_bookmark_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/search_hadith_cubit.dart';
 
-void initAhadith() async {
+Future<void> initAhadith() async {
   final hadithBox = Hive.box<HadithHiveModel>('ahadithCache');
   final Map<String, dynamic> chaptersJson = await getChapters();
   sl.registerSingleton<Map<String, dynamic>>(
@@ -63,6 +64,7 @@ void initAhadith() async {
   );
   sl.registerLazySingleton<GetBookChapters>(() => GetBookChapters(sl()));
   sl.registerLazySingleton<GetBookStatuses>(() => GetBookStatuses(sl()));
+  sl.registerLazySingleton<GetCachedBook>(() => GetCachedBook(sl()));
   sl.registerLazySingleton<GetFilteredAhadithPageUseCase>(
     () => GetFilteredAhadithPageUseCase(ahadithRepository: sl()),
   );
@@ -75,6 +77,7 @@ void initAhadith() async {
       getFilteredAhadithPageUseCase: sl(),
       getBookChapters: sl(),
       getBookStatuses: sl(),
+      getCachedBook: sl(),
     ),
   );
   // App-level: shared so download progress survives navigation and every

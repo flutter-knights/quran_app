@@ -31,9 +31,9 @@ class DioErrorHandler {
 
     switch (status) {
       case 400:
-        return BadRequestFailure(
-          error.response?.data["message"] ?? "Bad request.",
-        );
+        final data = error.response?.data;
+        final message = data is Map ? data['message'] : null;
+        return BadRequestFailure(message is String ? message : "Bad request.");
 
       case 401:
       case 403:

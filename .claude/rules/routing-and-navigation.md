@@ -9,7 +9,7 @@ GoRouter, built once by `AppRouter.createRouter(initialLocation:)` in `lib/confi
 
 ## Path constants
 - Every path is a `static const String …Path` on `AppRouter` (`AppRouter.mushafPath`). Never inline a path string in a `GoRoute`, `context.push` or `context.go`.
-- camelCase paths (`/surahList`, `/mushafImage`) to match the existing ones.
+- camelCase paths (`/surahList`, `/prayerStrip`) to match the existing ones.
 
 ## Transitions
 - Every route uses a `pageBuilder`, never a bare `builder:`.

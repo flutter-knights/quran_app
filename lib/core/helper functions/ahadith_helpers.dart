@@ -14,20 +14,15 @@ class AhadithHelpers {
     return result.trim();
   }
 
+  static int compareHadithNumbers(String a, String b) {
+    final numA = int.tryParse(a.split(',').first.trim());
+    final numB = int.tryParse(b.split(',').first.trim());
+    if (numA != null && numB != null) return numA.compareTo(numB);
+    return a.compareTo(b);
+  }
+
   static List<Hadith> sortHadiths(List<Hadith> list) {
-    list.sort((a, b) {
-      final String partA = a.hadithNumber.split(',').first.trim();
-      final String partB = b.hadithNumber.split(',').first.trim();
-
-      final int? numA = int.tryParse(partA);
-      final int? numB = int.tryParse(partB);
-
-      if (numA != null && numB != null) {
-        return numA.compareTo(numB);
-      }
-      return a.hadithNumber.compareTo(b.hadithNumber);
-    });
-
+    list.sort((a, b) => compareHadithNumbers(a.hadithNumber, b.hadithNumber));
     return list;
   }
 
