@@ -37,7 +37,7 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
       school: school,
     );
     if (signatureStore.hasChangedAndStore(signature)) {
-      prayerTimesLocalDataSource.clearCache();
+      await prayerTimesLocalDataSource.clearCache();
     }
     final todayData = prayerTimesLocalDataSource.getCached(date: now);
 
@@ -104,12 +104,7 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
     int method = 3,
     int school = 0,
   }) async {
-    final daysInMonth = DateTime(year, month + 1, 0).day;
-    final cachedKeys = prayerTimesLocalDataSource.getCachedKeysForMonth(
-      year: year,
-      month: month,
-    );
-    if (cachedKeys.length >= daysInMonth) return false;
+    if (prayerTimesLocalDataSource.isMonthCached(year, month)) return false;
 
     try {
       final List<PrayerTimes> prayerTimesList = await prayerTimeRemoteDataSource

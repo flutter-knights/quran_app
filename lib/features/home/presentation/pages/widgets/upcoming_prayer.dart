@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/constants/prayers_list_constants.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/helper%20functions/duration_helpers.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/helper%20functions/time_helpers.dart';
@@ -51,13 +50,16 @@ class UpcomingPrayer extends StatelessWidget {
         final isFriday = DateTime.now().weekday == DateTime.friday;
         final s = S.of(context);
         final remainingLabel = switch (nextPrayer) {
-          PrayerName.sunrise =>
-            PendingS.of(context).home_untilSunrise(remaining),
-          PrayerName.dhuhr when isFriday =>
-            s.remainingTimeLabel(remaining, s.jumuah),
+          PrayerName.sunrise => PendingS.of(
+            context,
+          ).home_untilSunrise(remaining),
+          PrayerName.dhuhr when isFriday => s.remainingTimeLabel(
+            remaining,
+            s.jumuah,
+          ),
           _ => s.remainingTimeLabel(
             remaining,
-            prayersMap[nextPrayer]!.prayerName,
+            prayersMap(s)[nextPrayer]!.prayerName,
           ),
         };
         final heroStyle = TS.extra36.cairo.copyWith(
@@ -80,7 +82,9 @@ class UpcomingPrayer extends StatelessWidget {
                 DateTime.now().to24hTime().toLocalized(context),
                 style: heroStyle,
               ),
-              value: sl<SettingsCubit>().state.settingsModel.isFormat12Hours,
+              value: context.select(
+                (SettingsCubit c) => c.state.settingsModel.isFormat12Hours,
+              ),
             ),
             const SizedBox(height: 7),
             Row(

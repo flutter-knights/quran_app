@@ -4,8 +4,11 @@ import 'package:geolocator/geolocator.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/widgets/design/app_retry_message.dart';
 import 'package:quran_app/core/widgets/design/app_section_header.dart';
 import 'package:quran_app/core/widgets/design/ornament_divider.dart';
+import 'package:quran_app/core/widgets/design/surface_card.dart';
 import 'package:quran_app/core/widgets/design/home_skeleton.dart';
 import 'package:quran_app/features/home/presentation/cubit/daily_prayer_context_cubit.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
@@ -24,6 +27,15 @@ import 'package:quran_app/generated/l10n.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
+
+  static void _refetch(BuildContext context, {bool silent = false}) {
+    final s = context.read<SettingsCubit>().state.settingsModel;
+    context.read<DailyPrayerContextCubit>().fetchDailyPrayerContext(
+      silent: silent,
+      method: s.calculationMethod,
+      school: s.asrSchool,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,18 +63,7 @@ class HomeView extends StatelessWidget {
                     actionLabel: S.of(context).home_locationCard_enable,
                     onAction: () async {
                       await Geolocator.requestPermission();
-                      if (context.mounted) {
-                        final s = context
-                            .read<SettingsCubit>()
-                            .state
-                            .settingsModel;
-                        context
-                            .read<DailyPrayerContextCubit>()
-                            .fetchDailyPrayerContext(
-                              method: s.calculationMethod,
-                              school: s.asrSchool,
-                            );
-                      }
+                      if (context.mounted) _refetch(context);
                     },
                   );
                 }
@@ -78,7 +79,17 @@ class HomeView extends StatelessWidget {
                     onAction: () => Geolocator.openLocationSettings(),
                   );
                 }
-                return Center(child: Text(state.message, style: TS.regular14));
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: SurfaceCard(
+                      child: AppRetryMessage(
+                        message: PendingS.of(context).mushaf_audioErrorHint,
+                        onRetry: () => _refetch(context),
+                      ),
+                    ),
+                  ),
+                );
               }
               if (state is DailyPrayerContextLoaded) {
                 final ctx = state.dailyPrayerContext;
@@ -106,17 +117,7 @@ class HomeView extends StatelessWidget {
                                 await sl<PrayerNotificationScheduler>()
                                     .requestNotificationsPermission();
                                 if (context.mounted) {
-                                  final s = context
-                                      .read<SettingsCubit>()
-                                      .state
-                                      .settingsModel;
-                                  context
-                                      .read<DailyPrayerContextCubit>()
-                                      .fetchDailyPrayerContext(
-                                        silent: true,
-                                        method: s.calculationMethod,
-                                        school: s.asrSchool,
-                                      );
+                                  _refetch(context, silent: true);
                                 }
                               },
                             ),
