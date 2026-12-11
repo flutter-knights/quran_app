@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/settings/presentation/pages/widgets/palette_picker_widget.dart';
@@ -58,7 +59,7 @@ class AppearanceStep extends StatelessWidget {
               ),
               Switch(
                 value: settings.showSplashOnLaunch,
-                activeThumbColor: Theme.of(context).colorScheme.primary,
+                activeThumbColor: context.colorScheme.primary,
                 activeTrackColor: Colors.white,
                 inactiveThumbColor: Colors.white,
                 inactiveTrackColor: Colors.white.withValues(alpha: 0.2),
@@ -112,7 +113,7 @@ class _TwoWayToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = context.colorScheme.primary;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.08),

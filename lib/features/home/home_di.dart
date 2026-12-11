@@ -35,7 +35,6 @@ void initHome() {
   // Repositories
   sl.registerLazySingleton<LocationRepository>(
     () => LocationRepositoryImpl(
-      prayerTimesLocalDataSource: sl(),
       locationLocalDataSource: sl(),
       locationRemoteDataSource: sl(),
     ),

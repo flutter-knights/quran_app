@@ -5,7 +5,6 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/design/app_screen_app_bar.dart';
@@ -31,7 +30,7 @@ class SettingsPage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            AppScreenAppBar(title: S.current.settings),
+            AppScreenAppBar(title: S.of(context).settings),
             Expanded(
               child: BlocBuilder<SettingsCubit, SettingsState>(
                 builder: (context, state) {
@@ -48,7 +47,8 @@ class SettingsPage extends StatelessWidget {
                       const SizedBox(height: 10),
                       PalettePickerWidget(
                         currentPalette: settings.palette,
-                        onSelect: (p) => sl<SettingsCubit>().updatePalette(p),
+                        onSelect: (p) =>
+                            context.read<SettingsCubit>().updatePalette(p),
                       ),
                       const SizedBox(height: 24),
                       AppSectionHeader(label: S.of(context).general_section),
@@ -58,10 +58,11 @@ class SettingsPage extends StatelessWidget {
                           children: [
                             _SelectorRow(
                               icon: HugeIcons.strokeRoundedClock01,
-                              label: S.current.twentyFourHourFormat,
+                              label: S.of(context).twentyFourHourFormat,
                               selector: AppSegmentedSelector<bool>(
                                 selected: settings.isFormat12Hours,
-                                onChanged: (v) => sl<SettingsCubit>()
+                                onChanged: (v) => context
+                                    .read<SettingsCubit>()
                                     .updateSettings(isFormat12Hours: v),
                                 options: [
                                   SegmentOption(
@@ -81,10 +82,11 @@ class SettingsPage extends StatelessWidget {
                             ),
                             _SelectorRow(
                               icon: HugeIcons.strokeRoundedLanguageSquare,
-                              label: S.current.arabicLanguage,
+                              label: S.of(context).arabicLanguage,
                               selector: AppSegmentedSelector<bool>(
                                 selected: settings.isArabic,
-                                onChanged: (v) => sl<SettingsCubit>()
+                                onChanged: (v) => context
+                                    .read<SettingsCubit>()
                                     .updateSettings(isArabic: v),
                                 options: [
                                   SegmentOption(
@@ -104,12 +106,13 @@ class SettingsPage extends StatelessWidget {
                             ),
                             _SelectorRow(
                               icon: HugeIcons.strokeRoundedImage02,
-                              label: S.current.show_splash_screen,
+                              label: S.of(context).show_splash_screen,
                               selector: Switch(
                                 materialTapTargetSize:
                                     MaterialTapTargetSize.shrinkWrap,
                                 value: settings.showSplashOnLaunch,
-                                onChanged: (v) => sl<SettingsCubit>()
+                                onChanged: (v) => context
+                                    .read<SettingsCubit>()
                                     .updateShowSplashOnLaunch(v),
                               ),
                             ),

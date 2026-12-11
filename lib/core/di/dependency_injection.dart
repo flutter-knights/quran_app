@@ -22,7 +22,14 @@ Future<void> initGetIt() async {
   sl.registerLazySingleton<AudioPlayer>(
     () => AudioPlayer(handleInterruptions: false),
   );
-  sl.registerLazySingleton<Dio>(() => Dio());
+  sl.registerLazySingleton<Dio>(
+    () => Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 20),
+      ),
+    ),
+  );
   sl.registerSingleton<SettingsCubit>(SettingsCubit());
   initHome();
   initQibla();
@@ -31,7 +38,7 @@ Future<void> initGetIt() async {
   initSearch();
   initMushaf();
   initTafsir();
-  initAhadith();
+  await initAhadith();
   initAhadithSearch();
   await initPlayback();
   initAyahShare();

@@ -2,7 +2,6 @@ package com.example.quran_app
 
 import android.content.Context
 import android.util.Log
-import androidx.core.app.NotificationManagerCompat
 import java.util.TimeZone
 
 object PrayerReminderScheduler {
@@ -27,13 +26,5 @@ object PrayerReminderScheduler {
             putExtra(PrayerReminderReceiver.EXTRA_REMINDER_SOUND, spec.reminderSound)
         }
         Log.i(TAG, "armDays: ${plan.size} armed (legacy=${snapshot.legacy})")
-    }
-
-    fun cancelAll(context: Context) {
-        AlarmSlots.cancelAll(context, PrayerReminderReceiver::class.java, AlertPlanner.REMINDER_BASE)
-        AlertStore.writeSnapshot(context, AlertStore.REMINDER_PREFS, AlertStore.REMINDER_SNAPSHOT, null)
-        val nm = NotificationManagerCompat.from(context)
-        for (id in PrayerReminderIds.notificationIdByPrayer.values) nm.cancel(id)
-        Log.i(TAG, "cancelAll: cleared reminder slots and snapshot")
     }
 }

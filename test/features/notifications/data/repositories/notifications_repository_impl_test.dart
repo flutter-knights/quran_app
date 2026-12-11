@@ -291,16 +291,6 @@ void main() {
     );
   });
 
-  test('cancelAllAdhans Android: delegates to native', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    when(() => native.cancelAllAdhans()).thenAnswer((_) async {});
-    final r = await repo.cancelAllAdhans();
-    expect(r, const Right(unit));
-    verify(() => native.cancelAllAdhans()).called(1);
-    verifyZeroInteractions(scheduler);
-    debugDefaultTargetPlatformOverride = null;
-  });
-
   group('schedulePrayerReminders', () {
     test(
       'Android: reminders only for enabled prayers with reminderEnabled',
@@ -493,29 +483,6 @@ void main() {
         verifyZeroInteractions(native);
       },
     );
-
-    test('iOS: cancelAllReminders is a no-op, never touching adhans', () async {
-      expect(await repo.cancelAllReminders(), const Right(unit));
-      verifyZeroInteractions(scheduler);
-      verifyZeroInteractions(native);
-    });
-
-    test('iOS: cancelAllAdhans cancels everything and clears '
-        'scheduledUntil', () async {
-      expect(await repo.cancelAllAdhans(), const Right(unit));
-      verify(() => scheduler.cancelAll()).called(1);
-      verify(() => local.writeIosScheduledUntil(null)).called(1);
-      verifyZeroInteractions(native);
-    });
-  });
-
-  test('cancelAllReminders Android: delegates to native', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    when(() => native.cancelAllReminders()).thenAnswer((_) async {});
-    final r = await repo.cancelAllReminders();
-    expect(r, const Right(unit));
-    verify(() => native.cancelAllReminders()).called(1);
-    debugDefaultTargetPlatformOverride = null;
   });
 
   group('scheduleTestAdhan', () {

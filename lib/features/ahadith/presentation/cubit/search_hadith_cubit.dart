@@ -16,6 +16,7 @@ class SearchHadithCubit extends Cubit<SearchHadithState> {
   Timer? _debounce;
   String _lastQuery = '';
   String? _lastBookSlug;
+  int _seq = 0;
 
   SearchHadithCubit({
     required this.downloadBookCubit,
@@ -29,6 +30,7 @@ class SearchHadithCubit extends Cubit<SearchHadithState> {
   }) async {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
 
+    final seq = ++_seq;
     _lastQuery = query;
     _lastBookSlug = bookSlug;
 
@@ -51,7 +53,7 @@ class SearchHadithCubit extends Cubit<SearchHadithState> {
         chapterId: filter.chapterId,
       );
 
-      if (isClosed) return;
+      if (isClosed || seq != _seq) return;
       result.fold(
         (failure) => emit(SearchHadithError(failure.message)),
         (ahadithList) => emit(SearchHadithLoaded(ahadithList)),

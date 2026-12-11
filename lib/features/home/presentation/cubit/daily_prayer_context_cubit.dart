@@ -11,7 +11,7 @@ part 'daily_prayer_context_state.dart';
 
 class DailyPrayerContextCubit extends Cubit<DailyPrayerContextState> {
   DailyPrayerContextCubit({required this.getDailyPrayerContext})
-      : super(DailyPrayerContextInitial());
+    : super(DailyPrayerContextInitial());
 
   final GetDailyPrayerContext getDailyPrayerContext;
 
@@ -24,18 +24,21 @@ class DailyPrayerContextCubit extends Cubit<DailyPrayerContextState> {
     required CalculationMethod method,
     required AsrSchool school,
   }) async {
-    await _sub?.cancel();
+    if (isClosed) return;
+    final old = _sub;
     if (!silent) emit(DailyPrayerContextLoading());
-    _sub = getDailyPrayerContext(
-      GetDailyPrayerContextParams(method: method, school: school),
-    ).listen((result) {
-      if (isClosed) return;
-      result.fold(
-        (failure) => emit(DailyPrayerContextFailed(failure)),
-        (dailyPrayerContext) =>
-            emit(DailyPrayerContextLoaded(dailyPrayerContext)),
-      );
-    });
+    _sub =
+        getDailyPrayerContext(
+          GetDailyPrayerContextParams(method: method, school: school),
+        ).listen((result) {
+          if (isClosed) return;
+          result.fold(
+            (failure) => emit(DailyPrayerContextFailed(failure)),
+            (dailyPrayerContext) =>
+                emit(DailyPrayerContextLoaded(dailyPrayerContext)),
+          );
+        });
+    await old?.cancel();
   }
 
   @override

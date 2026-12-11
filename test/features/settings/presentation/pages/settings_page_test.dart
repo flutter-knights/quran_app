@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
@@ -57,5 +57,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.byType(DisplaySheet), findsOneWidget);
+  });
+
+  testWidgets('controls write to the provided cubit', (tester) async {
+    tester.view.physicalSize = const Size(360, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      alertsApp(settings: settings, home: const SettingsPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(settings.state.settingsModel.showSplashOnLaunch, isTrue);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(settings.state.settingsModel.showSplashOnLaunch, isFalse);
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(settings.state.settingsModel.isArabic, isFalse);
   });
 }

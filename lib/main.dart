@@ -147,6 +147,9 @@ class _QuranAppState extends State<QuranApp> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<SettingsCubit, SettingsState>(
+      buildWhen: (p, c) =>
+          p.settingsModel.palette != c.settingsModel.palette ||
+          p.settingsModel.isArabic != c.settingsModel.isArabic,
       builder: (context, state) {
         final settings = state.settingsModel;
         return MaterialApp.router(

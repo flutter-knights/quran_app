@@ -22,6 +22,7 @@ Before creating ANY widget, check this list. If a match exists, use it. A core w
 - **ActionButtonsRow** + **ActionBtn** / **ActionBtn.primary**: row of equal-width 44-high buttons (`icon, label, onPressed, iconTrailing`). A label is one line and ellipsizes when the button is too narrow (large text scale, long translation). A button with `onPressed: null` draws at 38% opacity, like a disabled `AppSettingsTile`.
 - **OrnamentDivider**: line ◆ line divider.
 - **ScrollToTopFab**: wraps a scrollable and fades in a scroll-to-top button past `threshold` (`controller, child, threshold`).
+- **AppRetryMessage**: centred message over a «try again» text button (`message, onRetry`). The inline failure state for a list, page or card; wrap it in a `SurfaceCard` when it stands alone.
 - **AppListSkeleton** (`count`), **HomeSkeleton**: loading skeletons, see `loading-states.md`.
 - **SplashBackdrop**, **SplashLoader**: the splash and landing brand backdrop and its three-dot loader.
 - **backArrowIcon(context)**, **forwardArrowIcon(context)** (`directional_icons.dart`): HugeIcons arrows that point the right way in RTL and LTR.
@@ -29,7 +30,4 @@ Before creating ANY widget, check this list. If a match exists, use it. A core w
 
 ## Other core widgets
 - **PrettierTap**: shrink-on-press tap wrapper (`child, onTap, shrinkPixels`). Use for custom tappables instead of a bare `GestureDetector`.
-- **CustomAppBar**: app bar with `title, leading, trailing`, sliver or box (`isSliver, height`), auto back button.
 - **ToggleWidget**: switches between `defaultChild` and `targetChild` on `value`.
-- **CircularBullet**: small round bullet.
-- **LastQuranRead**: the "continue reading" card; reads `LastReadCubit`.

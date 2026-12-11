@@ -120,7 +120,7 @@ void main() {
         );
 
         // clearCache is called because the signature store has no prior value.
-        when(() => local.clearCache()).thenReturn(null);
+        when(() => local.clearCache()).thenAnswer((_) async {});
 
         // getCached dispatches by date: today → todayObj, tomorrow → tomorrowObj.
         when(() => local.getCached(date: any(named: 'date'))).thenAnswer((inv) {
@@ -157,14 +157,7 @@ void main() {
 
   group('preCacheMonth', () {
     test('skips network when month is already fully cached', () async {
-      // June has 30 days
-      final cachedKeys = List<String>.generate(
-        30,
-        (i) => '${(i + 1).toString().padLeft(2, '0')}-06-2025',
-      );
-      when(
-        () => local.getCachedKeysForMonth(year: 2025, month: 6),
-      ).thenReturn(cachedKeys);
+      when(() => local.isMonthCached(2025, 6)).thenReturn(true);
 
       expect(
         await repo.preCacheMonth(location: location, year: 2025, month: 6),
@@ -183,9 +176,7 @@ void main() {
     });
 
     test('fetches and caches when target month is missing', () async {
-      when(
-        () => local.getCachedKeysForMonth(year: 2025, month: 7),
-      ).thenReturn(<String>[]);
+      when(() => local.isMonthCached(2025, 7)).thenReturn(false);
       when(
         () => remote.getPrayerTimesList(
           any(),
@@ -215,9 +206,7 @@ void main() {
     });
 
     test('swallows DioException without throwing', () async {
-      when(
-        () => local.getCachedKeysForMonth(year: 2025, month: 7),
-      ).thenReturn(<String>[]);
+      when(() => local.isMonthCached(2025, 7)).thenReturn(false);
       when(
         () => remote.getPrayerTimesList(
           any(),

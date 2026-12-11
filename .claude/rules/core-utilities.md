@@ -20,7 +20,6 @@ Check here before writing a helper. Keep these pure: no widgets, no feature impo
 
 ## Constants (`core/constants/`)
 - **`AssetsDir`**: `fontsDir`, `imagesDir`, `iconsDir`, `jsonDir`, `mushafPage(page)`, `mushafPageAccent(page)`. Never hardcode an `assets/` path.
-- **`DeviceSize`** on `BuildContext`: `context.height`, `context.width`, `context.aspectRatio`, `context.fontScaler`, `context.responsiveFont(size)`.
 - **`ColorPalette`**, **`MushafPaper`**, **`MushafReadingMode`**, **`LeafTapAction`**, **`PrayerName`**, **`HadithPagination`**.
 
 ## Base classes

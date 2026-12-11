@@ -41,12 +41,14 @@ class HomeAppBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  S.current.hijriDateWithDay(
-                    isAr ? date.weekDay : date.enWeekDay,
-                    date.day.toLocalized(context),
-                    isAr ? date.month : date.enMonth,
-                    date.year.toLocalized(context),
-                  ),
+                  S
+                      .of(context)
+                      .hijriDateWithDay(
+                        isAr ? date.weekDay : date.enWeekDay,
+                        date.day.toLocalized(context),
+                        isAr ? date.month : date.enMonth,
+                        date.year.toLocalized(context),
+                      ),
                   style: TS.extra20.cairo,
                   overflow: TextOverflow.ellipsis,
                 ),

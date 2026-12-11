@@ -92,12 +92,12 @@ class _ScrollToTopFabState extends State<ScrollToTopFab> {
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: _scrollToTop,
-                    child: const SizedBox(
+                    child: SizedBox(
                       width: 44,
                       height: 44,
                       child: Icon(
                         Icons.keyboard_arrow_up_rounded,
-                        color: Colors.white,
+                        color: scheme.onPrimary,
                         size: 26,
                       ),
                     ),

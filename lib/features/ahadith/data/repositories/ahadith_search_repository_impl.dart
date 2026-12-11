@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:dio/dio.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_arabic_search_local_data_source.dart';
@@ -55,10 +54,10 @@ class AhadithSearchRepositoryImpl extends AhadithSearchRepository {
           final remoteResults = await ahadithRemoteDataSource
               .getAhadithByNumbers(localResult.missing, bookSlug);
           combinedResults.addAll(remoteResults);
-        } on DioException catch (e) {
+        } catch (e) {
           // Surface the failure only when we have nothing to show; otherwise
           // return the local matches we already have.
-          if (combinedResults.isEmpty) return left(UnknownFailure(e.toString()));
+          if (combinedResults.isEmpty) return left(Failure.fromException(e));
         }
       }
 
@@ -94,8 +93,8 @@ class AhadithSearchRepositoryImpl extends AhadithSearchRepository {
             chapterNumber: chapterNumber,
           );
           return Right(ahadith);
-        } on DioException catch (e) {
-          return left(UnknownFailure(e.toString()));
+        } catch (e) {
+          return left(Failure.fromException(e));
         }
       }
     }

@@ -20,30 +20,30 @@ const prayersList = [
   PrayerName.isha,
 ];
 
-Map<PrayerName, PrayerData> get prayersMap => {
+Map<PrayerName, PrayerData> prayersMap(S s) => {
   PrayerName.fajr: PrayerData(
-    prayerName: S.current.fajr,
+    prayerName: s.fajr,
     prayerIcon: AssetsDir.iconsDir('icon_dawn.svg'),
   ),
   PrayerName.sunrise: PrayerData(
-    prayerName: S.current.sunrise,
+    prayerName: s.sunrise,
     prayerIcon: AssetsDir.iconsDir('icon_sunrise.svg'),
   ),
 
   PrayerName.dhuhr: PrayerData(
-    prayerName: S.current.dhuhr,
+    prayerName: s.dhuhr,
     prayerIcon: AssetsDir.iconsDir('icon_sun.svg'),
   ),
   PrayerName.asr: PrayerData(
-    prayerName: S.current.asr,
+    prayerName: s.asr,
     prayerIcon: AssetsDir.iconsDir('icon_sun_descent.svg'),
   ),
   PrayerName.maghrib: PrayerData(
-    prayerName: S.current.maghrib,
+    prayerName: s.maghrib,
     prayerIcon: AssetsDir.iconsDir('icon_sunset.svg'),
   ),
   PrayerName.isha: PrayerData(
-    prayerName: S.current.isha,
+    prayerName: s.isha,
     prayerIcon: AssetsDir.iconsDir('icon_night.svg'),
   ),
 };

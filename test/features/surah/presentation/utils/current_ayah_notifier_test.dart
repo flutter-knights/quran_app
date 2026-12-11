@@ -14,6 +14,7 @@ void main() {
 
   setUp(() {
     playback = _FakePlayback();
+    when(() => playback.state).thenReturn(const PlaybackState());
   });
 
   test('initial value is null', () {
@@ -68,6 +69,33 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(n.value, const AyahIdentifier(surah: 2, ayah: 1));
 
+    n.dispose();
+  });
+
+  test('seeds from the playback state that already has a currentAyah', () {
+    when(() => playback.state).thenReturn(
+      const PlaybackState(currentAyah: AyahIdentifier(surah: 3, ayah: 5)),
+    );
+    when(() => playback.stream).thenAnswer(
+      (_) => const Stream<PlaybackState>.empty(),
+    );
+    final n = CurrentAyahNotifier(playbackCubit: playback);
+    expect(n.value, const AyahIdentifier(surah: 3, ayah: 5));
+    n.dispose();
+  });
+
+  test('seeds (surah, 0) when the state is already playing the basmala', () {
+    when(() => playback.state).thenReturn(
+      const PlaybackState(
+        currentAyah: AyahIdentifier(surah: 3, ayah: 1),
+        isPlayingBasmala: true,
+      ),
+    );
+    when(() => playback.stream).thenAnswer(
+      (_) => const Stream<PlaybackState>.empty(),
+    );
+    final n = CurrentAyahNotifier(playbackCubit: playback);
+    expect(n.value, const AyahIdentifier(surah: 3, ayah: 0));
     n.dispose();
   });
 }
