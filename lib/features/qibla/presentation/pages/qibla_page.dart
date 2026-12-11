@@ -17,8 +17,29 @@ import 'package:quran_app/features/qibla/presentation/pages/widgets/qibla_skelet
 import 'package:quran_app/features/qibla/presentation/pages/widgets/qibla_status_pill.dart';
 import 'package:quran_app/generated/l10n.dart';
 
-class QiblaPage extends StatelessWidget {
+class QiblaPage extends StatefulWidget {
   const QiblaPage({super.key});
+
+  @override
+  State<QiblaPage> createState() => _QiblaPageState();
+}
+
+class _QiblaPageState extends State<QiblaPage> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => context.read<QiblaCubit>().retryIfFailed(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

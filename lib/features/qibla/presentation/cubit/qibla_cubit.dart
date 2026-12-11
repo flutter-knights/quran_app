@@ -67,6 +67,10 @@ class QiblaCubit extends Cubit<QiblaState> {
   /// Re-run the whole pipeline (recalibrate button).
   Future<void> recalibrate() => start();
 
+  void retryIfFailed() {
+    if (state is QiblaError) start();
+  }
+
   Future<void> _onLocation(Location location) async {
     final direction = await getQiblaDirection(location);
     _declination = await getMagneticDeclination(

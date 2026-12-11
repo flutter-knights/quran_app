@@ -98,6 +98,45 @@ void main() {
     ],
   );
 
+  test('retryIfFailed restarts after location is turned on', () async {
+    var calls = 0;
+    when(() => getLocation.call(any())).thenAnswer((_) {
+      calls++;
+      return Stream.value(
+        calls == 1
+            ? const Left(LocationServiceDisabledFailure('off'))
+            : Right(location),
+      );
+    });
+    final cubit = build();
+    await cubit.start();
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state, isA<QiblaError>());
+
+    cubit.retryIfFailed();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(cubit.state, isA<QiblaLoaded>());
+    expect(calls, 2);
+    await cubit.close();
+  });
+
+  test('retryIfFailed leaves a working compass alone', () async {
+    when(
+      () => getLocation.call(any()),
+    ).thenAnswer((_) => Stream.value(Right(location)));
+    final cubit = build();
+    await cubit.start();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(cubit.state, isA<QiblaLoaded>());
+
+    cubit.retryIfFailed();
+
+    expect(cubit.state, isA<QiblaLoaded>());
+    verify(() => getLocation.call(any())).called(1);
+    await cubit.close();
+  });
+
   blocTest<QiblaCubit, QiblaState>(
     'flips hasCompass=false when a null heading arrives',
     build: () {
