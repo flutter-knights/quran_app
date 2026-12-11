@@ -23,14 +23,15 @@ class QuranSearchIndexImpl implements QuranSearchIndex {
 
   final List<_IndexedAyah> _ayahs;
   final List<SurahResult> _surahs;
-  final List<String> _surahNorms; // parallel to _surahs: "arabic english number"
+  final List<String>
+  _surahNorms; // parallel to _surahs: "arabic english number"
 
   factory QuranSearchIndexImpl.build() {
     final ayahs = <_IndexedAyah>[];
-    for (var s = 1; s <= 114; s++) {
-      final texts = corpus.quranTextNormal[s - 1];
-      for (var a = 1; a <= texts.length; a++) {
-        final t = texts[a - 1];
+    for (final (si, texts) in corpus.quranTextNormal.indexed) {
+      for (final (ai, t) in texts.indexed) {
+        final s = si + 1;
+        final a = ai + 1;
         final display = display_text.quranData[s]?[a] ?? t;
         ayahs.add(_IndexedAyah(s, a, display, normalizeArabic(t)));
       }
@@ -41,14 +42,16 @@ class QuranSearchIndexImpl implements QuranSearchIndex {
     for (var id = 1; id <= 114; id++) {
       final ar = quran.getSurahNameArabic(id);
       final en = quran.getSurahNameEnglish(id);
-      surahs.add(SurahResult(
-        number: id,
-        arabicName: ar,
-        englishName: en,
-        ayahCount: quran.getVerseCount(id),
-        revelationPlace: quran.getPlaceOfRevelation(id),
-        page: quran.getPageNumber(id, 1),
-      ));
+      surahs.add(
+        SurahResult(
+          number: id,
+          arabicName: ar,
+          englishName: en,
+          ayahCount: quran.getVerseCount(id),
+          revelationPlace: quran.getPlaceOfRevelation(id),
+          page: quran.getPageNumber(id, 1),
+        ),
+      );
       surahNorms.add('${normalizeArabic(ar)} ${en.toLowerCase()} $id');
     }
     return QuranSearchIndexImpl._(ayahs, surahs, surahNorms);
@@ -64,21 +67,25 @@ class QuranSearchIndexImpl implements QuranSearchIndex {
   }
 
   @override
-  ({List<AyahResult> results, int total}) searchAyahText(String nq,
-      {int limit = 100}) {
+  ({List<AyahResult> results, int total}) searchAyahText(
+    String nq, {
+    int limit = 100,
+  }) {
     final results = <AyahResult>[];
     var total = 0;
     for (final a in _ayahs) {
       if (!a.norm.contains(nq)) continue;
       total++;
       if (results.length < limit) {
-        results.add(AyahResult(
-          surah: a.surah,
-          ayah: a.ayah,
-          text: a.text,
-          surahArabicName: quran.getSurahNameArabic(a.surah),
-          page: quran.getPageNumber(a.surah, a.ayah),
-        ));
+        results.add(
+          AyahResult(
+            surah: a.surah,
+            ayah: a.ayah,
+            text: a.text,
+            surahArabicName: quran.getSurahNameArabic(a.surah),
+            page: quran.getPageNumber(a.surah, a.ayah),
+          ),
+        );
       }
     }
     return (results: results, total: total);
