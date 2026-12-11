@@ -14,5 +14,5 @@ paths: ["lib/**/*.dart"]
   - A size with no token snaps to the nearest token of the same weight, the larger one when halfway. Add a token only when the same size and weight is used 3 or more times with no token within 1 pt.
   - A runtime size (the reading-size setting, a `LayoutBuilder` value) starts from the nearest token: `TS.bold12.copyWith(fontSize: size)`.
   - Exceptions: Quran and hadith text use the `.scheherazade` and `.amiri` extensions.
-  - Fonts are bundled in `assets/fonts/` and declared in `pubspec.yaml` (Cairo 400–800, Amiri and Scheherazade New 400/700); there is no `google_fonts`. A new family or weight goes in both places, never fetched at runtime.
+  - Fonts are bundled in `assets/fonts/` and declared in `pubspec.yaml` (Cairo 400–800, Amiri 700, Scheherazade New 400/700); there is no `google_fonts`. A new family or weight goes in both places, never fetched at runtime.
 - **Mushaf colours** follow the reading paper (`MushafPaper`), not the app palette: read them through `MushafPaperX` in `features/surah/presentation/utils/mushaf_paper_colors.dart`. `AppPaletteX.mushafBg` / `mushafText` have no callers today; don't build on them.

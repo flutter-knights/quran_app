@@ -52,8 +52,8 @@ Future<void> crawlBook(String bookSlug, String apiKey) async {
             final statusName = status == 'sahih'
                 ? 'sahih'
                 : status == 'hasan'
-                    ? 'hasan'
-                    : 'daeef';
+                ? 'hasan'
+                : 'daeef';
             searchIndex[item['hadithNumber'].toString()] = {
               't': normalizeArabic(rawArabic),
               'c': item['chapter']?['id'],
@@ -80,11 +80,13 @@ Future<void> crawlBook(String bookSlug, String apiKey) async {
     }
   }
 
-  // JsonEncoder.withIndent('  ') creates the readable new-line format you requested
-  final encoder = JsonEncoder.withIndent('  ');
+  const encoder = JsonEncoder();
   final file = File('$bookSlug.json');
   await file.writeAsString(encoder.convert(searchIndex));
   print('\n💾 Saved $bookSlug.json with ${searchIndex.length} entries.');
+  stdout.writeln(
+    'Next: xz -9e $bookSlug.json, then move $bookSlug.json.xz to assets/json/ahadith/',
+  );
 }
 
 void main() async {

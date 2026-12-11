@@ -1,9 +1,9 @@
 // Generates the two-layer mushaf assets for every page (1..604):
-//   assets/mushaf/pages/page_NNN.png         -> BODY layer  (alpha mask)
-//   assets/mushaf/pages/page_NNN_accent.png  -> ACCENT layer (alpha mask)
+//   assets/mushaf/pages/page_NNN.webp        -> BODY layer  (alpha mask)
+//   assets/mushaf/pages/page_NNN_accent.webp -> ACCENT layer (alpha mask)
 //   assets/mushaf/bounds/page_NNN.json       -> ayah highlight bounds
 //
-// Both PNGs are colourless alpha masks (RGB is black); the app tints them at
+// Both WebPs are colourless alpha masks (RGB is black); the app tints them at
 // runtime with two srcIn Image layers — body -> colorScheme.onSurface, accent
 // -> colorScheme.secondary — so the pages adapt to light/dark themes.
 //   - BODY  : verse text + surah NAME + basmala (at 0.8 size, 60% alpha)
@@ -11,7 +11,8 @@
 //
 // Pipeline per page:
 //   original TTF -> FontLoader -> ONE split-span list -> body & accent painters
-//   (identical geometry) -> Picture -> PNG; getBoxesForSelection -> bounds JSON.
+//   (identical geometry) -> Picture -> RGBA -> quantizeAlpha -> cwebp WebP;
+//   getBoxesForSelection -> bounds JSON.
 //
 // The header decoration is drawn by paintSurahFrame
 // (lib/features/surah/presentation/utils/surah_frame.dart) across the page's
@@ -36,11 +37,7 @@
 //
 //   flutter test test/tools/generate_mushaf_assets_test.dart --concurrency=1
 //
-// Post-step (optional, ~42% smaller): the emitted PNGs are alpha masks, so they
-// quantize losslessly-enough with pngquant (the srcIn tint ignores RGB; only
-// the alpha edge matters). Compress in place, e.g.:
-//   find assets/mushaf/pages -name '*.png' -print0 \
-//     | xargs -0 -n 40 pngquant --quality=60-90 --ext .png --force --skip-if-larger --
+// Requires cwebp on PATH (brew install webp).
 
 import 'dart:convert';
 import 'dart:io';
@@ -52,6 +49,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/features/surah/presentation/utils/surah_frame.dart';
 import 'mushaf_page_builder.dart';
+import 'mushaf_webp.dart';
 
 const double _renderWidth = 1536;
 const double _aspect = 1.82;
@@ -342,27 +340,27 @@ Future<void> _renderPage(int pageNumber) async {
   });
 
   final pad = pageNumber.toString().padLeft(3, '0');
-  final bodyFile = File('$_outputPagesDir/page_$pad.png');
-  await bodyFile.writeAsBytes(await _png(bodyImage));
-  final accentFile = File('$_outputPagesDir/page_${pad}_accent.png');
-  await accentFile.writeAsBytes(await _png(accentImage));
+  final bodyFile = File('$_outputPagesDir/page_$pad.webp');
+  await _webp(bodyImage, bodyFile);
+  final accentFile = File('$_outputPagesDir/page_${pad}_accent.webp');
+  await _webp(accentImage, accentFile);
 
   final bodyLen = bodyFile.lengthSync();
   expect(
     bodyLen,
     greaterThan(10 * 1024),
-    reason: 'page $pageNumber body PNG too small ($bodyLen bytes)',
+    reason: 'page $pageNumber body WebP too small ($bodyLen bytes)',
   );
   final accentLen = accentFile.lengthSync();
   expect(
     accentLen,
     greaterThan(0),
-    reason: 'page $pageNumber accent PNG empty',
+    reason: 'page $pageNumber accent WebP empty',
   );
   expect(
     accentLen,
     lessThan(bodyLen),
-    reason: 'page $pageNumber accent PNG unexpectedly large ($accentLen)',
+    reason: 'page $pageNumber accent WebP unexpectedly large ($accentLen)',
   );
 
   // --- Bounds: gather, snap, normalize, write JSON (from body geometry) ---
@@ -449,9 +447,9 @@ Future<ui.Image> _toImage(double pageHeight, void Function(Canvas) draw) async {
   return rec.endRecording().toImage(_renderWidth.toInt(), pageHeight.toInt());
 }
 
-Future<List<int>> _png(ui.Image img) async {
-  final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-  return bytes!.buffer.asUint8List();
+Future<void> _webp(ui.Image img, File out) async {
+  final rgba = (await img.toByteData())!.buffer.asUint8List();
+  await writeMushafWebp(quantizeAlpha(rgba), img.width, img.height, out);
 }
 
 List<List<Rect>> _snapBoundsAcrossPage(List<List<ui.TextBox>> boxesPerUnit) {
