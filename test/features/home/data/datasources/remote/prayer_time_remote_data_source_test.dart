@@ -64,4 +64,25 @@ void main() {
     expect(captured['method'], 5);
     expect(captured['school'], 1);
   });
+
+  test('rounds coordinates to 2 decimals before sending', () async {
+    when(() => dio.get(
+          any(),
+          queryParameters: any(named: 'queryParameters'),
+        )).thenAnswer((_) async => emptyResponse());
+
+    await ds.getPrayerTimesList(
+      Location(latitude: 30.044421, longitude: 31.235712),
+      method: 3,
+      school: 0,
+    );
+
+    final captured = verify(() => dio.get(
+          'https://api.aladhan.com/v1/calendar',
+          queryParameters: captureAny(named: 'queryParameters'),
+        )).captured.single as Map<String, dynamic>;
+
+    expect(captured['latitude'], 30.04);
+    expect(captured['longitude'], 31.24);
+  });
 }

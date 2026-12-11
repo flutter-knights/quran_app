@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart'
     hide LocationServiceDisabledException;
 import 'package:quran_app/core/errors/exceptions.dart';
+import 'package:quran_app/core/helper%20functions/coordinate_helpers.dart';
 import 'package:quran_app/features/home/data/models/location_model.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:dio/dio.dart';
@@ -43,12 +44,14 @@ class LocationRemoteDataSource {
   }
 
   Future<Location> getCurrentLocation(Position position) async {
+    final lat = roundCoordinate(position.latitude);
+    final lon = roundCoordinate(position.longitude);
     final arResponse = await dio.get(
       'https://nominatim.openstreetmap.org/reverse',
       options: Options(headers: {'User-Agent': 'quran-app/1.0'}),
       queryParameters: {
-        'lat': position.latitude,
-        'lon': position.longitude,
+        'lat': lat,
+        'lon': lon,
         'format': 'json',
         'accept-language': 'ar',
       },
@@ -58,13 +61,15 @@ class LocationRemoteDataSource {
       'https://nominatim.openstreetmap.org/reverse',
       options: Options(headers: {'User-Agent': 'quran-app/1.0'}),
       queryParameters: {
-        'lat': position.latitude,
-        'lon': position.longitude,
+        'lat': lat,
+        'lon': lon,
         'format': 'json',
         'accept-language': 'en',
       },
     );
     return LocationModel.fromJson(
+      latitude: position.latitude,
+      longitude: position.longitude,
       arJson: arResponse.data,
       enJson: enResponse.data,
     );
