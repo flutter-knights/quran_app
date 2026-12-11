@@ -11,7 +11,8 @@
 //
 // Pipeline per page:
 //   original TTF -> FontLoader -> ONE split-span list -> body & accent painters
-//   (identical geometry) -> Picture -> RGBA -> quantizeAlpha -> cwebp WebP; getBoxesForSelection -> bounds JSON.
+//   (identical geometry) -> Picture -> RGBA -> quantizeAlpha -> cwebp WebP;
+//   getBoxesForSelection -> bounds JSON.
 //
 // The header decoration is drawn by paintSurahFrame
 // (lib/features/surah/presentation/utils/surah_frame.dart) across the page's

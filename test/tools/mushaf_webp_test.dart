@@ -64,7 +64,9 @@ void main() {
           for (var a = 0; a < 256; a += 5) ...[0, 0, 0, a],
         ]),
       );
-      final out = File('${Directory.systemTemp.createTempSync().path}/t.webp');
+      final dir = Directory.systemTemp.createTempSync();
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final out = File('${dir.path}/t.webp');
       await writeMushafWebp(rgba, rgba.length ~/ 4, 1, out);
       final codec = await ui.instantiateImageCodec(out.readAsBytesSync());
       final image = (await codec.getNextFrame()).image;
