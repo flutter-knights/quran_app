@@ -37,7 +37,7 @@ class AyahSequenceService {
     final List<AyahIdentifier> ayahs = [];
     AyahIdentifier? temp = current;
 
-    for (int i = 0; i < count; i++) {
+    for (var i = 0; i < count; i++) {
       temp = getNextAyah(current: temp!, endSurah: endSurah, endAyah: endAyah);
 
       if (temp == null) break;

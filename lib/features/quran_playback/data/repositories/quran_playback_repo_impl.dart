@@ -127,7 +127,7 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
 
       if (onAdvanceToFinalTrack != null) {
         final lastIndex = localPaths.length - 1;
-        bool sawNonFinal = false;
+        var sawNonFinal = false;
         _sequenceIndexSub = player.currentIndexStream.listen((i) {
           if (i == null) return;
           if (i != lastIndex) {
@@ -342,11 +342,6 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
     } catch (e) {
       return left(Failure.fromException(e));
     }
-  }
-
-  Future<void> dispose() async {
-    await _ayahController.close();
-    await player.dispose();
   }
 
   @override
