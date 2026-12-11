@@ -46,13 +46,21 @@ bool _kept(_LineInk ink, int x, int y) =>
 
 void main() {
   testWidgets(
-    'every ink pixel near a line edge goes to exactly one line and every basmala keeps its own peak',
+    'every ink pixel near a line edge goes to exactly one line, every basmala keeps its own peak, and every alpha is a 16-level value',
     (tester) async {
       await tester.runAsync(() async {
         final failures = <String>[];
         var basmalas = 0;
         for (var page = 1; page <= 604 && failures.length < 20; page++) {
           final pixels = await _page(page);
+          for (final p in pixels) {
+            if ((p >>> 24) % 17 != 0) {
+              failures.add(
+                'page $page alpha ${p >>> 24} is not a 16-level value',
+              );
+              break;
+            }
+          }
           final lines = _lines(pixels);
           for (final (line, ink) in lines.indexed) {
             final last = ink.pixels.length - _width;
