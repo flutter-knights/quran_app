@@ -10,6 +10,7 @@ abstract class AhadithRepository {
     int pageNumber,
     String bookSlug,
   );
+  Future<Either<Failure, List<Hadith>>> getCachedBook(String bookSlug);
   Stream<DownloadProgress> downloadAllAhadith(String bookSlug);
 
   /// All chapters of [bookSlug] (with Arabic and English titles), available

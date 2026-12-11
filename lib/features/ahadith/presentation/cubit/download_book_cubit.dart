@@ -38,17 +38,20 @@ class DownloadBookCubit extends HydratedCubit<DownloadBookState> {
         );
       },
       onError: (e) {
+        _subscriptions.remove(bookSlug);
         emit(
           DownloadFailure(e.toString(), downloadedBooks: state.downloadedBooks),
         );
       },
       onDone: () {
+        _subscriptions.remove(bookSlug);
         emit(
           DownloadSuccess(
             downloadedBooks: [...state.downloadedBooks, bookSlug],
           ),
         );
       },
+      cancelOnError: true,
     );
   }
 
