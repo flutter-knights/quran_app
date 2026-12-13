@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/entities/location_issue.dart';
@@ -49,10 +50,11 @@ class LocationCubit extends Cubit<LocationState> {
 
   AppLifecycleListener? _lifecycle;
   Future<Either<Failure, Location>>? _inFlight;
+  bool _inFlightFillsIn = false;
   Future<Either<Failure, Location>>? _grantRefresh;
   Future<void>? _accessCheck;
   Future<LocationIssue?>? _accessRequest;
-  Future<LocationRequestResult>? _tap;
+  Future<LocationRequestResult>? _userRequest;
   DateTime? _lastRefreshAt;
   DateTime? _lastFillInAt;
   bool _blockedFromRequest = false;
@@ -66,7 +68,7 @@ class LocationCubit extends Cubit<LocationState> {
   Future<LocationIssue?> requestAccess() => _accessRequest ??= _requestAccess();
 
   Future<LocationRequestResult> requestAndRefresh() =>
-      _tap ??= _requestAndRefresh();
+      _userRequest ??= _requestAndRefresh();
 
   bool get _isDue {
     final lastRefreshAt = _lastRefreshAt;
@@ -89,19 +91,35 @@ class LocationCubit extends Cubit<LocationState> {
     required bool allowNameFillIn,
   }) {
     final running = _inFlight;
-    if (running != null) return running;
+    if (running != null) {
+      if (!allowNameFillIn || _inFlightFillsIn) return running;
+      return _fillInAfter(running);
+    }
     if (allowNameFillIn) _lastFillInAt = _now();
+    _inFlightFillsIn = allowNameFillIn;
     return _inFlight = _runRefresh(allowNameFillIn: allowNameFillIn);
+  }
+
+  Future<Either<Failure, Location>> _fillInAfter(
+    Future<Either<Failure, Location>> running,
+  ) async {
+    final result = await running;
+    final location = result.fold((_) => null, (location) => location);
+    if (location == null || location.hasCityName || isClosed) return result;
+    return _refreshNow(allowNameFillIn: true);
   }
 
   Future<Either<Failure, Location>> _runRefresh({
     required bool allowNameFillIn,
   }) async {
     try {
-      final access = await _check();
+      final access = await (_accessCheck = _applyCheck());
       final accessFailure = access.fold((failure) => failure, (_) => null);
-      final result = accessFailure != null
-          ? left<Failure, Location>(accessFailure)
+      final result = accessFailure != null || isClosed
+          ? left<Failure, Location>(
+              accessFailure ??
+                  UnknownFailure(PendingS.current.failure_unexpected),
+            )
           : await _refreshLocation(
               RefreshLocationParams(allowNameFillIn: allowNameFillIn),
             );
@@ -116,12 +134,6 @@ class LocationCubit extends Cubit<LocationState> {
       _lastRefreshAt = _now();
       _inFlight = null;
     }
-  }
-
-  Future<Either<Failure, Unit>> _check() {
-    final check = _applyCheck();
-    _accessCheck = check;
-    return check;
   }
 
   Future<Either<Failure, Unit>> _applyCheck() async {
@@ -181,7 +193,7 @@ class LocationCubit extends Cubit<LocationState> {
       }
       return await _actOnState();
     } finally {
-      _tap = null;
+      _userRequest = null;
     }
   }
 
@@ -199,14 +211,18 @@ class LocationCubit extends Cubit<LocationState> {
     final issue = await requestAccess();
     if (isClosed) return LocationRequestResult.failed;
     return switch (issue) {
-      null => _outcome(
-        await (_grantRefresh ?? _refreshNow(allowNameFillIn: true)),
-      ),
+      null => _outcome(await _takeGrantRefresh()),
       LocationIssue.serviceOff => await _openSettings(LocationIssue.serviceOff),
       LocationIssue.denied ||
       LocationIssue.blocked => LocationRequestResult.notAllowed,
       LocationIssue.unavailable => LocationRequestResult.failed,
     };
+  }
+
+  Future<Either<Failure, Location>> _takeGrantRefresh() {
+    final grant = _grantRefresh ?? _refreshNow(allowNameFillIn: true);
+    _grantRefresh = null;
+    return grant;
   }
 
   Future<LocationRequestResult> _openSettings(LocationIssue issue) async {

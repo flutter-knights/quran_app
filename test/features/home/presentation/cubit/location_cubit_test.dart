@@ -617,6 +617,26 @@ void main() {
     });
   });
 
+  test(
+    'a grant that joins an automatic refresh without the fill-in runs one that allows it',
+    () async {
+      final cubit = build();
+      await cubit.refresh();
+      advance(const Duration(minutes: 31));
+      final automatic = Completer<Either<Failure, Location>>();
+      fixSequence([automatic.future, Future.value(Right(named))]);
+      final running = cubit.refresh();
+      await pumpEventQueue();
+      final access = cubit.requestAccess();
+      await pumpEventQueue();
+      automatic.complete(Right(bare));
+      await running;
+      await access;
+      await pumpEventQueue();
+      expect(fillIns(), [true, false, true]);
+    },
+  );
+
   group('after close', () {
     test('a check finishing emits nothing', () async {
       final pending = Completer<Either<Failure, Unit>>();
@@ -625,6 +645,17 @@ void main() {
       final running = cubit.refresh();
       await cubit.close();
       pending.complete(const Left(denied));
+      await running;
+      verifyNever(() => fix(any()));
+    });
+
+    test('a check passing after close runs no fix', () async {
+      final pending = Completer<Either<Failure, Unit>>();
+      when(() => check(any())).thenAnswer((_) => pending.future);
+      final cubit = build();
+      final running = cubit.refresh();
+      await cubit.close();
+      pending.complete(const Right(unit));
       await running;
       verifyNever(() => fix(any()));
     });
