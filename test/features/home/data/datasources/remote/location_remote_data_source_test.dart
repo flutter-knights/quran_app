@@ -197,6 +197,25 @@ void main() {
     );
 
     test(
+      "getPosition maps geolocator's exception from the last-known fallback",
+      () async {
+        when(
+          () => platform.getCurrentPosition(
+            locationSettings: any(named: 'locationSettings'),
+          ),
+        ).thenThrow(TimeoutException('slow'));
+        when(
+          () => platform.getLastKnownPosition(),
+        ).thenThrow(geo.PermissionDeniedException('denied'));
+
+        await expectLater(
+          ds.getPosition(),
+          throwsA(isA<LocationPermissionDeniedException>()),
+        );
+      },
+    );
+
+    test(
       'getPosition falls back to the last known position on a timeout',
       () async {
         when(

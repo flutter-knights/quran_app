@@ -37,7 +37,7 @@ class LocationRemoteDataSource {
     if (!serviceEnabled) throw LocationServiceDisabledException();
   }
 
-  Future<geo.Position> getPosition() async {
+  Future<geo.Position> getPosition() => _mapFixErrors(() async {
     try {
       return await geolocator.getCurrentPosition(
         locationSettings: const geo.LocationSettings(
@@ -48,6 +48,12 @@ class LocationRemoteDataSource {
       final lastKnown = await geolocator.getLastKnownPosition();
       if (lastKnown != null) return lastKnown;
       throw LocationTimeoutException();
+    }
+  });
+
+  Future<T> _mapFixErrors<T>(Future<T> Function() fix) async {
+    try {
+      return await fix();
     } on geo.LocationServiceDisabledException {
       throw LocationServiceDisabledException();
     } on geo.PermissionDeniedException {

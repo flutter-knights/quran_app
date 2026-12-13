@@ -22,7 +22,13 @@ class LocationRepositoryImpl extends LocationRepository {
   });
 
   @override
-  Location? getSaved() => locationLocalDataSource.getCached();
+  Location? getSaved() {
+    try {
+      return locationLocalDataSource.getCached();
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Future<Either<Failure, Unit>> checkAccess() =>
@@ -48,8 +54,8 @@ class LocationRepositoryImpl extends LocationRepository {
       final position = await locationRemoteDataSource.getPosition();
       await _applySaveRule(position, allowNameFillIn);
       return Right(getSaved()!);
-    } on CacheException {
-      return Left(CacheFailure(PendingS.current.failure_cache));
+    } on CacheException catch (e) {
+      return Left(CacheFailure(e.message));
     } catch (e) {
       return Left(Failure.fromException(e));
     }
@@ -116,17 +122,19 @@ class LocationRepositoryImpl extends LocationRepository {
     Location? looked,
     Location? previous,
   ) {
-    final countrySource = looked != null && looked.hasCountry
-        ? looked
-        : previous;
     return Location(
       latitude: latitude,
       longitude: longitude,
       city: looked?.city,
       enCity: looked?.enCity,
-      country: countrySource?.country,
-      enCountry: countrySource?.enCountry,
+      country: _nonEmpty(looked?.country) ?? previous?.country,
+      enCountry: _nonEmpty(looked?.enCountry) ?? previous?.enCountry,
     );
+  }
+
+  String? _nonEmpty(String? value) {
+    if (value == null || value.isEmpty) return null;
+    return value;
   }
 
   Future<Either<Failure, Unit>> _guard(Future<void> Function() action) async {
@@ -177,6 +185,6 @@ class LocationRepositoryImpl extends LocationRepository {
       cachedLocation.latitude,
       cachedLocation.longitude,
     );
-    return distance >= 20000;
+    return distance >= _movedMeters;
   }
 }

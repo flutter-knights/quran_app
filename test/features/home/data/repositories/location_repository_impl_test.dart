@@ -271,6 +271,31 @@ void main() {
       );
     });
 
+    test(
+      'moved 25 km, reply with an Arabic country and no English one keeps the previous enCountry',
+      () async {
+        saved = cairo;
+        when(
+          () => remote.getPosition(),
+        ).thenAnswer((_) async => _position(30.225, 31.2));
+        when(() => remote.reverseGeocode(any(), any())).thenAnswer(
+          (_) async => LocationModel(
+            latitude: 30.225,
+            longitude: 31.2,
+            country: 'مصر',
+            enCountry: '',
+            city: 'الجيزة',
+            enCity: 'Giza',
+          ),
+        );
+
+        await repo.refresh();
+
+        expect(saved?.enCountry, 'Egypt');
+        expect(saved?.country, 'مصر');
+      },
+    );
+
     test('moved 5 km with names saved: nothing is written', () async {
       saved = cairo;
       when(
@@ -426,6 +451,12 @@ void main() {
 
       expect(looked.getOrElse(() => throw 'left').runtimeType, Location);
       expect(saved.runtimeType, Location);
+    });
+
+    test('getSaved returns null when the local read throws', () {
+      when(() => local.getCached()).thenThrow(Exception('hive'));
+
+      expect(repo.getSaved(), isNull);
     });
 
     test('getSaved reads the local cache', () {
