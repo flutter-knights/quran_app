@@ -31,12 +31,6 @@ import 'package:quran_app/generated/l10n.dart';
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
-  static Future<void> _requestAccess(BuildContext context) async {
-    final result = await context.read<LocationCubit>().requestAndRefresh();
-    if (!context.mounted) return;
-    showLocationRequestResult(context, result);
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
@@ -55,7 +49,9 @@ class HomeView extends StatelessWidget {
             selector: (state) => state.saved != null,
             builder: (context, hasSaved) => hasSaved
                 ? const _PrayerContent()
-                : _NoLocation(onAction: () => _requestAccess(context)),
+                : _NoLocation(
+                    onAction: () => requestLocationWithFeedback(context),
+                  ),
           ),
         ),
       ),

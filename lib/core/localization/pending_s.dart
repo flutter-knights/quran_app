@@ -459,6 +459,8 @@ class PendingS {
       _ar ? 'تعذّر تحديد موقعك' : 'Couldn\'t find your location';
   String get location_accessOff =>
       _ar ? 'الوصول إلى الموقع متوقف' : 'Location access is off';
+  String get location_update => _ar ? 'تحديث الموقع' : 'Update location';
+  String get location_yours => _ar ? 'موقعك' : 'Your location';
   String get prayer_notUpdatedYet => _ar ? 'لم تُحدَّث بعد' : 'Not updated yet';
   String get prayer_loadError => _ar
       ? 'تعذّر تحميل مواقيت الصلاة، تحقق من الاتصال بالإنترنت ثم أعِد المحاولة'

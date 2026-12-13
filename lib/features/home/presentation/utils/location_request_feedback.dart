@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_request_result.dart';
+
+Future<void> requestLocationWithFeedback(BuildContext context) async {
+  final result = await context.read<LocationCubit>().requestAndRefresh();
+  if (!context.mounted) return;
+  showLocationRequestResult(context, result);
+}
 
 void showLocationRequestResult(
   BuildContext context,

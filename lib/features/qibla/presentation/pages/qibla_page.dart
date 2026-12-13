@@ -6,7 +6,6 @@ import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/design/app_retry_message.dart';
 import 'package:quran_app/core/widgets/design/app_screen_app_bar.dart';
 import 'package:quran_app/core/widgets/design/icon_chip.dart';
-import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/location_recovery_card.dart';
 import 'package:quran_app/features/home/presentation/utils/location_issue_mapping.dart';
 import 'package:quran_app/features/home/presentation/utils/location_request_feedback.dart';
@@ -116,12 +115,8 @@ class _QiblaPageState extends State<QiblaPage> {
       return LocationRecoveryCard(
         issue: issueFrom(failure),
         onAction: () async {
-          final result = await context
-              .read<LocationCubit>()
-              .requestAndRefresh();
-          if (!context.mounted) return;
-          showLocationRequestResult(context, result);
-          context.read<QiblaCubit>().recalibrate();
+          await requestLocationWithFeedback(context);
+          if (context.mounted) context.read<QiblaCubit>().recalibrate();
         },
       );
     }
