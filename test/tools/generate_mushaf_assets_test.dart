@@ -16,7 +16,7 @@
 //
 // The header decoration is drawn by paintSurahFrame
 // (lib/features/surah/presentation/utils/surah_frame.dart) across the page's
-// text column, 0.885 of a line tall; the surah name is centred in it.
+// text column, 0.70 of a line tall; the surah name is centred in it.
 // (Earlier versions stretched the QCF2BSML glyph 0xf2, and before that
 // overlaid assets/images/header.png.)
 //
@@ -59,15 +59,19 @@ const double _fontSizeFactor = 0.82;
 // The 15 text lines are compressed into the remaining (1 - top - bottom) area.
 const double _topMarginFraction = 0.058;
 const double _bottomMarginFraction = 0.033;
-const String _outputPagesDir = 'assets/mushaf/pages';
-const String _outputBoundsDir = 'assets/mushaf/bounds';
+final String _outputDir =
+    Platform.environment['MUSHAF_OUTPUT_DIR'] ?? 'assets/mushaf';
+final String _outputPagesDir = '$_outputDir/pages';
+final String _outputBoundsDir = '$_outputDir/bounds';
+final bool _headerPagesOnly =
+    Platform.environment['MUSHAF_HEADER_PAGES_ONLY'] == 'true';
 const String _headerFontFamily = 'QCF_P000';
 const String _headerFontPath = 'assets/QCF2BSMLfonts/QCF2BSML.ttf';
 const String _basmalaText = '!"#\n';
 const String _headerPlaceholder = '​\n';
+const double _frameHeightFraction = 0.70;
 // Downward nudge so the surah name sits vertically centred in the frame.
-const double _nameDyOffset = 12;
-const double _frameHeightFraction = 0.885;
+const double _nameDyOffset = 12 * _frameHeightFraction / 0.885;
 const double _basmalaScale = 0.75;
 const double _basmalaAlpha = 0.6;
 
@@ -100,8 +104,16 @@ void main() {
   for (var pageNumber = 1; pageNumber <= 604; pageNumber++) {
     test('generate page $pageNumber', () async {
       await _renderPage(pageNumber);
-    });
+    }, skip: _headerPagesOnly && !_hasHeader(pageNumber));
   }
+}
+
+bool _hasHeader(int pageNumber) {
+  final pad = pageNumber.toString().padLeft(3, '0');
+  final bounds = jsonDecode(
+    File('assets/mushaf/bounds/page_$pad.json').readAsStringSync(),
+  );
+  return (bounds['headers'] as List?)?.isNotEmpty ?? false;
 }
 
 Future<void> _renderPage(int pageNumber) async {
@@ -300,7 +312,7 @@ Future<void> _renderPage(int pageNumber) async {
           text: h.name,
           style: TextStyle(
             fontFamily: _headerFontFamily,
-            fontSize: fontSize * 1.3,
+            fontSize: fontSize * 1.12,
             color: _opaque,
             locale: const Locale('ar'),
           ),

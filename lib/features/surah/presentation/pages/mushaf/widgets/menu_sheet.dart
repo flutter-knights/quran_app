@@ -145,7 +145,7 @@ class _MenuSheetState extends State<MenuSheet> {
         alignment: AlignmentDirectional.centerStart,
         child: Text(
           pending.menu_pageRangeError,
-          style: TS.medium14.copyWith(color: scheme.error),
+          style: TS.regular14.copyWith(color: scheme.error),
         ),
       ),
       MenuQueryNone() => const SizedBox.shrink(),
@@ -398,13 +398,13 @@ class _Row extends StatelessWidget {
                     Text(title, style: TS.bold16),
                     Text(
                       caption,
-                      style: TS.medium14.copyWith(
+                      style: TS.regular14.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
                     Text(
                       pending.mushaf_pageNumber(page.toLocalized(context)),
-                      style: TS.medium14.copyWith(
+                      style: TS.regular14.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),

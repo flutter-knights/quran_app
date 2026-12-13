@@ -2,6 +2,9 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
+import 'package:quran_app/features/settings/data/models/settings_model.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/helper%20functions/numeral_helpers.dart';
@@ -23,12 +26,14 @@ import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/mushaf_page.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/page_footer.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_leaf.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_view.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/player_leaf.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_foot.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/running_head.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
 import '../../../../bookmarks/place_fakes.dart';
@@ -637,6 +642,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('head-places')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('fasil-all-places')));
+    await tester.pumpAndSettle();
     expect(find.text('أماكني'), findsOneWidget);
     Navigator.of(tester.element(find.text('أماكني'))).pop();
     await tester.pumpAndSettle();
@@ -644,6 +651,49 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('foot-display')));
     await tester.pumpAndSettle();
     expect(find.byType(DisplaySheet), findsOneWidget);
+  });
+
+  testWidgets('the bookmark saves this page in two taps', (tester) async {
+    setUpMushafHarness(pageService: _FirstAyahPages());
+    final fawasil = FakeFasilCubit();
+    await pump(tester, fawasil: fawasil);
+
+    await tester.tap(find.byKey(const ValueKey('head-places')));
+    await tester.pumpAndSettle();
+    expect(find.text('احفظ هذه الصفحة'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('fasil-move-wird')));
+    await tester.pumpAndSettle();
+
+    expect(fawasil.moves.last, (FasilSlot.wird, _FirstAyahPages.first));
+  });
+
+  testWidgets('the bookmark takes the colour of a ribbon on the page', (
+    tester,
+  ) async {
+    final hifz = fasilPlace(FasilSlot.hifz, _a6);
+    final fawasil = FakeFasilCubit(
+      FasilState(slots: {FasilSlot.hifz: hifz}, loaded: true),
+    );
+    await pump(
+      tester,
+      state: _state(page: hifz.page),
+      args: MushafArgs(page: hifz.page),
+      fawasil: fawasil,
+    );
+
+    final icon = tester.widget<HugeIcon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('head-places')),
+        matching: find.byType(HugeIcon),
+      ),
+    );
+    expect(
+      icon.color,
+      const SettingsModel(
+        isFormat12Hours: false,
+        isArabic: true,
+      ).mushafPaper.ribbon(FasilSlot.hifz),
+    );
   });
 
   testWidgets('menu display opens the display sheet', (tester) async {
@@ -969,13 +1019,39 @@ void main() {
 
     final chip = tester.getRect(find.byKey(const ValueKey('notice-chip')));
     final box = pageBox(tester);
-    final lastLineBottom = box.top + box.height * 0.9648;
+    final lastLineBottom = box.top + PageCrop.window.toBoxY(0.9648, box.height);
     expect(find.text('العودة إلى صفحة ٧'), findsOneWidget);
     expect(chip.top, greaterThanOrEqualTo(lastLineBottom - 0.5));
     expect(
-      box.top + box.height * 0.1,
+      box.top + PageCrop.window.toBoxY(0.1, box.height),
       greaterThanOrEqualTo(tester.getRect(find.byType(RunningHead)).bottom),
     );
+  });
+
+  testWidgets('lowering brightness dims the whole reader with one layer', (
+    tester,
+  ) async {
+    await pump(tester, settings: FakeSettings(pageBrightness: 0.7));
+
+    final scrim = find.byKey(const ValueKey('reader-brightness-scrim'));
+    expect(scrim, findsOneWidget);
+    expect(find.byKey(const ValueKey('page-brightness-scrim')), findsNothing);
+    expect(tester.widget<ColoredBox>(scrim).color.a, closeTo(0.3, 1e-6));
+    final area = tester.getRect(scrim);
+    for (final part in [
+      find.byKey(const ValueKey('head-places')),
+      find.byType(PageFooter),
+      find.byType(ReaderFoot),
+    ]) {
+      final rect = tester.getRect(part);
+      expect(area.intersect(rect), rect);
+    }
+  });
+
+  testWidgets('full brightness draws no dimming layer', (tester) async {
+    await pump(tester);
+
+    expect(find.byKey(const ValueKey('reader-brightness-scrim')), findsNothing);
   });
 
   testWidgets('the bar never covers the last line of the page', (tester) async {
@@ -983,7 +1059,12 @@ void main() {
 
     final foot = tester.getRect(find.byType(ReaderFoot));
     final box = pageBox(tester);
-    expect(foot.top, greaterThanOrEqualTo(box.top + box.height * 0.9648 - 0.5));
+    expect(
+      foot.top,
+      greaterThanOrEqualTo(
+        box.top + PageCrop.window.toBoxY(0.9648, box.height) - 0.5,
+      ),
+    );
   });
 
   testWidgets('the first-open hint never covers the last line', (tester) async {
@@ -995,7 +1076,12 @@ void main() {
 
     final chip = tester.getRect(find.byKey(const ValueKey('notice-chip')));
     final box = pageBox(tester);
-    expect(chip.top, greaterThanOrEqualTo(box.top + box.height * 0.9648 - 0.5));
+    expect(
+      chip.top,
+      greaterThanOrEqualTo(
+        box.top + PageCrop.window.toBoxY(0.9648, box.height) - 0.5,
+      ),
+    );
   });
 
   testWidgets('the player leaf slides the page for the ayah being recited', (
@@ -1014,7 +1100,10 @@ void main() {
     final leaf = tester.getRect(find.byType(PlayerLeaf));
     final box = pageBox(tester);
     expect(slideOf(tester), lessThan(0));
-    expect(box.top + box.height * 0.95, lessThanOrEqualTo(leaf.top + 0.5));
+    expect(
+      box.top + PageCrop.window.toBoxY(0.95, box.height),
+      lessThanOrEqualTo(leaf.top + 0.5),
+    );
   });
 
   testWidgets('listening away never slides the page for the player leaf', (
@@ -1095,7 +1184,10 @@ void main() {
 
     Offset onAyah(WidgetTester tester) =>
         box(tester).topLeft +
-        Offset(box(tester).width * 0.5, box(tester).height * 0.125);
+        Offset(
+          PageCrop.window.toBoxX(0.5, box(tester).width),
+          PageCrop.window.toBoxY(0.125, box(tester).height),
+        );
 
     setUp(() {
       GetIt.instance.unregister<GetMushafPage>();
@@ -1302,9 +1394,12 @@ void main() {
 
       final sheet = tester.getRect(find.byKey(const ValueKey('study-leaf')));
       final page = box(tester);
-      expect(page.top + page.height * 0.9, lessThanOrEqualTo(sheet.top + 0.5));
       expect(
-        page.top + page.height * 0.85,
+        page.top + PageCrop.window.toBoxY(0.9, page.height),
+        lessThanOrEqualTo(sheet.top + 0.5),
+      );
+      expect(
+        page.top + PageCrop.window.toBoxY(0.85, page.height),
         greaterThanOrEqualTo(
           tester.getRect(find.byType(RunningHead)).bottom - 0.5,
         ),
@@ -1681,6 +1776,24 @@ void main() {
 
     setUp(() => setUpMushafHarness(pageService: QuranPageServiceImpl()));
 
+    testWidgets('each scrolling page is the cropped window tall', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        state: _state(page: 3),
+        args: const MushafArgs(page: 3),
+        settings: FakeSettings(mode: MushafReadingMode.scroll),
+      );
+
+      final list = tester.widget<ListView>(find.byType(ListView).first);
+      final width = tester.getSize(find.byType(ListView).first).width;
+      expect(
+        list.itemExtent,
+        closeTo(width / PageCrop.window.aspect + 4, 1e-6),
+      );
+    });
+
     testWidgets('the notice chips hide behind the full detent', (tester) async {
       await pump(
         tester,
@@ -1893,4 +2006,14 @@ void main() {
       expect(h.repo.saved?.ayah, isNull);
     });
   });
+}
+
+class _FirstAyahPages implements QuranPageService {
+  static const first = AyahIdentifier(surah: 2, ayah: 6);
+
+  @override
+  int getPageForAyah(int s, int a) => 1;
+
+  @override
+  AyahIdentifier? getFirstAyahOfPage(int p) => first;
 }

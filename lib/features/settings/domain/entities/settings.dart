@@ -57,7 +57,7 @@ class Settings extends Equatable {
     PrayerName.isha: PrayerAlert(),
   };
 
-  static const double minPageBrightness = 0.6;
+  static const double minPageBrightness = 0.7;
 
   /// Clearer alias for the misnamed [isFormat12Hours] field: it is `true` when
   /// the user has the **24-hour** format enabled. Use this at call sites so the

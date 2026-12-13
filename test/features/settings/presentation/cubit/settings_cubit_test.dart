@@ -24,12 +24,12 @@ class _MemStorage implements Storage {
 void main() {
   setUpAll(() => HydratedBloc.storage = _MemStorage());
 
-  test('updatePageBrightness clamps to [0.6, 1.0]', () {
+  test('updatePageBrightness clamps to [0.7, 1.0]', () {
     final c = SettingsCubit();
     c.updatePageBrightness(0.1);
-    expect(c.state.settingsModel.pageBrightness, 0.6);
-    c.updatePageBrightness(0.7);
     expect(c.state.settingsModel.pageBrightness, 0.7);
+    c.updatePageBrightness(0.85);
+    expect(c.state.settingsModel.pageBrightness, 0.85);
   });
 
   test('markHintSeen sets the flag once', () async {

@@ -269,6 +269,9 @@ class PendingS {
 
   String get leaf_listenFromHere => _ar ? 'استماع من هنا' : 'Listen from here';
   String get leaf_saveAyah => _ar ? 'حفظ الآية' : 'Save ayah';
+  String leaf_pageJuz(String page, String juz) =>
+      _ar ? 'صفحة $page · الجزء $juz' : 'Page $page · Juz $juz';
+  String get leaf_saved => _ar ? 'محفوظة' : 'Saved';
   String get leaf_fasil => _ar ? 'فاصل' : 'Marker';
   String get leaf_tafsir => _ar ? 'تفسير الآية' : 'Ayah tafsir';
   String get tafsir_muyassar =>
@@ -328,6 +331,17 @@ class PendingS {
   String get fasil_placeHere => _ar ? 'ضع هنا' : 'Place here';
   String fasil_placeNamedHere(String name) =>
       _ar ? 'ضع $name هنا' : 'Place $name here';
+  String get fasil_savePage => _ar ? 'احفظ هذه الصفحة' : 'Save this page';
+  String fasil_pageCaption(String page, String surah, String juz) => _ar
+      ? 'صفحة $page · $surah · الجزء $juz'
+      : 'Page $page · $surah · Juz $juz';
+  String fasil_ayahTitle(String place) =>
+      _ar ? 'ضع فاصلًا عند $place' : 'Place a marker at $place';
+  String get fasil_ayahCaption => _ar
+      ? 'اختر الشريط، ويمكنك التراجع بعدها.'
+      : 'Pick a ribbon; you can undo it.';
+  String get fasil_here => _ar ? 'هنا' : 'Here';
+  String get fasil_allPlaces => _ar ? 'كل أماكني' : 'All my places';
   String fasil_clusterLabel(String names) =>
       _ar ? 'الفواصل: $names' : 'Markers: $names';
   String fasil_moved(String name, String place) =>

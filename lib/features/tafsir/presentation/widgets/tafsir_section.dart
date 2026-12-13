@@ -18,6 +18,7 @@ class TafsirSection extends StatelessWidget {
     required this.mutedInk,
     required this.buttonStyle,
     this.lead = false,
+    this.surface,
     this.onTap,
   });
 
@@ -26,6 +27,7 @@ class TafsirSection extends StatelessWidget {
   final Color mutedInk;
   final ButtonStyle buttonStyle;
   final bool lead;
+  final Color? surface;
   final VoidCallback? onTap;
 
   @override
@@ -65,47 +67,59 @@ class TafsirSection extends StatelessWidget {
   }
 
   Widget _lead(TafsirState state, PendingS s, Widget retry) {
-    final muted = TS.regular14.copyWith(color: mutedInk);
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: switch (state) {
-            TafsirLoaded(:final tafsir) => Text(
-              tafsir.text,
-              textDirection: TextDirection.rtl,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: muted,
-            ),
-            TafsirFailed() => Semantics(
-              liveRegion: true,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      s.tafsir_loadFailed,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TS.medium14.copyWith(color: ink),
-                    ),
+    final text = TS.regular14.copyWith(color: ink);
+    return Material(
+      color: surface ?? Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              Text(
+                s.tafsir_muyassar,
+                style: TS.bold12.copyWith(color: mutedInk),
+              ),
+              switch (state) {
+                TafsirLoaded(:final tafsir) => Text(
+                  tafsir.text,
+                  textDirection: TextDirection.rtl,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text,
+                ),
+                TafsirFailed() => Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.tafsir_loadFailed,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TS.regular14.copyWith(color: ink),
+                        ),
+                      ),
+                      retry,
+                    ],
                   ),
-                  retry,
-                ],
-              ),
-            ),
-            _ => Skeletonizer(
-              child: Text(
-                _placeholder,
-                textDirection: TextDirection.rtl,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: muted,
-              ),
-            ),
-          },
+                ),
+                _ => Skeletonizer(
+                  child: Text(
+                    _placeholder,
+                    textDirection: TextDirection.rtl,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text,
+                  ),
+                ),
+              },
+            ],
+          ),
         ),
       ),
     );
@@ -137,7 +151,7 @@ class TafsirSection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     s.tafsir_loadFailed,
-                    style: TS.medium14.copyWith(color: ink),
+                    style: TS.regular14.copyWith(color: ink),
                   ),
                 ),
                 retry,

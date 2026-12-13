@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/domain/entities/ayah_bound_entity.dart';
 import 'package:quran_app/features/surah/domain/entities/normalized_rect.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
 
 AyahIdentifier id(int s, int a) => AyahIdentifier(surah: s, ayah: a);
@@ -107,7 +108,7 @@ void main() {
       expect(leafSlide(area: area, lineBottom: 0.5, overlay: 168), 0);
       expect(
         leafSlide(area: area, lineBottom: 0.8, overlay: 168),
-        closeTo(37.8, 0.01),
+        closeTo(46.06, 0.01),
       );
       expect(
         leafSlide(area: area, lineBottom: 1.0, overlay: 168),
@@ -119,10 +120,60 @@ void main() {
       const area = Size(390, 800);
       expect(
         leafSlide(area: area, lineBottom: 0.95, overlay: 168),
-        closeTo(87.35, 0.05),
+        closeTo(111.84, 0.01),
       );
       expect(leafSlide(area: area, lineBottom: 0.5, overlay: 168), 0);
     });
+  });
+
+  group('pageFit', () {
+    const area = Size(390, 700);
+
+    test('nothing moves when the cover clears the last line', () {
+      expect(pageFit(area: area, pageTop: 0.06, pageBottom: 0.96, cover: 0), (
+        slide: 0.0,
+        scale: 1.0,
+      ));
+    });
+
+    test('the page slides while the paper above the text lasts', () {
+      final fit = pageFit(
+        area: area,
+        pageTop: 0.06,
+        pageBottom: 0.96,
+        cover: 10,
+      );
+      expect(fit.scale, 1);
+      expect(fit.slide, greaterThan(0));
+    });
+
+    test('a tall cover eases the page smaller so both ends stay clear', () {
+      const cover = 120.0;
+      final fit = pageFit(
+        area: area,
+        pageTop: 0.06,
+        pageBottom: 0.96,
+        cover: cover,
+      );
+      const crop = PageCrop.window;
+      final boxHeight = crop.boxHeightIn(area);
+      final offset = (area.height - boxHeight) / 2;
+      final top = offset + crop.toBoxY(0.06, boxHeight);
+      final bottom = offset + crop.toBoxY(0.96, boxHeight);
+      expect(fit.scale, lessThan(1));
+      expect(fit.scale * top - fit.slide, closeTo(0, 1e-9));
+      expect(
+        fit.scale * bottom - fit.slide,
+        closeTo(area.height - cover, 1e-9),
+      );
+    });
+  });
+
+  test('pageHeadroom measures the paper above a line inside the window', () {
+    expect(
+      pageHeadroom(area: const Size(390, 800), pageTop: 0.06),
+      closeTo(46.90, 0.01),
+    );
   });
 
   group('readerNotice', () {

@@ -25,6 +25,7 @@ import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_view.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
 import 'package:quran_app/generated/l10n.dart';
 
@@ -81,13 +82,13 @@ void main() {
       final ayahs = _realPage(page).ayahs;
       final textLeft = pageTextLeftOf(ayahs)!;
       final geometry = FasilGeometry.forPage(
-        pageWidth: pageWidth,
+        toBoxX: (x) => PageCrop.window.toBoxX(x, pageWidth),
         textLeft: textLeft,
       );
 
       expect(
         geometry.margin,
-        lessThanOrEqualTo(textLeft * pageWidth),
+        lessThanOrEqualTo(PageCrop.window.toBoxX(textLeft, pageWidth) + 1e-9),
         reason: 'page $page',
       );
     }

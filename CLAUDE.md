@@ -27,6 +27,10 @@ Hive adapters, for `*_model.dart` files (`build.yaml`).
 `GENERATE_MUSHAF_ASSETS=true` is set. Regenerate the mushaf only when its layout or fonts change:
 `GENERATE_MUSHAF_ASSETS=true flutter test test/tools/generate_mushaf_assets_test.dart --concurrency=1`.
 It writes 16-level lossless WebP pages through `cwebp` (`brew install webp`).
+For a change to the surah headers only, render the header pages into a scratch folder and splice
+their header bands into the committed art, so no other pixel moves:
+`GENERATE_MUSHAF_ASSETS=true MUSHAF_HEADER_PAGES_ONLY=true MUSHAF_OUTPUT_DIR=<scratch> flutter test test/tools/generate_mushaf_assets_test.dart --concurrency=1`,
+then `python3 scripts/mushaf_header_band.py splice --render <scratch>` and `python3 scripts/mushaf_header_band.py gate`.
 
 There is no CI workflow. Run `analyze` and `test` locally before pushing; both must be clean.
 

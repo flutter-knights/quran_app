@@ -283,7 +283,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the tafsir line shows one line and opens the full detent', (
+  testWidgets('the tafsir card shows two lines and opens the full detent', (
     tester,
   ) async {
     await tester.pumpWidget(_host(cubit, tafsir, ayah, calls));
@@ -291,10 +291,26 @@ void main() {
     final text = tester.widget<Text>(
       find.descendant(of: lead, matching: find.text(tafsirText)),
     );
-    expect(text.maxLines, 1);
+    expect(text.maxLines, 2);
     expect(text.overflow, TextOverflow.ellipsis);
     await tester.tap(lead);
     expect(calls.taps, ['expand']);
+  });
+
+  testWidgets('the leaf is a paper sheet with a wide listen button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(cubit, tafsir, ayah, calls));
+
+    expect(find.byKey(const ValueKey('leaf-handle')), findsOneWidget);
+    expect(
+      tester.widget(find.byKey(const ValueKey('leaf-listen'))),
+      isA<FilledButton>(),
+    );
+    final listen = tester.getSize(find.byKey(const ValueKey('leaf-listen')));
+    final fasil = tester.getSize(find.byKey(const ValueKey('leaf-fasil')));
+    expect(listen.width, greaterThan(fasil.width * 2));
+    expect(fasil.height, 48);
   });
 
   testWidgets('tafsirLead false hides the line', (tester) async {

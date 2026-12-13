@@ -33,7 +33,7 @@ Widget _host({
             onBack: onBack ?? () {},
             onOpenMenu: onOpenMenu ?? () {},
             onSearch: onSearch ?? () {},
-            onPlaces: onPlaces ?? () {},
+            onSavePage: onPlaces ?? () {},
           ),
         ),
       ],

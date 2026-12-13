@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
@@ -18,10 +20,10 @@ class DisplaySheet extends StatefulWidget {
 
   static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
     isScrollControlled: true,
     barrierColor: Colors.transparent,
-    backgroundColor: context.colorScheme.surface,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => BlocProvider.value(
       value: context.read<SettingsCubit>(),
       child: const DisplaySheet(),
@@ -44,103 +46,167 @@ class _DisplaySheetState extends State<DisplaySheet> {
       builder: (context, state) {
         final model = state.settingsModel;
         final cubit = context.read<SettingsCubit>();
-        return AnimatedOpacity(
-          key: const ValueKey('reading-sheet-body'),
-          opacity: _dragging ? 0.12 : 1.0,
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: _dragging ? 1 : 0),
           duration: const Duration(milliseconds: 140),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(pending.menu_display, style: TS.bold16),
-                  const SizedBox(height: 16),
-                  Text(pending.display_paper, style: TS.medium12),
-                  const SizedBox(height: 8),
-                  Row(
+          builder: (context, t, _) {
+            Widget faded(Widget child) =>
+                Opacity(opacity: lerpDouble(1, 0.2, t)!, child: child);
+            return Material(
+              key: const ValueKey('reading-sheet-body'),
+              color: scheme.surface.withValues(alpha: lerpDouble(1, 0.72, t)),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final p in MushafPaper.values)
-                        Expanded(
-                          child: _PaperTile(
-                            paper: p,
-                            selected: p == model.mushafPaper,
-                            onTap: () => cubit.updateMushafPaper(p),
+                      faded(
+                        Center(
+                          child: Container(
+                            margin: const EdgeInsets.only(top: 22, bottom: 22),
+                            width: 32,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: scheme.onSurfaceVariant.withValues(
+                                alpha: 0.4,
+                              ),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
+                      ),
+                      faded(
+                        Column(
+                          key: const ValueKey('display-paper-section'),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(pending.menu_display, style: TS.bold16),
+                            const SizedBox(height: 16),
+                            Text(pending.display_paper, style: TS.semi12),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                for (final p in MushafPaper.values)
+                                  Expanded(
+                                    child: _PaperTile(
+                                      paper: p,
+                                      selected: p == model.mushafPaper,
+                                      onTap: () => cubit.updateMushafPaper(p),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Material(
+                        key: const ValueKey('display-brightness-card'),
+                        color: scheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s.brightness, style: TS.semi12),
+                              Slider(
+                                key: const ValueKey(
+                                  'reading-brightness-slider',
+                                ),
+                                min: Settings.minPageBrightness,
+                                max: 1.0,
+                                value: model.pageBrightness,
+                                onChangeStart: (_) =>
+                                    setState(() => _dragging = true),
+                                onChanged: cubit.updatePageBrightness,
+                                onChangeEnd: (_) =>
+                                    setState(() => _dragging = false),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      faded(
+                        Column(
+                          key: const ValueKey('display-rest-section'),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(pending.display_readingMode, style: TS.semi12),
+                            const SizedBox(height: 8),
+                            AppSegmentedSelector<MushafReadingMode>(
+                              key: const ValueKey('reading-mode-toggle'),
+                              selected: model.readingMode,
+                              expand: true,
+                              onChanged: cubit.updateReadingMode,
+                              options: [
+                                SegmentOption(
+                                  value: MushafReadingMode.page,
+                                  label: s.pageByPage,
+                                ),
+                                SegmentOption(
+                                  value: MushafReadingMode.scroll,
+                                  label: s.continuousScroll,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(pending.display_tapAction, style: TS.semi12),
+                            const SizedBox(height: 8),
+                            AppSegmentedSelector<LeafTapAction>(
+                              key: const ValueKey('tap-action-toggle'),
+                              selected: model.tapAction,
+                              expand: true,
+                              onChanged: cubit.updateTapAction,
+                              options: [
+                                for (final a in LeafTapAction.values)
+                                  SegmentOption(
+                                    value: a,
+                                    label: a.localized(context),
+                                  ),
+                              ],
+                            ),
+                            SwitchListTile(
+                              key: const ValueKey('display-keep-awake'),
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                pending.display_keepScreenOn,
+                                style: TS.regular14.copyWith(
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              value: model.keepScreenOn,
+                              onChanged: cubit.updateKeepScreenOn,
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                key: const ValueKey('display-done'),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                onPressed: () => Navigator.of(context).pop(),
+                                child: Text(pending.display_done),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  Text(s.brightness, style: TS.medium12),
-                  Slider(
-                    key: const ValueKey('reading-brightness-slider'),
-                    min: Settings.minPageBrightness,
-                    max: 1.0,
-                    value: model.pageBrightness,
-                    onChangeStart: (_) => setState(() => _dragging = true),
-                    onChanged: cubit.updatePageBrightness,
-                    onChangeEnd: (_) => setState(() => _dragging = false),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(pending.display_readingMode, style: TS.medium12),
-                  const SizedBox(height: 8),
-                  AppSegmentedSelector<MushafReadingMode>(
-                    key: const ValueKey('reading-mode-toggle'),
-                    selected: model.readingMode,
-                    expand: true,
-                    onChanged: cubit.updateReadingMode,
-                    options: [
-                      SegmentOption(
-                        value: MushafReadingMode.page,
-                        label: s.pageByPage,
-                      ),
-                      SegmentOption(
-                        value: MushafReadingMode.scroll,
-                        label: s.continuousScroll,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(pending.display_tapAction, style: TS.medium12),
-                  const SizedBox(height: 8),
-                  AppSegmentedSelector<LeafTapAction>(
-                    key: const ValueKey('tap-action-toggle'),
-                    selected: model.tapAction,
-                    expand: true,
-                    onChanged: cubit.updateTapAction,
-                    options: [
-                      for (final a in LeafTapAction.values)
-                        SegmentOption(value: a, label: a.localized(context)),
-                    ],
-                  ),
-                  SwitchListTile(
-                    key: const ValueKey('display-keep-awake'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      pending.display_keepScreenOn,
-                      style: TS.medium14.copyWith(color: scheme.onSurface),
-                    ),
-                    value: model.keepScreenOn,
-                    onChanged: cubit.updateKeepScreenOn,
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      key: const ValueKey('display-done'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(pending.display_done),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
@@ -177,7 +243,7 @@ class _PaperTile extends StatelessWidget {
               height: 54,
               margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: selected
                       ? scheme.primary
@@ -186,7 +252,7 @@ class _PaperTile extends StatelessWidget {
                 ),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(11),
                 child: CustomPaint(
                   size: Size.infinite,
                   painter: _PaperTilePainter(paper.colors),
@@ -196,7 +262,7 @@ class _PaperTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               name,
-              style: TS.medium14.copyWith(color: scheme.onSurfaceVariant),
+              style: TS.regular14.copyWith(color: scheme.onSurfaceVariant),
               maxLines: 2,
               softWrap: true,
               textAlign: TextAlign.center,

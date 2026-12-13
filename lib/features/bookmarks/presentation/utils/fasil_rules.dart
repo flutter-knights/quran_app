@@ -13,10 +13,13 @@ class FasilGeometry {
   const FasilGeometry(this.margin);
 
   factory FasilGeometry.forPage({
-    required double pageWidth,
+    required double Function(double x) toBoxX,
     double? textLeft,
   }) => FasilGeometry(
-    pageWidth * (textLeft ?? fasilDefaultTextLeft).clamp(0, fasilMaxTextLeft),
+    max(
+      0,
+      toBoxX((textLeft ?? fasilDefaultTextLeft).clamp(0, fasilMaxTextLeft)),
+    ),
   );
 
   final double margin;
@@ -63,6 +66,24 @@ FasilSlot chooserPreselect({
       .key;
 }
 
+FasilSlot? pagePreselect({
+  required Map<FasilSlot, Place> slots,
+  required int page,
+  required AyahIdentifier anchor,
+}) {
+  final elsewhere = {
+    for (final e in slots.entries)
+      if (e.value.page != page) e.key: e.value,
+  };
+  if (elsewhere.isNotEmpty) {
+    return chooserPreselect(slots: elsewhere, page: page, at: anchor);
+  }
+  for (final slot in FasilSlot.values) {
+    if (!slots.containsKey(slot)) return slot;
+  }
+  return null;
+}
+
 List<double> layoutTailTops(List<double> wanted, {required double pageHeight}) {
   final tops = [for (final w in wanted) max(w, fasilClusterHeight)];
   for (var i = 1; i < tops.length; i++) {
@@ -81,6 +102,7 @@ List<FasilTail> fasilTails({
   required Iterable<Place> places,
   required int page,
   required double pageHeight,
+  required double Function(double y) toBoxY,
   required double? Function(AyahIdentifier ayah) firstLineBottom,
 }) {
   final wanted =
@@ -88,7 +110,7 @@ List<FasilTail> fasilTails({
         for (final place in places)
           if (place.page == page)
             if (firstLineBottom(place.ayah) case final bottom?)
-              (place: place, top: bottom * pageHeight - fasilTailHeight),
+              (place: place, top: toBoxY(bottom) - fasilTailHeight),
       ]..sort((a, b) {
         final byTop = a.top.compareTo(b.top);
         return byTop != 0

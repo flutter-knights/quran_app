@@ -48,6 +48,7 @@ class FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
     bool downloadHintSeen = true,
     bool keepScreenOn = true,
     LeafTapAction tapAction = LeafTapAction.meaning,
+    double pageBrightness = 1.0,
   }) : super(
          SettingsState(
            SettingsModel(
@@ -59,6 +60,7 @@ class FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
              downloadHintSeen: downloadHintSeen,
              keepScreenOn: keepScreenOn,
              tapAction: tapAction,
+             pageBrightness: pageBrightness,
            ),
          ),
        );

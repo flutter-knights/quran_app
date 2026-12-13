@@ -18,6 +18,7 @@ import '../../../../../core/localization/pending_s.dart';
 import '../../../../../core/utils/screen_wake.dart';
 import '../../../../bookmarks/domain/entities/fasil_slot.dart';
 import '../../../../bookmarks/presentation/cubit/fasil_cubit.dart';
+import '../../../../bookmarks/presentation/cubit/fasil_state.dart';
 import '../../../../bookmarks/presentation/pages/widgets/places_sheet.dart';
 import '../../../../bookmarks/presentation/utils/fasil_rules.dart';
 import '../../../../bookmarks/presentation/utils/place_labels.dart';
@@ -38,6 +39,7 @@ import '../../utils/follow_playback.dart';
 import '../../utils/mushaf_args.dart';
 import '../../utils/mushaf_paper_colors.dart';
 import '../../utils/page_bounds.dart';
+import '../../utils/page_crop.dart';
 import '../../utils/reader_rules.dart';
 import 'last_read_saver.dart';
 import 'page_turn_tracker.dart';
@@ -175,7 +177,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     // matches the actual item heights rendered by the ListView.
     final mq = MediaQuery.of(context);
     final availableWidth = mq.size.width - mq.padding.left - mq.padding.right;
-    final newPageHeight = availableWidth / mushafPageAspect;
+    final newPageHeight = availableWidth / PageCrop.window.aspect;
 
     if (newPageHeight == _scrollPageHeight) return; // no change
 
@@ -442,7 +444,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final bottom =
         _scrollOffsetFor(page) -
         position.pixels +
-        lineBottom * _scrollPageHeight;
+        PageCrop.window.toBoxY(lineBottom, _scrollPageHeight);
     final covered = _studying.value
         ? studyCover(position.viewportDimension)
         : aboveFooter(_overlayHeight.value);
@@ -466,33 +468,63 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _settingsCubit.markDownloadHintSeen();
   }
 
-  Future<void> _openFawasil(FasilSlot? preselect) async {
-    final fawasil = context.read<FasilCubit>();
+  Future<void> _placeFasil([FasilSlot? tapped]) async {
     final state = _mushafCubit.state;
-    final selected = (state.selectedAyah?.ayah ?? 0) > 0
-        ? state.selectedAyah
-        : null;
-    final pre =
-        preselect ??
-        (selected == null
-            ? null
-            : chooserPreselect(
-                slots: fawasil.state.slots,
-                page: state.currentPage,
-                at: selected,
-              ));
+    final selected = state.selectedAyah;
+    if (selected == null || selected.ayah == 0) return _browseFawasil();
+    await _chooseFasil(
+      FasilAyahTarget(selected),
+      preselect:
+          tapped ??
+          chooserPreselect(
+            slots: context.read<FasilCubit>().state.slots,
+            page: state.currentPage,
+            at: selected,
+          ),
+    );
+  }
+
+  Future<void> _browseFawasil() => _chooseFasil(const FasilBrowse());
+
+  Future<void> _savePage() async {
+    final page = _mushafCubit.state.currentPage;
+    final anchor = sl<QuranPageService>().getFirstAyahOfPage(page);
+    if (anchor == null) return _browseFawasil();
+    await _chooseFasil(
+      FasilPageTarget(
+        page: page,
+        anchor: anchor,
+        juz: sl<QuranMetaService>().getPageMeta(page).juz,
+      ),
+      preselect: pagePreselect(
+        slots: context.read<FasilCubit>().state.slots,
+        page: page,
+        anchor: anchor,
+      ),
+    );
+  }
+
+  Future<void> _chooseFasil(FasilTarget target, {FasilSlot? preselect}) async {
+    final anchor = switch (target) {
+      FasilAyahTarget(:final ayah) => ayah,
+      FasilPageTarget(:final anchor) => anchor,
+      FasilBrowse() => null,
+    };
+    final fawasil = context.read<FasilCubit>();
     final choice = await FasilChooser.show(
       context,
       slots: fawasil.state.slots,
-      selected: selected,
-      preselect: pre,
+      target: target,
+      preselect: preselect,
     );
     if (!mounted) return;
     switch (choice) {
       case FasilGo(:final place):
         _jumpInPlace(place.page, focus: place.ayah);
       case FasilMoveHere(:final slot):
-        await _moveFasil(fawasil, slot, selected!);
+        if (anchor != null) await _moveFasil(fawasil, slot, anchor);
+      case FasilOpenPlaces():
+        await _openPlaces();
       case null:
         break;
     }
@@ -685,174 +717,188 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
             ),
           ),
         ],
-        child: Scaffold(
-          backgroundColor: colors.background,
-          body: SafeArea(
-            child: Column(
-              children: [
-                BlocSelector<MushafCubit, MushafState, (int, int?)>(
-                  selector: (s) => (s.currentPage, s.runningSurah),
-                  builder: (context, head) {
-                    final (page, surah) = head;
-                    final meta = sl<QuranMetaService>().getPageMeta(page);
-                    return RunningHead(
-                      surahName: surah == null
-                          ? ''
-                          : surahDisplayName(context, surah),
-                      juz: meta.juz,
-                      colors: colors,
-                      onBack: () => context.pop(),
-                      onOpenMenu: _openMenu,
-                      onSearch: () => _openMenu(search: true),
-                      onPlaces: _openPlaces,
-                    );
-                  },
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => Stack(
-                      children: [
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          bottom: pageFooterHeight,
-                          child: ClipRect(
-                            child:
-                                NotificationListener<ScrollStartNotification>(
-                                  onNotification: _onPageDrag,
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.translucent,
-                                    excludeFromSemantics: true,
-                                    onTap: _onPageTap,
-                                    child: _buildReadingArea(
-                                      context,
-                                      effectiveMode,
-                                      Size(
-                                        constraints.maxWidth,
-                                        constraints.maxHeight -
-                                            pageFooterHeight,
+        child: _Dimmed(
+          child: Scaffold(
+            backgroundColor: colors.background,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  BlocSelector<MushafCubit, MushafState, (int, int?)>(
+                    selector: (s) => (s.currentPage, s.runningSurah),
+                    builder: (context, head) {
+                      final (page, surah) = head;
+                      final meta = sl<QuranMetaService>().getPageMeta(page);
+                      return BlocSelector<FasilCubit, FasilState, FasilSlot?>(
+                        selector: (s) => FasilSlot.values
+                            .where((slot) => s.slots[slot]?.page == page)
+                            .firstOrNull,
+                        builder: (context, marked) => RunningHead(
+                          surahName: surah == null
+                              ? ''
+                              : surahDisplayName(context, surah),
+                          juz: meta.juz,
+                          colors: colors,
+                          onBack: () => context.pop(),
+                          onOpenMenu: _openMenu,
+                          onSearch: () => _openMenu(search: true),
+                          onSavePage: _savePage,
+                          placesColor: marked == null
+                              ? null
+                              : paper.ribbon(marked),
+                        ),
+                      );
+                    },
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => Stack(
+                        children: [
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            bottom: pageFooterHeight,
+                            child: ClipRect(
+                              child:
+                                  NotificationListener<ScrollStartNotification>(
+                                    onNotification: _onPageDrag,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.translucent,
+                                      excludeFromSemantics: true,
+                                      onTap: _onPageTap,
+                                      child: _buildReadingArea(
+                                        context,
+                                        effectiveMode,
+                                        Size(
+                                          constraints.maxWidth,
+                                          constraints.maxHeight -
+                                              pageFooterHeight,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: BlocSelector<MushafCubit, MushafState, int>(
-                            selector: (s) => s.currentPage,
-                            builder: (context, page) => PageFooter(
-                              page: page,
-                              hizb: sl<QuranMetaService>()
-                                  .getPageMeta(page)
-                                  .hizb,
-                              colors: colors,
-                              onTap: _openMenu,
                             ),
                           ),
-                        ),
-                        PositionedDirectional(
-                          start: 0,
-                          end: 0,
-                          bottom: 0,
-                          child: _MeasuredSize(
-                            onChange: _onOverlayMeasured,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (effectiveMode == MushafReadingMode.page)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: BlocSelector<MushafCubit, MushafState, int>(
+                              selector: (s) => s.currentPage,
+                              builder: (context, page) => PageFooter(
+                                page: page,
+                                hizb: sl<QuranMetaService>()
+                                    .getPageMeta(page)
+                                    .hizb,
+                                colors: colors,
+                                onTap: _openMenu,
+                              ),
+                            ),
+                          ),
+                          PositionedDirectional(
+                            start: 0,
+                            end: 0,
+                            bottom: 0,
+                            child: _MeasuredSize(
+                              onChange: _onOverlayMeasured,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (effectiveMode == MushafReadingMode.page)
+                                    _MeasuredSize(
+                                      onChange: (size) =>
+                                          _chipHeight.value = size.height,
+                                      child: _NoticeSlot(
+                                        colors: colors,
+                                        onReturn: _jumpInPlace,
+                                        onDownload: _downloadPlaying,
+                                      ),
+                                    ),
+                                  _LeafSlot(
+                                    colors: colors,
+                                    onListenFromHere: _onListen,
+                                    onNewPlay: _followNewPlay,
+                                    onListenFromSurahStart:
+                                        _onListenFromSurahStart,
+                                    onListenPage: _onPlayPage,
+                                    onFasil: () => _placeFasil(),
+                                    studying: _studying,
+                                    onExpand: _openStudy,
+                                  ),
                                   _MeasuredSize(
                                     onChange: (size) =>
-                                        _chipHeight.value = size.height,
-                                    child: _NoticeSlot(
-                                      colors: colors,
-                                      onReturn: _jumpInPlace,
-                                      onDownload: _downloadPlaying,
+                                        _footHeight.value = size.height,
+                                    child: _FootSlot(
+                                      controls: _controls,
+                                      child:
+                                          BlocBuilder<MushafCubit, MushafState>(
+                                            buildWhen: (a, b) =>
+                                                a.currentPage !=
+                                                    b.currentPage ||
+                                                a.selectedAyah !=
+                                                    b.selectedAyah ||
+                                                a.pageAyahs != b.pageAyahs,
+                                            builder: (context, state) =>
+                                                ReaderFoot(
+                                                  colors: colors,
+                                                  onPrevious:
+                                                      state.currentPage > 1
+                                                      ? () => _turnBy(-1)
+                                                      : null,
+                                                  onNext:
+                                                      state.currentPage < 604
+                                                      ? () => _turnBy(1)
+                                                      : null,
+                                                  onListen:
+                                                      listenRange(
+                                                            selected: state
+                                                                .selectedAyah,
+                                                            ayahs:
+                                                                state.pageAyahs,
+                                                          ) ==
+                                                          null
+                                                      ? null
+                                                      : _onListen,
+                                                  onDisplay: () =>
+                                                      DisplaySheet.show(
+                                                        context,
+                                                      ),
+                                                ),
+                                          ),
                                     ),
                                   ),
-                                _LeafSlot(
-                                  colors: colors,
-                                  onListenFromHere: _onListen,
-                                  onNewPlay: _followNewPlay,
-                                  onListenFromSurahStart:
-                                      _onListenFromSurahStart,
-                                  onListenPage: _onPlayPage,
-                                  onFasil: () => _openFawasil(null),
-                                  studying: _studying,
-                                  onExpand: _openStudy,
-                                ),
-                                _MeasuredSize(
-                                  onChange: (size) =>
-                                      _footHeight.value = size.height,
-                                  child: _FootSlot(
-                                    controls: _controls,
-                                    child:
-                                        BlocBuilder<MushafCubit, MushafState>(
-                                          buildWhen: (a, b) =>
-                                              a.currentPage != b.currentPage ||
-                                              a.selectedAyah !=
-                                                  b.selectedAyah ||
-                                              a.pageAyahs != b.pageAyahs,
-                                          builder: (context, state) =>
-                                              ReaderFoot(
-                                                colors: colors,
-                                                onPrevious:
-                                                    state.currentPage > 1
-                                                    ? () => _turnBy(-1)
-                                                    : null,
-                                                onNext: state.currentPage < 604
-                                                    ? () => _turnBy(1)
-                                                    : null,
-                                                onListen:
-                                                    listenRange(
-                                                          selected: state
-                                                              .selectedAyah,
-                                                          ayahs:
-                                                              state.pageAyahs,
-                                                        ) ==
-                                                        null
-                                                    ? null
-                                                    : _onListen,
-                                                onDisplay: () =>
-                                                    DisplaySheet.show(context),
-                                              ),
-                                        ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        Positioned.fill(
-                          child: _StudyLayer(
-                            studying: _studying,
-                            colors: colors,
-                            onBack: _closeStudy,
-                            onStep: _stepAyah,
-                            onListen: _onListen,
-                            onFasil: () => _openFawasil(null),
+                          Positioned.fill(
+                            child: _StudyLayer(
+                              studying: _studying,
+                              colors: colors,
+                              onBack: _closeStudy,
+                              onStep: _stepAyah,
+                              onListen: _onListen,
+                              onFasil: () => _placeFasil(),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (effectiveMode == MushafReadingMode.scroll)
-                  ValueListenableBuilder(
-                    valueListenable: _studying,
-                    builder: (context, studying, _) => studying
-                        ? const SizedBox.shrink()
-                        : _NoticeSlot(
-                            colors: colors,
-                            onReturn: _jumpInPlace,
-                            onDownload: _downloadPlaying,
-                          ),
-                  ),
-              ],
+                  if (effectiveMode == MushafReadingMode.scroll)
+                    ValueListenableBuilder(
+                      valueListenable: _studying,
+                      builder: (context, studying, _) => studying
+                          ? const SizedBox.shrink()
+                          : _NoticeSlot(
+                              colors: colors,
+                              onReturn: _jumpInPlace,
+                              onDownload: _downloadPlaying,
+                            ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -908,7 +954,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(bottom: _scrollPageGap),
               child: MushafPageView(
                 pageNumber: i + 1,
-                onOpenFawasil: _openFawasil,
+                onOpenFawasil: _placeFasil,
                 onHoldAyah: _onHoldAyah,
               ),
             ),
@@ -943,7 +989,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           itemBuilder: (_, i) => Center(
             child: MushafPageView(
               pageNumber: i + 1,
-              onOpenFawasil: _openFawasil,
+              onOpenFawasil: _placeFasil,
               onHoldAyah: _onHoldAyah,
             ),
           ),
@@ -983,6 +1029,32 @@ class _RenderMeasuredSize extends RenderProxyBox {
     _reported = measured;
     WidgetsBinding.instance.addPostFrameCallback((_) => onChange(measured));
   }
+}
+
+class _Dimmed extends StatelessWidget {
+  const _Dimmed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      child,
+      BlocSelector<SettingsCubit, SettingsState, double>(
+        selector: (s) => s.settingsModel.pageBrightness,
+        builder: (context, brightness) => brightness >= 1
+            ? const SizedBox.shrink()
+            : Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(
+                    key: const ValueKey('reader-brightness-scrim'),
+                    color: Colors.black.withValues(alpha: 1 - brightness),
+                  ),
+                ),
+              ),
+      ),
+    ],
+  );
 }
 
 class _PageSlide extends StatelessWidget {
@@ -1042,25 +1114,29 @@ class _PageSlide extends StatelessWidget {
                     lineBottom: ayahBottom,
                     overlay: aboveFooter(overlayHeight.value),
                   )
-                : pageBottom != null
-                ? math.min(
-                    leafSlide(
-                      area: area,
-                      lineBottom: pageBottom,
-                      overlay: aboveFooter(chipHeight.value + footHeight.value),
-                    ),
-                    pageHeadroom(area: area, pageTop: pageTop!),
+                : null;
+            final fit = end == null && pageBottom != null
+                ? pageFit(
+                    area: area,
+                    pageTop: pageTop!,
+                    pageBottom: pageBottom,
+                    cover: aboveFooter(chipHeight.value + footHeight.value),
                   )
-                : 0.0;
-            return TweenAnimationBuilder<double>(
-              tween: Tween(end: end),
+                : (slide: end ?? 0.0, scale: 1.0);
+            return TweenAnimationBuilder<Offset>(
+              tween: Tween(end: Offset(fit.slide, fit.scale)),
               duration: const Duration(milliseconds: 200),
               child: child,
-              builder: (context, slide, child) => Transform.translate(
-                key: const ValueKey('page-slide'),
-                offset: Offset(0, -slide),
-                child: child,
-              ),
+              builder: (context, value, child) {
+                final Offset(dx: slide, dy: scale) = value;
+                return Transform(
+                  key: const ValueKey('page-slide'),
+                  alignment: Alignment.topCenter,
+                  transform: Matrix4.translationValues(0, -slide, 0)
+                    ..scaleByDouble(scale, scale, 1, 1),
+                  child: child,
+                );
+              },
             );
           },
         ),
@@ -1179,6 +1255,12 @@ class _LeafSlot extends StatelessWidget {
   final VoidCallback onNewPlay;
   final VoidCallback onFasil;
 
+  int _pageOf(AyahIdentifier ayah) =>
+      sl<QuranPageService>().getPageForAyah(ayah.surah, ayah.realAyah);
+
+  int _juzOf(AyahIdentifier ayah) =>
+      sl<QuranMetaService>().getPageMeta(_pageOf(ayah)).juz;
+
   @override
   Widget build(BuildContext context) {
     final mushaf = context.read<MushafCubit>();
@@ -1211,6 +1293,8 @@ class _LeafSlot extends StatelessWidget {
                             onFasil: onFasil,
                             onExpand: onExpand,
                             tafsirLead: lead,
+                            page: _pageOf(selected),
+                            juz: _juzOf(selected),
                           ),
                         ),
                       )
@@ -1277,6 +1361,10 @@ class _StudyLayerState extends State<_StudyLayer> {
   Widget _leaf(AyahIdentifier ayah) {
     final previous = adjacentAyah(ayah, -1);
     final next = adjacentAyah(ayah, 1);
+    final page = sl<QuranPageService>().getPageForAyah(
+      ayah.surah,
+      ayah.realAyah,
+    );
     return AyahStudyLeaf(
       key: const ValueKey('study-leaf'),
       ayah: ayah,
@@ -1286,6 +1374,8 @@ class _StudyLayerState extends State<_StudyLayer> {
       onNext: next == null ? null : () => widget.onStep(1),
       onListen: widget.onListen,
       onFasil: widget.onFasil,
+      page: page,
+      juz: sl<QuranMetaService>().getPageMeta(page).juz,
     );
   }
 
