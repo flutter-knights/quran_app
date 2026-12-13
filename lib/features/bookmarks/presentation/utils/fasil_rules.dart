@@ -13,10 +13,13 @@ class FasilGeometry {
   const FasilGeometry(this.margin);
 
   factory FasilGeometry.forPage({
-    required double pageWidth,
+    required double Function(double x) toBoxX,
     double? textLeft,
   }) => FasilGeometry(
-    pageWidth * (textLeft ?? fasilDefaultTextLeft).clamp(0, fasilMaxTextLeft),
+    max(
+      0,
+      toBoxX((textLeft ?? fasilDefaultTextLeft).clamp(0, fasilMaxTextLeft)),
+    ),
   );
 
   final double margin;
@@ -81,6 +84,7 @@ List<FasilTail> fasilTails({
   required Iterable<Place> places,
   required int page,
   required double pageHeight,
+  required double Function(double y) toBoxY,
   required double? Function(AyahIdentifier ayah) firstLineBottom,
 }) {
   final wanted =
@@ -88,7 +92,7 @@ List<FasilTail> fasilTails({
         for (final place in places)
           if (place.page == page)
             if (firstLineBottom(place.ayah) case final bottom?)
-              (place: place, top: bottom * pageHeight - fasilTailHeight),
+              (place: place, top: toBoxY(bottom) - fasilTailHeight),
       ]..sort((a, b) {
         final byTop = a.top.compareTo(b.top);
         return byTop != 0

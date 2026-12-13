@@ -7,6 +7,7 @@ import 'package:quran/quran.dart' as quran;
 import '../../../quran_playback/domain/entities/ayah_identifier.dart';
 import '../../domain/entities/ayah_bound_entity.dart';
 import '../../domain/entities/normalized_rect.dart';
+import 'page_crop.dart';
 
 const _pageWidth = 1536.0;
 const _pageHeight = 2795.0;
@@ -112,8 +113,9 @@ double? pageTopOf(List<AyahBoundEntity> ayahs) {
 }
 
 double pageHeadroom({required Size area, required double pageTop}) {
-  final pageHeight = math.min(area.height, area.width / mushafPageAspect);
-  return (area.height - pageHeight) / 2 + pageTop * pageHeight;
+  const crop = PageCrop.window;
+  final boxHeight = crop.boxHeightIn(area);
+  return (area.height - boxHeight) / 2 + crop.toBoxY(pageTop, boxHeight);
 }
 
 const studySheetFraction = 0.62;
@@ -134,9 +136,29 @@ double leafSlide({
   required double lineBottom,
   required double overlay,
 }) {
-  final pageHeight = math.min(area.height, area.width / mushafPageAspect);
-  final bottom = (area.height - pageHeight) / 2 + lineBottom * pageHeight;
+  const crop = PageCrop.window;
+  final boxHeight = crop.boxHeightIn(area);
+  final bottom =
+      (area.height - boxHeight) / 2 + crop.toBoxY(lineBottom, boxHeight);
   return (bottom - (area.height - overlay)).clamp(0.0, overlay);
+}
+
+({double slide, double scale}) pageFit({
+  required Size area,
+  required double pageTop,
+  required double pageBottom,
+  required double cover,
+}) {
+  const crop = PageCrop.window;
+  final boxHeight = crop.boxHeightIn(area);
+  final offset = (area.height - boxHeight) / 2;
+  final top = offset + crop.toBoxY(pageTop, boxHeight);
+  final bottom = offset + crop.toBoxY(pageBottom, boxHeight);
+  final limit = area.height - cover;
+  if (bottom <= limit) return (slide: 0, scale: 1);
+  if (bottom - top <= limit) return (slide: bottom - limit, scale: 1);
+  final scale = limit / (bottom - top);
+  return (slide: scale * top, scale: scale);
 }
 
 sealed class ReaderNotice extends Equatable {

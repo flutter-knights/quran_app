@@ -21,6 +21,7 @@ import '../../../../domain/entities/mushaf_page_entity.dart';
 import '../../../../domain/usecases/get_mushaf_page.dart';
 import '../../../cubit/mushaf/mushaf_cubit.dart';
 import '../../../cubit/mushaf/mushaf_state.dart';
+import '../../../utils/page_crop.dart';
 import '../../../utils/reader_rules.dart';
 import 'ayah_highlight_painter.dart';
 import 'fasil_ribbon_cluster.dart';
@@ -99,7 +100,7 @@ class _MushafPageViewState extends State<MushafPageView>
               snapshot.connectionState == ConnectionState.done) {
             final pendingS = PendingS.of(context);
             return AspectRatio(
-              aspectRatio: mushafPageAspect,
+              aspectRatio: PageCrop.window.aspect,
               child: ColoredBox(
                 color: paperColors.background,
                 child: Stack(
@@ -138,97 +139,119 @@ class _MushafPageViewState extends State<MushafPageView>
           }
           final entity = snapshot.data;
           return AspectRatio(
-            aspectRatio: mushafPageAspect,
+            aspectRatio: PageCrop.window.aspect,
             child: LayoutBuilder(
-              builder: (context, constraints) {
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Positioned.fill(
-                      child: ColoredBox(color: paperColors.background),
+              builder: (context, box) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: paperColors.background),
+                  ClipRect(
+                    child: Stack(
+                      children: [
+                        Positioned.fromRect(
+                          rect: PageCrop.window.pageRectIn(box.biggest),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => _page(
+                              context,
+                              constraints,
+                              entity,
+                              paperColors,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    MushafPageInk(page: widget.pageNumber, colors: paperColors),
-                    if (settings.pageBrightness < 1.0)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: ColoredBox(
-                            key: const ValueKey('page-brightness-scrim'),
-                            color: Colors.black.withValues(
-                              alpha: 1.0 - settings.pageBrightness,
-                            ),
-                          ),
+                  ),
+                  if (settings.pageBrightness < 1.0)
+                    IgnorePointer(
+                      child: ColoredBox(
+                        key: const ValueKey('page-brightness-scrim'),
+                        color: Colors.black.withValues(
+                          alpha: 1.0 - settings.pageBrightness,
                         ),
                       ),
-                    if (entity != null)
-                      BlocBuilder<MushafCubit, MushafState>(
-                        buildWhen: (a, b) =>
-                            a.selectedAyah != b.selectedAyah ||
-                            a.playingAyah != b.playingAyah,
-                        builder: (context, state) {
-                          if (state.selectedAyah != _shownHighlightedAyah ||
-                              state.playingAyah != _shownPlayingAyah) {
-                            _prevHighlightedAyah = _shownHighlightedAyah;
-                            _prevPlayingAyah = _shownPlayingAyah;
-                            _shownHighlightedAyah = state.selectedAyah;
-                            _shownPlayingAyah = state.playingAyah;
-                            if (_shownHighlightedAyah != null ||
-                                _shownPlayingAyah != null ||
-                                _prevHighlightedAyah != null ||
-                                _prevPlayingAyah != null) {
-                              _controller.forward(from: 0);
-                            }
-                          }
-                          return AnimatedBuilder(
-                            animation: _controller,
-                            builder: (_, _) => CustomPaint(
-                              painter: AyahHighlightPainter(
-                                ayahs: entity.ayahs,
-                                selectedAyah: _shownHighlightedAyah,
-                                prevSelectedAyah: _prevHighlightedAyah,
-                                playingAyah: _shownPlayingAyah,
-                                prevPlayingAyah: _prevPlayingAyah,
-                                selectedColor: paperColors.accent,
-                                playingColor: paperColors.ink,
-                                animationValue: _controller.value,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    if (entity != null)
-                      Positioned.fill(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onLongPressStart: (details) => _handleLongPress(
-                            context,
-                            details.localPosition,
-                            constraints,
-                            entity.ayahs,
-                          ),
-                        ),
-                      ),
-                    if (entity != null)
-                      _SavedDots(
-                        pageNumber: widget.pageNumber,
-                        entity: entity,
-                        height: constraints.maxHeight,
-                        color: paperColors.accent,
-                      ),
-                    _FasilLayer(
+                    ),
+                  if (entity != null)
+                    _SavedDots(
                       pageNumber: widget.pageNumber,
                       entity: entity,
-                      paper: settings.mushafPaper,
-                      onOpenFawasil: widget.onOpenFawasil,
+                      boxHeight: box.maxHeight,
+                      color: paperColors.accent,
                     ),
-                  ],
-                );
-              },
+                  _FasilLayer(
+                    pageNumber: widget.pageNumber,
+                    entity: entity,
+                    paper: settings.mushafPaper,
+                    onOpenFawasil: widget.onOpenFawasil,
+                  ),
+                ],
+              ),
             ),
           );
         },
       ),
     );
   }
+
+  Widget _page(
+    BuildContext context,
+    BoxConstraints constraints,
+    MushafPageEntity? entity,
+    MushafPaperColors paperColors,
+  ) => Stack(
+    fit: StackFit.expand,
+    children: [
+      MushafPageInk(page: widget.pageNumber, colors: paperColors),
+      if (entity != null)
+        BlocBuilder<MushafCubit, MushafState>(
+          buildWhen: (a, b) =>
+              a.selectedAyah != b.selectedAyah ||
+              a.playingAyah != b.playingAyah,
+          builder: (context, state) {
+            if (state.selectedAyah != _shownHighlightedAyah ||
+                state.playingAyah != _shownPlayingAyah) {
+              _prevHighlightedAyah = _shownHighlightedAyah;
+              _prevPlayingAyah = _shownPlayingAyah;
+              _shownHighlightedAyah = state.selectedAyah;
+              _shownPlayingAyah = state.playingAyah;
+              if (_shownHighlightedAyah != null ||
+                  _shownPlayingAyah != null ||
+                  _prevHighlightedAyah != null ||
+                  _prevPlayingAyah != null) {
+                _controller.forward(from: 0);
+              }
+            }
+            return AnimatedBuilder(
+              animation: _controller,
+              builder: (_, _) => CustomPaint(
+                painter: AyahHighlightPainter(
+                  ayahs: entity.ayahs,
+                  selectedAyah: _shownHighlightedAyah,
+                  prevSelectedAyah: _prevHighlightedAyah,
+                  playingAyah: _shownPlayingAyah,
+                  prevPlayingAyah: _prevPlayingAyah,
+                  selectedColor: paperColors.accent,
+                  playingColor: paperColors.ink,
+                  animationValue: _controller.value,
+                ),
+              ),
+            );
+          },
+        ),
+      if (entity != null)
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPressStart: (details) => _handleLongPress(
+              context,
+              details.localPosition,
+              constraints,
+              entity.ayahs,
+            ),
+          ),
+        ),
+    ],
+  );
 
   AyahIdentifier? _hitTest(
     Offset local,
@@ -264,13 +287,13 @@ class _SavedDots extends StatelessWidget {
   const _SavedDots({
     required this.pageNumber,
     required this.entity,
-    required this.height,
+    required this.boxHeight,
     required this.color,
   });
 
   final int pageNumber;
   final MushafPageEntity entity;
-  final double height;
+  final double boxHeight;
   final Color color;
 
   @override
@@ -288,7 +311,9 @@ class _SavedDots extends StatelessWidget {
                       'saved-dot-${place.ayah.surah}:${place.ayah.ayah}',
                     ),
                     start: 6,
-                    top: (line.y + line.h / 2) * height - 3,
+                    top:
+                        PageCrop.window.toBoxY(line.y + line.h / 2, boxHeight) -
+                        3,
                     width: 6,
                     height: 6,
                     child: IgnorePointer(
@@ -328,7 +353,7 @@ class _FasilLayer extends StatelessWidget {
         builder: (context, constraints) {
           final ayahs = entity?.ayahs;
           final geometry = FasilGeometry.forPage(
-            pageWidth: constraints.maxWidth,
+            toBoxX: (x) => PageCrop.window.toBoxX(x, constraints.maxWidth),
             textLeft: ayahs == null ? null : pageTextLeftOf(ayahs),
           );
           final tails = ayahs == null
@@ -337,6 +362,8 @@ class _FasilLayer extends StatelessWidget {
                   places: slots.values,
                   page: pageNumber,
                   pageHeight: constraints.maxHeight,
+                  toBoxY: (y) =>
+                      PageCrop.window.toBoxY(y, constraints.maxHeight),
                   firstLineBottom: (ayah) => firstLineBottomOf(ayahs, ayah),
                 );
           return Stack(

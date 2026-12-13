@@ -22,7 +22,7 @@ import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_view.dart';
-import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/generated/l10n.dart';
 
 import '../../../../../bookmarks/place_fakes.dart';
@@ -125,7 +125,11 @@ void main() {
 
   Offset at(WidgetTester tester, double nx, double ny) {
     final rect = tester.getRect(find.byType(AspectRatio));
-    return rect.topLeft + Offset(rect.width * nx, rect.height * ny);
+    return rect.topLeft +
+        Offset(
+          PageCrop.window.toBoxX(nx, rect.width),
+          PageCrop.window.toBoxY(ny, rect.height),
+        );
   }
 
   testWidgets('a tap leaves the selection alone', (tester) async {
@@ -146,13 +150,23 @@ void main() {
     expect(mushaf.selected, [_ayah]);
   });
 
-  testWidgets('the page keeps the image aspect', (tester) async {
+  testWidgets('a long-press at the column edge selects the ayah', (
+    tester,
+  ) async {
+    await pumpView(tester);
+
+    await tester.longPressAt(at(tester, 0.105, 0.125));
+
+    expect(mushaf.selected, [_ayah]);
+  });
+
+  testWidgets('the page shows the cropped window', (tester) async {
     await pumpView(tester);
 
     final box = tester.widget<AspectRatio>(find.byType(AspectRatio));
     final size = tester.getSize(find.byType(AspectRatio));
 
-    expect(box.aspectRatio, mushafPageAspect);
-    expect(size.width / size.height, closeTo(mushafPageAspect, 1e-5));
+    expect(box.aspectRatio, PageCrop.window.aspect);
+    expect(size.width / size.height, closeTo(PageCrop.window.aspect, 1e-5));
   });
 }

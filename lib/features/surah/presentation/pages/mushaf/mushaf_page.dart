@@ -38,6 +38,7 @@ import '../../utils/follow_playback.dart';
 import '../../utils/mushaf_args.dart';
 import '../../utils/mushaf_paper_colors.dart';
 import '../../utils/page_bounds.dart';
+import '../../utils/page_crop.dart';
 import '../../utils/reader_rules.dart';
 import 'last_read_saver.dart';
 import 'page_turn_tracker.dart';
@@ -175,7 +176,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     // matches the actual item heights rendered by the ListView.
     final mq = MediaQuery.of(context);
     final availableWidth = mq.size.width - mq.padding.left - mq.padding.right;
-    final newPageHeight = availableWidth / mushafPageAspect;
+    final newPageHeight = availableWidth / PageCrop.window.aspect;
 
     if (newPageHeight == _scrollPageHeight) return; // no change
 
@@ -442,7 +443,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final bottom =
         _scrollOffsetFor(page) -
         position.pixels +
-        lineBottom * _scrollPageHeight;
+        PageCrop.window.toBoxY(lineBottom, _scrollPageHeight);
     final covered = _studying.value
         ? studyCover(position.viewportDimension)
         : aboveFooter(_overlayHeight.value);
@@ -1027,7 +1028,8 @@ class _PageSlide extends StatelessWidget {
           ),
           builder: (context, bottoms) {
             final (ayahBottom, ayahTop, pageBottom, pageTop) = bottoms;
-            final end = studying.value && ayahBottom != null && ayahTop != null
+            final double? end =
+                studying.value && ayahBottom != null && ayahTop != null
                 ? math.min(
                     leafSlide(
                       area: area,
@@ -1042,23 +1044,24 @@ class _PageSlide extends StatelessWidget {
                     lineBottom: ayahBottom,
                     overlay: aboveFooter(overlayHeight.value),
                   )
-                : pageBottom != null
-                ? math.min(
-                    leafSlide(
-                      area: area,
-                      lineBottom: pageBottom,
-                      overlay: aboveFooter(chipHeight.value + footHeight.value),
-                    ),
-                    pageHeadroom(area: area, pageTop: pageTop!),
+                : null;
+            final fit = end == null && pageBottom != null
+                ? pageFit(
+                    area: area,
+                    pageTop: pageTop!,
+                    pageBottom: pageBottom,
+                    cover: aboveFooter(chipHeight.value + footHeight.value),
                   )
-                : 0.0;
-            return TweenAnimationBuilder<double>(
-              tween: Tween(end: end),
+                : (slide: end ?? 0.0, scale: 1.0);
+            return TweenAnimationBuilder<Offset>(
+              tween: Tween(end: Offset(fit.slide, fit.scale)),
               duration: const Duration(milliseconds: 200),
               child: child,
-              builder: (context, slide, child) => Transform.translate(
+              builder: (context, value, child) => Transform(
                 key: const ValueKey('page-slide'),
-                offset: Offset(0, -slide),
+                alignment: Alignment.topCenter,
+                transform: Matrix4.translationValues(0, -value.dx, 0)
+                  ..scaleByDouble(value.dy, value.dy, 1, 1),
                 child: child,
               ),
             );

@@ -3,6 +3,7 @@ import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/fasil_rules.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 
 Place place(FasilSlot slot, int surah, int ayah, {int day = 1}) => Place(
@@ -155,7 +156,10 @@ void main() {
     test('everything stays inside the margin on any page width', () {
       for (final width in [240.0, 320.0, 360.0, 412.0, 600.0, 1000.0]) {
         for (final textLeft in [null, 0.0733, 0.1, 0.2]) {
-          final g = FasilGeometry.forPage(pageWidth: width, textLeft: textLeft);
+          final g = FasilGeometry.forPage(
+            toBoxX: (x) => PageCrop.window.toBoxX(x, width),
+            textLeft: textLeft,
+          );
           expect(g.margin, lessThanOrEqualTo(width * fasilMaxTextLeft));
           for (final slot in FasilSlot.values) {
             expect(
@@ -171,18 +175,39 @@ void main() {
       }
     });
 
-    test('the margin follows the page text edge, with a default', () {
+    test('the margin runs from the window edge to the page text edge', () {
+      const crop = PageCrop.window;
       expect(
-        FasilGeometry.forPage(pageWidth: 360, textLeft: 0.08).margin,
-        closeTo(28.8, 0.001),
+        FasilGeometry.forPage(
+          toBoxX: (x) => crop.toBoxX(x, 360),
+          textLeft: 0.08,
+        ).margin,
+        closeTo(crop.toBoxX(0.08, 360), 0.001),
       );
       expect(
-        FasilGeometry.forPage(pageWidth: 360).margin,
-        closeTo(360 * fasilDefaultTextLeft, 0.001),
+        FasilGeometry.forPage(toBoxX: (x) => crop.toBoxX(x, 360)).margin,
+        closeTo(crop.toBoxX(fasilDefaultTextLeft, 360), 0.001),
       );
       expect(
-        FasilGeometry.forPage(pageWidth: 360, textLeft: 0.3).margin,
-        closeTo(360 * fasilMaxTextLeft, 0.001),
+        FasilGeometry.forPage(
+          toBoxX: (x) => crop.toBoxX(x, 360),
+          textLeft: 0.3,
+        ).margin,
+        closeTo(crop.toBoxX(fasilMaxTextLeft, 360), 0.001),
+      );
+      expect(
+        FasilGeometry.forPage(
+          toBoxX: (x) => crop.toBoxX(x, 412),
+          textLeft: 160 / 1536,
+        ).margin,
+        closeTo(88 * 412 / 1392, 0.001),
+      );
+      expect(
+        FasilGeometry.forPage(
+          toBoxX: (x) => crop.toBoxX(x, 360),
+          textLeft: 0.02,
+        ).margin,
+        0,
       );
     });
   });
@@ -212,6 +237,7 @@ void main() {
         ],
         page: 2,
         pageHeight: 1000,
+        toBoxY: (y) => y * 1000,
         firstLineBottom: bottomOf,
       );
       expect(tails.map((t) => t.place.slot), [FasilSlot.wird]);
@@ -224,6 +250,7 @@ void main() {
           places: [at(FasilSlot.wird, 2, 2, 2), at(FasilSlot.hifz, 2, 1, 2)],
           page: 2,
           pageHeight: 1000,
+          toBoxY: (y) => y * 1000,
           firstLineBottom: bottomOf,
         );
         expect(tails.map((t) => t.place.slot), [
@@ -235,11 +262,23 @@ void main() {
       },
     );
 
+    test('the line bottom reaches the box through toBoxY', () {
+      final tails = fasilTails(
+        places: [at(FasilSlot.wird, 2, 2, 2)],
+        page: 2,
+        pageHeight: 1000,
+        toBoxY: (y) => y * 1000 - 100,
+        firstLineBottom: bottomOf,
+      );
+      expect(tails.single.top, 400 - fasilTailHeight);
+    });
+
     test('two tails on one ayah stack in slot order', () {
       final tails = fasilTails(
         places: [at(FasilSlot.hifz, 2, 2, 2), at(FasilSlot.wird, 2, 2, 2)],
         page: 2,
         pageHeight: 1000,
+        toBoxY: (y) => y * 1000,
         firstLineBottom: bottomOf,
       );
       expect(tails.map((t) => t.place.slot), [FasilSlot.wird, FasilSlot.hifz]);
@@ -252,6 +291,7 @@ void main() {
           places: const [],
           page: 2,
           pageHeight: 1000,
+          toBoxY: (y) => y * 1000,
           firstLineBottom: bottomOf,
         ),
         isEmpty,

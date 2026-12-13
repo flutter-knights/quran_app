@@ -7,7 +7,7 @@ import 'package:quran_app/features/quran_playback/domain/services/quran_page_ser
 import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
-import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 
 import '../../../../notifications/presentation/alerts_test_harness.dart';
 import 'mushaf_page_harness.dart';
@@ -90,7 +90,7 @@ void main() {
     );
     final size = tester.getSize(box.first);
 
-    expect(size.width / size.height, closeTo(mushafPageAspect, 1e-5));
+    expect(size.width / size.height, closeTo(PageCrop.window.aspect, 1e-5));
     expect(size.height, lessThan(800));
   });
 

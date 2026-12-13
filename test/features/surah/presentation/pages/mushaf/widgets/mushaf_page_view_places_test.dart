@@ -21,6 +21,7 @@ import 'package:quran_app/features/surah/domain/entities/mushaf_page_entity.dart
 import 'package:quran_app/features/surah/domain/entities/normalized_rect.dart';
 import 'package:quran_app/features/surah/domain/repositories/mushaf_repo.dart';
 import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_view.dart';
@@ -190,7 +191,10 @@ void main() {
       find.byKey(const ValueKey('fasil-strip-hifz')),
     );
 
-    expect(tail.bottom - box.top, closeTo(0.55 * box.height, 1));
+    expect(
+      tail.bottom - box.top,
+      closeTo(PageCrop.window.toBoxY(0.55, box.height), 1),
+    );
     expect(strip.top, box.top);
     expect(strip.bottom, closeTo(tail.top, 0.01));
 

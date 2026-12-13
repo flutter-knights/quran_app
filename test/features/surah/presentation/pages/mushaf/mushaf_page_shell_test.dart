@@ -29,6 +29,7 @@ import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/musha
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/player_leaf.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_foot.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/running_head.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
 import '../../../../bookmarks/place_fakes.dart';
@@ -969,11 +970,11 @@ void main() {
 
     final chip = tester.getRect(find.byKey(const ValueKey('notice-chip')));
     final box = pageBox(tester);
-    final lastLineBottom = box.top + box.height * 0.9648;
+    final lastLineBottom = box.top + PageCrop.window.toBoxY(0.9648, box.height);
     expect(find.text('العودة إلى صفحة ٧'), findsOneWidget);
     expect(chip.top, greaterThanOrEqualTo(lastLineBottom - 0.5));
     expect(
-      box.top + box.height * 0.1,
+      box.top + PageCrop.window.toBoxY(0.1, box.height),
       greaterThanOrEqualTo(tester.getRect(find.byType(RunningHead)).bottom),
     );
   });
@@ -983,7 +984,12 @@ void main() {
 
     final foot = tester.getRect(find.byType(ReaderFoot));
     final box = pageBox(tester);
-    expect(foot.top, greaterThanOrEqualTo(box.top + box.height * 0.9648 - 0.5));
+    expect(
+      foot.top,
+      greaterThanOrEqualTo(
+        box.top + PageCrop.window.toBoxY(0.9648, box.height) - 0.5,
+      ),
+    );
   });
 
   testWidgets('the first-open hint never covers the last line', (tester) async {
@@ -995,7 +1001,12 @@ void main() {
 
     final chip = tester.getRect(find.byKey(const ValueKey('notice-chip')));
     final box = pageBox(tester);
-    expect(chip.top, greaterThanOrEqualTo(box.top + box.height * 0.9648 - 0.5));
+    expect(
+      chip.top,
+      greaterThanOrEqualTo(
+        box.top + PageCrop.window.toBoxY(0.9648, box.height) - 0.5,
+      ),
+    );
   });
 
   testWidgets('the player leaf slides the page for the ayah being recited', (
@@ -1014,7 +1025,10 @@ void main() {
     final leaf = tester.getRect(find.byType(PlayerLeaf));
     final box = pageBox(tester);
     expect(slideOf(tester), lessThan(0));
-    expect(box.top + box.height * 0.95, lessThanOrEqualTo(leaf.top + 0.5));
+    expect(
+      box.top + PageCrop.window.toBoxY(0.95, box.height),
+      lessThanOrEqualTo(leaf.top + 0.5),
+    );
   });
 
   testWidgets('listening away never slides the page for the player leaf', (
@@ -1095,7 +1109,10 @@ void main() {
 
     Offset onAyah(WidgetTester tester) =>
         box(tester).topLeft +
-        Offset(box(tester).width * 0.5, box(tester).height * 0.125);
+        Offset(
+          PageCrop.window.toBoxX(0.5, box(tester).width),
+          PageCrop.window.toBoxY(0.125, box(tester).height),
+        );
 
     setUp(() {
       GetIt.instance.unregister<GetMushafPage>();
@@ -1302,9 +1319,12 @@ void main() {
 
       final sheet = tester.getRect(find.byKey(const ValueKey('study-leaf')));
       final page = box(tester);
-      expect(page.top + page.height * 0.9, lessThanOrEqualTo(sheet.top + 0.5));
       expect(
-        page.top + page.height * 0.85,
+        page.top + PageCrop.window.toBoxY(0.9, page.height),
+        lessThanOrEqualTo(sheet.top + 0.5),
+      );
+      expect(
+        page.top + PageCrop.window.toBoxY(0.85, page.height),
         greaterThanOrEqualTo(
           tester.getRect(find.byType(RunningHead)).bottom - 0.5,
         ),
