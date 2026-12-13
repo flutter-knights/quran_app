@@ -34,28 +34,20 @@ class AyahActions extends StatelessWidget {
     final s = PendingS.of(context);
     final scheme = context.colorScheme;
     final tafsir = onTafsir;
-    final actions = [
-      _Action(
-        key: const ValueKey('leaf-listen'),
-        icon: HugeIcons.strokeRoundedPlay,
-        label: s.leaf_listenFromHere,
-        color: scheme.onPrimary,
-        fill: scheme.primary,
-        onTap: onListen,
-      ),
+    final secondary = [
       if (tafsir != null)
         _Action(
           key: const ValueKey('leaf-tafsir'),
           icon: HugeIcons.strokeRoundedBookOpen01,
           label: s.leaf_tafsir,
-          color: colors.ink,
+          colors: colors,
           onTap: tafsir,
         ),
       _Action(
         key: const ValueKey('leaf-fasil'),
         icon: HugeIcons.strokeRoundedBookmark03,
         label: s.leaf_fasil,
-        color: colors.ink,
+        colors: colors,
         onTap: onFasil,
       ),
       BlocSelector<SavedAyatCubit, SavedAyatState, bool>(
@@ -65,8 +57,8 @@ class AyahActions extends StatelessWidget {
           icon: saved
               ? HugeIcons.strokeRoundedBookmarkCheck02
               : HugeIcons.strokeRoundedBookmark02,
-          label: s.leaf_saveAyah,
-          color: colors.ink,
+          label: saved ? s.leaf_saved : s.leaf_saveAyah,
+          colors: colors,
           toggled: saved,
           onTap: () => _toggleSave(context),
         ),
@@ -76,19 +68,31 @@ class AyahActions extends StatelessWidget {
           key: const ValueKey('leaf-share'),
           icon: HugeIcons.strokeRoundedShare08,
           label: S.of(context).share,
-          color: colors.ink,
+          colors: colors,
           onTap: () => AyahShareSheet.show(context, ayah: ayah),
         ),
     ];
-    return IntrinsicHeight(
-      child: Row(
-        children: [
-          for (final (i, action) in actions.indexed) ...[
-            if (i > 0) VerticalDivider(width: 1, color: colors.accent),
-            Expanded(child: action),
-          ],
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        FilledButton.icon(
+          key: const ValueKey('leaf-listen'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: onListen,
+          icon: HugeIcon(
+            icon: HugeIcons.strokeRoundedPlay,
+            color: scheme.onPrimary,
+            size: 20,
+          ),
+          label: Text(s.leaf_listenFromHere, style: TS.semi14),
+        ),
+        Row(
+          spacing: 8,
+          children: [for (final action in secondary) Expanded(child: action)],
+        ),
+      ],
     );
   }
 
@@ -127,16 +131,14 @@ class _Action extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
-    required this.color,
+    required this.colors,
     required this.onTap,
-    this.fill,
     this.toggled,
   });
 
   final List<List<dynamic>> icon;
   final String label;
-  final Color color;
-  final Color? fill;
+  final MushafPaperColors colors;
   final bool? toggled;
   final VoidCallback onTap;
 
@@ -147,24 +149,32 @@ class _Action extends StatelessWidget {
       toggled: toggled,
       container: true,
       child: Material(
-        color: fill ?? Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        color: colors.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colors.accent),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+          child: SizedBox(
+            height: 48,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Column(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 4,
+                spacing: 6,
                 children: [
-                  HugeIcon(icon: icon, color: color, size: 22),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TS.semi14.copyWith(color: color),
+                  HugeIcon(icon: icon, color: colors.ink, size: 20),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TS.semi14.copyWith(color: colors.ink),
+                      ),
+                    ),
                   ),
                 ],
               ),

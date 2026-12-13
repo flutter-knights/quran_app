@@ -8,6 +8,7 @@ import 'package:quran_app/core/widgets/design/app_status_badge.dart';
 import 'package:quran_app/core/widgets/design/directional_icons.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_actions.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/leaf_sheet.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
 import 'package:quran_app/features/tafsir/presentation/widgets/tafsir_section.dart';
 import 'package:quran_app/generated/l10n.dart';
@@ -43,9 +44,9 @@ class AyahStudyLeaf extends StatelessWidget {
     final stepStyle = colors
         .paperButton(outlined: true)
         .copyWith(minimumSize: const WidgetStatePropertyAll(Size(0, 48)));
-    return Material(
-      color: colors.leaf,
-      shape: Border(top: BorderSide(color: colors.accent)),
+    return LeafSheet(
+      colors: colors,
+      expand: true,
       child: Column(
         children: [
           GestureDetector(
@@ -53,7 +54,7 @@ class AyahStudyLeaf extends StatelessWidget {
               if ((details.primaryVelocity ?? 0) > 300) onBack();
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 4,

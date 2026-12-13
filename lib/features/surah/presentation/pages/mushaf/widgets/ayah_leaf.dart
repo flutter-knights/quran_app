@@ -7,6 +7,7 @@ import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/design/app_status_badge.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_actions.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/leaf_sheet.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
 import 'package:quran_app/features/surah/presentation/utils/surah_caption.dart';
 import 'package:quran_app/features/tafsir/presentation/widgets/tafsir_section.dart';
@@ -24,6 +25,8 @@ class AyahLeaf extends StatelessWidget {
     required this.onFasil,
     required this.onExpand,
     required this.tafsirLead,
+    this.page,
+    this.juz,
   });
 
   final AyahIdentifier ayah;
@@ -35,6 +38,8 @@ class AyahLeaf extends StatelessWidget {
   final VoidCallback onFasil;
   final VoidCallback onExpand;
   final bool tafsirLead;
+  final int? page;
+  final int? juz;
 
   bool get _isBanner => ayah.ayah == 0;
 
@@ -46,17 +51,21 @@ class AyahLeaf extends StatelessWidget {
     final title = _isBanner
         ? s.mushaf_surahTitle(name)
         : s.playback_mediaTitle(name, ayah.ayah.toLocalized(context));
+    final caption = _isBanner
+        ? surahCaption(context, ayah.surah)
+        : page != null && juz != null
+        ? s.leaf_pageJuz(page!.toLocalized(context), juz!.toLocalized(context))
+        : null;
     return GestureDetector(
       onVerticalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0;
         if (velocity > 300) onClose();
         if (!_isBanner && velocity < -300) onExpand();
       },
-      child: Material(
-        color: colors.leaf,
-        shape: Border(top: BorderSide(color: colors.accent)),
+      child: LeafSheet(
+        colors: colors,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
@@ -72,10 +81,10 @@ class AyahLeaf extends StatelessWidget {
                           title,
                           style: TS.bold16.copyWith(color: colors.ink),
                         ),
-                        if (_isBanner)
+                        if (caption != null)
                           Text(
-                            surahCaption(context, ayah.surah),
-                            style: TS.medium14.copyWith(color: colors.ink2),
+                            caption,
+                            style: TS.semi12.copyWith(color: colors.ink2),
                           ),
                       ],
                     ),
@@ -86,18 +95,20 @@ class AyahLeaf extends StatelessWidget {
                       label: s.leaf_sajda,
                       showDot: false,
                     ),
-                  TextButton.icon(
+                  IconButton(
                     key: const ValueKey('leaf-close'),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      foregroundColor: colors.ink,
+                    tooltip: strings.playback_close,
+                    style: colors.paperButton(),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
                     ),
                     onPressed: onClose,
-                    icon: const HugeIcon(
+                    icon: HugeIcon(
                       icon: HugeIcons.strokeRoundedCancel01,
-                      size: 18,
+                      color: colors.ink,
+                      size: 20,
                     ),
-                    label: Text(strings.playback_close, style: TS.semi14),
                   ),
                 ],
               ),
@@ -122,11 +133,13 @@ class AyahLeaf extends StatelessWidget {
                     Expanded(
                       child: OutlinedButton(
                         key: const ValueKey('leaf-page'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                          foregroundColor: colors.ink,
-                          side: BorderSide(color: colors.accent),
-                        ),
+                        style: colors
+                            .paperButton(outlined: true)
+                            .copyWith(
+                              minimumSize: const WidgetStatePropertyAll(
+                                Size(0, 48),
+                              ),
+                            ),
                         onPressed: onListenPage,
                         child: Text(
                           s.mushaf_playWholePage,
@@ -152,6 +165,7 @@ class AyahLeaf extends StatelessWidget {
                     ink: colors.ink,
                     mutedInk: colors.ink2,
                     buttonStyle: colors.paperButton(),
+                    surface: colors.background,
                     lead: true,
                     onTap: onExpand,
                   ),

@@ -1254,6 +1254,9 @@ class _LeafSlot extends StatelessWidget {
   final VoidCallback onNewPlay;
   final VoidCallback onFasil;
 
+  int _pageOf(AyahIdentifier ayah) =>
+      sl<QuranPageService>().getPageForAyah(ayah.surah, ayah.realAyah);
+
   @override
   Widget build(BuildContext context) {
     final mushaf = context.read<MushafCubit>();
@@ -1286,6 +1289,10 @@ class _LeafSlot extends StatelessWidget {
                             onFasil: onFasil,
                             onExpand: onExpand,
                             tafsirLead: lead,
+                            page: _pageOf(selected),
+                            juz: sl<QuranMetaService>()
+                                .getPageMeta(_pageOf(selected))
+                                .juz,
                           ),
                         ),
                       )

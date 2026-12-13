@@ -269,6 +269,9 @@ class PendingS {
 
   String get leaf_listenFromHere => _ar ? 'استماع من هنا' : 'Listen from here';
   String get leaf_saveAyah => _ar ? 'حفظ الآية' : 'Save ayah';
+  String leaf_pageJuz(String page, String juz) =>
+      _ar ? 'صفحة $page · الجزء $juz' : 'Page $page · Juz $juz';
+  String get leaf_saved => _ar ? 'محفوظة' : 'Saved';
   String get leaf_fasil => _ar ? 'فاصل' : 'Marker';
   String get leaf_tafsir => _ar ? 'تفسير الآية' : 'Ayah tafsir';
   String get tafsir_muyassar =>

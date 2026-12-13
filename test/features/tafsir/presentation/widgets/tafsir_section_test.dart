@@ -219,7 +219,7 @@ void main() {
     );
   });
 
-  testWidgets('lead mode shows one line with an ellipsis and opens on tap', (
+  testWidgets('lead mode is a labelled two-line card that opens on tap', (
     tester,
   ) async {
     var taps = 0;
@@ -229,9 +229,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final text = tester.widget<Text>(find.text(tafsirText));
-    expect(text.maxLines, 1);
+    expect(text.maxLines, 2);
     expect(text.overflow, TextOverflow.ellipsis);
-    expect(find.text('التفسير الميسر'), findsNothing);
+    expect(find.text('التفسير الميسر'), findsOneWidget);
     expect(find.textContaining('المصدر'), findsNothing);
 
     await tester.tap(find.text(tafsirText));

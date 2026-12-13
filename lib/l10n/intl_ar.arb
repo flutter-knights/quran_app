@@ -649,5 +649,10 @@
   },
   "fasil_ayahCaption": "اختر الشريط، ويمكنك التراجع بعدها.",
   "fasil_here": "هنا",
-  "fasil_allPlaces": "كل أماكني"
+  "fasil_allPlaces": "كل أماكني",
+  "leaf_pageJuz": "صفحة {page} · الجزء {juz}",
+  "@leaf_pageJuz": {
+    "placeholders": { "page": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "leaf_saved": "محفوظة"
 }
