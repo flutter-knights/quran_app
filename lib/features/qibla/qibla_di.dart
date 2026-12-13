@@ -1,6 +1,4 @@
 import 'package:quran_app/core/di/dependency_injection.dart';
-import 'package:quran_app/features/home/domain/repositories/location_repository.dart';
-import 'package:quran_app/features/home/domain/usecases/get_current_location.dart';
 import 'package:quran_app/features/qibla/data/datasources/compass_data_source.dart';
 import 'package:quran_app/features/qibla/data/repositories/compass_repository_impl.dart';
 import 'package:quran_app/features/qibla/domain/repositories/compass_repository.dart';
@@ -19,9 +17,6 @@ void initQibla() {
   );
 
   // Use cases
-  sl.registerLazySingleton(
-    () => GetCurrentLocationUseCase(locationRepository: sl<LocationRepository>()),
-  );
   sl.registerLazySingleton(() => GetQiblaDirection());
   sl.registerLazySingleton(() => GetMagneticDeclination());
   sl.registerLazySingleton(() => WatchCompassHeading(repository: sl()));
@@ -29,7 +24,6 @@ void initQibla() {
   // Cubit
   sl.registerFactory(
     () => QiblaCubit(
-      getCurrentLocation: sl(),
       getQiblaDirection: sl(),
       getMagneticDeclination: sl(),
       watchCompassHeading: sl(),

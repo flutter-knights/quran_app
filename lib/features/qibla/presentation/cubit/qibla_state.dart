@@ -14,13 +14,6 @@ class QiblaLoading extends QiblaState {
   const QiblaLoading();
 }
 
-class QiblaError extends QiblaState {
-  const QiblaError(this.failure);
-  final Failure failure;
-  @override
-  List<Object?> get props => [failure];
-}
-
 class QiblaLoaded extends QiblaState {
   const QiblaLoaded({
     required this.direction,
@@ -50,7 +43,11 @@ class QiblaLoaded extends QiblaState {
   /// Low-accuracy => prompt calibration (figure-8). >15 deg is unreliable.
   bool get needsCalibration => accuracy != null && accuracy! > 15;
 
-  QiblaLoaded copyWith({double? trueHeading, double? accuracy, bool? hasCompass}) {
+  QiblaLoaded copyWith({
+    double? trueHeading,
+    double? accuracy,
+    bool? hasCompass,
+  }) {
     return QiblaLoaded(
       direction: direction,
       locationName: locationName,
@@ -61,6 +58,11 @@ class QiblaLoaded extends QiblaState {
   }
 
   @override
-  List<Object?> get props =>
-      [direction, locationName, hasCompass, trueHeading, accuracy];
+  List<Object?> get props => [
+    direction,
+    locationName,
+    hasCompass,
+    trueHeading,
+    accuracy,
+  ];
 }

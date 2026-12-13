@@ -61,19 +61,6 @@ class LocationRemoteDataSource {
     }
   }
 
-  Future<geo.Position> determinePosition() async {
-    if (!await geolocator.isLocationServiceEnabled()) {
-      throw LocationServiceDisabledException();
-    }
-
-    var permission = await geolocator.checkPermission();
-    if (permission == geo.LocationPermission.denied) {
-      permission = await geolocator.requestPermission();
-    }
-    _throwIfNotGranted(permission);
-    return getPosition();
-  }
-
   Future<bool> openAppSettings() => geolocator.openAppSettings();
 
   Future<bool> openLocationSettings() => geolocator.openLocationSettings();

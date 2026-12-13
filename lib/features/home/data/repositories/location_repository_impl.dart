@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart' as geo;
 import 'package:quran_app/core/errors/exceptions.dart';
 import 'package:quran_app/core/errors/failure.dart';
@@ -144,47 +143,5 @@ class LocationRepositoryImpl extends LocationRepository {
     } catch (e) {
       return Left(Failure.fromException(e));
     }
-  }
-
-  @override
-  Stream<Either<Failure, Location>> getCurrentLocation() async* {
-    final cachedLocation = locationLocalDataSource.getCached();
-
-    if (cachedLocation != null) {
-      yield Right(cachedLocation);
-    }
-
-    try {
-      final position = await locationRemoteDataSource.determinePosition();
-      if (!_isLocationChanged(position)) return;
-      try {
-        final freshLocation = await locationRemoteDataSource.reverseGeocode(
-          position.latitude,
-          position.longitude,
-        );
-        await locationLocalDataSource.cache(freshLocation);
-        yield Right(freshLocation);
-      } on DioException {
-        yield Right(
-          Location(latitude: position.latitude, longitude: position.longitude),
-        );
-      }
-    } catch (e) {
-      if (cachedLocation == null) yield left(Failure.fromException(e));
-    }
-  }
-
-  bool _isLocationChanged(geo.Position? freshLocation) {
-    final cachedLocation = locationLocalDataSource.getCached();
-    if (cachedLocation == null) return true;
-    if (freshLocation == null) return false;
-
-    double distance = geo.Geolocator.distanceBetween(
-      freshLocation.latitude,
-      freshLocation.longitude,
-      cachedLocation.latitude,
-      cachedLocation.longitude,
-    );
-    return distance >= _movedMeters;
   }
 }
