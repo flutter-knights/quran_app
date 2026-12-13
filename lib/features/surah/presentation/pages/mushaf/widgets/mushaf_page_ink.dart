@@ -113,7 +113,7 @@ class _PageSkeleton extends StatelessWidget {
           for (var line = 0; line < 15; line++)
             FractionallySizedBox(
               widthFactor: 1,
-              child: Bone(height: 14, borderRadius: BorderRadius.circular(7)),
+              child: Bone(height: 14, borderRadius: BorderRadius.circular(8)),
             ),
         ],
       ),

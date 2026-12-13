@@ -41,7 +41,7 @@ class NoticeChip extends StatelessWidget {
                       widthFactor: 1,
                       child: Text(
                         label,
-                        style: TS.medium14.copyWith(color: colors.ink),
+                        style: TS.regular14.copyWith(color: colors.ink),
                       ),
                     ),
                   ),

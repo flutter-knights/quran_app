@@ -157,7 +157,7 @@ class _Chip extends StatelessWidget {
                           child: Bone(
                             width: 48,
                             height: 14,
-                            borderRadius: BorderRadius.circular(7),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                         )
                       : Text(

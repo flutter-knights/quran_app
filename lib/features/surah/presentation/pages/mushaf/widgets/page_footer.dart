@@ -38,7 +38,7 @@ class PageFooter extends StatelessWidget {
                   page.toLocalized(context),
                   hizb.toLocalized(context),
                 ),
-                style: TS.medium14.copyWith(color: colors.ink2),
+                style: TS.semi12.copyWith(color: colors.ink2),
               ),
             ),
           ),

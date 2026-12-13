@@ -77,7 +77,7 @@ class PlayerLeaf extends StatelessWidget {
                                 away.ayah.realAyah.toLocalized(context),
                                 away.page.toLocalized(context),
                               ),
-                              style: TS.medium14.copyWith(color: colors.ink),
+                              style: TS.regular14.copyWith(color: colors.ink),
                             ),
                             FilledButton(
                               key: const ValueKey('player-return'),
@@ -139,7 +139,7 @@ class _Title extends StatelessWidget {
                     ),
               style: TS.bold16.copyWith(color: colors.ink),
             ),
-            Text(subtitle, style: TS.medium14.copyWith(color: colors.ink2)),
+            Text(subtitle, style: TS.regular14.copyWith(color: colors.ink2)),
           ],
         );
       },
@@ -351,7 +351,7 @@ class _Actions extends StatelessWidget {
               padding: WidgetStatePropertyAll(EdgeInsets.all(6)),
               shape: WidgetStatePropertyAll(
                 RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
                 ),
               ),
             ),
@@ -370,7 +370,7 @@ class _Actions extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TS.medium12,
+                  style: TS.semi12,
                 ),
               ],
             ),
@@ -420,7 +420,7 @@ class _Actions extends StatelessWidget {
                   key: const ValueKey('player-end'),
                   style: _tapSize,
                   icon: const Icon(Icons.stop),
-                  label: Text(pending.mushaf_endRecitation, style: TS.medium14),
+                  label: Text(pending.mushaf_endRecitation, style: TS.semi14),
                   onPressed: cubit.stop,
                 ),
               ],

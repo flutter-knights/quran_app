@@ -113,14 +113,14 @@ class _MushafPageViewState extends State<MushafPageView>
                         children: [
                           Text(
                             pendingS.mushaf_pageLoadFailed,
-                            style: TS.medium14.copyWith(color: paperColors.ink),
+                            style: TS.regular14.copyWith(color: paperColors.ink),
                           ),
                           TextButton(
                             style: paperColors.paperButton(),
                             onPressed: _retry,
                             child: Text(
                               pendingS.mushaf_retry,
-                              style: TS.medium14,
+                              style: TS.semi14,
                             ),
                           ),
                         ],
