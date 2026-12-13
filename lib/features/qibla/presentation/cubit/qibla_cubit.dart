@@ -51,10 +51,7 @@ class QiblaCubit extends Cubit<QiblaState> {
     );
     if (isClosed) return;
     final current = state;
-    if (current is QiblaLoaded &&
-        (current.direction.bearing - direction.bearing).abs() < 0.5) {
-      // Near-identical re-emit (cached -> fresh location): refresh the facts but
-      // keep the live compass subscription running (no needle dropout/restart).
+    if (current is QiblaLoaded) {
       emit(
         QiblaLoaded(
           direction: direction,

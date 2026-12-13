@@ -98,19 +98,36 @@ void main() {
                 rose: CompassRose.sw,
               ),
       );
-      return build();
+      final cubit = build();
+      when(() => watchHeading.call(any())).thenAnswer(
+        (_) => Stream.value(const CompassReading(heading: 100, accuracy: 5)),
+      );
+      return cubit;
     },
     act: (c) async {
       await c.setLocation(location);
-      await c.setLocation(Location(latitude: 51.5, longitude: -0.12));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await c.setLocation(
+        Location(latitude: 51.5, longitude: -0.12, city: 'London'),
+      );
     },
     expect: () => [
       isA<QiblaLoading>(),
       isA<QiblaLoaded>().having((s) => s.direction.bearing, 'bearing', 136),
-      isA<QiblaLoaded>().having((s) => s.direction.bearing, 'bearing', 250),
+      isA<QiblaLoaded>().having(
+        (s) => s.trueHeading,
+        'trueHeading',
+        closeTo(104, 0.001),
+      ),
+      isA<QiblaLoaded>()
+          .having((s) => s.direction.bearing, 'bearing', 250)
+          .having((s) => s.locationName, 'locationName', 'London')
+          .having((s) => s.trueHeading, 'trueHeading', closeTo(104, 0.001))
+          .having((s) => s.accuracy, 'accuracy', 5)
+          .having((s) => s.hasCompass, 'hasCompass', true),
     ],
     verify: (_) {
-      verify(() => watchHeading.call(any())).called(2);
+      verify(() => watchHeading.call(any())).called(1);
     },
   );
 

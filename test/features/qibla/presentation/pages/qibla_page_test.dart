@@ -83,6 +83,7 @@ void main() {
     when(() => cubit.state).thenReturn(const QiblaLoading());
     await tester.pumpWidget(host(LocationState(saved: makkah)));
     expect(find.byType(QiblaSkeleton), findsOneWidget);
+    // Drain the app-bar chip's flutter_animate press timers before teardown.
     await tester.pump(const Duration(milliseconds: 200));
   });
 
@@ -132,6 +133,23 @@ void main() {
       verify(() => location.requestAndRefresh()).called(1);
       verifyNever(() => cubit.recalibrate());
       expect(find.text('Couldn\'t find your location'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+    },
+  );
+
+  testWidgets(
+    'nothing saved and denied keeps the card when a resume check fails again',
+    (tester) async {
+      when(() => cubit.state).thenReturn(const QiblaInitial());
+      await tester.pumpWidget(host(denied));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byType(LocationRecoveryCard), findsOneWidget);
+
+      await emitLocation(tester, denied);
+
+      expect(find.byType(LocationRecoveryCard), findsOneWidget);
+      expect(find.byType(QiblaSkeleton), findsNothing);
+      verifyNever(() => cubit.setLocation(any()));
       await tester.pump(const Duration(milliseconds: 200));
     },
   );
