@@ -16,7 +16,7 @@ class RunningHead extends StatelessWidget {
     required this.onBack,
     required this.onOpenMenu,
     required this.onSearch,
-    required this.onPlaces,
+    required this.onSavePage,
     this.placesColor,
   });
 
@@ -26,7 +26,7 @@ class RunningHead extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onOpenMenu;
   final VoidCallback onSearch;
-  final VoidCallback onPlaces;
+  final VoidCallback onSavePage;
   final Color? placesColor;
 
   @override
@@ -93,7 +93,7 @@ class RunningHead extends StatelessWidget {
                     'head-places',
                     s.fasil_savePage,
                     HugeIcons.strokeRoundedBookmark02,
-                    onPlaces,
+                    onSavePage,
                     color: placesColor,
                   ),
                 ],

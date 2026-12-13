@@ -102,13 +102,9 @@ void main() {
   });
 
   for (var pageNumber = 1; pageNumber <= 604; pageNumber++) {
-    test(
-      'generate page $pageNumber',
-      () async {
-        await _renderPage(pageNumber);
-      },
-      skip: _headerPagesOnly && !_hasHeader(pageNumber),
-    );
+    test('generate page $pageNumber', () async {
+      await _renderPage(pageNumber);
+    }, skip: _headerPagesOnly && !_hasHeader(pageNumber));
   }
 }
 

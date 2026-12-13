@@ -23,6 +23,8 @@ class AyahStudyLeaf extends StatelessWidget {
     required this.onFasil,
     this.onPrevious,
     this.onNext,
+    this.page,
+    this.juz,
   });
 
   final AyahIdentifier ayah;
@@ -32,6 +34,8 @@ class AyahStudyLeaf extends StatelessWidget {
   final VoidCallback onFasil;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
+  final int? page;
+  final int? juz;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,14 @@ class AyahStudyLeaf extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (page != null && juz != null)
+                    Text(
+                      s.leaf_pageJuz(
+                        page!.toLocalized(context),
+                        juz!.toLocalized(context),
+                      ),
+                      style: TS.semi12.copyWith(color: colors.ink2),
+                    ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(

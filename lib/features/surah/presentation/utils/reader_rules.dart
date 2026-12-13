@@ -112,11 +112,14 @@ double? pageTopOf(List<AyahBoundEntity> ayahs) {
   return tops.isEmpty ? null : tops.reduce(math.min);
 }
 
-double pageHeadroom({required Size area, required double pageTop}) {
+double _screenY(Size area, double y) {
   const crop = PageCrop.window;
   final boxHeight = crop.boxHeightIn(area);
-  return (area.height - boxHeight) / 2 + crop.toBoxY(pageTop, boxHeight);
+  return (area.height - boxHeight) / 2 + crop.toBoxY(y, boxHeight);
 }
+
+double pageHeadroom({required Size area, required double pageTop}) =>
+    _screenY(area, pageTop);
 
 const studySheetFraction = 0.62;
 
@@ -136,10 +139,7 @@ double leafSlide({
   required double lineBottom,
   required double overlay,
 }) {
-  const crop = PageCrop.window;
-  final boxHeight = crop.boxHeightIn(area);
-  final bottom =
-      (area.height - boxHeight) / 2 + crop.toBoxY(lineBottom, boxHeight);
+  final bottom = _screenY(area, lineBottom);
   return (bottom - (area.height - overlay)).clamp(0.0, overlay);
 }
 
@@ -149,11 +149,8 @@ double leafSlide({
   required double pageBottom,
   required double cover,
 }) {
-  const crop = PageCrop.window;
-  final boxHeight = crop.boxHeightIn(area);
-  final offset = (area.height - boxHeight) / 2;
-  final top = offset + crop.toBoxY(pageTop, boxHeight);
-  final bottom = offset + crop.toBoxY(pageBottom, boxHeight);
+  final top = _screenY(area, pageTop);
+  final bottom = _screenY(area, pageBottom);
   final limit = area.height - cover;
   if (bottom <= limit) return (slide: 0, scale: 1);
   if (bottom - top <= limit) return (slide: bottom - limit, scale: 1);

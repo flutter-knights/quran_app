@@ -1776,6 +1776,24 @@ void main() {
 
     setUp(() => setUpMushafHarness(pageService: QuranPageServiceImpl()));
 
+    testWidgets('each scrolling page is the cropped window tall', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        state: _state(page: 3),
+        args: const MushafArgs(page: 3),
+        settings: FakeSettings(mode: MushafReadingMode.scroll),
+      );
+
+      final list = tester.widget<ListView>(find.byType(ListView).first);
+      final width = tester.getSize(find.byType(ListView).first).width;
+      expect(
+        list.itemExtent,
+        closeTo(width / PageCrop.window.aspect + 4, 1e-6),
+      );
+    });
+
     testWidgets('the notice chips hide behind the full detent', (tester) async {
       await pump(
         tester,

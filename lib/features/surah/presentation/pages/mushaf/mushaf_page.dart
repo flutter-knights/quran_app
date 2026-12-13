@@ -474,7 +474,6 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (selected == null || selected.ayah == 0) return _browseFawasil();
     await _chooseFasil(
       FasilAyahTarget(selected),
-      anchor: selected,
       preselect:
           tapped ??
           chooserPreselect(
@@ -497,7 +496,6 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
         anchor: anchor,
         juz: sl<QuranMetaService>().getPageMeta(page).juz,
       ),
-      anchor: anchor,
       preselect: pagePreselect(
         slots: context.read<FasilCubit>().state.slots,
         page: page,
@@ -506,11 +504,12 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _chooseFasil(
-    FasilTarget target, {
-    AyahIdentifier? anchor,
-    FasilSlot? preselect,
-  }) async {
+  Future<void> _chooseFasil(FasilTarget target, {FasilSlot? preselect}) async {
+    final anchor = switch (target) {
+      FasilAyahTarget(:final ayah) => ayah,
+      FasilPageTarget(:final anchor) => anchor,
+      FasilBrowse() => null,
+    };
     final fawasil = context.read<FasilCubit>();
     final choice = await FasilChooser.show(
       context,
@@ -742,7 +741,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                           onBack: () => context.pop(),
                           onOpenMenu: _openMenu,
                           onSearch: () => _openMenu(search: true),
-                          onPlaces: _savePage,
+                          onSavePage: _savePage,
                           placesColor: marked == null
                               ? null
                               : paper.ribbon(marked),
@@ -1100,8 +1099,7 @@ class _PageSlide extends StatelessWidget {
           ),
           builder: (context, bottoms) {
             final (ayahBottom, ayahTop, pageBottom, pageTop) = bottoms;
-            final double? end =
-                studying.value && ayahBottom != null && ayahTop != null
+            final end = studying.value && ayahBottom != null && ayahTop != null
                 ? math.min(
                     leafSlide(
                       area: area,
@@ -1129,13 +1127,16 @@ class _PageSlide extends StatelessWidget {
               tween: Tween(end: Offset(fit.slide, fit.scale)),
               duration: const Duration(milliseconds: 200),
               child: child,
-              builder: (context, value, child) => Transform(
-                key: const ValueKey('page-slide'),
-                alignment: Alignment.topCenter,
-                transform: Matrix4.translationValues(0, -value.dx, 0)
-                  ..scaleByDouble(value.dy, value.dy, 1, 1),
-                child: child,
-              ),
+              builder: (context, value, child) {
+                final Offset(dx: slide, dy: scale) = value;
+                return Transform(
+                  key: const ValueKey('page-slide'),
+                  alignment: Alignment.topCenter,
+                  transform: Matrix4.translationValues(0, -slide, 0)
+                    ..scaleByDouble(scale, scale, 1, 1),
+                  child: child,
+                );
+              },
             );
           },
         ),
@@ -1257,6 +1258,9 @@ class _LeafSlot extends StatelessWidget {
   int _pageOf(AyahIdentifier ayah) =>
       sl<QuranPageService>().getPageForAyah(ayah.surah, ayah.realAyah);
 
+  int _juzOf(AyahIdentifier ayah) =>
+      sl<QuranMetaService>().getPageMeta(_pageOf(ayah)).juz;
+
   @override
   Widget build(BuildContext context) {
     final mushaf = context.read<MushafCubit>();
@@ -1290,9 +1294,7 @@ class _LeafSlot extends StatelessWidget {
                             onExpand: onExpand,
                             tafsirLead: lead,
                             page: _pageOf(selected),
-                            juz: sl<QuranMetaService>()
-                                .getPageMeta(_pageOf(selected))
-                                .juz,
+                            juz: _juzOf(selected),
                           ),
                         ),
                       )
@@ -1359,6 +1361,10 @@ class _StudyLayerState extends State<_StudyLayer> {
   Widget _leaf(AyahIdentifier ayah) {
     final previous = adjacentAyah(ayah, -1);
     final next = adjacentAyah(ayah, 1);
+    final page = sl<QuranPageService>().getPageForAyah(
+      ayah.surah,
+      ayah.realAyah,
+    );
     return AyahStudyLeaf(
       key: const ValueKey('study-leaf'),
       ayah: ayah,
@@ -1368,6 +1374,8 @@ class _StudyLayerState extends State<_StudyLayer> {
       onNext: next == null ? null : () => widget.onStep(1),
       onListen: widget.onListen,
       onFasil: widget.onFasil,
+      page: page,
+      juz: sl<QuranMetaService>().getPageMeta(page).juz,
     );
   }
 
