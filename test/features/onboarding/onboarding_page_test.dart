@@ -30,6 +30,7 @@ void main() {
   late SettingsCubit settings;
   late _MockReliability reliability;
   late _MockScheduler scheduler;
+  late MockLocationCubit location;
 
   const status = ReliabilityStatus(
     notificationsEnabled: true,
@@ -55,6 +56,7 @@ void main() {
     reliability = _MockReliability();
     when(() => reliability.load()).thenAnswer((_) async {});
     when(() => reliability.openSettings(any())).thenAnswer((_) async {});
+    location = idleLocation();
     scheduler = _MockScheduler();
     when(
       () => scheduler.requestNotificationsPermission(),
@@ -101,7 +103,12 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      alertsRouterApp(settings: settings, router: router, locale: locale),
+      alertsRouterApp(
+        settings: settings,
+        router: router,
+        locale: locale,
+        location: location,
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -123,6 +130,31 @@ void main() {
     await secondary(tester);
     expect(find.text('لا تفوتك صلاة'), findsOneWidget);
   }
+
+  Future<void> toLocationStep(WidgetTester tester) async {
+    for (var i = 0; i < 3; i++) {
+      await primary(tester);
+    }
+    expect(find.text('مواقيت صلاتك بدقّة'), findsOneWidget);
+  }
+
+  testWidgets('Enable on the location step calls requestAccess', (
+    tester,
+  ) async {
+    await pump(tester);
+    await toLocationStep(tester);
+    await primary(tester);
+    verify(() => location.requestAccess()).called(1);
+    expect(find.text('لا تفوتك صلاة'), findsOneWidget);
+  });
+
+  testWidgets('Not now on the location step requests nothing', (tester) async {
+    await pump(tester);
+    await toLocationStep(tester);
+    await secondary(tester);
+    verifyNever(() => location.requestAccess());
+    expect(find.text('لا تفوتك صلاة'), findsOneWidget);
+  });
 
   testWidgets('enabling notifications leads to the alerts step', (
     tester,
@@ -319,9 +351,7 @@ void main() {
   }
 
   for (final locale in ['ar', 'en']) {
-    testWidgets('smoke $locale: the alerts step fits a phone', (
-      tester,
-    ) async {
+    testWidgets('smoke $locale: the alerts step fits a phone', (tester) async {
       await pump(tester, xiaomi: true, locale: locale);
       for (var i = 0; i < 3; i++) {
         await primary(tester);

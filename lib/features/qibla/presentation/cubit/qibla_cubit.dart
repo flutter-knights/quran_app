@@ -3,10 +3,8 @@ import 'dart:io' show Platform;
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
-import 'package:quran_app/features/home/domain/usecases/get_current_location.dart';
 import 'package:quran_app/features/qibla/domain/entities/compass_reading.dart';
 import 'package:quran_app/features/qibla/domain/entities/qibla_direction.dart';
 import 'package:quran_app/features/qibla/domain/usecases/get_magnetic_declination.dart';
@@ -18,7 +16,6 @@ part 'qibla_state.dart';
 
 class QiblaCubit extends Cubit<QiblaState> {
   QiblaCubit({
-    required this.getCurrentLocation,
     required this.getQiblaDirection,
     required this.getMagneticDeclination,
     required this.watchCompassHeading,
@@ -29,7 +26,6 @@ class QiblaCubit extends Cubit<QiblaState> {
        _rawHeadingIsTrue = rawHeadingIsTrue ?? Platform.isIOS,
        super(const QiblaInitial());
 
-  final GetCurrentLocationUseCase getCurrentLocation;
   final GetQiblaDirection getQiblaDirection;
   final GetMagneticDeclination getMagneticDeclination;
   final WatchCompassHeading watchCompassHeading;
@@ -38,40 +34,13 @@ class QiblaCubit extends Cubit<QiblaState> {
   final DateTime Function() _now;
   final bool _rawHeadingIsTrue;
 
-  StreamSubscription<dynamic>? _locationSub;
   StreamSubscription<CompassReading>? _compassSub;
   Timer? _sensorTimer;
   double _declination = 0;
 
-  /// Entry point — call once when the page mounts.
-  Future<void> start() async {
+  Future<void> setLocation(Location location) async {
     if (isClosed) return;
-    emit(const QiblaLoading());
-    final oldLocation = _locationSub;
-    final oldCompass = _compassSub;
-    _compassSub = null;
-    _sensorTimer?.cancel();
-    _locationSub = getCurrentLocation(NoParams()).listen(
-      (result) {
-        if (isClosed) return;
-        result.fold((failure) => emit(QiblaError(failure)), _onLocation);
-      },
-      onError: (Object e) {
-        if (!isClosed) emit(QiblaError(Failure.fromException(e)));
-      },
-    );
-    oldLocation?.cancel();
-    oldCompass?.cancel();
-  }
-
-  /// Re-run the whole pipeline (recalibrate button).
-  Future<void> recalibrate() => start();
-
-  void retryIfFailed() {
-    if (state is QiblaError) start();
-  }
-
-  Future<void> _onLocation(Location location) async {
+    if (state is QiblaInitial) emit(const QiblaLoading());
     final direction = await getQiblaDirection(location);
     _declination = await getMagneticDeclination(
       DeclinationParams(
@@ -81,12 +50,8 @@ class QiblaCubit extends Cubit<QiblaState> {
       ),
     );
     if (isClosed) return;
-
     final current = state;
-    if (current is QiblaLoaded &&
-        (current.direction.bearing - direction.bearing).abs() < 0.5) {
-      // Near-identical re-emit (cached -> fresh location): refresh the facts but
-      // keep the live compass subscription running (no needle dropout/restart).
+    if (current is QiblaLoaded) {
       emit(
         QiblaLoaded(
           direction: direction,
@@ -107,6 +72,13 @@ class QiblaCubit extends Cubit<QiblaState> {
       ),
     );
 
+    _listenToCompass();
+  }
+
+  Future<void> recalibrate() async {
+    final current = state;
+    if (current is! QiblaLoaded) return;
+    emit(current.copyWith(hasCompass: true));
     _listenToCompass();
   }
 
@@ -158,7 +130,6 @@ class QiblaCubit extends Cubit<QiblaState> {
 
   @override
   Future<void> close() {
-    _locationSub?.cancel();
     _compassSub?.cancel();
     _sensorTimer?.cancel();
     return super.close();

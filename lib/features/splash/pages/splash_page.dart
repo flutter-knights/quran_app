@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,11 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
-import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/widgets/design/splash_backdrop.dart';
 import 'package:quran_app/core/widgets/design/splash_loader.dart';
-import 'package:quran_app/features/home/domain/usecases/get_daily_prayer_context.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/splash/pages/widgets/slogan_animation.dart';
 
@@ -24,8 +19,6 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage> {
-  StreamSubscription<Object?>? _warmupSub;
-
   /// Drives the exit choreography: the wordmark lifts away and the dots fade,
   /// then the next screen slides/fades in.
   bool _exiting = false;
@@ -37,8 +30,11 @@ class _SplashPageState extends State<SplashPage> {
     // `context` after the delay (lint-clean and safe across the exit anim).
     final router = GoRouter.of(context);
     // First run → onboarding wizard; otherwise straight to home.
-    final onboarded =
-        context.read<SettingsCubit>().state.settingsModel.hasCompletedOnboarding;
+    final onboarded = context
+        .read<SettingsCubit>()
+        .state
+        .settingsModel
+        .hasCompletedOnboarding;
     final destination = onboarded
         ? AppRouter.homePath
         : AppRouter.onboardingPath;
@@ -46,45 +42,6 @@ class _SplashPageState extends State<SplashPage> {
       if (!mounted) return;
       router.pushReplacement(destination);
     });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    // Only warm the cache for returning users. On first run the splash hands
-    // off to the landing, which owns the permission prompt — warming here would
-    // fire `determinePosition()` → `requestPermission()` and pop the location
-    // dialog over the splash, before the landing. First-run cache is cold
-    // anyway, so the warm buys nothing.
-    final settings = context.read<SettingsCubit>().state.settingsModel;
-    if (settings.hasCompletedOnboarding) {
-      _warmHomeCache(settings.calculationMethod, settings.asrSchool);
-    }
-  }
-
-  /// Warms the home screen's prayer-context cache (location + prayer times)
-  /// while the splash animation plays, so home renders fast from Hive on
-  /// hand-off. Fire-and-forget: results are discarded — the repositories cache
-  /// as a side effect — and any failure is silent (home re-fetches and shows
-  /// its own loading state). Never gates navigation, so a slow GPS/network can
-  /// never trap the user on the splash.
-  void _warmHomeCache(CalculationMethod method, AsrSchool school) {
-    try {
-      _warmupSub = sl<GetDailyPrayerContext>()(
-        GetDailyPrayerContextParams(method: method, school: school),
-      ).listen(
-        (_) {},
-        onError: (_) {},
-      );
-    } catch (_) {
-      // DI/lookup failure — preload is best-effort, home will fetch normally.
-    }
-  }
-
-  @override
-  void dispose() {
-    _warmupSub?.cancel();
-    super.dispose();
   }
 
   @override

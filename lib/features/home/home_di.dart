@@ -14,9 +14,15 @@ import 'package:quran_app/features/home/data/repositories/location_repository_im
 import 'package:quran_app/features/home/data/repositories/prayer_times_repository_impl.dart';
 import 'package:quran_app/features/home/domain/repositories/location_repository.dart';
 import 'package:quran_app/features/home/domain/repositories/prayer_times_repository.dart';
+import 'package:quran_app/features/home/domain/usecases/check_location_access.dart';
 import 'package:quran_app/features/home/domain/usecases/get_daily_prayer_context.dart';
+import 'package:quran_app/features/home/domain/usecases/get_saved_location.dart';
+import 'package:quran_app/features/home/domain/usecases/open_location_settings_for.dart';
 import 'package:quran_app/features/home/domain/usecases/pre_cache_prayer_times.dart';
+import 'package:quran_app/features/home/domain/usecases/refresh_location.dart';
+import 'package:quran_app/features/home/domain/usecases/request_location_access.dart';
 import 'package:quran_app/features/home/presentation/cubit/daily_prayer_context_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 
 void initHome() {
   final prayerTimesBox = Hive.box<PrayerTimesHiveModel>('prayerTimesCache');
@@ -49,19 +55,34 @@ void initHome() {
 
   // UseCases
   sl.registerLazySingleton(
-    () => GetDailyPrayerContext(
-      prayerTimesRepository: sl(),
-      locationRepository: sl(),
-    ),
+    () => GetDailyPrayerContext(prayerTimesRepository: sl()),
   );
 
   sl.registerLazySingleton(
     () => PreCachePrayerTimes(prayerTimesRepository: sl()),
   );
+  sl.registerLazySingleton(() => GetSavedLocation(locationRepository: sl()));
+  sl.registerLazySingleton(() => CheckLocationAccess(locationRepository: sl()));
+  sl.registerLazySingleton(() => RefreshLocation(locationRepository: sl()));
+  sl.registerLazySingleton(
+    () => RequestLocationAccess(locationRepository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => OpenLocationSettingsFor(locationRepository: sl()),
+  );
 
   // Cubit
   sl.registerFactory(
     () => DailyPrayerContextCubit(getDailyPrayerContext: sl()),
+  );
+  sl.registerLazySingleton(
+    () => LocationCubit(
+      getSavedLocation: sl(),
+      checkLocationAccess: sl(),
+      refreshLocation: sl(),
+      requestLocationAccess: sl(),
+      openLocationSettingsFor: sl(),
+    ),
   );
 
   // Notifications

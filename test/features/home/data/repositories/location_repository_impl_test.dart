@@ -1,18 +1,22 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator/geolocator.dart' as geo;
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/errors/exceptions.dart';
+import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/home/data/datasources/local/location_local_data_source.dart';
 import 'package:quran_app/features/home/data/datasources/remote/location_remote_data_source.dart';
+import 'package:quran_app/features/home/data/models/location_model.dart';
 import 'package:quran_app/features/home/data/repositories/location_repository_impl.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
+import 'package:quran_app/features/home/domain/entities/location_issue.dart';
 
 class _MockRemote extends Mock implements LocationRemoteDataSource {}
 
 class _MockLocal extends Mock implements LocationLocalDataSource {}
 
-Position _position(double lat, double lng) => Position(
+geo.Position _position(double lat, double lng) => geo.Position(
   latitude: lat,
   longitude: lng,
   timestamp: DateTime(2026),
@@ -49,65 +53,449 @@ void main() {
     when(() => local.cache(any())).thenAnswer((_) async {});
   });
 
-  test('offline with no cached location still yields the GPS fix', () async {
-    when(() => local.getCached()).thenReturn(null);
-    when(
-      () => remote.determinePosition(),
-    ).thenAnswer((_) async => _position(21.4, 39.8));
-    when(() => remote.getCurrentLocation(any())).thenThrow(offline);
+  group('refresh', () {
+    final cairo = Location(
+      latitude: 30.0,
+      longitude: 31.2,
+      country: 'مصر',
+      enCountry: 'Egypt',
+      city: 'القاهرة',
+      enCity: 'Cairo',
+    );
+    final cairoNoCity = Location(
+      latitude: 30.0,
+      longitude: 31.2,
+      country: 'مصر',
+      enCountry: 'Egypt',
+    );
+    LocationModel makkah() => LocationModel(
+      latitude: 21.4,
+      longitude: 39.8,
+      country: 'السعودية',
+      enCountry: 'Saudi Arabia',
+      city: 'مكة',
+      enCity: 'Makkah',
+    );
+    Location? saved;
 
-    final results = await repo.getCurrentLocation().toList();
+    Failure leftOf(dynamic result) =>
+        result.fold((failure) => failure, (_) => throw 'right') as Failure;
 
-    expect(results, hasLength(1));
-    final location = results.single.getOrElse(() => throw 'left');
-    expect(location.latitude, 21.4);
-    expect(location.longitude, 39.8);
-    expect(location.city, isNull);
-    verifyNever(() => local.cache(any()));
-  });
-
-  test(
-    'offline after moving far yields the new fix after the cached one',
-    () async {
+    setUp(() {
+      saved = null;
+      when(() => local.getCached()).thenAnswer((_) => saved);
+      when(() => local.cache(any())).thenAnswer((invocation) async {
+        saved = invocation.positionalArguments.first as Location;
+      });
+      when(() => remote.checkAccess()).thenAnswer((_) async {});
       when(
-        () => local.getCached(),
-      ).thenReturn(Location(latitude: 30.0, longitude: 31.2, city: 'Cairo'));
-      when(
-        () => remote.determinePosition(),
+        () => remote.getPosition(),
       ).thenAnswer((_) async => _position(21.4, 39.8));
-      when(() => remote.getCurrentLocation(any())).thenThrow(offline);
+    });
 
-      final results = await repo.getCurrentLocation().toList();
+    test('refresh never requests permission', () async {
+      when(
+        () => remote.reverseGeocode(any(), any()),
+      ).thenAnswer((_) async => makkah());
 
-      expect(results, hasLength(2));
-      final fresh = results.last.getOrElse(() => throw 'left');
-      expect(fresh.latitude, 21.4);
+      await repo.refresh();
+
+      verify(() => remote.checkAccess()).called(1);
+      verifyNever(() => remote.requestAccess());
+    });
+
+    test('nothing saved, lookup succeeds: saves the full location', () async {
+      when(
+        () => remote.reverseGeocode(any(), any()),
+      ).thenAnswer((_) async => makkah());
+
+      final result = await repo.refresh();
+
+      final expected = Location(
+        latitude: 21.4,
+        longitude: 39.8,
+        country: 'السعودية',
+        enCountry: 'Saudi Arabia',
+        city: 'مكة',
+        enCity: 'Makkah',
+      );
+      expect(saved, expected);
+      expect(result.getOrElse(() => throw 'left'), expected);
+      verify(() => remote.reverseGeocode(21.4, 39.8)).called(1);
+    });
+
+    test(
+      'nothing saved, lookup throws DioException: saves coordinates with null names',
+      () async {
+        when(() => remote.reverseGeocode(any(), any())).thenThrow(offline);
+
+        final result = await repo.refresh();
+
+        final expected = Location(latitude: 21.4, longitude: 39.8);
+        expect(saved, expected);
+        expect(result.getOrElse(() => throw 'left'), expected);
+      },
+    );
+
+    test('a 200 reply with {"error": ...} saves the coordinates', () async {
+      when(() => remote.reverseGeocode(any(), any())).thenAnswer(
+        (_) async => LocationModel.fromJson(
+          latitude: 21.4,
+          longitude: 39.8,
+          arJson: {'error': 'Unable to geocode'},
+          enJson: {'error': 'Unable to geocode'},
+        ),
+      );
+
+      final result = await repo.refresh();
+
+      final expected = Location(latitude: 21.4, longitude: 39.8);
+      expect(saved, expected);
+      expect(result.getOrElse(() => throw 'left'), expected);
+    });
+
+    test(
+      'moved 25 km, lookup fails: new coordinates, city null, previous country and enCountry kept',
+      () async {
+        saved = cairo;
+        when(
+          () => remote.getPosition(),
+        ).thenAnswer((_) async => _position(30.225, 31.2));
+        when(() => remote.reverseGeocode(any(), any())).thenThrow(offline);
+
+        final result = await repo.refresh();
+
+        final expected = Location(
+          latitude: 30.225,
+          longitude: 31.2,
+          country: 'مصر',
+          enCountry: 'Egypt',
+        );
+        expect(saved, expected);
+        expect(result.getOrElse(() => throw 'left'), expected);
+      },
+    );
+
+    test('moved 25 km, reply has no country: previous country kept', () async {
+      saved = cairo;
+      when(
+        () => remote.getPosition(),
+      ).thenAnswer((_) async => _position(30.225, 31.2));
+      when(() => remote.reverseGeocode(any(), any())).thenAnswer(
+        (_) async => LocationModel(
+          latitude: 30.225,
+          longitude: 31.2,
+          country: '',
+          enCountry: '',
+          city: 'الجيزة',
+          enCity: 'Giza',
+        ),
+      );
+
+      await repo.refresh();
+
+      expect(
+        saved,
+        Location(
+          latitude: 30.225,
+          longitude: 31.2,
+          country: 'مصر',
+          enCountry: 'Egypt',
+          city: 'الجيزة',
+          enCity: 'Giza',
+        ),
+      );
+    });
+
+    test(
+      'moved 25 km, reply with an Arabic country and no English one keeps the previous enCountry',
+      () async {
+        saved = cairo;
+        when(
+          () => remote.getPosition(),
+        ).thenAnswer((_) async => _position(30.225, 31.2));
+        when(() => remote.reverseGeocode(any(), any())).thenAnswer(
+          (_) async => LocationModel(
+            latitude: 30.225,
+            longitude: 31.2,
+            country: 'مصر',
+            enCountry: '',
+            city: 'الجيزة',
+            enCity: 'Giza',
+          ),
+        );
+
+        await repo.refresh();
+
+        expect(saved?.enCountry, 'Egypt');
+        expect(saved?.country, 'مصر');
+      },
+    );
+
+    test('moved 5 km with names saved: nothing is written', () async {
+      saved = cairo;
+      when(
+        () => remote.getPosition(),
+      ).thenAnswer((_) async => _position(30.045, 31.2));
+
+      final result = await repo.refresh();
+
+      expect(result.getOrElse(() => throw 'left'), cairo);
       verifyNever(() => local.cache(any()));
-    },
-  );
+      verifyNever(() => remote.reverseGeocode(any(), any()));
+    });
 
-  test('online geocodes and caches the new location', () async {
-    final named = Location(latitude: 21.4, longitude: 39.8, city: 'Makkah');
-    when(() => local.getCached()).thenReturn(null);
-    when(
-      () => remote.determinePosition(),
-    ).thenAnswer((_) async => _position(21.4, 39.8));
-    when(() => remote.getCurrentLocation(any())).thenAnswer((_) async => named);
+    test(
+      'moved 5 km without a city name and allowNameFillIn false: no lookup',
+      () async {
+        saved = cairoNoCity;
+        when(
+          () => remote.getPosition(),
+        ).thenAnswer((_) async => _position(30.045, 31.2));
 
-    final results = await repo.getCurrentLocation().toList();
+        final result = await repo.refresh();
 
-    expect(results.single.getOrElse(() => throw 'left'), same(named));
-    verify(() => local.cache(named)).called(1);
+        expect(result.getOrElse(() => throw 'left'), cairoNoCity);
+        verifyNever(() => remote.reverseGeocode(any(), any()));
+        verifyNever(() => local.cache(any()));
+      },
+    );
+
+    test(
+      'moved 5 km without a city name and allowNameFillIn true: names saved on the saved coordinates',
+      () async {
+        saved = cairoNoCity;
+        when(
+          () => remote.getPosition(),
+        ).thenAnswer((_) async => _position(30.045, 31.2));
+        when(() => remote.reverseGeocode(any(), any())).thenAnswer(
+          (_) async => LocationModel(
+            latitude: 30.0,
+            longitude: 31.2,
+            country: 'مصر',
+            enCountry: 'Egypt',
+            city: 'القاهرة',
+            enCity: 'Cairo',
+          ),
+        );
+
+        final result = await repo.refresh(allowNameFillIn: true);
+
+        verify(() => remote.reverseGeocode(30.0, 31.2)).called(1);
+        expect(saved, cairo);
+        expect(result.getOrElse(() => throw 'left'), cairo);
+      },
+    );
+
+    test(
+      'a name fill-in whose reply has no country keeps the previous one',
+      () async {
+        saved = cairoNoCity;
+        when(
+          () => remote.getPosition(),
+        ).thenAnswer((_) async => _position(30.045, 31.2));
+        when(() => remote.reverseGeocode(any(), any())).thenAnswer(
+          (_) async => LocationModel(
+            latitude: 30.0,
+            longitude: 31.2,
+            country: '',
+            enCountry: '',
+            city: 'القاهرة',
+            enCity: 'Cairo',
+          ),
+        );
+
+        await repo.refresh(allowNameFillIn: true);
+
+        expect(saved, cairo);
+      },
+    );
+
+    test('a failed name fill-in changes nothing', () async {
+      saved = cairoNoCity;
+      when(
+        () => remote.getPosition(),
+      ).thenAnswer((_) async => _position(30.045, 31.2));
+      when(() => remote.reverseGeocode(any(), any())).thenThrow(offline);
+
+      final result = await repo.refresh(allowNameFillIn: true);
+
+      expect(result.getOrElse(() => throw 'left'), cairoNoCity);
+      verifyNever(() => local.cache(any()));
+    });
+
+    test(
+      'a failed check returns Left and leaves the saved location untouched',
+      () async {
+        saved = cairo;
+        when(
+          () => remote.checkAccess(),
+        ).thenThrow(LocationPermissionDeniedException());
+
+        final result = await repo.refresh();
+
+        expect(leftOf(result), isA<LocationPermissionDeniedFailure>());
+        expect(saved, cairo);
+        verifyNever(() => remote.getPosition());
+        verifyNever(() => local.cache(any()));
+      },
+    );
+
+    test(
+      'a failed fix returns Left and leaves the saved location untouched',
+      () async {
+        saved = cairo;
+        when(() => remote.getPosition()).thenThrow(LocationTimeoutException());
+
+        final result = await repo.refresh();
+
+        expect(leftOf(result), isA<TimeoutFailure>());
+        verifyNever(() => local.cache(any()));
+      },
+    );
+
+    test('a cache write failure returns CacheFailure', () async {
+      when(
+        () => remote.reverseGeocode(any(), any()),
+      ).thenAnswer((_) async => makkah());
+      when(() => local.cache(any())).thenThrow(CacheException('write failed'));
+
+      final result = await repo.refresh();
+
+      expect(leftOf(result), isA<CacheFailure>());
+    });
+
+    test('refresh returns getSaved(), a plain Location', () async {
+      saved = cairo;
+      when(
+        () => remote.getPosition(),
+      ).thenAnswer((_) async => _position(30.045, 31.2));
+
+      final unchanged = await repo.refresh();
+
+      expect(unchanged.getOrElse(() => throw 'left').runtimeType, Location);
+
+      saved = null;
+      when(
+        () => remote.getPosition(),
+      ).thenAnswer((_) async => _position(21.4, 39.8));
+      when(
+        () => remote.reverseGeocode(any(), any()),
+      ).thenAnswer((_) async => makkah());
+
+      final looked = await repo.refresh();
+
+      expect(looked.getOrElse(() => throw 'left').runtimeType, Location);
+      expect(saved.runtimeType, Location);
+    });
+
+    test('getSaved returns null when the local read throws', () {
+      when(() => local.getCached()).thenThrow(Exception('hive'));
+
+      expect(repo.getSaved(), isNull);
+    });
+
+    test('getSaved reads the local cache', () {
+      saved = cairo;
+
+      expect(repo.getSaved(), cairo);
+    });
   });
 
-  test('a GPS failure with no cache is a Left', () async {
-    when(() => local.getCached()).thenReturn(null);
-    when(
-      () => remote.determinePosition(),
-    ).thenThrow(LocationPermissionDeniedException());
+  group('checkAccess and requestAccess', () {
+    test('checkAccess is Right when the data source does not throw', () async {
+      when(() => remote.checkAccess()).thenAnswer((_) async {});
 
-    final results = await repo.getCurrentLocation().toList();
+      final result = await repo.checkAccess();
 
-    expect(results.single.isLeft(), isTrue);
+      expect(result.isRight(), isTrue);
+    });
+
+    test('checkAccess maps the app exceptions to failures', () async {
+      when(
+        () => remote.checkAccess(),
+      ).thenThrow(LocationServiceDisabledException());
+
+      final result = await repo.checkAccess();
+
+      expect(
+        result.swap().getOrElse(() => throw 'right'),
+        isA<LocationServiceDisabledFailure>(),
+      );
+    });
+
+    test(
+      'requestAccess is Right on a grant and maps a permanent denial',
+      () async {
+        when(() => remote.requestAccess()).thenAnswer((_) async {});
+        expect((await repo.requestAccess()).isRight(), isTrue);
+
+        when(
+          () => remote.requestAccess(),
+        ).thenThrow(LocationPermissionDeniedForeverException());
+        final result = await repo.requestAccess();
+
+        expect(
+          result.swap().getOrElse(() => throw 'right'),
+          isA<LocationPermissionDeniedForeverFailure>(),
+        );
+      },
+    );
+  });
+
+  group('openSettingsFor', () {
+    test('openSettingsFor(denied) is a no-op returning Right', () async {
+      expect(
+        (await repo.openSettingsFor(LocationIssue.denied)).isRight(),
+        isTrue,
+      );
+      expect(
+        (await repo.openSettingsFor(LocationIssue.unavailable)).isRight(),
+        isTrue,
+      );
+
+      verifyNever(() => remote.openAppSettings());
+      verifyNever(() => remote.openLocationSettings());
+    });
+
+    test('openSettingsFor(blocked) opens app settings', () async {
+      when(() => remote.openAppSettings()).thenAnswer((_) async => true);
+
+      final result = await repo.openSettingsFor(LocationIssue.blocked);
+
+      expect(result.isRight(), isTrue);
+      verify(() => remote.openAppSettings()).called(1);
+      verifyNever(() => remote.openLocationSettings());
+    });
+
+    test('openSettingsFor(serviceOff) opens location settings', () async {
+      when(() => remote.openLocationSettings()).thenAnswer((_) async => true);
+
+      final result = await repo.openSettingsFor(LocationIssue.serviceOff);
+
+      expect(result.isRight(), isTrue);
+      verify(() => remote.openLocationSettings()).called(1);
+      verifyNever(() => remote.openAppSettings());
+    });
+
+    test(
+      'a false return or a PlatformException from settings is a Left(UnknownFailure)',
+      () async {
+        when(() => remote.openAppSettings()).thenAnswer((_) async => false);
+        final returnedFalse = await repo.openSettingsFor(LocationIssue.blocked);
+
+        when(
+          () => remote.openLocationSettings(),
+        ).thenThrow(PlatformException(code: 'x'));
+        final threw = await repo.openSettingsFor(LocationIssue.serviceOff);
+
+        for (final result in [returnedFalse, threw]) {
+          expect(
+            result.swap().getOrElse(() => throw 'right'),
+            isA<UnknownFailure>(),
+          );
+        }
+      },
+    );
   });
 }

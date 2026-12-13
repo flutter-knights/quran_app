@@ -16,6 +16,7 @@ import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubi
 import 'package:quran_app/features/bookmarks/domain/usecases/migrate_places.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
@@ -99,6 +100,7 @@ class _AppLoaderState extends State<AppLoader> {
                 ..refresh(sl<PlaybackCubit>().state.reciter),
         ),
         BlocProvider(create: (_) => sl<AlertsSyncCubit>()),
+        BlocProvider(create: (_) => sl<LocationCubit>(), lazy: false),
       ],
       child: const QuranApp(),
     );

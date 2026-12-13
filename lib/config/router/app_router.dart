@@ -7,6 +7,7 @@ import 'package:quran_app/features/ahadith/presentation/pages/ahadith_list_page.
 import 'package:quran_app/features/ahadith/presentation/pages/books_list_page.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/hadith_page.dart';
 import 'package:quran_app/features/bookmarks/presentation/pages/bookmarks_page.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/qibla/presentation/cubit/qibla_cubit.dart';
 import 'package:quran_app/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:quran_app/features/home/presentation/pages/home_page.dart';
@@ -141,7 +142,12 @@ abstract class AppRouter {
         path: qiblaPath,
         pageBuilder: _fadePage(
           builder: (context, state) => BlocProvider(
-            create: (_) => sl<QiblaCubit>()..start(),
+            create: (context) {
+              final cubit = sl<QiblaCubit>();
+              final saved = context.read<LocationCubit>().state.saved;
+              if (saved != null) cubit.setLocation(saved);
+              return cubit;
+            },
             child: const QiblaPage(),
           ),
         ),

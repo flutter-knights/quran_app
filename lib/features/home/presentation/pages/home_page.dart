@@ -5,8 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/features/home/domain/usecases/pre_cache_prayer_times.dart';
 import 'package:quran_app/features/home/presentation/cubit/daily_prayer_context_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_countdown_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/home_view.dart';
+import 'package:quran_app/features/home/presentation/utils/location_reload.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/alerts_prompt_gate.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
@@ -20,31 +22,31 @@ class HomePage extends StatelessWidget {
       providers: [
         BlocProvider(
           create: (context) {
-            final s = context.read<SettingsCubit>().state.settingsModel;
-            return sl<DailyPrayerContextCubit>()..fetchDailyPrayerContext(
-              method: s.calculationMethod,
-              school: s.asrSchool,
-            );
+            final cubit = sl<DailyPrayerContextCubit>();
+            final saved = context.read<LocationCubit>().state.saved;
+            if (saved != null) {
+              final s = context.read<SettingsCubit>().state.settingsModel;
+              cubit.load(
+                location: saved,
+                method: s.calculationMethod,
+                school: s.asrSchool,
+              );
+            }
+            return cubit;
           },
         ),
         BlocProvider(create: (_) => PrayerCountdownCubit()),
       ],
       child: MultiBlocListener(
         listeners: [
+          BlocListener<LocationCubit, LocationState>(
+            listenWhen: (prev, curr) =>
+                locationReloadNeeded(prev.saved, curr.saved),
+            listener: (context, _) => reloadPrayerTimes(context),
+          ),
           BlocListener<PrayerCountdownCubit, PrayerCountdownState>(
             listenWhen: (_, s) => s is PrayerCountdownRequestRefresh,
-            listener: (context, state) {
-              final s = state as PrayerCountdownRequestRefresh;
-              final settings = context
-                  .read<SettingsCubit>()
-                  .state
-                  .settingsModel;
-              context.read<DailyPrayerContextCubit>().fetchDailyPrayerContext(
-                silent: s.silent,
-                method: settings.calculationMethod,
-                school: settings.asrSchool,
-              );
-            },
+            listener: (context, _) => reloadPrayerTimes(context),
           ),
           BlocListener<DailyPrayerContextCubit, DailyPrayerContextState>(
             listenWhen: (_, s) => s is DailyPrayerContextLoaded,
@@ -91,13 +93,7 @@ class HomePage extends StatelessWidget {
                 prev.settingsModel.calculationMethod !=
                     curr.settingsModel.calculationMethod ||
                 prev.settingsModel.asrSchool != curr.settingsModel.asrSchool,
-            listener: (context, settings) {
-              context.read<DailyPrayerContextCubit>().fetchDailyPrayerContext(
-                silent: true,
-                method: settings.settingsModel.calculationMethod,
-                school: settings.settingsModel.asrSchool,
-              );
-            },
+            listener: (context, _) => reloadPrayerTimes(context),
           ),
         ],
         // Re-assert the strip when the app returns to the foreground: the OS
@@ -137,14 +133,7 @@ class _StripResumeGuardState extends State<_StripResumeGuard>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    // Re-fetch so a now-granted location clears the recovery card. Silent to
-    // avoid a skeleton flash when data is already showing.
-    final s = context.read<SettingsCubit>().state.settingsModel;
-    context.read<DailyPrayerContextCubit>().fetchDailyPrayerContext(
-      silent: true,
-      method: s.calculationMethod,
-      school: s.asrSchool,
-    );
+    reloadPrayerTimes(context);
     context.read<AlertsSyncCubit>().requestSync();
   }
 

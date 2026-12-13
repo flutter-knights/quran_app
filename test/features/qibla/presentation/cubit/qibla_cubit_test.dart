@@ -1,13 +1,8 @@
-import 'dart:async';
-
 import 'package:bloc_test/bloc_test.dart';
-import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
-import 'package:quran_app/features/home/domain/usecases/get_current_location.dart';
 import 'package:quran_app/features/qibla/domain/entities/compass_reading.dart';
 import 'package:quran_app/features/qibla/domain/entities/compass_rose.dart';
 import 'package:quran_app/features/qibla/domain/entities/qibla_direction.dart';
@@ -16,29 +11,39 @@ import 'package:quran_app/features/qibla/domain/usecases/get_qibla_direction.dar
 import 'package:quran_app/features/qibla/domain/usecases/watch_compass_heading.dart';
 import 'package:quran_app/features/qibla/presentation/cubit/qibla_cubit.dart';
 
-class _MockGetCurrentLocation extends Mock implements GetCurrentLocationUseCase {}
 class _MockGetQiblaDirection extends Mock implements GetQiblaDirection {}
-class _MockGetMagneticDeclination extends Mock implements GetMagneticDeclination {}
+
+class _MockGetMagneticDeclination extends Mock
+    implements GetMagneticDeclination {}
+
 class _MockWatchCompassHeading extends Mock implements WatchCompassHeading {}
 
 void main() {
-  late _MockGetCurrentLocation getLocation;
   late _MockGetQiblaDirection getDirection;
   late _MockGetMagneticDeclination getDeclination;
   late _MockWatchCompassHeading watchHeading;
 
-  final location = Location(latitude: 30.0444, longitude: 31.2357, city: 'Cairo', country: 'مصر');
-  const direction = QiblaDirection(bearing: 136, distanceKm: 1287, rose: CompassRose.se);
+  final location = Location(
+    latitude: 30.0444,
+    longitude: 31.2357,
+    city: 'Cairo',
+    country: 'مصر',
+  );
+  const direction = QiblaDirection(
+    bearing: 136,
+    distanceKm: 1287,
+    rose: CompassRose.se,
+  );
 
   setUpAll(() {
     registerFallbackValue(NoParams());
     registerFallbackValue(
-        DeclinationParams(latitude: 0, longitude: 0, date: DateTime(2024, 1, 1)));
+      DeclinationParams(latitude: 0, longitude: 0, date: DateTime(2024, 1, 1)),
+    );
     registerFallbackValue(Location(latitude: 0, longitude: 0));
   });
 
   setUp(() {
-    getLocation = _MockGetCurrentLocation();
     getDirection = _MockGetQiblaDirection();
     getDeclination = _MockGetMagneticDeclination();
     watchHeading = _MockWatchCompassHeading();
@@ -51,10 +56,10 @@ void main() {
     bool rawIsTrue = false,
     Duration timeout = const Duration(milliseconds: 50),
   }) {
-    when(() => watchHeading.call(any()))
-        .thenAnswer((_) => compass ?? const Stream.empty());
+    when(
+      () => watchHeading.call(any()),
+    ).thenAnswer((_) => compass ?? const Stream.empty());
     return QiblaCubit(
-      getCurrentLocation: getLocation,
       getQiblaDirection: getDirection,
       getMagneticDeclination: getDeclination,
       watchCompassHeading: watchHeading,
@@ -65,13 +70,11 @@ void main() {
   }
 
   blocTest<QiblaCubit, QiblaState>(
-    'emits Loading then Loaded with a true-north heading (Android: +declination)',
-    build: () {
-      when(() => getLocation.call(any()))
-          .thenAnswer((_) => Stream.value(Right(location)));
-      return build(compass: Stream.value(const CompassReading(heading: 100, accuracy: 5)));
-    },
-    act: (c) => c.start(),
+    'setLocation starts the compass and emits Loaded with a true-north heading (Android: +declination)',
+    build: () => build(
+      compass: Stream.value(const CompassReading(heading: 100, accuracy: 5)),
+    ),
+    act: (c) => c.setLocation(location),
     wait: const Duration(milliseconds: 20),
     expect: () => [
       isA<QiblaLoading>(),
@@ -83,68 +86,56 @@ void main() {
   );
 
   blocTest<QiblaCubit, QiblaState>(
-    'emits Error when location fails',
+    'a second setLocation with a new bearing updates the bearing without Loading',
     build: () {
-      when(() => getLocation.call(any())).thenAnswer(
-        (_) => Stream.value(const Left(LocationPermissionDeniedFailure('denied'))),
+      var calls = 0;
+      when(() => getDirection.call(any())).thenAnswer(
+        (_) async => calls++ == 0
+            ? direction
+            : const QiblaDirection(
+                bearing: 250,
+                distanceKm: 3000,
+                rose: CompassRose.sw,
+              ),
       );
-      return build();
+      final cubit = build();
+      when(() => watchHeading.call(any())).thenAnswer(
+        (_) => Stream.value(const CompassReading(heading: 100, accuracy: 5)),
+      );
+      return cubit;
     },
-    act: (c) => c.start(),
+    act: (c) async {
+      await c.setLocation(location);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await c.setLocation(
+        Location(latitude: 51.5, longitude: -0.12, city: 'London'),
+      );
+    },
     expect: () => [
       isA<QiblaLoading>(),
-      isA<QiblaError>().having(
-        (s) => s.failure, 'failure', isA<LocationPermissionDeniedFailure>()),
+      isA<QiblaLoaded>().having((s) => s.direction.bearing, 'bearing', 136),
+      isA<QiblaLoaded>().having(
+        (s) => s.trueHeading,
+        'trueHeading',
+        closeTo(104, 0.001),
+      ),
+      isA<QiblaLoaded>()
+          .having((s) => s.direction.bearing, 'bearing', 250)
+          .having((s) => s.locationName, 'locationName', 'London')
+          .having((s) => s.trueHeading, 'trueHeading', closeTo(104, 0.001))
+          .having((s) => s.accuracy, 'accuracy', 5)
+          .having((s) => s.hasCompass, 'hasCompass', true),
     ],
+    verify: (_) {
+      verify(() => watchHeading.call(any())).called(1);
+    },
   );
-
-  test('retryIfFailed restarts after location is turned on', () async {
-    var calls = 0;
-    when(() => getLocation.call(any())).thenAnswer((_) {
-      calls++;
-      return Stream.value(
-        calls == 1
-            ? const Left(LocationServiceDisabledFailure('off'))
-            : Right(location),
-      );
-    });
-    final cubit = build();
-    await cubit.start();
-    await Future<void>.delayed(Duration.zero);
-    expect(cubit.state, isA<QiblaError>());
-
-    cubit.retryIfFailed();
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-
-    expect(cubit.state, isA<QiblaLoaded>());
-    expect(calls, 2);
-    await cubit.close();
-  });
-
-  test('retryIfFailed leaves a working compass alone', () async {
-    when(
-      () => getLocation.call(any()),
-    ).thenAnswer((_) => Stream.value(Right(location)));
-    final cubit = build();
-    await cubit.start();
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(cubit.state, isA<QiblaLoaded>());
-
-    cubit.retryIfFailed();
-
-    expect(cubit.state, isA<QiblaLoaded>());
-    verify(() => getLocation.call(any())).called(1);
-    await cubit.close();
-  });
 
   blocTest<QiblaCubit, QiblaState>(
     'flips hasCompass=false when a null heading arrives',
-    build: () {
-      when(() => getLocation.call(any()))
-          .thenAnswer((_) => Stream.value(Right(location)));
-      return build(compass: Stream.value(const CompassReading(heading: null)));
-    },
-    act: (c) => c.start(),
+    build: () =>
+        build(compass: Stream.value(const CompassReading(heading: null))),
+    act: (c) => c.setLocation(location),
     wait: const Duration(milliseconds: 20),
     expect: () => [
       isA<QiblaLoading>(),
@@ -155,12 +146,8 @@ void main() {
 
   blocTest<QiblaCubit, QiblaState>(
     'flips hasCompass=false when the sensor never emits (timeout)',
-    build: () {
-      when(() => getLocation.call(any()))
-          .thenAnswer((_) => Stream.value(Right(location)));
-      return build(compass: const Stream.empty());
-    },
-    act: (c) => c.start(),
+    build: () => build(compass: const Stream.empty()),
+    act: (c) => c.setLocation(location),
     wait: const Duration(milliseconds: 400),
     expect: () => [
       isA<QiblaLoading>(),
@@ -170,37 +157,60 @@ void main() {
   );
 
   blocTest<QiblaCubit, QiblaState>(
-    'does not restart the compass when location re-emits with ~same bearing',
-    build: () {
-      when(() => getLocation.call(any())).thenAnswer(
-        (_) => Stream.fromIterable([Right(location), Right(location)]),
-      );
-      return build(
-          compass: Stream.value(const CompassReading(heading: 100, accuracy: 5)));
+    'a second setLocation with a near-identical bearing keeps the compass subscription',
+    build: () => build(
+      compass: Stream.value(const CompassReading(heading: 100, accuracy: 5)),
+    ),
+    act: (c) async {
+      await c.setLocation(location);
+      await c.setLocation(location);
     },
-    act: (c) => c.start(),
     wait: const Duration(milliseconds: 50),
     verify: (_) {
       verify(() => watchHeading.call(any())).called(1);
     },
   );
 
-  test('restart does not wait for a stuck cancel and keeps one live subscription',
-      () async {
-    final stuck = StreamController<Either<Failure, Location>>(
-      onCancel: () => Completer<void>().future,
-    );
-    final fresh = StreamController<Either<Failure, Location>>();
-    final streams = [stuck.stream, fresh.stream];
-    when(() => getLocation.call(any())).thenAnswer((_) => streams.removeAt(0));
-    final c = build();
+  test(
+    'recalibrate restarts the compass and does not touch location',
+    () async {
+      final cubit = build(compass: const Stream.empty());
+      await cubit.setLocation(location);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(
+        cubit.state,
+        isA<QiblaLoaded>().having((s) => s.hasCompass, 'hasCompass', false),
+      );
+      clearInteractions(getDirection);
+      clearInteractions(getDeclination);
+      clearInteractions(watchHeading);
 
-    await c.start();
-    await c.start().timeout(const Duration(seconds: 1));
+      await cubit.recalibrate();
 
-    expect(fresh.hasListener, isTrue);
-    await c.close();
-    expect(fresh.hasListener, isFalse);
+      expect(
+        cubit.state,
+        isA<QiblaLoaded>().having((s) => s.hasCompass, 'hasCompass', true),
+      );
+      verify(() => watchHeading.call(any())).called(1);
+      verifyNever(() => getDirection.call(any()));
+      verifyNever(() => getDeclination.call(any()));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(
+        cubit.state,
+        isA<QiblaLoaded>().having((s) => s.hasCompass, 'hasCompass', false),
+      );
+      await cubit.close();
+    },
+  );
+
+  test('recalibrate before any location is set does nothing', () async {
+    final cubit = build();
+
+    await cubit.recalibrate();
+
+    expect(cubit.state, isA<QiblaInitial>());
+    verifyNever(() => watchHeading.call(any()));
+    await cubit.close();
   });
 }
 
