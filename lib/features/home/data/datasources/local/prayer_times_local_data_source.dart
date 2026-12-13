@@ -14,6 +14,14 @@ class PrayerTimesLocalDataSource {
     await clearOldCache();
   }
 
+  Future<void> replaceAll(List<PrayerTimes> prayerTimes) async {
+    final entries = {for (final p in prayerTimes) p.key: p.toHive()};
+    await prayerTimesBox.putAll(entries);
+    await prayerTimesBox.deleteAll(
+      prayerTimesBox.keys.where((key) => !entries.containsKey(key)).toList(),
+    );
+  }
+
   PrayerTimes? getCached({DateTime? date}) {
     final String todaysDate = formatKey(date: date);
 
@@ -47,10 +55,6 @@ class PrayerTimesLocalDataSource {
       month: month,
     ).where((key) => !_tryParseKey(key)!.isBefore(threshold)).length;
     return cached >= needed;
-  }
-
-  Future<void> clearCache() async {
-    await prayerTimesBox.clear();
   }
 
   Future<void> clearOldCache() async {

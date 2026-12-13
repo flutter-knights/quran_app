@@ -109,6 +109,20 @@ void main() {
     });
   });
 
+  group('replaceAll', () {
+    test('writes the new days and removes days not in the list', () async {
+      final now = DateTime.now();
+      final kept = fmt(now);
+      final dropped = fmt(now.add(const Duration(days: 3)));
+      final added = fmt(now.add(const Duration(days: 4)));
+      await ds.cache([mkEntry(kept), mkEntry(dropped)]);
+
+      await ds.replaceAll([mkEntry(kept), mkEntry(added)]);
+
+      expect(box.keys, unorderedEquals([kept, added]));
+    });
+  });
+
   group('clearOldCache', () {
     test(
       'deletes entries strictly before yesterday (dd-MM-yyyy keys)',

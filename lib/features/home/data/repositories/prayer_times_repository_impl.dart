@@ -44,12 +44,25 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
       );
 
   @override
-  bool isCurrent(Location location, {int method = 3, int school = 0}) =>
-      signatureStore.stored == _signature(location, method, school);
+  bool isCurrent(Location location, {int method = 3, int school = 0}) {
+    try {
+      return signatureStore.stored == _signature(location, method, school);
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
-  PrayerTimes? cachedDayFor(DateTime now) =>
-      _pickDay(now, (date) => prayerTimesLocalDataSource.getCached(date: date));
+  PrayerTimes? cachedDayFor(DateTime now) {
+    try {
+      return _pickDay(
+        now,
+        (date) => prayerTimesLocalDataSource.getCached(date: date),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   PrayerTimes? _dayIn(List<PrayerTimes> days, DateTime now) =>
       _pickDay(now, (date) {
@@ -109,8 +122,7 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
       await _locked(() async {
         if (!_isLatest(signature)) return;
         if (replace) {
-          await prayerTimesLocalDataSource.clearCache();
-          await prayerTimesLocalDataSource.cache(days);
+          await prayerTimesLocalDataSource.replaceAll(days);
           await signatureStore.store(signature);
         } else if (signatureStore.stored == signature) {
           await prayerTimesLocalDataSource.cache(days);

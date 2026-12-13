@@ -17,6 +17,8 @@ class _MockRemote extends Mock implements PrayerTimeRemoteDataSource {}
 
 class _MockLocal extends Mock implements PrayerTimesLocalDataSource {}
 
+class _MockStore extends Mock implements PrayerConfigSignatureStore {}
+
 void main() {
   late _MockRemote remote;
   late _MockLocal local;
@@ -74,19 +76,19 @@ void main() {
   }
 
   void stubWrites() {
-    when(() => local.clearCache()).thenAnswer((_) async {});
+    when(() => local.replaceAll(any())).thenAnswer((_) async {});
     when(() => local.cache(any())).thenAnswer((_) async {});
   }
 
-  PrayerTimes mk(String key) => PrayerTimes(
+  PrayerTimes mk(String key, {String isha = '19:30'}) => PrayerTimes(
     key: key,
-    timings: const {
+    timings: {
       PrayerName.fajr: '04:00',
       PrayerName.sunrise: '05:30',
       PrayerName.dhuhr: '12:00',
       PrayerName.asr: '15:30',
       PrayerName.maghrib: '18:00',
-      PrayerName.isha: '19:30',
+      PrayerName.isha: isha,
     },
     date: Date(
       month: '1',
@@ -201,30 +203,89 @@ void main() {
         final result = await repo.getPrayerTimes(other);
 
         expect(result.isLeft(), isTrue);
-        verifyNever(() => local.clearCache());
+        verifyNever(() => local.replaceAll(any()));
         verifyNever(() => local.cache(any()));
         expect(store.stored, sigOf(location));
       },
     );
 
     test(
-      'a signature change that succeeds clears, caches, then stores the signature',
+      'a signature change that succeeds replaces the days, then stores the signature',
       () async {
         await seed(location);
         final fetched = [mk(todayKey())];
         stubRemote(other, () async => fetched);
-        when(() => local.clearCache()).thenAnswer((_) async {});
-        String? storedWhileCaching;
-        when(() => local.cache(any())).thenAnswer((_) async {
-          storedWhileCaching = store.stored;
+        String? storedWhileReplacing;
+        when(() => local.replaceAll(any())).thenAnswer((_) async {
+          storedWhileReplacing = store.stored;
         });
 
         final result = await repo.getPrayerTimes(other);
 
         expect(result.isRight(), isTrue);
-        verifyInOrder([() => local.clearCache(), () => local.cache(fetched)]);
-        expect(storedWhileCaching, sigOf(location));
+        verify(() => local.replaceAll(fetched)).called(1);
+        verifyNever(() => local.cache(any()));
+        expect(storedWhileReplacing, sigOf(location));
         expect(store.stored, sigOf(other));
+      },
+    );
+
+    test(
+      'a write failure after a signature change keeps the old signature',
+      () async {
+        await seed(location);
+        stubRemote(other, () async => [mk(todayKey())]);
+        when(() => local.replaceAll(any())).thenThrow(StateError('disk full'));
+
+        final result = await repo.getPrayerTimes(other);
+
+        expect(result.isLeft(), isTrue);
+        verify(() => local.replaceAll(any())).called(1);
+        expect(store.stored, sigOf(location));
+      },
+    );
+
+    test('the write chain survives a write that throws', () async {
+      final firstList = [mk(todayKey())];
+      final secondList = [mk(todayKey())];
+      stubRemote(location, () async => firstList);
+      stubRemote(other, () async => secondList);
+      when(
+        () => local.replaceAll(firstList),
+      ).thenThrow(StateError('disk full'));
+      when(() => local.replaceAll(secondList)).thenAnswer((_) async {});
+
+      final first = await repo.getPrayerTimes(location);
+      final second = await repo.getPrayerTimes(other);
+
+      expect(first.isLeft(), isTrue);
+      expect(second.isRight(), isTrue);
+      verify(() => local.replaceAll(secondList)).called(1);
+      expect(store.stored, sigOf(other));
+    });
+
+    test(
+      'a dropped write after Isha returns tomorrow\'s day from the fetched list',
+      () async {
+        stubWrites();
+        final now = DateTime.now();
+        final today = mk(formatKey(date: now), isha: '00:00');
+        final tomorrow = mk(formatKey(date: now.add(const Duration(days: 1))));
+        final fetched = [today, tomorrow];
+        final gate = Completer<List<PrayerTimes>>();
+        stubRemote(location, () => gate.future);
+        stubRemote(other, () async => [mk(todayKey())]);
+
+        final older = repo.getPrayerTimes(location);
+        await repo.getPrayerTimes(other);
+        gate.complete(fetched);
+        final result = await older;
+
+        expect(
+          result.getOrElse(() => throw Exception('Expected Right')),
+          tomorrow,
+        );
+        verifyNever(() => local.replaceAll(fetched));
       },
     );
 
@@ -244,8 +305,8 @@ void main() {
         final olderResult = await older;
 
         expect(olderResult.isRight(), isTrue);
-        verify(() => local.cache(listB)).called(1);
-        verifyNever(() => local.cache(listA));
+        verify(() => local.replaceAll(listB)).called(1);
+        verifyNever(() => local.replaceAll(listA));
         expect(store.stored, sigOf(other));
       },
     );
@@ -268,7 +329,7 @@ void main() {
 
         expect(served.isRight(), isTrue);
         expect(olderResult.isRight(), isTrue);
-        verifyNever(() => local.clearCache());
+        verifyNever(() => local.replaceAll(any()));
         verifyNever(() => local.cache(any()));
         expect(store.stored, sigOf(location));
       },
@@ -296,7 +357,7 @@ void main() {
 
         expect(await preCache, isFalse);
         verifyNever(() => local.cache(preCached));
-        verify(() => local.cache(replaced)).called(1);
+        verify(() => local.replaceAll(replaced)).called(1);
         expect(store.stored, sigOf(other));
       },
     );
@@ -348,7 +409,7 @@ void main() {
 
         expect(rolloverResult.isRight(), isTrue);
         verifyNever(() => local.cache(rolledOver));
-        verify(() => local.cache(replaced)).called(1);
+        verify(() => local.replaceAll(replaced)).called(1);
         expect(store.stored, sigOf(other));
       },
     );
@@ -360,28 +421,28 @@ void main() {
       final firstWrite = Completer<void>();
       stubRemote(location, () async => firstList);
       stubRemote(other, () async => secondList);
-      var clears = 0;
-      when(() => local.clearCache()).thenAnswer((_) async => clears++);
-      when(() => local.cache(firstList)).thenAnswer((_) {
+      var replaces = 0;
+      when(() => local.replaceAll(firstList)).thenAnswer((_) {
+        replaces++;
         firstStarted.complete();
         return firstWrite.future;
       });
-      when(() => local.cache(secondList)).thenAnswer((_) async {});
+      when(() => local.replaceAll(secondList)).thenAnswer((_) async {
+        replaces++;
+      });
 
       final first = repo.getPrayerTimes(location);
       await firstStarted.future;
       final second = repo.getPrayerTimes(other);
       await pumpEventQueue();
 
-      expect(clears, 1);
+      expect(replaces, 1);
       firstWrite.complete();
       await Future.wait([first, second]);
 
       verifyInOrder([
-        () => local.clearCache(),
-        () => local.cache(firstList),
-        () => local.clearCache(),
-        () => local.cache(secondList),
+        () => local.replaceAll(firstList),
+        () => local.replaceAll(secondList),
       ]);
       expect(store.stored, sigOf(other));
     });
@@ -407,7 +468,7 @@ void main() {
             month: any(named: 'month'),
           ),
         );
-        verifyNever(() => local.clearCache());
+        verifyNever(() => local.replaceAll(any()));
       },
     );
   });
@@ -427,8 +488,28 @@ void main() {
       expect(repo.isCurrent(location, school: 1), isFalse);
       expect(repo.cachedDayFor(DateTime.now()), isNotNull);
       verifyNever(() => local.cache(any()));
-      verifyNever(() => local.clearCache());
+      verifyNever(() => local.replaceAll(any()));
       expect(store.stored, sigOf(location));
+    });
+
+    test('isCurrent is false when the stored signature cannot be read', () {
+      final unreadable = _MockStore();
+      when(() => unreadable.stored).thenThrow(HiveError('unreadable'));
+      final guarded = PrayerTimesRepositoryImpl(
+        prayerTimeRemoteDataSource: remote,
+        prayerTimesLocalDataSource: local,
+        signatureStore: unreadable,
+      );
+
+      expect(guarded.isCurrent(location), isFalse);
+    });
+
+    test('cachedDayFor is null when the cache read throws', () {
+      when(
+        () => local.getCached(date: any(named: 'date')),
+      ).thenThrow(HiveError('unreadable'));
+
+      expect(repo.cachedDayFor(DateTime.now()), isNull);
     });
 
     test('cachedDayFor returns tomorrow after Isha', () {
