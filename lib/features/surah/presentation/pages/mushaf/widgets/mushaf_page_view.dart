@@ -162,15 +162,6 @@ class _MushafPageViewState extends State<MushafPageView>
                       ],
                     ),
                   ),
-                  if (settings.pageBrightness < 1.0)
-                    IgnorePointer(
-                      child: ColoredBox(
-                        key: const ValueKey('page-brightness-scrim'),
-                        color: Colors.black.withValues(
-                          alpha: 1.0 - settings.pageBrightness,
-                        ),
-                      ),
-                    ),
                   if (entity != null)
                     _SavedDots(
                       pageNumber: widget.pageNumber,

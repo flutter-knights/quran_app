@@ -97,12 +97,12 @@ void main() {
       const m = SettingsModel(
         isFormat12Hours: false,
         isArabic: true,
-        pageBrightness: 0.6,
+        pageBrightness: 0.75,
         readingMode: MushafReadingMode.scroll,
         mushafPaper: MushafPaper.night,
       );
       final back = SettingsModel.fromMap(m.toMap());
-      expect(back.pageBrightness, 0.6);
+      expect(back.pageBrightness, 0.75);
       expect(back.readingMode, MushafReadingMode.scroll);
       expect(back.mushafPaper, MushafPaper.night);
     });
@@ -124,7 +124,14 @@ void main() {
           'isFormat12Hours': false,
           'pageBrightness': 0.0,
         });
-        expect(low.pageBrightness, 0.6);
+        expect(low.pageBrightness, 0.7);
+
+        final old = SettingsModel.fromMap({
+          'isArabic': true,
+          'isFormat12Hours': false,
+          'pageBrightness': 0.6,
+        });
+        expect(old.pageBrightness, 0.7);
       },
     );
   });

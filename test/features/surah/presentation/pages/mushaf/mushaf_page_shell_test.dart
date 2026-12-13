@@ -23,6 +23,7 @@ import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/mushaf_page.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/page_footer.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_leaf.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_view.dart';
@@ -977,6 +978,32 @@ void main() {
       box.top + PageCrop.window.toBoxY(0.1, box.height),
       greaterThanOrEqualTo(tester.getRect(find.byType(RunningHead)).bottom),
     );
+  });
+
+  testWidgets('lowering brightness dims the whole reader with one layer', (
+    tester,
+  ) async {
+    await pump(tester, settings: FakeSettings(pageBrightness: 0.7));
+
+    final scrim = find.byKey(const ValueKey('reader-brightness-scrim'));
+    expect(scrim, findsOneWidget);
+    expect(find.byKey(const ValueKey('page-brightness-scrim')), findsNothing);
+    expect(tester.widget<ColoredBox>(scrim).color.a, closeTo(0.3, 1e-6));
+    final area = tester.getRect(scrim);
+    for (final part in [
+      find.byKey(const ValueKey('head-places')),
+      find.byType(PageFooter),
+      find.byType(ReaderFoot),
+    ]) {
+      final rect = tester.getRect(part);
+      expect(area.intersect(rect), rect);
+    }
+  });
+
+  testWidgets('full brightness draws no dimming layer', (tester) async {
+    await pump(tester);
+
+    expect(find.byKey(const ValueKey('reader-brightness-scrim')), findsNothing);
   });
 
   testWidgets('the bar never covers the last line of the page', (tester) async {

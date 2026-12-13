@@ -169,16 +169,16 @@ void main() {
     await tester.pump();
     expect(body().opacity, lessThan(0.5));
 
-    slider.onChanged!(0.6); // still updates the live brightness
+    slider.onChanged!(0.75);
     await tester.pump();
-    expect(cubit.state.settingsModel.pageBrightness, 0.6);
+    expect(cubit.state.settingsModel.pageBrightness, 0.75);
 
-    slider.onChangeEnd!(0.6);
+    slider.onChangeEnd!(0.75);
     await tester.pump();
     expect(body().opacity, 1.0);
   });
 
-  testWidgets('the brightness slider starts at the 0.6 floor', (tester) async {
+  testWidgets('the brightness slider starts at the 0.7 floor', (tester) async {
     final cubit = SettingsCubit();
     addTearDown(cubit.close);
     await pumpSheet(tester, cubit, 'en');

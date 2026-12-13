@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
+import 'package:quran_app/features/settings/domain/entities/settings.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
 
 double contrast(Color a, Color b) {
@@ -27,6 +28,25 @@ void main() {
         c.accent.withValues(alpha: 0.20),
         inkTint,
       );
+
+      test('the lowest brightness keeps reader text at least 3:1', () {
+        Color dim(Color color) => Color.from(
+          alpha: 1,
+          red: color.r * Settings.minPageBrightness,
+          green: color.g * Settings.minPageBrightness,
+          blue: color.b * Settings.minPageBrightness,
+        );
+        final basmala = Color.alphaBlend(
+          c.ink.withValues(alpha: 0.6),
+          c.background,
+        );
+        expect(
+          contrast(dim(basmala), dim(c.background)),
+          greaterThanOrEqualTo(3),
+        );
+        expect(contrast(dim(c.ink2), dim(c.leaf)), greaterThanOrEqualTo(3));
+        expect(contrast(dim(c.ink), dim(c.leaf)), greaterThanOrEqualTo(4.5));
+      });
 
       test('ink on background is at least 7', () {
         expect(contrast(c.ink, c.background), greaterThanOrEqualTo(7));
