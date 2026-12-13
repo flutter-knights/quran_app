@@ -54,7 +54,7 @@ void main() {
     await HydratedBloc.storage.clear();
     settings = SettingsCubit();
     location = idleLocation();
-    states = StreamController<LocationState>.broadcast();
+    states = StreamController.broadcast();
   });
 
   tearDown(() async {
@@ -91,7 +91,7 @@ void main() {
     expect(find.text('From the context'), findsNothing);
 
     await pumpBar(tester, LocationState(saved: cairo), locale: 'ar');
-    expect(find.text('القاهرة, مصر'), findsOneWidget);
+    expect(find.text('القاهرة، مصر'), findsOneWidget);
   });
 
   testWidgets('no names shows Your location in Arabic and in English', (
@@ -192,6 +192,34 @@ void main() {
 
     expect(refreshIcon, findsNothing);
     expect(rotation, findsNothing);
+  });
+
+  testWidgets('the whole date and city block is the tap target', (
+    tester,
+  ) async {
+    when(
+      () => location.requestAndRefresh(),
+    ).thenAnswer((_) async => LocationRequestResult.openedSettings);
+    await pumpBar(tester, LocationState(saved: cairo));
+
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(HomeAppBar)) + const Offset(40, 3),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    verify(() => location.requestAndRefresh()).called(1);
+  });
+
+  testWidgets('the refresh icon is 11 px in onSurfaceVariant', (tester) async {
+    await pumpBar(
+      tester,
+      LocationState(saved: cairo, issue: LocationIssue.denied),
+    );
+    final icon = tester.widget<HugeIcon>(refreshIcon);
+    final scheme = Theme.of(tester.element(refreshIcon)).colorScheme;
+
+    expect(icon.size, 11);
+    expect(icon.color, scheme.onSurfaceVariant);
   });
 
   testWidgets('a second tap while one runs asks once', (tester) async {

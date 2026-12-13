@@ -70,73 +70,74 @@ class _HomeAppBarState extends State<HomeAppBar>
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  S
-                      .of(context)
-                      .hijriDateWithDay(
-                        isAr ? date.weekDay : date.enWeekDay,
-                        date.day.toLocalized(context),
-                        isAr ? date.month : date.enMonth,
-                        date.year.toLocalized(context),
-                      ),
-                  style: TS.extra20.cairo,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Semantics(
-                  button: true,
-                  label: PendingS.of(context).location_update,
-                  onTap: _updateLocation,
-                  child: PrettierTap(
-                    onTap: _updateLocation,
-                    child: BlocSelector<LocationCubit, LocationState, _Header>(
-                      selector: (state) => (
-                        saved: state.saved,
-                        needsAccess: _needsAccess(state.issue),
-                      ),
-                      builder: (context, header) => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          HugeIcon(
-                            icon: HugeIcons.strokeRoundedLocation01,
-                            color: scheme.onSurfaceVariant,
-                            size: 11,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              _placeOf(
-                                header.saved,
-                                isArabic: isAr,
-                                fallback: PendingS.of(context).location_yours,
-                              ),
-                              style: TS.bold12
-                                  .copyWith(color: scheme.onSurfaceVariant)
-                                  .cairo,
-                              overflow: TextOverflow.ellipsis,
+            child: Semantics(
+              button: true,
+              label: PendingS.of(context).location_update,
+              onTap: _updateLocation,
+              child: PrettierTap(
+                onTap: _updateLocation,
+                child: SizedBox.expand(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        S
+                            .of(context)
+                            .hijriDateWithDay(
+                              isAr ? date.weekDay : date.enWeekDay,
+                              date.day.toLocalized(context),
+                              isAr ? date.month : date.enMonth,
+                              date.year.toLocalized(context),
                             ),
-                          ),
-                          if (header.needsAccess || _tapping) ...[
+                        style: TS.extra20.cairo,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      BlocSelector<LocationCubit, LocationState, _Header>(
+                        selector: (state) => (
+                          saved: state.saved,
+                          needsAccess: _needsAccess(state.issue),
+                        ),
+                        builder: (context, header) => Row(
+                          children: [
+                            HugeIcon(
+                              icon: HugeIcons.strokeRoundedLocation01,
+                              color: scheme.onSurfaceVariant,
+                              size: 11,
+                            ),
                             const SizedBox(width: 4),
-                            RotationTransition(
-                              turns: _spin,
-                              child: HugeIcon(
-                                icon: HugeIcons.strokeRoundedRefresh,
-                                color: scheme.primary,
-                                size: 12,
+                            Flexible(
+                              child: Text(
+                                _placeOf(
+                                  header.saved,
+                                  isArabic: isAr,
+                                  fallback: PendingS.of(context).location_yours,
+                                ),
+                                style: TS.bold12
+                                    .copyWith(color: scheme.onSurfaceVariant)
+                                    .cairo,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (header.needsAccess || _tapping) ...[
+                              const SizedBox(width: 4),
+                              RotationTransition(
+                                turns: _spin,
+                                child: HugeIcon(
+                                  icon: HugeIcons.strokeRoundedRefresh,
+                                  color: scheme.onSurfaceVariant,
+                                  size: 11,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
           IconChip(
@@ -172,6 +173,7 @@ String _placeOf(
   final place = [
     pick(location.city, location.enCity),
     pick(location.country, location.enCountry),
-  ].where((part) => part.isNotEmpty).join(', ');
-  return place.isEmpty ? fallback : place;
+  ].where((part) => part.isNotEmpty);
+  final arabicNames = isArabic && (location.city?.isNotEmpty ?? false);
+  return place.isEmpty ? fallback : place.join(arabicNames ? '، ' : ', ');
 }
