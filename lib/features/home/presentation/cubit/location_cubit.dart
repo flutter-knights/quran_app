@@ -92,20 +92,28 @@ class LocationCubit extends Cubit<LocationState> {
   }) {
     final running = _inFlight;
     if (running != null) {
-      if (!allowNameFillIn || _inFlightFillsIn) return running;
-      return _fillInAfter(running);
+      if (!allowNameFillIn) return running;
+      return _fillInAfter(running, joinedFillsIn: _inFlightFillsIn);
     }
-    if (allowNameFillIn) _lastFillInAt = _now();
+    final saved = state.saved;
+    if (allowNameFillIn && saved != null && !saved.hasCityName) {
+      _lastFillInAt = _now();
+    }
     _inFlightFillsIn = allowNameFillIn;
     return _inFlight = _runRefresh(allowNameFillIn: allowNameFillIn);
   }
 
   Future<Either<Failure, Location>> _fillInAfter(
-    Future<Either<Failure, Location>> running,
-  ) async {
+    Future<Either<Failure, Location>> running, {
+    required bool joinedFillsIn,
+  }) async {
     final result = await running;
-    final location = result.fold((_) => null, (location) => location);
-    if (location == null || location.hasCityName || isClosed) return result;
+    if (isClosed) return result;
+    final needsAnother = result.fold(
+      (failure) => issueFrom(failure) != LocationIssue.unavailable,
+      (location) => !joinedFillsIn && !location.hasCityName,
+    );
+    if (!needsAnother) return result;
     return _refreshNow(allowNameFillIn: true);
   }
 

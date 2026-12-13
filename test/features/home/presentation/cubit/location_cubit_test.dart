@@ -310,6 +310,8 @@ void main() {
     test(
       'the fill-in is allowed on a tap and after 6 hours, not otherwise',
       () async {
+        when(() => getSaved()).thenReturn(bare);
+        fixReturns(Right(bare));
         final cubit = build();
         await cubit.refresh();
         advance(const Duration(minutes: 31));
@@ -538,6 +540,8 @@ void main() {
     test(
       'a tap that joins a refresh leaving no city name runs the fill-in',
       () async {
+        when(() => getSaved()).thenReturn(bare);
+        fixReturns(Right(bare));
         final cubit = build();
         await cubit.refresh();
         advance(const Duration(minutes: 31));
@@ -620,6 +624,8 @@ void main() {
   test(
     'a grant that joins an automatic refresh without the fill-in runs one that allows it',
     () async {
+      when(() => getSaved()).thenReturn(bare);
+      fixReturns(Right(bare));
       final cubit = build();
       await cubit.refresh();
       advance(const Duration(minutes: 31));
@@ -634,6 +640,46 @@ void main() {
       await access;
       await pumpEventQueue();
       expect(fillIns(), [true, false, true]);
+    },
+  );
+
+  test(
+    'a launch with a known city does not charge the fill-in clock',
+    () async {
+      when(() => getSaved()).thenReturn(named);
+      fixReturns(Right(bare));
+      final cubit = build();
+      await cubit.refresh();
+      advance(const Duration(minutes: 31));
+      await cubit.refresh();
+      expect(fillIns(), [true, true]);
+    },
+  );
+
+  test(
+    'a grant that joins a refresh whose check failed starts a fresh one',
+    () async {
+      final dialog = Completer<Either<Failure, Unit>>();
+      when(() => request(any())).thenAnswer((_) => dialog.future);
+      final staleCheck = Completer<Either<Failure, Unit>>();
+      var checks = 0;
+      when(() => check(any())).thenAnswer(
+        (_) =>
+            checks++ == 0 ? staleCheck.future : Future.value(const Right(unit)),
+      );
+      final cubit = build();
+      final access = cubit.requestAccess();
+      await pumpEventQueue();
+      final resumed = cubit.refresh();
+      await pumpEventQueue();
+      dialog.complete(const Right(unit));
+      await pumpEventQueue();
+      staleCheck.complete(const Left(denied));
+      await resumed;
+      expect(await access, isNull);
+      await pumpEventQueue();
+      verify(() => fix(any())).called(1);
+      expect(cubit.state.issue, isNull);
     },
   );
 

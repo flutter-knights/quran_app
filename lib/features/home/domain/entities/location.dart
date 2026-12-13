@@ -7,7 +7,7 @@ class Location extends Equatable {
   final String? enCountry;
   final String? city;
   final String? enCity;
-  Location({
+  const Location({
     required this.latitude,
     required this.longitude,
     this.country,

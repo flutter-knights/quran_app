@@ -1,7 +1,7 @@
 import 'package:quran_app/features/home/domain/entities/location.dart';
 
 class LocationModel extends Location {
-  LocationModel({
+  const LocationModel({
     required super.latitude,
     required super.longitude,
     super.country,
