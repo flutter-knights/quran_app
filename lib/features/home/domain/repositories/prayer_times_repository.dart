@@ -10,6 +10,10 @@ abstract class PrayerTimesRepository {
     int school = 0,
   });
 
+  bool isCurrent(Location location, {int method = 3, int school = 0});
+
+  PrayerTimes? cachedDayFor(DateTime now);
+
   /// Pre-caches the given month. Skips network if already fully cached.
   /// Never throws — failures are silently swallowed.
   Future<bool> preCacheMonth({

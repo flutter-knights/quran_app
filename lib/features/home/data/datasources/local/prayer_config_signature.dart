@@ -15,18 +15,12 @@ String buildPrayerConfigSignature({
   return '${lat}_${lon}_${method}_$school';
 }
 
-/// Persists the last-used signature; reports whether it changed.
 class PrayerConfigSignatureStore {
   PrayerConfigSignatureStore({required this.box});
   final Box box;
   static const _key = 'prayer_config_signature';
 
-  /// Returns true when [signature] differs from the stored one (or none is
-  /// stored), and stores the new value. Returns false when unchanged.
-  bool hasChangedAndStore(String signature) {
-    final prev = box.get(_key) as String?;
-    if (prev == signature) return false;
-    box.put(_key, signature);
-    return true;
-  }
+  String? get stored => box.get(_key) as String?;
+
+  Future<void> store(String signature) => box.put(_key, signature);
 }
