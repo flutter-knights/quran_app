@@ -149,34 +149,57 @@ void main() {
     expect(cubit.state.settingsModel.readingMode, MushafReadingMode.scroll);
   });
 
-  testWidgets('dragging brightness fades the sheet body, restores on end', (
-    tester,
-  ) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'en');
+  testWidgets(
+    'dragging brightness keeps the slider card solid and the rest faint',
+    (tester) async {
+      final cubit = SettingsCubit();
+      addTearDown(cubit.close);
+      await pumpSheet(tester, cubit, 'en');
 
-    AnimatedOpacity body() => tester.widget<AnimatedOpacity>(
-      find.byKey(const ValueKey('reading-sheet-body')),
-    );
-    final slider = tester.widget<Slider>(
-      find.byKey(const ValueKey('reading-brightness-slider')),
-    );
+      double surfaceAlpha() => tester
+          .widget<Material>(find.byKey(const ValueKey('reading-sheet-body')))
+          .color!
+          .a;
+      double fadeOf(String key) => tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.byKey(ValueKey(key)),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity;
+      final slider = tester.widget<Slider>(
+        find.byKey(const ValueKey('reading-brightness-slider')),
+      );
 
-    expect(body().opacity, 1.0);
+      expect(surfaceAlpha(), 1.0);
+      expect(fadeOf('display-paper-section'), 1.0);
 
-    slider.onChangeStart!(0.8);
-    await tester.pump();
-    expect(body().opacity, lessThan(0.5));
+      slider.onChangeStart!(0.8);
+      await tester.pumpAndSettle();
+      expect(surfaceAlpha(), closeTo(0.72, 0.01));
+      expect(fadeOf('display-paper-section'), closeTo(0.2, 1e-6));
+      expect(fadeOf('display-rest-section'), closeTo(0.2, 1e-6));
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('display-brightness-card')),
+          matching: find.byType(Opacity),
+        ),
+        findsNothing,
+      );
 
-    slider.onChanged!(0.75);
-    await tester.pump();
-    expect(cubit.state.settingsModel.pageBrightness, 0.75);
+      slider.onChanged!(0.75);
+      await tester.pump();
+      expect(cubit.state.settingsModel.pageBrightness, 0.75);
 
-    slider.onChangeEnd!(0.75);
-    await tester.pump();
-    expect(body().opacity, 1.0);
-  });
+      slider.onChangeEnd!(0.75);
+      await tester.pumpAndSettle();
+      expect(surfaceAlpha(), 1.0);
+      expect(fadeOf('display-paper-section'), 1.0);
+    },
+  );
 
   testWidgets('the brightness slider starts at the 0.7 floor', (tester) async {
     final cubit = SettingsCubit();
