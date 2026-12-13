@@ -115,11 +115,11 @@ abstract class LocationRepository {
 - `PrayerTimesRepository` gains two reads that write nothing:
   - `bool isCurrent(Location, {method, school})`: whether the stored signature equals the one these inputs build;
   - `PrayerTimes? cachedDayFor(DateTime now)`: today's cached day, or tomorrow's after Isha, the rule `getPrayerTimes` currently applies.
-- Cache writes run one at a time (a simple async lock in `PrayerTimesRepositoryImpl`), so a read never sees a half-replaced cache under the wrong signature.
+- Cache writes run one at a time (a serial write chain in `PrayerTimesRepositoryImpl`). A signature change writes the new days first, then removes the old ones, then stores the signature, so a failed write keeps the old days and the old signature. A read during that write may briefly see the new days under the old signature; the next load corrects it.
 - **Latest requested signature:** every `getPrayerTimes` call, including one served from the cache, records its signature in memory as the latest requested. Every cache write checks it right before writing and writes nothing when it differs. That covers the signature-change fetch, the month-rollover fetch (`_fetchAndCacheRemote`) and `preCacheMonth`. So a fetch that finishes after a newer request, or after a change back to the stored signature, is dropped.
 - `getPrayerTimes` on a signature change:
   1. Fetch the new month.
-  2. On success: if the latest-request check passes, clear, cache the new list, *then* store the signature; in both cases return the fetched day (`Right`), uncached when the check failed.
+  2. On success: if the latest-request check passes, replace the cached days with the new list (written before the old ones are removed), *then* store the signature; in both cases return the fetched day (`Right`), uncached when the check failed.
   3. On failure: keep the cache and the old signature and return the `Left`. Because the signature stays old, the next call retries.
 - `preCacheMonth` skips when `isCurrent` is false, and its write is guarded by the same check.
 - `GetDailyPrayerContext(location, method, school)` stays a stream and yields at most one stale and one fresh value:
