@@ -22,6 +22,7 @@ import 'package:quran_app/features/home/domain/usecases/pre_cache_prayer_times.d
 import 'package:quran_app/features/home/domain/usecases/refresh_location.dart';
 import 'package:quran_app/features/home/domain/usecases/request_location_access.dart';
 import 'package:quran_app/features/home/presentation/cubit/daily_prayer_context_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 
 void initHome() {
   final prayerTimesBox = Hive.box<PrayerTimesHiveModel>('prayerTimesCache');
@@ -76,6 +77,15 @@ void initHome() {
   // Cubit
   sl.registerFactory(
     () => DailyPrayerContextCubit(getDailyPrayerContext: sl()),
+  );
+  sl.registerLazySingleton(
+    () => LocationCubit(
+      getSavedLocation: sl(),
+      checkLocationAccess: sl(),
+      refreshLocation: sl(),
+      requestLocationAccess: sl(),
+      openLocationSettingsFor: sl(),
+    ),
   );
 
   // Notifications
