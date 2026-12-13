@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/design/app_retry_message.dart';
 import 'package:quran_app/core/widgets/design/app_screen_app_bar.dart';
 import 'package:quran_app/core/widgets/design/icon_chip.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/location_recovery_card.dart';
+import 'package:quran_app/features/home/presentation/utils/location_issue_mapping.dart';
+import 'package:quran_app/features/home/presentation/utils/location_request_feedback.dart';
 import 'package:quran_app/features/qibla/presentation/cubit/qibla_cubit.dart';
 import 'package:quran_app/features/qibla/presentation/pages/widgets/qibla_compass_dial.dart';
 import 'package:quran_app/features/qibla/presentation/pages/widgets/qibla_degree_readout.dart';
@@ -108,26 +110,19 @@ class _QiblaPageState extends State<QiblaPage> {
   }
 
   Widget _buildError(BuildContext context, Failure failure) {
-    final s = S.of(context);
-    if (failure is LocationPermissionDeniedFailure) {
+    if (failure is LocationPermissionDeniedFailure ||
+        failure is LocationPermissionDeniedForeverFailure ||
+        failure is LocationServiceDisabledFailure) {
       return LocationRecoveryCard(
-        actionLabel: s.home_locationCard_enable,
+        issue: issueFrom(failure),
         onAction: () async {
-          await Geolocator.requestPermission();
-          if (context.mounted) context.read<QiblaCubit>().recalibrate();
+          final result = await context
+              .read<LocationCubit>()
+              .requestAndRefresh();
+          if (!context.mounted) return;
+          showLocationRequestResult(context, result);
+          context.read<QiblaCubit>().recalibrate();
         },
-      );
-    }
-    if (failure is LocationPermissionDeniedForeverFailure) {
-      return LocationRecoveryCard(
-        actionLabel: s.home_locationCard_openSettings,
-        onAction: () => Geolocator.openAppSettings(),
-      );
-    }
-    if (failure is LocationServiceDisabledFailure) {
-      return LocationRecoveryCard(
-        actionLabel: s.home_locationCard_openSettings,
-        onAction: () => Geolocator.openLocationSettings(),
       );
     }
     return Center(

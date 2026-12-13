@@ -19,9 +19,12 @@ class _MockGetDailyPrayerContext extends Mock
 void main() {
   late _MockGetDailyPrayerContext usecase;
 
+  final loc = Location(latitude: 30, longitude: 31);
+
   setUpAll(() {
     registerFallbackValue(
-      const GetDailyPrayerContextParams(
+      GetDailyPrayerContextParams(
+        location: Location(latitude: 0, longitude: 0),
         method: CalculationMethod.auto,
         school: AsrSchool.shafi,
       ),
@@ -32,8 +35,7 @@ void main() {
     usecase = _MockGetDailyPrayerContext();
   });
 
-  final loc = Location(latitude: 30, longitude: 31);
-  final ctx = DailyPrayerContext(
+  DailyPrayerContext makeContext() => DailyPrayerContext(
     location: loc,
     date: '15-05-2025',
     prayerTimes: PrayerTimes(
@@ -58,17 +60,22 @@ void main() {
     ),
   );
 
+  Future<void> load(DailyPrayerContextCubit cubit) => cubit.load(
+    location: loc,
+    method: CalculationMethod.auto,
+    school: AsrSchool.shafi,
+  );
+
+  void answer(Either<Failure, DailyPrayerContext> result) =>
+      when(() => usecase.call(any())).thenAnswer((_) => Stream.value(result));
+
   blocTest<DailyPrayerContextCubit, DailyPrayerContextState>(
-    'fetchDailyPrayerContext: emits Loading then Loaded',
+    'load from Initial emits Loading then Loaded',
     build: () {
-      when(() => usecase.call(any()))
-          .thenAnswer((_) => Stream.value(Right(ctx)));
+      answer(Right(makeContext()));
       return DailyPrayerContextCubit(getDailyPrayerContext: usecase);
     },
-    act: (c) => c.fetchDailyPrayerContext(
-      method: CalculationMethod.auto,
-      school: AsrSchool.shafi,
-    ),
+    act: load,
     expect: () => [
       isA<DailyPrayerContextLoading>(),
       isA<DailyPrayerContextLoaded>(),
@@ -76,32 +83,12 @@ void main() {
   );
 
   blocTest<DailyPrayerContextCubit, DailyPrayerContextState>(
-    'fetchDailyPrayerContext(silent: true): skips Loading, emits only Loaded',
+    'load from Initial emits Loading then Failed on Left',
     build: () {
-      when(() => usecase.call(any()))
-          .thenAnswer((_) => Stream.value(Right(ctx)));
+      answer(const Left(UnknownFailure('boom')));
       return DailyPrayerContextCubit(getDailyPrayerContext: usecase);
     },
-    act: (c) => c.fetchDailyPrayerContext(
-      silent: true,
-      method: CalculationMethod.auto,
-      school: AsrSchool.shafi,
-    ),
-    expect: () => [isA<DailyPrayerContextLoaded>()],
-  );
-
-  blocTest<DailyPrayerContextCubit, DailyPrayerContextState>(
-    'fetchDailyPrayerContext: emits Loading then Failed on Left',
-    build: () {
-      when(() => usecase.call(any())).thenAnswer(
-        (_) => Stream.value(const Left(UnknownFailure('boom'))),
-      );
-      return DailyPrayerContextCubit(getDailyPrayerContext: usecase);
-    },
-    act: (c) => c.fetchDailyPrayerContext(
-      method: CalculationMethod.auto,
-      school: AsrSchool.shafi,
-    ),
+    act: load,
     expect: () => [
       isA<DailyPrayerContextLoading>(),
       isA<DailyPrayerContextFailed>(),
@@ -109,90 +96,88 @@ void main() {
   );
 
   blocTest<DailyPrayerContextCubit, DailyPrayerContextState>(
-    'fetchDailyPrayerContext: Failed state carries the typed Failure',
+    'Failed carries the typed Failure',
     build: () {
-      when(() => usecase.call(any())).thenAnswer(
-        (_) => Stream.value(
-          const Left(LocationPermissionDeniedFailure('denied')),
-        ),
-      );
+      answer(const Left(TimeoutFailure('timeout')));
       return DailyPrayerContextCubit(getDailyPrayerContext: usecase);
     },
-    act: (c) => c.fetchDailyPrayerContext(
-      method: CalculationMethod.auto,
-      school: AsrSchool.shafi,
-    ),
+    act: load,
     expect: () => [
       isA<DailyPrayerContextLoading>(),
       isA<DailyPrayerContextFailed>().having(
         (s) => s.failure,
         'failure',
-        isA<LocationPermissionDeniedFailure>(),
+        isA<TimeoutFailure>(),
       ),
     ],
   );
 
-  test(
-    'cancel in-flight (M4): second fetch cancels first; late emission from '
-    'first stream does not overwrite second result',
-    () async {
-      // First call: a stream we control — won't emit until we push.
-      final firstController =
-          StreamController<Either<Failure, DailyPrayerContext>>();
-
-      // Second call: emits a Loaded result immediately.
-      final secondCtx = ctx; // same ctx for simplicity
-
-      var callCount = 0;
-      when(() => usecase.call(any())).thenAnswer((_) {
-        callCount++;
-        if (callCount == 1) return firstController.stream;
-        return Stream.value(Right(secondCtx));
-      });
-
-      final cubit =
-          DailyPrayerContextCubit(getDailyPrayerContext: usecase);
-
-      // Start first fetch (emits Loading, then hangs).
-      unawaited(
-        cubit.fetchDailyPrayerContext(
-          method: CalculationMethod.auto,
-          school: AsrSchool.shafi,
-        ),
-      );
-
-      // Give the first fetch a moment to subscribe.
-      await Future<void>.delayed(Duration.zero);
-
-      // Start second fetch (cancels first, emits Loading then Loaded).
-      await cubit.fetchDailyPrayerContext(
-        method: CalculationMethod.mwl,
-        school: AsrSchool.hanafi,
-      );
-
-      // Allow the second stream to deliver its Loaded event.
-      await Future<void>.delayed(Duration.zero);
-
-      // Now emit from the (cancelled) first stream — should be ignored.
-      firstController.add(Right(ctx));
-      await Future<void>.delayed(Duration.zero);
-
-      // Final state must be Loaded (from the second fetch), not overwritten.
-      expect(cubit.state, isA<DailyPrayerContextLoaded>());
-
-      await firstController.close();
-      await cubit.close();
+  blocTest<DailyPrayerContextCubit, DailyPrayerContextState>(
+    'load from Failed emits Loading',
+    build: () {
+      answer(Right(makeContext()));
+      return DailyPrayerContextCubit(getDailyPrayerContext: usecase);
     },
+    seed: () => const DailyPrayerContextFailed(UnknownFailure('boom')),
+    act: load,
+    expect: () => [
+      isA<DailyPrayerContextLoading>(),
+      isA<DailyPrayerContextLoaded>(),
+    ],
   );
 
-  test('fetch after close is a no-op and does not throw', () async {
+  blocTest<DailyPrayerContextCubit, DailyPrayerContextState>(
+    'load from Loaded emits no Loading',
+    build: () {
+      answer(Right(makeContext()));
+      return DailyPrayerContextCubit(getDailyPrayerContext: usecase);
+    },
+    seed: () => DailyPrayerContextLoaded(makeContext()),
+    act: load,
+    expect: () => [isA<DailyPrayerContextLoaded>()],
+  );
+
+  test('first stream does not overwrite second result', () async {
+    final firstController =
+        StreamController<Either<Failure, DailyPrayerContext>>();
+    final secondContext = makeContext();
+    var callCount = 0;
+    when(() => usecase.call(any())).thenAnswer((_) {
+      callCount++;
+      if (callCount == 1) return firstController.stream;
+      return Stream.value(Right(secondContext));
+    });
+    final cubit = DailyPrayerContextCubit(getDailyPrayerContext: usecase);
+
+    unawaited(load(cubit));
+    await Future<void>.delayed(Duration.zero);
+    await cubit.load(
+      location: loc,
+      method: CalculationMethod.mwl,
+      school: AsrSchool.hanafi,
+    );
+    await Future<void>.delayed(Duration.zero);
+    firstController.add(const Left(UnknownFailure('late')));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      cubit.state,
+      isA<DailyPrayerContextLoaded>().having(
+        (s) => s.dailyPrayerContext,
+        'context',
+        same(secondContext),
+      ),
+    );
+
+    await firstController.close();
+    await cubit.close();
+  });
+
+  test('load after close is a no-op', () async {
     final cubit = DailyPrayerContextCubit(getDailyPrayerContext: usecase);
     await cubit.close();
 
-    await cubit.fetchDailyPrayerContext(
-      method: CalculationMethod.auto,
-      school: AsrSchool.shafi,
-    );
+    await load(cubit);
 
     verifyNever(() => usecase.call(any()));
   });

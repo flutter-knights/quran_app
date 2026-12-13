@@ -55,10 +55,7 @@ void initHome() {
 
   // UseCases
   sl.registerLazySingleton(
-    () => GetDailyPrayerContext(
-      prayerTimesRepository: sl(),
-      locationRepository: sl(),
-    ),
+    () => GetDailyPrayerContext(prayerTimesRepository: sl()),
   );
 
   sl.registerLazySingleton(

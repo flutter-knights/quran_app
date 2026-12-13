@@ -450,4 +450,17 @@ class PendingS {
   String get palette_neutralLight => _ar ? 'محايد فاتح' : 'Neutral Light';
   String get palette_slateDark => _ar ? 'أردوازي داكن' : 'Slate Dark';
   String get palette_slateLight => _ar ? 'أردوازي فاتح' : 'Slate Light';
+  String get location_tryAgain => _ar ? 'إعادة المحاولة' : 'Try again';
+  String get location_notFoundBody => _ar
+      ? 'تعذّر تحديد موقعك. حاول مرة أخرى بعد قليل.'
+      : 'We couldn\'t find your location. Try again in a moment.';
+  String get location_updated => _ar ? 'تم تحديث الموقع' : 'Location updated';
+  String get location_notFound =>
+      _ar ? 'تعذّر تحديد موقعك' : 'Couldn\'t find your location';
+  String get location_accessOff =>
+      _ar ? 'الوصول إلى الموقع متوقف' : 'Location access is off';
+  String get prayer_notUpdatedYet => _ar ? 'لم تُحدَّث بعد' : 'Not updated yet';
+  String get prayer_loadError => _ar
+      ? 'تعذّر تحميل مواقيت الصلاة، تحقق من الاتصال بالإنترنت ثم أعِد المحاولة'
+      : 'Couldn\'t load prayer times. Check your internet connection, then try again';
 }
