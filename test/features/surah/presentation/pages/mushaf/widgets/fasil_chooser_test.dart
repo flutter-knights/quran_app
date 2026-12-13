@@ -31,6 +31,7 @@ void main() {
     WidgetTester tester, {
     Map<FasilSlot, Place>? slots,
     AyahIdentifier? selected,
+    FasilTarget? target,
     FasilSlot? preselect,
     double textScale = 1,
   }) async {
@@ -61,7 +62,11 @@ void main() {
                 result = await FasilChooser.show(
                   context,
                   slots: placed,
-                  selected: selected,
+                  target:
+                      target ??
+                      (selected == null
+                          ? const FasilBrowse()
+                          : FasilAyahTarget(selected)),
                   preselect: preselect,
                 );
                 closed = true;
@@ -137,8 +142,56 @@ void main() {
       preselect: FasilSlot.hifz,
     );
     expect(find.byKey(const ValueKey('fasil-move-hifz')), findsNothing);
+    expect(find.byKey(const ValueKey('fasil-here-hifz')), findsOneWidget);
     expect(find.byKey(const ValueKey('fasil-move-wird')), findsOneWidget);
+    expect(find.text('ضع فاصلًا عند آل عمران ٦'), findsOneWidget);
+    expect(find.byKey(const ValueKey('fasil-all-places')), findsNothing);
   });
+
+  const pageTarget = FasilPageTarget(
+    page: 50,
+    anchor: AyahIdentifier(surah: 3, ayah: 1),
+    juz: 3,
+  );
+
+  testWidgets('saving a page marks ribbons already on it as here', (
+    tester,
+  ) async {
+    await open(tester, target: pageTarget, preselect: FasilSlot.wird);
+    expect(find.text('احفظ هذه الصفحة'), findsOneWidget);
+    expect(find.text('صفحة ٥٠ · آل عمران · الجزء ٣'), findsOneWidget);
+    expect(find.byKey(const ValueKey('fasil-here-hifz')), findsOneWidget);
+    expect(find.byKey(const ValueKey('fasil-move-hifz')), findsNothing);
+    expect(find.byKey(const ValueKey('fasil-go-hifz')), findsNothing);
+    expect(
+      tester.widget(find.byKey(const ValueKey('fasil-move-wird'))),
+      isA<FilledButton>(),
+    );
+    await tester.tap(find.byKey(const ValueKey('fasil-move-wird')));
+    await tester.pumpAndSettle();
+    expect(result, const FasilMoveHere(FasilSlot.wird));
+  });
+
+  testWidgets('a ribbon elsewhere offers go and move for a page', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      slots: {FasilSlot.hifz: place(FasilSlot.hifz, 2, 5)},
+      target: pageTarget,
+    );
+    expect(find.byKey(const ValueKey('fasil-go-hifz')), findsOneWidget);
+    expect(find.byKey(const ValueKey('fasil-move-hifz')), findsOneWidget);
+  });
+
+  for (final target in [pageTarget, const FasilBrowse()]) {
+    testWidgets('all places opens from ${target.runtimeType}', (tester) async {
+      await open(tester, target: target);
+      await tester.tap(find.byKey(const ValueKey('fasil-all-places')));
+      await tester.pumpAndSettle();
+      expect(result, const FasilOpenPlaces());
+    });
+  }
 
   testWidgets('with a selection placed rows move and unset rows place', (
     tester,

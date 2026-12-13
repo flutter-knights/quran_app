@@ -637,5 +637,17 @@
   "failure_serverStatus": "خطأ غير معروف في الخادم ({status}).",
   "@failure_serverStatus": {
     "placeholders": { "status": { "type": "int" } }
-  }
+  },
+  "fasil_savePage": "احفظ هذه الصفحة",
+  "fasil_pageCaption": "صفحة {page} · {surah} · الجزء {juz}",
+  "@fasil_pageCaption": {
+    "placeholders": { "page": { "type": "String" }, "surah": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "fasil_ayahTitle": "ضع فاصلًا عند {place}",
+  "@fasil_ayahTitle": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "fasil_ayahCaption": "اختر الشريط، ويمكنك التراجع بعدها.",
+  "fasil_here": "هنا",
+  "fasil_allPlaces": "كل أماكني"
 }

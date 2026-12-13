@@ -653,5 +653,17 @@
   "failure_serverStatus": "Unknown server error ({status}).",
   "@failure_serverStatus": {
     "placeholders": { "status": { "type": "int" } }
-  }
+  },
+  "fasil_savePage": "Save this page",
+  "fasil_pageCaption": "Page {page} · {surah} · Juz {juz}",
+  "@fasil_pageCaption": {
+    "placeholders": { "page": { "type": "String" }, "surah": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "fasil_ayahTitle": "Place a marker at {place}",
+  "@fasil_ayahTitle": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "fasil_ayahCaption": "Pick a ribbon; you can undo it.",
+  "fasil_here": "Here",
+  "fasil_allPlaces": "All my places"
 }

@@ -135,6 +135,62 @@ void main() {
     });
   });
 
+  group('pagePreselect', () {
+    Place at(FasilSlot slot, int ayah, int page) => Place(
+      id: '${slot.name}$ayah',
+      ayah: AyahIdentifier(surah: 2, ayah: ayah),
+      page: page,
+      slot: slot,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    const anchor = AyahIdentifier(surah: 2, ayah: 100);
+
+    test('no ribbons suggests الورد', () {
+      expect(
+        pagePreselect(slots: const {}, page: 15, anchor: anchor),
+        FasilSlot.wird,
+      );
+    });
+
+    test('ribbons on the page are skipped for the first unset slot', () {
+      expect(
+        pagePreselect(
+          slots: {FasilSlot.wird: at(FasilSlot.wird, 101, 15)},
+          page: 15,
+          anchor: anchor,
+        ),
+        FasilSlot.hifz,
+      );
+    });
+
+    test('the ribbon just behind the page is advanced', () {
+      expect(
+        pagePreselect(
+          slots: {
+            FasilSlot.wird: at(FasilSlot.wird, 40, 6),
+            FasilSlot.hifz: at(FasilSlot.hifz, 90, 14),
+            FasilSlot.muraja: at(FasilSlot.muraja, 101, 15),
+          },
+          page: 15,
+          anchor: anchor,
+        ),
+        FasilSlot.hifz,
+      );
+    });
+
+    test('every ribbon on the page suggests nothing', () {
+      expect(
+        pagePreselect(
+          slots: {for (final slot in FasilSlot.values) slot: at(slot, 101, 15)},
+          page: 15,
+          anchor: anchor,
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('FasilGeometry', () {
     test('at 40 px the ribbons fit the margin, 12 px apart', () {
       const g = FasilGeometry(40);

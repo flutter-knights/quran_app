@@ -17,6 +17,7 @@ class RunningHead extends StatelessWidget {
     required this.onOpenMenu,
     required this.onSearch,
     required this.onPlaces,
+    this.placesColor,
   });
 
   final String surahName;
@@ -26,6 +27,7 @@ class RunningHead extends StatelessWidget {
   final VoidCallback onOpenMenu;
   final VoidCallback onSearch;
   final VoidCallback onPlaces;
+  final Color? placesColor;
 
   @override
   Widget build(BuildContext context) {
@@ -36,12 +38,13 @@ class RunningHead extends StatelessWidget {
       String key,
       String tooltip,
       List<List<dynamic>> icon,
-      VoidCallback onPressed,
-    ) => IconButton(
+      VoidCallback onPressed, {
+      Color? color,
+    }) => IconButton(
       key: ValueKey(key),
       tooltip: tooltip,
       onPressed: onPressed,
-      icon: HugeIcon(icon: icon, color: colors.ink),
+      icon: HugeIcon(icon: icon, color: color ?? colors.ink),
     );
     return Material(
       color: colors.background,
@@ -88,9 +91,10 @@ class RunningHead extends StatelessWidget {
                   ),
                   button(
                     'head-places',
-                    s.menu_places,
+                    s.fasil_savePage,
                     HugeIcons.strokeRoundedBookmark02,
                     onPlaces,
+                    color: placesColor,
                   ),
                 ],
               ),

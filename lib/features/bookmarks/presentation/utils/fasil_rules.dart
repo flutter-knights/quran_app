@@ -66,6 +66,24 @@ FasilSlot chooserPreselect({
       .key;
 }
 
+FasilSlot? pagePreselect({
+  required Map<FasilSlot, Place> slots,
+  required int page,
+  required AyahIdentifier anchor,
+}) {
+  final elsewhere = {
+    for (final e in slots.entries)
+      if (e.value.page != page) e.key: e.value,
+  };
+  if (elsewhere.isNotEmpty) {
+    return chooserPreselect(slots: elsewhere, page: page, at: anchor);
+  }
+  for (final slot in FasilSlot.values) {
+    if (!slots.containsKey(slot)) return slot;
+  }
+  return null;
+}
+
 List<double> layoutTailTops(List<double> wanted, {required double pageHeight}) {
   final tops = [for (final w in wanted) max(w, fasilClusterHeight)];
   for (var i = 1; i < tops.length; i++) {

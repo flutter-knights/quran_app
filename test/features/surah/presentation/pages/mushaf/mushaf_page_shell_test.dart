@@ -2,6 +2,9 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
+import 'package:quran_app/features/settings/data/models/settings_model.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/helper%20functions/numeral_helpers.dart';
@@ -639,6 +642,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('head-places')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('fasil-all-places')));
+    await tester.pumpAndSettle();
     expect(find.text('أماكني'), findsOneWidget);
     Navigator.of(tester.element(find.text('أماكني'))).pop();
     await tester.pumpAndSettle();
@@ -646,6 +651,49 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('foot-display')));
     await tester.pumpAndSettle();
     expect(find.byType(DisplaySheet), findsOneWidget);
+  });
+
+  testWidgets('the bookmark saves this page in two taps', (tester) async {
+    setUpMushafHarness(pageService: _FirstAyahPages());
+    final fawasil = FakeFasilCubit();
+    await pump(tester, fawasil: fawasil);
+
+    await tester.tap(find.byKey(const ValueKey('head-places')));
+    await tester.pumpAndSettle();
+    expect(find.text('احفظ هذه الصفحة'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('fasil-move-wird')));
+    await tester.pumpAndSettle();
+
+    expect(fawasil.moves.last, (FasilSlot.wird, _FirstAyahPages.first));
+  });
+
+  testWidgets('the bookmark takes the colour of a ribbon on the page', (
+    tester,
+  ) async {
+    final hifz = fasilPlace(FasilSlot.hifz, _a6);
+    final fawasil = FakeFasilCubit(
+      FasilState(slots: {FasilSlot.hifz: hifz}, loaded: true),
+    );
+    await pump(
+      tester,
+      state: _state(page: hifz.page),
+      args: MushafArgs(page: hifz.page),
+      fawasil: fawasil,
+    );
+
+    final icon = tester.widget<HugeIcon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('head-places')),
+        matching: find.byType(HugeIcon),
+      ),
+    );
+    expect(
+      icon.color,
+      const SettingsModel(
+        isFormat12Hours: false,
+        isArabic: true,
+      ).mushafPaper.ribbon(FasilSlot.hifz),
+    );
   });
 
   testWidgets('menu display opens the display sheet', (tester) async {
@@ -1940,4 +1988,14 @@ void main() {
       expect(h.repo.saved?.ayah, isNull);
     });
   });
+}
+
+class _FirstAyahPages implements QuranPageService {
+  static const first = AyahIdentifier(surah: 2, ayah: 6);
+
+  @override
+  int getPageForAyah(int s, int a) => 1;
+
+  @override
+  AyahIdentifier? getFirstAyahOfPage(int p) => first;
 }

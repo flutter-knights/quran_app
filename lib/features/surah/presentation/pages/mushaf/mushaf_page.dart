@@ -18,6 +18,7 @@ import '../../../../../core/localization/pending_s.dart';
 import '../../../../../core/utils/screen_wake.dart';
 import '../../../../bookmarks/domain/entities/fasil_slot.dart';
 import '../../../../bookmarks/presentation/cubit/fasil_cubit.dart';
+import '../../../../bookmarks/presentation/cubit/fasil_state.dart';
 import '../../../../bookmarks/presentation/pages/widgets/places_sheet.dart';
 import '../../../../bookmarks/presentation/utils/fasil_rules.dart';
 import '../../../../bookmarks/presentation/utils/place_labels.dart';
@@ -467,33 +468,64 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _settingsCubit.markDownloadHintSeen();
   }
 
-  Future<void> _openFawasil(FasilSlot? preselect) async {
-    final fawasil = context.read<FasilCubit>();
+  Future<void> _placeFasil([FasilSlot? tapped]) async {
     final state = _mushafCubit.state;
-    final selected = (state.selectedAyah?.ayah ?? 0) > 0
-        ? state.selectedAyah
-        : null;
-    final pre =
-        preselect ??
-        (selected == null
-            ? null
-            : chooserPreselect(
-                slots: fawasil.state.slots,
-                page: state.currentPage,
-                at: selected,
-              ));
+    final selected = state.selectedAyah;
+    if (selected == null || selected.ayah == 0) return _browseFawasil();
+    await _chooseFasil(
+      FasilAyahTarget(selected),
+      anchor: selected,
+      preselect:
+          tapped ??
+          chooserPreselect(
+            slots: context.read<FasilCubit>().state.slots,
+            page: state.currentPage,
+            at: selected,
+          ),
+    );
+  }
+
+  Future<void> _browseFawasil() => _chooseFasil(const FasilBrowse());
+
+  Future<void> _savePage() async {
+    final page = _mushafCubit.state.currentPage;
+    final anchor = sl<QuranPageService>().getFirstAyahOfPage(page);
+    if (anchor == null) return _browseFawasil();
+    await _chooseFasil(
+      FasilPageTarget(
+        page: page,
+        anchor: anchor,
+        juz: sl<QuranMetaService>().getPageMeta(page).juz,
+      ),
+      anchor: anchor,
+      preselect: pagePreselect(
+        slots: context.read<FasilCubit>().state.slots,
+        page: page,
+        anchor: anchor,
+      ),
+    );
+  }
+
+  Future<void> _chooseFasil(
+    FasilTarget target, {
+    AyahIdentifier? anchor,
+    FasilSlot? preselect,
+  }) async {
+    final fawasil = context.read<FasilCubit>();
     final choice = await FasilChooser.show(
       context,
       slots: fawasil.state.slots,
-      selected: selected,
-      preselect: pre,
+      target: target,
+      preselect: preselect,
     );
     if (!mounted) return;
     switch (choice) {
       case FasilGo(:final place):
         _jumpInPlace(place.page, focus: place.ayah);
       case FasilMoveHere(:final slot):
-        await _moveFasil(fawasil, slot, selected!);
+        if (anchor != null) await _moveFasil(fawasil, slot, anchor);
+      case FasilOpenPlaces():
+        await _openPlaces();
       case null:
         break;
     }
@@ -697,16 +729,24 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                     builder: (context, head) {
                       final (page, surah) = head;
                       final meta = sl<QuranMetaService>().getPageMeta(page);
-                      return RunningHead(
-                        surahName: surah == null
-                            ? ''
-                            : surahDisplayName(context, surah),
-                        juz: meta.juz,
-                        colors: colors,
-                        onBack: () => context.pop(),
-                        onOpenMenu: _openMenu,
-                        onSearch: () => _openMenu(search: true),
-                        onPlaces: _openPlaces,
+                      return BlocSelector<FasilCubit, FasilState, FasilSlot?>(
+                        selector: (s) => FasilSlot.values
+                            .where((slot) => s.slots[slot]?.page == page)
+                            .firstOrNull,
+                        builder: (context, marked) => RunningHead(
+                          surahName: surah == null
+                              ? ''
+                              : surahDisplayName(context, surah),
+                          juz: meta.juz,
+                          colors: colors,
+                          onBack: () => context.pop(),
+                          onOpenMenu: _openMenu,
+                          onSearch: () => _openMenu(search: true),
+                          onPlaces: _savePage,
+                          placesColor: marked == null
+                              ? null
+                              : paper.ribbon(marked),
+                        ),
                       );
                     },
                   ),
@@ -783,7 +823,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                                     onListenFromSurahStart:
                                         _onListenFromSurahStart,
                                     onListenPage: _onPlayPage,
-                                    onFasil: () => _openFawasil(null),
+                                    onFasil: () => _placeFasil(),
                                     studying: _studying,
                                     onExpand: _openStudy,
                                   ),
@@ -840,7 +880,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                               onBack: _closeStudy,
                               onStep: _stepAyah,
                               onListen: _onListen,
-                              onFasil: () => _openFawasil(null),
+                              onFasil: () => _placeFasil(),
                             ),
                           ),
                         ],
@@ -915,7 +955,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(bottom: _scrollPageGap),
               child: MushafPageView(
                 pageNumber: i + 1,
-                onOpenFawasil: _openFawasil,
+                onOpenFawasil: _placeFasil,
                 onHoldAyah: _onHoldAyah,
               ),
             ),
@@ -950,7 +990,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           itemBuilder: (_, i) => Center(
             child: MushafPageView(
               pageNumber: i + 1,
-              onOpenFawasil: _openFawasil,
+              onOpenFawasil: _placeFasil,
               onHoldAyah: _onHoldAyah,
             ),
           ),
