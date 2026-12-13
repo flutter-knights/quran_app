@@ -7,6 +7,7 @@ import 'dart:ui' show Rect;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_grid.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
 
 import '../../mushaf_bounds_fixture.dart';
@@ -15,10 +16,10 @@ const _width = 1536;
 
 typedef _LineInk = ({int top, Uint32List pixels});
 
-Future<Uint32List> _page(int page) async {
-  final codec = await ui.instantiateImageCodec(
-    File(AssetsDir.mushafPage(page)).readAsBytesSync(),
-  );
+Future<Uint32List> _page(int page) => _layer(AssetsDir.mushafPage(page));
+
+Future<Uint32List> _layer(String path) async {
+  final codec = await ui.instantiateImageCodec(File(path).readAsBytesSync());
   final image = (await codec.getNextFrame()).image;
   codec.dispose();
   final rgba = (await image.toByteData())!;
@@ -43,6 +44,26 @@ List<_LineInk> _lines(Uint32List page) => [
 
 bool _kept(_LineInk ink, int x, int y) =>
     ink.pixels[(y - ink.top) * _width + x] >>> 24 != 0;
+
+Rect? _inkBounds(Uint32List pixels) {
+  var left = _width, top = -1, right = -1, bottom = -1;
+  for (var i = 0; i < pixels.length; i++) {
+    if (pixels[i] >>> 24 == 0) continue;
+    final x = i % _width;
+    final y = i ~/ _width;
+    if (top < 0) top = y;
+    bottom = y;
+    left = math.min(left, x);
+    right = math.max(right, x);
+  }
+  if (top < 0) return null;
+  return Rect.fromLTRB(
+    left.toDouble(),
+    top.toDouble(),
+    right + 1.0,
+    bottom + 1.0,
+  );
+}
 
 void main() {
   testWidgets(
@@ -113,6 +134,32 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 5)),
   );
+
+  testWidgets('every ink and accent layer fits inside the reader window', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      const window = Rect.fromLTRB(
+        PageCrop.side,
+        PageCrop.top,
+        1536 - PageCrop.side,
+        PageCrop.bottom,
+      );
+      final outside = <String>[];
+      for (var page = 1; page <= 604; page++) {
+        for (final path in [
+          AssetsDir.mushafPage(page),
+          AssetsDir.mushafPageAccent(page),
+        ]) {
+          final bounds = _inkBounds(await _layer(path));
+          if (bounds != null && window.intersect(bounds) != bounds) {
+            outside.add('$path $bounds');
+          }
+        }
+      }
+      expect(outside, isEmpty);
+    });
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   testWidgets('a cut row keeps its own marks and drops the next line', (
     tester,
