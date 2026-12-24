@@ -8,6 +8,7 @@ import 'package:quran_app/features/adhkar/presentation/pages/adhkar_favourites_p
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_hub_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_reading_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_search_page.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/adhkar_session_page.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/ahadith_list_page.dart';
@@ -221,6 +222,13 @@ abstract class AppRouter {
         pageBuilder: _fadePage(
           builder: (context, state) =>
               AdhkarReadingPage(args: state.extra as AdhkarReadingArgs),
+        ),
+      ),
+      GoRoute(
+        path: adhkarSessionPath,
+        pageBuilder: _fadePage(
+          builder: (context, state) =>
+              AdhkarSessionPage(args: state.extra as AdhkarSessionArgs),
         ),
       ),
       GoRoute(

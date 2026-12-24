@@ -126,7 +126,7 @@ The pager holds the leaves and, last, the end page. The source row and the zone 
 1. Counts on release anywhere in the zone, each finger separately, ignoring travel over 40 px. A release counts only if that finger went down while the zone was accepting touches for the same dhikr. It never waits for an animation.
 2. Light haptic per count, medium at each ten, heavy at the last.
 3. **Settle**, after the last repetition: the zone shows a tick and ignores touches. When the next page is a one-time dhikr or the end page, it waits until no touch has arrived for 700 ms (350 ms if the finished dhikr was itself one-time), and every extra touch restarts the wait. When the next dhikr is repeated and not yet complete, the wait is a fixed 400 ms, so a run of 33, 33, 34 never stalls. Then the page moves on, and a double light haptic says the new dhikr accepts touches.
-4. With «الانتقال التلقائي» off, or a screen reader on, the same wait runs, the page stays, and the next new tap moves on. A finished dhikr the reader returns to behaves the same way.
+4. With «الانتقال التلقائي» off, or a screen reader on, the same wait runs, the page stays, and the next new tap moves on. A finished dhikr the reader returns to behaves the same way: a tap turns the page at once, and the new page then ignores the zone until no touch has arrived for 700 ms, so tapping on cannot complete it unread.
 5. «تراجع» takes one repetition off the dhikr on screen and cancels a pending move. If that dhikr is at zero and was reached by an automatic move, it goes back one page and takes off that dhikr's last repetition. One step only. Otherwise, at zero, it is disabled.
 6. Swiping moves without counting, and nothing is marked as missed. Every dhikr keeps its own count.
 7. A swipe, a choice from the list, opening any sheet, leaving the page or going to the background cancels a pending move. From the start of a drag until the page rests, the zone ignores touches.
@@ -140,7 +140,7 @@ The pager holds the leaves and, last, the end page. The source row and the zone 
 - Otherwise: «وصلت إلى آخر الأذكار» with «متابعة ما بقي», which goes to the first incomplete dhikr.
 - Its buttons ignore touches for the first 700 ms. «العودة إلى الأذكار» pops when the hub opened the session and otherwise replaces it with the hub. The next set replaces the session.
 
-**Screen awake** through `ScreenWake.hold(this, …)`: held while the session is on top and the app is resumed; released on leaving, under another page, in the background, and after five minutes without a touch; taken again on the next touch.
+**Screen awake** through `ScreenWake.hold(this, …)`: held from opening the session and from every touch; released five minutes after the last touch, in the background and on leaving. **[call]** A page opened over the session (the full hadith) keeps the hold for the rest of those five minutes, since it is being read too.
 
 **Landscape**, and any window wider than tall and under 500 px high: leaf and zone side by side, zone 40% wide on the end side.
 
