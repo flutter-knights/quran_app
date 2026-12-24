@@ -26,7 +26,7 @@ class AppScreenAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     return Container(
-      height: 60,
+      constraints: const BoxConstraints(minHeight: 60),
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         border: Border(

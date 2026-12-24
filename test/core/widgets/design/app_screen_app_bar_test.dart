@@ -34,4 +34,29 @@ void main() {
     expect(tester.getSize(find.text(title)).height, lessThan(32));
     expect(tester.getSize(find.byType(IconChip).last).width, 38);
   });
+
+  testWidgets('it keeps 60 px and grows only for large text', (tester) async {
+    Future<double> heightAt(double scale) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: const MaterialApp(
+            useInheritedMediaQuery: true,
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: AppScreenAppBar(title: 'السفر', label: '٢ من ٥'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      return tester.getSize(find.byType(AppScreenAppBar)).height;
+    }
+
+    expect(await heightAt(1), 60);
+    expect(await heightAt(3), greaterThan(60));
+  });
 }

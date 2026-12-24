@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:go_transitions/go_transitions.dart';
+import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/adhkar_category_page.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/adhkar_favourites_page.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/adhkar_hub_page.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/adhkar_reading_page.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/adhkar_search_page.dart';
+import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/ahadith_list_page.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/books_list_page.dart';
@@ -194,6 +201,38 @@ abstract class AppRouter {
             final extra = state.extra as ({Hadith hadith, String bookSlug});
             return HadithPage(hadith: extra.hadith, bookSlug: extra.bookSlug);
           },
+        ),
+      ),
+      GoRoute(
+        path: adhkarPath,
+        pageBuilder: _fadePage(
+          builder: (context, state) => const AdhkarHubPage(),
+        ),
+      ),
+      GoRoute(
+        path: adhkarCategoryPath,
+        pageBuilder: _fadePage(
+          builder: (context, state) =>
+              AdhkarCategoryPage(id: state.extra as AdhkarCategoryId),
+        ),
+      ),
+      GoRoute(
+        path: adhkarReadingPath,
+        pageBuilder: _fadePage(
+          builder: (context, state) =>
+              AdhkarReadingPage(args: state.extra as AdhkarReadingArgs),
+        ),
+      ),
+      GoRoute(
+        path: adhkarFavouritesPath,
+        pageBuilder: _fadePage(
+          builder: (context, state) => const AdhkarFavouritesPage(),
+        ),
+      ),
+      GoRoute(
+        path: adhkarSearchPath,
+        pageBuilder: _fadePage(
+          builder: (context, state) => const AdhkarSearchPage(),
         ),
       ),
     ],

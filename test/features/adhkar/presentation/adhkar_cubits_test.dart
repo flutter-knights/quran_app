@@ -11,11 +11,10 @@ import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubi
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_moment_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_prefs_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
-import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
-import 'package:quran_app/features/notifications/domain/usecases/get_cached_prayer_days.dart';
 
 import '../../notifications/presentation/alerts_test_harness.dart';
 import '../adhkar_fixture.dart';
+import 'adhkar_harness.dart';
 
 class _FakeRepository implements AdhkarRepository {
   final results = <Either<Failure, List<AdhkarCategory>>>[];
@@ -24,17 +23,6 @@ class _FakeRepository implements AdhkarRepository {
   @override
   Future<Either<Failure, List<AdhkarCategory>>> getAdhkar() async =>
       results[calls++];
-}
-
-class _FakeDays implements GetCachedPrayerDays {
-  List<PrayerTimes> days = [cairoTimes];
-
-  @override
-  Future<List<PrayerTimes>> call(GetCachedPrayerDaysParams params) async =>
-      days;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -187,7 +175,7 @@ void main() {
       'it emits when the hour after a prayer ends, not every minute',
       () async {
         now = DateTime(2026, 12, 24, 12, 50);
-        final cubit = AdhkarMomentCubit(_FakeDays(), clock: () => now);
+        final cubit = AdhkarMomentCubit(FakePrayerDays(), clock: () => now);
         final emitted = <bool?>[];
         final sub = cubit.stream.listen((m) => emitted.add(m?.isAfterPrayer));
         await cubit.refresh();
@@ -203,7 +191,7 @@ void main() {
     );
 
     test('no cached day means no moment', () async {
-      final cubit = AdhkarMomentCubit(_FakeDays()..days = []);
+      final cubit = AdhkarMomentCubit(FakePrayerDays()..days = []);
       await cubit.refresh();
       expect(cubit.state, isNull);
     });

@@ -7,9 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_moment_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_prefs_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
+import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
+import 'package:quran_app/features/notifications/domain/usecases/get_cached_prayer_days.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 import '../../notifications/presentation/alerts_test_harness.dart';
@@ -28,6 +32,17 @@ class FakeCatalog extends Cubit<AdhkarCatalogState>
   void show(AdhkarCatalogState state) => emit(state);
 }
 
+class FakePrayerDays implements GetCachedPrayerDays {
+  List<PrayerTimes> days = [cairoTimes];
+
+  @override
+  Future<List<PrayerTimes>> call(GetCachedPrayerDaysParams params) async =>
+      days;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> loadAdhkarFonts() async {
   await loadAppFonts();
   final loader = FontLoader('ScheherazadeNew');
@@ -41,12 +56,13 @@ Future<void> loadAdhkarFonts() async {
 }
 
 class AdhkarHarness {
-  AdhkarHarness({DateTime? now}) : now = now ?? DateTime(2026, 12, 24, 17, 30) {
+  AdhkarHarness({DateTime? now}) : now = now ?? DateTime(2026, 12, 24, 16, 30) {
     HydratedBloc.storage = MemStorage();
   }
 
   DateTime now;
   final catalog = FakeCatalog();
+  final prayerDays = FakePrayerDays();
   final pushed = <({String path, Object? extra})>[];
   late final settings = SettingsCubit();
   late final prefs = AdhkarPrefsCubit();
@@ -61,6 +77,10 @@ class AdhkarHarness {
     String locale = 'ar',
     MediaQueryData Function(MediaQueryData)? media,
   }) async {
+    if (!sl.isRegistered<AdhkarMomentCubit>()) {
+      sl.registerFactory(() => AdhkarMomentCubit(prayerDays, clock: () => now));
+      addTearDown(() => sl.unregister<AdhkarMomentCubit>());
+    }
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
