@@ -25,3 +25,37 @@ _Avoid_: location error, failure
 **Place**:
 A reading position the user keeps (a فاصل or a saved ayah), listed in «أماكني». Not a geographic location.
 _Avoid_: location, bookmark position
+
+## Adhkar
+
+**Dhikr**:
+One remembrance or du'a with its words, its repetitions and the hadith or verse it comes from. The plural is adhkar.
+_Avoid_: zikr, prayer, item text
+
+**Adhkar set**:
+A fixed, ordered list of adhkar that is counted through from beginning to end, such as the morning adhkar.
+_Avoid_: session, playlist, category (when counting is meant)
+
+**Occasion**:
+A group of du'as for a situation, such as travel, that is read and not counted.
+_Avoid_: topic, tag
+
+**Set progress**:
+Where the reader is in one adhkar set and how many repetitions of each dhikr are counted. It goes stale some hours after the last touch, and then the set starts clean.
+_Avoid_: streak, history, score
+
+**Virtue** (الفضل):
+What the hadith promises for a dhikr, always quoted, never paraphrased.
+_Avoid_: benefit, reward text
+
+**Hadith reference**:
+A book and a hadith number. It carries no grade.
+_Avoid_: citation, takhrij
+
+**Settle**:
+The pause after a dhikr's last repetition, while leftover taps are ignored, before the next dhikr appears.
+_Avoid_: debounce, lock
+
+**Strand**:
+The line of beads in the counting zone. A bead is one repetition, never one dhikr.
+_Avoid_: progress bar, subha
