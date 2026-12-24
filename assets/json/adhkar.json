@@ -2,7 +2,6 @@
   "categories": [
     {
       "id": "morning",
-      "kind": "set",
       "title": {
         "ar": "أذكار الصباح",
         "en": "Morning adhkar"
@@ -243,7 +242,6 @@
     },
     {
       "id": "evening",
-      "kind": "set",
       "title": {
         "ar": "أذكار المساء",
         "en": "Evening adhkar"
@@ -471,7 +469,6 @@
     },
     {
       "id": "afterPrayer",
-      "kind": "set",
       "title": {
         "ar": "أذكار بعد الصلاة",
         "en": "After prayer"
@@ -642,7 +639,6 @@
     },
     {
       "id": "sleep",
-      "kind": "set",
       "title": {
         "ar": "أذكار النوم",
         "en": "Before sleep"
@@ -842,7 +838,6 @@
     },
     {
       "id": "waking",
-      "kind": "set",
       "title": {
         "ar": "أذكار الاستيقاظ",
         "en": "On waking"
@@ -878,7 +873,6 @@
     },
     {
       "id": "tasbih",
-      "kind": "set",
       "title": {
         "ar": "التسبيح والاستغفار",
         "en": "Glorification and seeking forgiveness"
@@ -1010,7 +1004,6 @@
     },
     {
       "id": "travel",
-      "kind": "occasion",
       "title": {
         "ar": "السفر",
         "en": "Travel"
@@ -1096,7 +1089,6 @@
     },
     {
       "id": "home",
-      "kind": "occasion",
       "title": {
         "ar": "البيت والطعام واللباس",
         "en": "Home, food and clothing"
@@ -1279,7 +1271,6 @@
     },
     {
       "id": "mosque",
-      "kind": "occasion",
       "title": {
         "ar": "الوضوء والأذان والمسجد",
         "en": "Wudu, adhan and mosque"
@@ -1417,7 +1408,6 @@
     },
     {
       "id": "prayer",
-      "kind": "occasion",
       "title": {
         "ar": "أدعية الصلاة",
         "en": "Within the prayer"
@@ -1599,7 +1589,6 @@
     },
     {
       "id": "distress",
-      "kind": "occasion",
       "title": {
         "ar": "الكرب والهم والدَّين",
         "en": "Distress, worry and debt"
@@ -1733,7 +1722,6 @@
     },
     {
       "id": "illness",
-      "kind": "occasion",
       "title": {
         "ar": "المرض وعيادة المريض",
         "en": "Illness and visiting the sick"
@@ -1861,7 +1849,6 @@
     },
     {
       "id": "night",
-      "kind": "occasion",
       "title": {
         "ar": "الاستيقاظ في الليل",
         "en": "Waking in the night"
@@ -1910,7 +1897,6 @@
     },
     {
       "id": "nature",
-      "kind": "occasion",
       "title": {
         "ar": "المطر والريح",
         "en": "Rain and wind"
@@ -1975,7 +1961,6 @@
     },
     {
       "id": "comprehensive",
-      "kind": "occasion",
       "title": {
         "ar": "أدعية جامعة",
         "en": "Comprehensive du'as"
@@ -2158,7 +2143,6 @@
     },
     {
       "id": "quranDuas",
-      "kind": "occasion",
       "title": {
         "ar": "أدعية من القرآن",
         "en": "Du'as from the Quran"

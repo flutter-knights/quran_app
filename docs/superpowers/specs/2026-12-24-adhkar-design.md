@@ -39,7 +39,7 @@ Give the app a place for daily adhkar and du'as that is worthy of the mushaf nex
 - **Occasions** (read, not counted): travel, home, mosque, prayer, distress, illness, night, nature, comprehensive, quranDuas.
 
 ```json
-{"id":"morning","kind":"set","title":{"ar":"…","en":"…"},"items":[
+{"id":"morning","title":{"ar":"…","en":"…"},"items":[
   {"id":"morning-asbahna","title":{"ar":"…","en":"…"},
    "text":"…"  |  "quran":[[112,1,4]], "skip":3,
    "count":1,
