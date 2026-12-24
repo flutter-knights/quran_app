@@ -315,6 +315,32 @@ void main() {
       );
     });
 
+    testWidgets('dragging back during the page turn is respected', (
+      tester,
+    ) async {
+      await open(tester, evening, at: threes);
+      await tapZone(tester, 3);
+      await tester.pump(ms * 200);
+      final finger = await tester.startGesture(
+        tester.getTopLeft(find.byType(PageView)) + const Offset(180, 60),
+      );
+      final pager = tester.widget<PageView>(find.byType(PageView)).controller!;
+      while (pager.page == threes) {
+        await tester.pump(ms * 16);
+      }
+      await tester.pump(ms * 32);
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(-25, 0));
+        await tester.pump(ms * 16);
+      }
+      await finger.up();
+      await frames(tester);
+      expect(
+        find.text(_position(threes + 1, evening.items.length)),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('turning the phone during the page turn keeps the target', (
       tester,
     ) async {
@@ -468,6 +494,16 @@ void main() {
       expect(harness.pushed.single.path, AppRouter.adhkarPath);
     });
 
+    void allBut(int gap, AdhkarHarness h) {
+      for (final (index, dhikr) in evening.items.indexed) {
+        if (index == gap) continue;
+        for (var i = 0; i < dhikr.count; i++) {
+          h.progress.count(evening.id, dhikr);
+        }
+      }
+      h.progress.moveTo(evening.id, evening.items[gap]);
+    }
+
     testWidgets('filling the last gap finishes the set and shows the end', (
       tester,
     ) async {
@@ -475,20 +511,41 @@ void main() {
         tester,
         evening,
         at: threes,
-        before: (h) {
-          for (final (index, dhikr) in evening.items.indexed) {
-            if (index == threes) continue;
-            for (var i = 0; i < dhikr.count; i++) {
-              h.progress.count(evening.id, dhikr);
-            }
-          }
-          h.progress.moveTo(evening.id, evening.items[threes]);
-        },
+        before: (h) => allBut(threes, h),
       );
       await tapZone(tester, 3);
       expect(harness.progress.statusOf(evening), const SetFinished());
       await rest(tester);
       expect(find.text('تمّ بحمد الله'), findsOneWidget);
+    });
+
+    testWidgets('without automatic move the next tap goes to the end, and a '
+        'reader who swipes back still turns page by page', (tester) async {
+      await open(
+        tester,
+        evening,
+        at: threes,
+        before: (h) {
+          allBut(threes, h);
+          h.prefs.setAutoAdvance(false);
+        },
+      );
+      await tapZone(tester, 3);
+      await rest(tester);
+      expect(find.text('لمسة للانتقال'), findsOneWidget);
+      await tapZone(tester);
+      await rest(tester);
+      expect(find.text('تمّ بحمد الله'), findsOneWidget);
+
+      final length = evening.items.length;
+      for (var i = 0; i < 2; i++) {
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1200);
+        await rest(tester);
+      }
+      expect(find.text(_position(length - 1, length)), findsOneWidget);
+      await tapZone(tester);
+      await rest(tester);
+      expect(find.text(_position(length, length)), findsOneWidget);
     });
 
     testWidgets('from the hub it goes back to the hub', (tester) async {

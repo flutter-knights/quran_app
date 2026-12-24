@@ -35,7 +35,10 @@ class CurrentAdhkarCard extends StatelessWidget {
         final due =
             moment.isAfterPrayer ||
             moment.currentSet != null &&
-                progress.state[moment.currentSet]?.finishedAt == null;
+                progress.state[moment.currentSet]?.finishedAt == null ||
+            progress.state.entries.any(
+              (saved) => saved.key.isTimed && saved.value.finishedAt == null,
+            );
         final rows = switch (catalog) {
           AdhkarCatalogLoading() when due => const [
             SizedBox(height: _rowHeight),

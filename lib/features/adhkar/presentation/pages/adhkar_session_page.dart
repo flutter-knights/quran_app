@@ -85,6 +85,7 @@ class _SessionState extends State<_Session> {
   late final PageController _pager;
   late int _page;
   int? _target;
+  bool _endsNext = false;
   String? _autoMovedTo;
   bool _afterTap = false;
   String _spoken = '';
@@ -95,9 +96,7 @@ class _SessionState extends State<_Session> {
 
   bool _isComplete(Dhikr dhikr) => _saved?.isComplete(dhikr) ?? false;
 
-  bool get _isWhole => _items.every(_isComplete);
-
-  int get _nextPage => _isWhole ? _items.length : _page + 1;
+  int get _nextPage => _endsNext ? _items.length : _page + 1;
 
   @override
   void initState() {
@@ -139,7 +138,7 @@ class _SessionState extends State<_Session> {
     final dhikr = _items[_page];
     if (_isComplete(dhikr)) {
       _afterTap = true;
-      _goTo(_page + 1);
+      _goTo(_nextPage);
       return;
     }
     final step = _progress.count(_id, dhikr);
@@ -152,7 +151,10 @@ class _SessionState extends State<_Session> {
       return;
     }
     HapticFeedback.heavyImpact();
-    if (_isWhole) _progress.finish(_id);
+    if (_items.every(_isComplete)) {
+      _progress.finish(_id);
+      _endsNext = true;
+    }
     final next = _nextPage < _items.length ? _items[_nextPage] : null;
     setState(() {
       _spoken = PendingS.of(context).adhkar_complete;
@@ -182,6 +184,7 @@ class _SessionState extends State<_Session> {
     final dhikr = _items[_page];
     final wasMovedHere = _autoMovedTo == dhikr.id;
     _autoMovedTo = null;
+    _endsNext = false;
     _spoken = '';
     if ((_saved?.countOf(dhikr) ?? 0) > 0) {
       _progress.undo(_id, dhikr);
@@ -209,7 +212,13 @@ class _SessionState extends State<_Session> {
 
   bool _onScroll(ScrollNotification notification) {
     if (notification.metrics.axis != Axis.horizontal) return false;
-    if (notification case ScrollStartNotification(dragDetails: _?)) {
+    final dragged = switch (notification) {
+      ScrollStartNotification(:final dragDetails) => dragDetails != null,
+      ScrollUpdateNotification(:final dragDetails) =>
+        dragDetails != null && _target != null,
+      _ => false,
+    };
+    if (dragged) {
       setState(() {
         _gate.hold();
         _target = null;
@@ -242,7 +251,10 @@ class _SessionState extends State<_Session> {
       } else {
         _gate.ready();
       }
-      if (moved) _spoken = _arrivalWords(page);
+      if (moved) {
+        _spoken = _arrivalWords(page);
+        _endsNext = false;
+      }
     });
     if (!moved) return;
     _focusPage();
@@ -334,6 +346,7 @@ class _SessionState extends State<_Session> {
 
   void _startOver() {
     _autoMovedTo = null;
+    _endsNext = false;
     _afterTap = false;
     _goTo(0);
   }
