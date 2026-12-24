@@ -190,7 +190,7 @@ lib/features/adhkar/
 - **Verses become words once**, in the repository, so list, search, share and leaf cannot disagree about the basmala.
 - **Home** gets one widget, `CurrentAdhkarCard`, which knows nothing about Home. Rows select only their own set.
 - **Routes**, all through `_fadePage`: `/adhkar`, `/adhkarFavourites`, `/adhkarSearch` (no extra); `/adhkarCategory` (category id); `/adhkarReading` (dhikr ids, index; the bar names the category of the du'a on screen); `/adhkarSession` (category id, whether the hub opened it, and the moment it was opened at, so the end page can offer the current set).
-- **Shared changes**: `verseWithoutBasmala(surah, ayah)` in `basmala_helpers.dart`, with `ayahVerseText` calling it; `findHadith` extracted from `bookmarks_page.dart`, each caller keeping its own messages; `TextStyle.sized()` in `typography_styles.dart` for runtime sizes; `AppScreenAppBar` titles get one line with ellipsis so two trailing chips fit at 360 px.
+- **Shared changes**: `verseWithoutBasmala(surah, ayah)` in `basmala_helpers.dart`, with `ayahVerseText` calling it; `hadithBookTitle` replaces four private copies of the same lookup (the hadith itself comes from the existing `GetHadithByNumber`); `TextStyle.sized()` in `typography_styles.dart` for runtime sizes; `AppScreenAppBar` titles get one line with ellipsis so two trailing chips fit at 360 px.
 - **Strings**: `PendingS` and both ARB files, keys `adhkar_*`.
 - Not `PrettierTap` for the zone: it waits 120 ms and has its own haptic.
 - Errors: the repository maps a broken asset to a `Failure`; hub and lists show `AppRetryMessage`.
