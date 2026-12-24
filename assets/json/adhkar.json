@@ -1,0 +1,2436 @@
+{
+  "categories": [
+    {
+      "id": "morning",
+      "kind": "set",
+      "title": {
+        "ar": "أذكار الصباح",
+        "en": "Morning adhkar"
+      },
+      "items": [
+        {
+          "id": "morning-ikhlas",
+          "title": {
+            "ar": "سورة الإخلاص",
+            "en": "Surah al-Ikhlas"
+          },
+          "quran": [
+            [
+              112,
+              1,
+              4
+            ]
+          ],
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3575"
+          },
+          "virtue": {
+            "text": "قُلْ، قُلْ هُوَ اللَّهُ أَحَدٌ، وَالْمُعَوِّذَتَيْنِ حِينَ تُمْسِي وَتُصْبِحُ ثَلَاثَ مَرَّاتٍ تَكْفِيكَ مِنْ كُلِّ شَيْءٍ"
+          },
+          "note": {
+            "ar": "الفضل لقراءة السور الثلاث معًا، ثلاث مرات.",
+            "en": "The reward is for reciting all three surahs together, three times."
+          }
+        },
+        {
+          "id": "morning-falaq",
+          "title": {
+            "ar": "سورة الفلق",
+            "en": "Surah al-Falaq"
+          },
+          "quran": [
+            [
+              113,
+              1,
+              5
+            ]
+          ],
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3575"
+          },
+          "virtue": {
+            "text": "قُلْ، قُلْ هُوَ اللَّهُ أَحَدٌ، وَالْمُعَوِّذَتَيْنِ حِينَ تُمْسِي وَتُصْبِحُ ثَلَاثَ مَرَّاتٍ تَكْفِيكَ مِنْ كُلِّ شَيْءٍ"
+          },
+          "note": {
+            "ar": "الفضل لقراءة السور الثلاث معًا، ثلاث مرات.",
+            "en": "The reward is for reciting all three surahs together, three times."
+          }
+        },
+        {
+          "id": "morning-nas",
+          "title": {
+            "ar": "سورة الناس",
+            "en": "Surah an-Nas"
+          },
+          "quran": [
+            [
+              114,
+              1,
+              6
+            ]
+          ],
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3575"
+          },
+          "virtue": {
+            "text": "قُلْ، قُلْ هُوَ اللَّهُ أَحَدٌ، وَالْمُعَوِّذَتَيْنِ حِينَ تُمْسِي وَتُصْبِحُ ثَلَاثَ مَرَّاتٍ تَكْفِيكَ مِنْ كُلِّ شَيْءٍ"
+          },
+          "note": {
+            "ar": "الفضل لقراءة السور الثلاث معًا، ثلاث مرات.",
+            "en": "The reward is for reciting all three surahs together, three times."
+          }
+        },
+        {
+          "id": "morning-asbahna",
+          "title": {
+            "ar": "أصبحنا وأصبح الملك لله",
+            "en": "We have entered the morning"
+          },
+          "text": "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6908"
+          },
+          "note": {
+            "ar": "يروي الحديث هذا الدعاء بصيغة المساء، وفيه أن النبي ﷺ كان يقوله في الصباح أيضًا: «أصبحنا وأصبح الملك لله». وهو هنا بصيغة الصباح.",
+            "en": "The hadith gives this du'a in its evening form and says the Prophet ﷺ also said it in the morning. It is shown here in the morning form."
+          }
+        },
+        {
+          "id": "morning-bika-asbahna",
+          "title": {
+            "ar": "اللهم بك أصبحنا",
+            "en": "By You we enter the morning"
+          },
+          "text": "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "5068"
+          }
+        },
+        {
+          "id": "morning-sayyid-istighfar",
+          "title": {
+            "ar": "سيد الاستغفار",
+            "en": "The best way to seek forgiveness"
+          },
+          "text": "اللَّهُمَّ أَنْتَ رَبِّي، لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6306"
+          },
+          "virtue": {
+            "text": "وَمَنْ قَالَهَا مِنَ النَّهَارِ مُوقِنًا بِهَا، فَمَاتَ مِنْ يَوْمِهِ قَبْلَ أَنْ يُمْسِيَ، فَهُوَ مِنْ أَهْلِ الْجَنَّةِ"
+          }
+        },
+        {
+          "id": "morning-afiyah",
+          "title": {
+            "ar": "سؤال العفو والعافية",
+            "en": "Asking for pardon and well-being"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، وَاحْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي",
+          "count": 1,
+          "source": {
+            "book": "ibn-e-majah",
+            "hadith": "3871"
+          }
+        },
+        {
+          "id": "morning-alim-al-ghayb",
+          "title": {
+            "ar": "الاستعاذة من شر النفس",
+            "en": "Refuge from the evil of the self"
+          },
+          "text": "اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ، فَاطِرَ السَّمَوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3392"
+          }
+        },
+        {
+          "id": "morning-bismillah",
+          "title": {
+            "ar": "بسم الله الذي لا يضر",
+            "en": "In the name of Allah, protection from harm"
+          },
+          "text": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ، وَهُوَ السَّمِيعُ الْعَلِيمُ",
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3388"
+          },
+          "virtue": {
+            "text": "وَمَنْ قَالَهَا حِينَ يُصْبِحُ ثَلَاثَ مَرَّاتٍ، لَمْ تُصِبْهُ فَجْأَةُ بَلَاءٍ حَتَّى يُمْسِيَ",
+            "source": {
+              "book": "abu-dawood",
+              "hadith": "5088"
+            }
+          }
+        },
+        {
+          "id": "morning-fitrah",
+          "title": {
+            "ar": "أصبحنا على فطرة الإسلام",
+            "en": "Upon the natural way of Islam"
+          },
+          "text": "أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَكَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
+          "count": 1,
+          "source": {
+            "book": "mishkat",
+            "hadith": "2415"
+          }
+        },
+        {
+          "id": "morning-tasbih",
+          "title": {
+            "ar": "سبحان الله وبحمده",
+            "en": "Glory and praise be to Allah"
+          },
+          "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+          "count": 100,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6843"
+          },
+          "virtue": {
+            "text": "لَمْ يَأْتِ أَحَدٌ يَوْمَ الْقِيَامَةِ بِأَفْضَلَ مِمَّا جَاءَ بِهِ، إِلَّا أَحَدٌ قَالَ مِثْلَ مَا قَالَ أَوْ زَادَ عَلَيْهِ"
+          }
+        },
+        {
+          "id": "morning-tahlil",
+          "title": {
+            "ar": "لا إله إلا الله وحده",
+            "en": "Declaring Allah's oneness"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "5077"
+          },
+          "virtue": {
+            "text": "كَانَ لَهُ عَدْلُ رَقَبَةٍ مِنْ وَلَدِ إِسْمَاعِيلَ، وَكُتِبَ لَهُ عَشْرُ حَسَنَاتٍ، وَحُطَّ عَنْهُ عَشْرُ سَيِّئَاتٍ، وَرُفِعَ لَهُ عَشْرُ دَرَجَاتٍ"
+          }
+        },
+        {
+          "id": "morning-adada-khalqih",
+          "title": {
+            "ar": "سبحان الله وبحمده عدد خلقه",
+            "en": "Glory and praise be to Allah, as many as His creation"
+          },
+          "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
+          "count": 3,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6913"
+          },
+          "virtue": {
+            "text": "لَقَدْ قُلْتُ بَعْدَكِ أَرْبَعَ كَلِمَاتٍ ثَلَاثَ مَرَّاتٍ، لَوْ وُزِنَتْ بِمَا قُلْتِ مُنْذُ الْيَوْمِ لَوَزَنَتْهُنَّ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "evening",
+      "kind": "set",
+      "title": {
+        "ar": "أذكار المساء",
+        "en": "Evening adhkar"
+      },
+      "items": [
+        {
+          "id": "evening-ikhlas",
+          "title": {
+            "ar": "سورة الإخلاص",
+            "en": "Surah al-Ikhlas"
+          },
+          "quran": [
+            [
+              112,
+              1,
+              4
+            ]
+          ],
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3575"
+          },
+          "virtue": {
+            "text": "قُلْ، قُلْ هُوَ اللَّهُ أَحَدٌ، وَالْمُعَوِّذَتَيْنِ حِينَ تُمْسِي وَتُصْبِحُ ثَلَاثَ مَرَّاتٍ تَكْفِيكَ مِنْ كُلِّ شَيْءٍ"
+          },
+          "note": {
+            "ar": "الفضل لقراءة السور الثلاث معًا، ثلاث مرات.",
+            "en": "The reward is for reciting all three surahs together, three times."
+          }
+        },
+        {
+          "id": "evening-falaq",
+          "title": {
+            "ar": "سورة الفلق",
+            "en": "Surah al-Falaq"
+          },
+          "quran": [
+            [
+              113,
+              1,
+              5
+            ]
+          ],
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3575"
+          },
+          "virtue": {
+            "text": "قُلْ، قُلْ هُوَ اللَّهُ أَحَدٌ، وَالْمُعَوِّذَتَيْنِ حِينَ تُمْسِي وَتُصْبِحُ ثَلَاثَ مَرَّاتٍ تَكْفِيكَ مِنْ كُلِّ شَيْءٍ"
+          },
+          "note": {
+            "ar": "الفضل لقراءة السور الثلاث معًا، ثلاث مرات.",
+            "en": "The reward is for reciting all three surahs together, three times."
+          }
+        },
+        {
+          "id": "evening-nas",
+          "title": {
+            "ar": "سورة الناس",
+            "en": "Surah an-Nas"
+          },
+          "quran": [
+            [
+              114,
+              1,
+              6
+            ]
+          ],
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3575"
+          },
+          "virtue": {
+            "text": "قُلْ، قُلْ هُوَ اللَّهُ أَحَدٌ، وَالْمُعَوِّذَتَيْنِ حِينَ تُمْسِي وَتُصْبِحُ ثَلَاثَ مَرَّاتٍ تَكْفِيكَ مِنْ كُلِّ شَيْءٍ"
+          },
+          "note": {
+            "ar": "الفضل لقراءة السور الثلاث معًا، ثلاث مرات.",
+            "en": "The reward is for reciting all three surahs together, three times."
+          }
+        },
+        {
+          "id": "evening-amsayna",
+          "title": {
+            "ar": "أمسينا وأمسى الملك لله",
+            "en": "Evening has come and all dominion is Allah's"
+          },
+          "text": "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ خَيْرِ هَذِهِ اللَّيْلَةِ وَخَيْرِ مَا فِيهَا، وَأَعُوذُ بِكَ مِنْ شَرِّهَا وَشَرِّ مَا فِيهَا، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكَسَلِ، وَالْهَرَمِ، وَسُوءِ الْكِبَرِ، وَفِتْنَةِ الدُّنْيَا، وَعَذَابِ الْقَبْرِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6909"
+          }
+        },
+        {
+          "id": "evening-bika-amsayna",
+          "title": {
+            "ar": "اللهم بك أمسينا",
+            "en": "By You we enter the evening"
+          },
+          "text": "اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ",
+          "count": 1,
+          "source": {
+            "book": "ibn-e-majah",
+            "hadith": "3868"
+          }
+        },
+        {
+          "id": "evening-sayyid-istighfar",
+          "title": {
+            "ar": "سيد الاستغفار",
+            "en": "The best way to seek forgiveness"
+          },
+          "text": "اللَّهُمَّ أَنْتَ رَبِّي، لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6306"
+          },
+          "virtue": {
+            "text": "وَمَنْ قَالَهَا مِنَ اللَّيْلِ وَهُوَ مُوقِنٌ بِهَا، فَمَاتَ قَبْلَ أَنْ يُصْبِحَ، فَهُوَ مِنْ أَهْلِ الْجَنَّةِ"
+          }
+        },
+        {
+          "id": "evening-afiyah",
+          "title": {
+            "ar": "سؤال العفو والعافية",
+            "en": "Asking for pardon and well-being"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، وَاحْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي",
+          "count": 1,
+          "source": {
+            "book": "ibn-e-majah",
+            "hadith": "3871"
+          }
+        },
+        {
+          "id": "evening-alim-al-ghayb",
+          "title": {
+            "ar": "الاستعاذة من شر النفس",
+            "en": "Refuge from the evil of the self"
+          },
+          "text": "اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ، فَاطِرَ السَّمَوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3392"
+          }
+        },
+        {
+          "id": "evening-bismillah",
+          "title": {
+            "ar": "بسم الله الذي لا يضر",
+            "en": "In the name of Allah, protection from harm"
+          },
+          "text": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ، وَهُوَ السَّمِيعُ الْعَلِيمُ",
+          "count": 3,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3388"
+          },
+          "virtue": {
+            "text": "ثَلَاثَ مَرَّاتٍ، لَمْ تُصِبْهُ فَجْأَةُ بَلَاءٍ حَتَّى يُصْبِحَ",
+            "source": {
+              "book": "abu-dawood",
+              "hadith": "5088"
+            }
+          }
+        },
+        {
+          "id": "evening-kalimat-tammat",
+          "title": {
+            "ar": "أعوذ بكلمات الله التامات",
+            "en": "Refuge in the perfect words of Allah"
+          },
+          "text": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6880"
+          },
+          "virtue": {
+            "text": "أَمَا إِنَّهُ لَوْ قَالَ حِينَ أَمْسَى، أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ، مَا ضَرَّهُ لَدْغُ عَقْرَبٍ حَتَّى يُصْبِحَ",
+            "source": {
+              "book": "ibn-e-majah",
+              "hadith": "3518"
+            }
+          }
+        },
+        {
+          "id": "evening-tasbih",
+          "title": {
+            "ar": "سبحان الله وبحمده",
+            "en": "Glory and praise be to Allah"
+          },
+          "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+          "count": 100,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6843"
+          },
+          "virtue": {
+            "text": "لَمْ يَأْتِ أَحَدٌ يَوْمَ الْقِيَامَةِ بِأَفْضَلَ مِمَّا جَاءَ بِهِ، إِلَّا أَحَدٌ قَالَ مِثْلَ مَا قَالَ أَوْ زَادَ عَلَيْهِ"
+          }
+        },
+        {
+          "id": "evening-tahlil",
+          "title": {
+            "ar": "لا إله إلا الله وحده",
+            "en": "Declaring Allah's oneness"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "5077"
+          },
+          "virtue": {
+            "text": "وَكَانَ فِي حِرْزٍ مِنَ الشَّيْطَانِ حَتَّى يُمْسِيَ، وَإِنْ قَالَهَا إِذَا أَمْسَى، كَانَ لَهُ مِثْلُ ذَلِكَ حَتَّى يُصْبِحَ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "afterPrayer",
+      "kind": "set",
+      "title": {
+        "ar": "أذكار بعد الصلاة",
+        "en": "After prayer"
+      },
+      "items": [
+        {
+          "id": "after-prayer-istighfar",
+          "title": {
+            "ar": "الاستغفار بعد السلام",
+            "en": "Seeking forgiveness after the salam"
+          },
+          "text": "أَسْتَغْفِرُ اللَّهَ",
+          "count": 3,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1334"
+          }
+        },
+        {
+          "id": "after-prayer-you-are-peace",
+          "title": {
+            "ar": "اللهم أنت السلام",
+            "en": "O Allah, You are Peace"
+          },
+          "text": "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ ذَا الْجَلَالِ وَالْإِكْرَامِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1334"
+          }
+        },
+        {
+          "id": "after-prayer-none-can-withhold",
+          "title": {
+            "ar": "لا مانع لما أعطيت",
+            "en": "None can withhold what You give"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "844"
+          }
+        },
+        {
+          "id": "after-prayer-tasbih",
+          "title": {
+            "ar": "التسبيح دبر الصلاة",
+            "en": "Subhan Allah after prayer"
+          },
+          "text": "سُبْحَانَ اللَّهِ",
+          "count": 33,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1352"
+          },
+          "wording": {
+            "book": "sahih-bukhari",
+            "hadith": "843"
+          }
+        },
+        {
+          "id": "after-prayer-tahmid",
+          "title": {
+            "ar": "التحميد دبر الصلاة",
+            "en": "Alhamdulillah after prayer"
+          },
+          "text": "الْحَمْدُ لِلَّهِ",
+          "count": 33,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1352"
+          },
+          "wording": {
+            "book": "sahih-bukhari",
+            "hadith": "843"
+          }
+        },
+        {
+          "id": "after-prayer-takbir",
+          "title": {
+            "ar": "التكبير دبر الصلاة",
+            "en": "Allahu akbar after prayer"
+          },
+          "text": "اللَّهُ أَكْبَرُ",
+          "count": 33,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1352"
+          },
+          "wording": {
+            "book": "sahih-bukhari",
+            "hadith": "843"
+          }
+        },
+        {
+          "id": "after-prayer-tahlil",
+          "title": {
+            "ar": "تمام المائة",
+            "en": "Completing the hundred"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1352"
+          },
+          "virtue": {
+            "text": "غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ"
+          },
+          "note": {
+            "ar": "الفضل لمن سبّح وحمد وكبّر ثلاثًا وثلاثين، ثم قال هذا تمام المئة.",
+            "en": "The reward is for completing the 33 of each phrase and then saying this as the hundredth."
+          }
+        },
+        {
+          "id": "after-prayer-falaq",
+          "title": {
+            "ar": "سورة الفلق",
+            "en": "Surah al-Falaq"
+          },
+          "quran": [
+            [
+              113,
+              1,
+              5
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "2903"
+          }
+        },
+        {
+          "id": "after-prayer-nas",
+          "title": {
+            "ar": "سورة الناس",
+            "en": "Surah an-Nas"
+          },
+          "quran": [
+            [
+              114,
+              1,
+              6
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "2903"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sleep",
+      "kind": "set",
+      "title": {
+        "ar": "أذكار النوم",
+        "en": "Before sleep"
+      },
+      "items": [
+        {
+          "id": "sleep-ayat-al-kursi",
+          "title": {
+            "ar": "آية الكرسي",
+            "en": "Ayat al-Kursi"
+          },
+          "quran": [
+            [
+              2,
+              255,
+              255
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "2311"
+          },
+          "virtue": {
+            "text": "فَإِنَّكَ لَنْ يَزَالَ عَلَيْكَ مِنَ اللَّهِ حَافِظٌ، وَلَا يَقْرَبَنَّكَ شَيْطَانٌ حَتَّى تُصْبِحَ"
+          },
+          "note": {
+            "ar": "هذا مما قيل لأبي هريرة رضي الله عنه، فقال النبي ﷺ: «صدقك وهو كذوب».",
+            "en": "These words were said to Abu Hurayra, and the Prophet ﷺ confirmed that they were true."
+          }
+        },
+        {
+          "id": "sleep-last-two-baqarah",
+          "title": {
+            "ar": "خواتيم سورة البقرة",
+            "en": "The last two verses of al-Baqarah"
+          },
+          "quran": [
+            [
+              2,
+              285,
+              286
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5009"
+          },
+          "virtue": {
+            "text": "مَنْ قَرَأَ بِالْآيَتَيْنِ مِنْ آخِرِ سُورَةِ الْبَقَرَةِ فِي لَيْلَةٍ كَفَتَاهُ"
+          }
+        },
+        {
+          "id": "sleep-three-surahs",
+          "title": {
+            "ar": "الإخلاص والمعوذتان",
+            "en": "Al-Ikhlas, al-Falaq and an-Nas"
+          },
+          "quran": [
+            [
+              112,
+              1,
+              4
+            ],
+            [
+              113,
+              1,
+              5
+            ],
+            [
+              114,
+              1,
+              6
+            ]
+          ],
+          "count": 3,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5017"
+          },
+          "note": {
+            "ar": "يجمع كفيه وينفث فيهما ويقرأ السور الثلاث، ثم يمسح بهما ما استطاع من جسده، بدءًا بالرأس والوجه. يفعل ذلك ثلاث مرات.",
+            "en": "Bring the palms together, blow lightly into them, recite the three surahs, then wipe over as much of the body as possible, starting with the head and face. Do this three times."
+          }
+        },
+        {
+          "id": "sleep-tasbih",
+          "title": {
+            "ar": "التسبيح عند النوم",
+            "en": "Subhan Allah before sleep"
+          },
+          "text": "سُبْحَانَ اللَّهِ",
+          "count": 33,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5361"
+          },
+          "wording": {
+            "book": "sahih-bukhari",
+            "hadith": "843"
+          }
+        },
+        {
+          "id": "sleep-tahmid",
+          "title": {
+            "ar": "التحميد عند النوم",
+            "en": "Alhamdulillah before sleep"
+          },
+          "text": "الْحَمْدُ لِلَّهِ",
+          "count": 33,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5361"
+          },
+          "wording": {
+            "book": "sahih-bukhari",
+            "hadith": "843"
+          }
+        },
+        {
+          "id": "sleep-takbir",
+          "title": {
+            "ar": "التكبير عند النوم",
+            "en": "Allahu akbar before sleep"
+          },
+          "text": "اللَّهُ أَكْبَرُ",
+          "count": 34,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5361"
+          },
+          "wording": {
+            "book": "sahih-bukhari",
+            "hadith": "843"
+          },
+          "virtue": {
+            "text": "فَسَبِّحَا ثَلَاثًا وَثَلَاثِينَ، وَاحْمَدَا ثَلَاثًا وَثَلَاثِينَ، وَكَبِّرَا أَرْبَعًا وَثَلَاثِينَ، فَهُوَ خَيْرٌ لَكُمَا مِنْ خَادِمٍ"
+          }
+        },
+        {
+          "id": "sleep-fed-and-sheltered",
+          "title": {
+            "ar": "الحمد على الطعام والمأوى",
+            "en": "Praise for food and shelter"
+          },
+          "text": "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا، وَكَفَانَا وَآوَانَا، فَكَمْ مِمَّنْ لَا كَافِيَ لَهُ وَلَا مُؤْوِيَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6894"
+          }
+        },
+        {
+          "id": "sleep-lay-down-my-side",
+          "title": {
+            "ar": "باسمك رب وضعت جنبي",
+            "en": "In Your name I lay down my side"
+          },
+          "text": "بِاسْمِكَ رَبِّ وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ، إِنْ أَمْسَكْتَ نَفْسِي فَارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6320"
+          }
+        },
+        {
+          "id": "sleep-die-and-live",
+          "title": {
+            "ar": "باسمك اللهم أموت وأحيا",
+            "en": "In Your name I die and live"
+          },
+          "text": "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6324"
+          }
+        },
+        {
+          "id": "sleep-surrender",
+          "title": {
+            "ar": "آخر ما يقال قبل النوم",
+            "en": "The last words before sleep"
+          },
+          "text": "اللَّهُمَّ أَسْلَمْتُ وَجْهِي إِلَيْكَ، وَفَوَّضْتُ أَمْرِي إِلَيْكَ، وَأَلْجَأْتُ ظَهْرِي إِلَيْكَ، رَغْبَةً وَرَهْبَةً إِلَيْكَ، لَا مَلْجَأَ وَلَا مَنْجَا مِنْكَ إِلَّا إِلَيْكَ، آمَنْتُ بِكِتَابِكَ الَّذِي أَنْزَلْتَ، وَبِنَبِيِّكَ الَّذِي أَرْسَلْتَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6311"
+          },
+          "virtue": {
+            "text": "فَإِنْ مُتَّ مُتَّ عَلَى الْفِطْرَةِ، فَاجْعَلْهُنَّ آخِرَ مَا تَقُولُ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "waking",
+      "kind": "set",
+      "title": {
+        "ar": "أذكار الاستيقاظ",
+        "en": "On waking"
+      },
+      "items": [
+        {
+          "id": "waking-gave-us-life",
+          "title": {
+            "ar": "الحمد عند الاستيقاظ",
+            "en": "Praise on waking"
+          },
+          "text": "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6324"
+          }
+        },
+        {
+          "id": "waking-health-and-soul",
+          "title": {
+            "ar": "الحمد على العافية",
+            "en": "Praise for health and the return of the soul"
+          },
+          "text": "الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لِي بِذِكْرِهِ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3401"
+          }
+        },
+        {
+          "id": "waking-in-the-night",
+          "title": {
+            "ar": "الاستيقاظ أثناء الليل",
+            "en": "Waking during the night"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. الْحَمْدُ لِلَّهِ، وَسُبْحَانَ اللَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "1154"
+          },
+          "virtue": {
+            "text": "ثُمَّ قَالَ اللَّهُمَّ اغْفِرْ لِي، أَوْ دَعَا، اسْتُجِيبَ، فَإِنْ تَوَضَّأَ وَصَلَّى قُبِلَتْ صَلَاتُهُ"
+          }
+        },
+        {
+          "id": "waking-end-of-al-imran",
+          "title": {
+            "ar": "خواتيم سورة آل عمران",
+            "en": "The closing verses of Al Imran"
+          },
+          "quran": [
+            [
+              3,
+              190,
+              200
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1799"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tasbih",
+      "kind": "set",
+      "title": {
+        "ar": "التسبيح والاستغفار",
+        "en": "Glorification and seeking forgiveness"
+      },
+      "items": [
+        {
+          "id": "tasbih-hundred",
+          "title": {
+            "ar": "سبحان الله وبحمده مئة مرة",
+            "en": "Glory and praise, one hundred times"
+          },
+          "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+          "count": 100,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6405"
+          },
+          "virtue": {
+            "text": "حُطَّتْ خَطَايَاهُ، وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ"
+          }
+        },
+        {
+          "id": "tasbih-tahlil",
+          "title": {
+            "ar": "التهليل مئة مرة",
+            "en": "Declaring His oneness, one hundred times"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+          "count": 100,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "3293"
+          },
+          "virtue": {
+            "text": "كَانَتْ لَهُ عَدْلَ عَشْرِ رِقَابٍ، وَكُتِبَتْ لَهُ مِائَةُ حَسَنَةٍ، وَمُحِيَتْ عَنْهُ مِائَةُ سَيِّئَةٍ، وَكَانَتْ لَهُ حِرْزًا مِنَ الشَّيْطَانِ يَوْمَهُ ذَلِكَ حَتَّى يُمْسِيَ"
+          }
+        },
+        {
+          "id": "tasbih-two-phrases",
+          "title": {
+            "ar": "كلمتان ثقيلتان في الميزان",
+            "en": "Two phrases heavy on the scale"
+          },
+          "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6682"
+          },
+          "virtue": {
+            "text": "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ"
+          }
+        },
+        {
+          "id": "tasbih-four-phrases",
+          "title": {
+            "ar": "الكلمات الأربع",
+            "en": "The four phrases"
+          },
+          "text": "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6847"
+          },
+          "virtue": {
+            "text": "لَأَنْ أَقُولَ سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، أَحَبُّ إِلَيَّ مِمَّا طَلَعَتْ عَلَيْهِ الشَّمْسُ"
+          }
+        },
+        {
+          "id": "tasbih-juwayriya",
+          "title": {
+            "ar": "التسبيح عدد خلقه",
+            "en": "Glory as many as His creation"
+          },
+          "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
+          "count": 3,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6913"
+          },
+          "virtue": {
+            "text": "لَقَدْ قُلْتُ بَعْدَكِ أَرْبَعَ كَلِمَاتٍ ثَلَاثَ مَرَّاتٍ، لَوْ وُزِنَتْ بِمَا قُلْتِ مُنْذُ الْيَوْمِ لَوَزَنَتْهُنَّ"
+          }
+        },
+        {
+          "id": "tasbih-hawqala",
+          "title": {
+            "ar": "كنز من كنوز الجنة",
+            "en": "A treasure of Paradise"
+          },
+          "text": "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6384"
+          },
+          "virtue": {
+            "text": "فَإِنَّهَا كَنْزٌ مِنْ كُنُوزِ الْجَنَّةِ"
+          }
+        },
+        {
+          "id": "tasbih-istighfar-hundred",
+          "title": {
+            "ar": "الاستغفار في المجلس مئة مرة",
+            "en": "Seeking forgiveness, one hundred times"
+          },
+          "text": "رَبِّ اغْفِرْ لِي، وَتُبْ عَلَيَّ، إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ",
+          "count": 100,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "1516"
+          }
+        },
+        {
+          "id": "tasbih-with-istighfar",
+          "title": {
+            "ar": "التسبيح مع الاستغفار",
+            "en": "Glory with seeking forgiveness"
+          },
+          "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1088"
+          }
+        }
+      ]
+    },
+    {
+      "id": "prayer",
+      "kind": "occasion",
+      "title": {
+        "ar": "أدعية الصلاة",
+        "en": "Within the prayer"
+      },
+      "items": [
+        {
+          "id": "prayer-opening",
+          "title": {
+            "ar": "دعاء الاستفتاح",
+            "en": "Opening the prayer"
+          },
+          "text": "اللَّهُمَّ بَاعِدْ بَيْنِي وَبَيْنَ خَطَايَايَ كَمَا بَاعَدْتَ بَيْنَ الْمَشْرِقِ وَالْمَغْرِبِ، اللَّهُمَّ نَقِّنِي مِنَ الْخَطَايَا كَمَا يُنَقَّى الثَّوْبُ الْأَبْيَضُ مِنَ الدَّنَسِ، اللَّهُمَّ اغْسِلْ خَطَايَايَ بِالْمَاءِ وَالثَّلْجِ وَالْبَرَدِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "744"
+          }
+        },
+        {
+          "id": "prayer-ruku",
+          "title": {
+            "ar": "تسبيح الركوع",
+            "en": "Glorification in ruku"
+          },
+          "text": "سُبْحَانَ رَبِّيَ الْعَظِيمِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1814"
+          }
+        },
+        {
+          "id": "prayer-rising",
+          "title": {
+            "ar": "الرفع من الركوع",
+            "en": "Rising from ruku"
+          },
+          "text": "رَبَّنَا وَلَكَ الْحَمْدُ، حَمْدًا كَثِيرًا طَيِّبًا مُبَارَكًا فِيهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "799"
+          },
+          "virtue": {
+            "text": "رَأَيْتُ بِضْعَةً وَثَلَاثِينَ مَلَكًا يَبْتَدِرُونَهَا، أَيُّهُمْ يَكْتُبُهَا أَوَّلُ"
+          }
+        },
+        {
+          "id": "prayer-sujud",
+          "title": {
+            "ar": "تسبيح السجود",
+            "en": "Glorification in sujud"
+          },
+          "text": "سُبْحَانَ رَبِّيَ الْأَعْلَى",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1814"
+          }
+        },
+        {
+          "id": "prayer-ruku-and-sujud",
+          "title": {
+            "ar": "الاستغفار في الركوع والسجود",
+            "en": "Forgiveness in ruku and sujud"
+          },
+          "text": "سُبْحَانَكَ اللَّهُمَّ رَبَّنَا وَبِحَمْدِكَ، اللَّهُمَّ اغْفِرْ لِي",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "794"
+          }
+        },
+        {
+          "id": "prayer-sujud-forgiveness",
+          "title": {
+            "ar": "دعاء السجود",
+            "en": "Dua in sujud"
+          },
+          "text": "اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ، دِقَّهُ وَجِلَّهُ، وَأَوَّلَهُ وَآخِرَهُ، وَعَلَانِيَتَهُ وَسِرَّهُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1084"
+          }
+        },
+        {
+          "id": "prayer-between-sujuds",
+          "title": {
+            "ar": "بين السجدتين",
+            "en": "Between the two sujuds"
+          },
+          "text": "رَبِّ اغْفِرْ لِي، رَبِّ اغْفِرْ لِي",
+          "count": 1,
+          "source": {
+            "book": "ibn-e-majah",
+            "hadith": "897"
+          }
+        },
+        {
+          "id": "prayer-four-refuges",
+          "title": {
+            "ar": "التعوذ بعد التشهد",
+            "en": "Seeking refuge after the tashahhud"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ جَهَنَّمَ، وَمِنْ عَذَابِ الْقَبْرِ، وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ، وَمِنْ شَرِّ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1324"
+          }
+        },
+        {
+          "id": "prayer-wronged-myself",
+          "title": {
+            "ar": "الاستغفار قبل السلام",
+            "en": "Seeking forgiveness before the salam"
+          },
+          "text": "اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا، وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ، وَارْحَمْنِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "834"
+          }
+        },
+        {
+          "id": "prayer-help-me-remember",
+          "title": {
+            "ar": "الإعانة على الذكر والشكر",
+            "en": "Help in remembrance and gratitude"
+          },
+          "text": "رَبِّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+          "count": 1,
+          "source": {
+            "book": "sunan-nasai",
+            "hadith": "1304"
+          }
+        },
+        {
+          "id": "prayer-qunut-witr",
+          "title": {
+            "ar": "دعاء قنوت الوتر",
+            "en": "Qunut in witr"
+          },
+          "text": "اللَّهُمَّ اهْدِنِي فِيمَنْ هَدَيْتَ، وَعَافِنِي فِيمَنْ عَافَيْتَ، وَتَوَلَّنِي فِيمَنْ تَوَلَّيْتَ، وَبَارِكْ لِي فِيمَا أَعْطَيْتَ، وَقِنِي شَرَّ مَا قَضَيْتَ، فَإِنَّكَ تَقْضِي وَلَا يُقْضَى عَلَيْكَ، وَإِنَّهُ لَا يَذِلُّ مَنْ وَالَيْتَ، تَبَارَكْتَ رَبَّنَا وَتَعَالَيْتَ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "464"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mosque",
+      "kind": "occasion",
+      "title": {
+        "ar": "الوضوء والأذان والمسجد",
+        "en": "Wudu, adhan and mosque"
+      },
+      "items": [
+        {
+          "id": "mosque-before-wudu",
+          "title": {
+            "ar": "قبل الوضوء",
+            "en": "Before wudu"
+          },
+          "text": "بِسْمِ اللَّهِ",
+          "count": 1,
+          "source": {
+            "book": "sunan-nasai",
+            "hadith": "78"
+          }
+        },
+        {
+          "id": "mosque-after-wudu",
+          "title": {
+            "ar": "بعد الوضوء",
+            "en": "After wudu"
+          },
+          "text": "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "554"
+          },
+          "virtue": {
+            "text": "فُتِحَتْ لَهُ أَبْوَابُ الْجَنَّةِ الثَّمَانِيَةُ يَدْخُلُ مِنْ أَيِّهَا شَاءَ",
+            "source": {
+              "book": "sahih-muslim",
+              "hadith": "553"
+            }
+          }
+        },
+        {
+          "id": "mosque-adhan-hayya",
+          "title": {
+            "ar": "عند حي على الصلاة والفلاح",
+            "en": "Reply to hayya 'ala as-salah and al-falah"
+          },
+          "text": "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "850"
+          }
+        },
+        {
+          "id": "mosque-adhan-shahada",
+          "title": {
+            "ar": "الشهادة عند سماع المؤذن",
+            "en": "Testimony on hearing the muezzin"
+          },
+          "text": "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، وَأَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ، رَضِيتُ بِاللَّهِ رَبًّا، وَبِمُحَمَّدٍ رَسُولًا، وَبِالْإِسْلَامِ دِينًا",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "851"
+          },
+          "virtue": {
+            "text": "غُفِرَ لَهُ ذَنْبُهُ"
+          }
+        },
+        {
+          "id": "mosque-adhan-salawat",
+          "title": {
+            "ar": "الصلاة على النبي بعد الأذان",
+            "en": "Blessings on the Prophet after the adhan"
+          },
+          "text": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "849"
+          },
+          "wording": {
+            "book": "sunan-nasai",
+            "hadith": "1293"
+          },
+          "virtue": {
+            "text": "مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا"
+          },
+          "note": {
+            "ar": "أمر النبي ﷺ بالصلاة عليه بعد الأذان، وهذه الصيغة وردت في حديث آخر.",
+            "en": "The Prophet ﷺ told us to send blessings on him after the adhan. This wording comes from another hadith."
+          }
+        },
+        {
+          "id": "mosque-adhan-wasila",
+          "title": {
+            "ar": "الدعاء بعد الأذان",
+            "en": "Du'a after the adhan"
+          },
+          "text": "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "614"
+          },
+          "virtue": {
+            "text": "حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ"
+          }
+        },
+        {
+          "id": "mosque-enter",
+          "title": {
+            "ar": "دخول المسجد",
+            "en": "Entering the mosque"
+          },
+          "text": "اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1652"
+          }
+        },
+        {
+          "id": "mosque-leave",
+          "title": {
+            "ar": "الخروج من المسجد",
+            "en": "Leaving the mosque"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "1652"
+          }
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "kind": "occasion",
+      "title": {
+        "ar": "البيت والطعام واللباس",
+        "en": "Home, food and clothing"
+      },
+      "items": [
+        {
+          "id": "home-leave",
+          "title": {
+            "ar": "الخروج من البيت",
+            "en": "Leaving home"
+          },
+          "text": "بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، اللَّهُمَّ إِنَّا نَعُوذُ بِكَ مِنْ أَنْ نَزِلَّ أَوْ نَضِلَّ، أَوْ نَظْلِمَ أَوْ نُظْلَمَ، أَوْ نَجْهَلَ أَوْ يُجْهَلَ عَلَيْنَا",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3427"
+          }
+        },
+        {
+          "id": "home-enter",
+          "title": {
+            "ar": "السلام عند دخول البيت",
+            "en": "Greeting on entering home"
+          },
+          "text": "السَّلَامُ عَلَيْكُمْ أَهْلَ الْبَيْتِ وَرَحْمَةُ اللَّهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "4793"
+          }
+        },
+        {
+          "id": "home-before-eating",
+          "title": {
+            "ar": "قبل الطعام",
+            "en": "Before eating"
+          },
+          "text": "بِسْمِ اللَّهِ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "1858"
+          },
+          "virtue": {
+            "text": "إِذَا دَخَلَ الرَّجُلُ بَيْتَهُ فَذَكَرَ اللَّهَ عِنْدَ دُخُولِهِ وَعِنْدَ طَعَامِهِ، قَالَ الشَّيْطَانُ لَا مَبِيتَ لَكُمْ وَلَا عَشَاءَ",
+            "source": {
+              "book": "sahih-muslim",
+              "hadith": "5262"
+            }
+          }
+        },
+        {
+          "id": "home-forgot-basmala",
+          "title": {
+            "ar": "نسيان التسمية أول الطعام",
+            "en": "Forgetting the basmala before eating"
+          },
+          "text": "بِسْمِ اللَّهِ أَوَّلَهُ وَآخِرَهُ",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "3767"
+          }
+        },
+        {
+          "id": "home-after-eating",
+          "title": {
+            "ar": "بعد الطعام",
+            "en": "After eating"
+          },
+          "text": "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3458"
+          },
+          "virtue": {
+            "text": "غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ"
+          }
+        },
+        {
+          "id": "home-table-cleared",
+          "title": {
+            "ar": "عند رفع المائدة",
+            "en": "When the food is cleared away"
+          },
+          "text": "الْحَمْدُ لِلَّهِ كَثِيرًا طَيِّبًا مُبَارَكًا فِيهِ، غَيْرَ مَكْفِيٍّ، وَلَا مُوَدَّعٍ، وَلَا مُسْتَغْنًى عَنْهُ، رَبَّنَا",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5458"
+          }
+        },
+        {
+          "id": "home-iftar",
+          "title": {
+            "ar": "عند الإفطار من الصيام",
+            "en": "Breaking the fast"
+          },
+          "text": "ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "2357"
+          }
+        },
+        {
+          "id": "home-for-host",
+          "title": {
+            "ar": "دعاء الضيف لأهل الطعام",
+            "en": "A guest's du'a for the host"
+          },
+          "text": "اللَّهُمَّ بَارِكْ لَهُمْ فِي مَا رَزَقْتَهُمْ، وَاغْفِرْ لَهُمْ وَارْحَمْهُمْ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "5328"
+          }
+        },
+        {
+          "id": "home-new-clothes",
+          "title": {
+            "ar": "لبس الثوب الجديد",
+            "en": "Wearing new clothes"
+          },
+          "text": "اللَّهُمَّ لَكَ الْحَمْدُ أَنْتَ كَسَوْتَنِيهِ، أَسْأَلُكَ مِنْ خَيْرِهِ وَخَيْرِ مَا صُنِعَ لَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّهِ وَشَرِّ مَا صُنِعَ لَهُ",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "4020"
+          }
+        },
+        {
+          "id": "home-enter-toilet",
+          "title": {
+            "ar": "دخول الخلاء",
+            "en": "Entering the toilet"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "142"
+          }
+        },
+        {
+          "id": "home-leave-toilet",
+          "title": {
+            "ar": "الخروج من الخلاء",
+            "en": "Leaving the toilet"
+          },
+          "text": "غُفْرَانَكَ",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "30"
+          }
+        },
+        {
+          "id": "home-marital",
+          "title": {
+            "ar": "قبل الجماع",
+            "en": "Before marital intimacy"
+          },
+          "text": "بِسْمِ اللَّهِ، اللَّهُمَّ جَنِّبْنَا الشَّيْطَانَ، وَجَنِّبِ الشَّيْطَانَ مَا رَزَقْتَنَا",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "141"
+          },
+          "virtue": {
+            "text": "فَإِنَّهُ إِنْ يُقَدَّرْ بَيْنَهُمَا وَلَدٌ فِي ذَلِكَ، لَمْ يَضُرَّهُ شَيْطَانٌ أَبَدًا",
+            "source": {
+              "book": "sahih-bukhari",
+              "hadith": "6388"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "kind": "occasion",
+      "title": {
+        "ar": "السفر",
+        "en": "Travel"
+      },
+      "items": [
+        {
+          "id": "travel-riding",
+          "title": {
+            "ar": "ركوب وسيلة السفر",
+            "en": "Boarding for a journey"
+          },
+          "quran": [
+            [
+              43,
+              13,
+              14
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "3275"
+          },
+          "note": {
+            "ar": "يُكبَّر ثلاثًا عند الركوب، ثم يُقال ما في الآية من «سبحان الذي سخر لنا هذا»، ويليه دعاء السفر.",
+            "en": "Say “Allahu akbar” three times on boarding, then the words of the verse from «سبحان الذي سخر لنا هذا», followed by the travel du'a."
+          }
+        },
+        {
+          "id": "travel-dua",
+          "title": {
+            "ar": "دعاء السفر",
+            "en": "Du'a for travel"
+          },
+          "text": "اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا، وَاطْوِ عَنَّا بُعْدَهُ، اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ، وَالْخَلِيفَةُ فِي الْأَهْلِ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ وَعْثَاءِ السَّفَرِ، وَكَآبَةِ الْمَنْظَرِ، وَسُوءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "3275"
+          }
+        },
+        {
+          "id": "travel-stopping",
+          "title": {
+            "ar": "النزول في مكان",
+            "en": "Stopping at a place"
+          },
+          "text": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6878"
+          },
+          "virtue": {
+            "text": "لَمْ يَضُرَّهُ شَيْءٌ حَتَّى يَرْتَحِلَ مِنْ مَنْزِلِهِ ذَلِكَ"
+          }
+        },
+        {
+          "id": "travel-farewell-to-traveller",
+          "title": {
+            "ar": "توديع المسافر",
+            "en": "Bidding a traveller farewell"
+          },
+          "text": "أَسْتَوْدِعُ اللَّهَ دِينَكَ وَأَمَانَتَكَ وَخَوَاتِيمَ عَمَلِكَ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3443"
+          }
+        },
+        {
+          "id": "travel-farewell",
+          "title": {
+            "ar": "دعاء الوداع",
+            "en": "Farewell du'a"
+          },
+          "text": "أَسْتَوْدِعُكَ اللَّهَ الَّذِي لَا تَضِيعُ وَدَائِعُهُ",
+          "count": 1,
+          "source": {
+            "book": "ibn-e-majah",
+            "hadith": "2825"
+          }
+        },
+        {
+          "id": "travel-return",
+          "title": {
+            "ar": "الرجوع من السفر",
+            "en": "Returning from travel"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، آيِبُونَ تَائِبُونَ عَابِدُونَ سَاجِدُونَ لِرَبِّنَا حَامِدُونَ، صَدَقَ اللَّهُ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "1797"
+          },
+          "note": {
+            "ar": "يُقال بعد ثلاث تكبيرات على كل مرتفع من الأرض في طريق العودة.",
+            "en": "Said after three takbirs on every high place on the way back."
+          }
+        }
+      ]
+    },
+    {
+      "id": "nature",
+      "kind": "occasion",
+      "title": {
+        "ar": "المطر والريح",
+        "en": "Rain and wind"
+      },
+      "items": [
+        {
+          "id": "nature-wind",
+          "title": {
+            "ar": "عند اشتداد الريح",
+            "en": "When the wind blows hard"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَهَا وَخَيْرَ مَا فِيهَا وَخَيْرَ مَا أُرْسِلَتْ بِهِ، وَأَعُوذُ بِكَ مِنْ شَرِّهَا وَشَرِّ مَا فِيهَا وَشَرِّ مَا أُرْسِلَتْ بِهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "2085"
+          }
+        },
+        {
+          "id": "nature-rain",
+          "title": {
+            "ar": "عند نزول المطر",
+            "en": "When rain falls"
+          },
+          "text": "اللَّهُمَّ صَيِّبًا نَافِعًا",
+          "count": 1,
+          "source": {
+            "book": "mishkat",
+            "hadith": "1500"
+          }
+        },
+        {
+          "id": "nature-after-rain",
+          "title": {
+            "ar": "بعد نزول المطر",
+            "en": "After rain"
+          },
+          "text": "مُطِرْنَا بِفَضْلِ اللَّهِ وَرَحْمَتِهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "1038"
+          },
+          "virtue": {
+            "text": "أَصْبَحَ مِنْ عِبَادِي مُؤْمِنٌ بِي وَكَافِرٌ، فَأَمَّا مَنْ قَالَ مُطِرْنَا بِفَضْلِ اللَّهِ وَرَحْمَتِهِ، فَذَلِكَ مُؤْمِنٌ بِي كَافِرٌ بِالْكَوْكَبِ"
+          }
+        },
+        {
+          "id": "nature-heavy-rain",
+          "title": {
+            "ar": "إذا خيف ضرر المطر",
+            "en": "When rain becomes harmful"
+          },
+          "text": "اللَّهُمَّ حَوَالَيْنَا وَلَا عَلَيْنَا، اللَّهُمَّ عَلَى الْآكَامِ وَالظِّرَابِ، وَبُطُونِ الْأَوْدِيَةِ، وَمَنَابِتِ الشَّجَرِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "1014"
+          }
+        }
+      ]
+    },
+    {
+      "id": "distress",
+      "kind": "occasion",
+      "title": {
+        "ar": "الكرب والهم والدَّين",
+        "en": "Distress, worry and debt"
+      },
+      "items": [
+        {
+          "id": "distress-karb",
+          "title": {
+            "ar": "دعاء الكرب",
+            "en": "Du'a in distress"
+          },
+          "text": "لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ السَّمَوَاتِ، وَرَبُّ الْأَرْضِ، وَرَبُّ الْعَرْشِ الْكَرِيمِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6346"
+          }
+        },
+        {
+          "id": "distress-yunus",
+          "title": {
+            "ar": "دعوة ذي النون",
+            "en": "The du'a of Yunus"
+          },
+          "quran": [
+            [
+              21,
+              87,
+              87
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3505"
+          },
+          "virtue": {
+            "text": "لَمْ يَدْعُ بِهَا رَجُلٌ مُسْلِمٌ فِي شَيْءٍ قَطُّ إِلَّا اسْتَجَابَ اللَّهُ لَهُ"
+          }
+        },
+        {
+          "id": "distress-worry-grief",
+          "title": {
+            "ar": "الهم والحزن وثقل الدَّين",
+            "en": "Refuge from worry, grief and debt"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6369"
+          }
+        },
+        {
+          "id": "distress-allah-my-lord",
+          "title": {
+            "ar": "كلمات عند الكرب",
+            "en": "Words for a time of distress"
+          },
+          "text": "اللَّهُ، اللَّهُ رَبِّي لَا أُشْرِكُ بِهِ شَيْئًا",
+          "count": 1,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "1525"
+          }
+        },
+        {
+          "id": "distress-hasbuna-allah",
+          "title": {
+            "ar": "حسبنا الله ونعم الوكيل",
+            "en": "Allah is sufficient for us"
+          },
+          "quran": [
+            [
+              3,
+              173,
+              173
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "4563"
+          }
+        },
+        {
+          "id": "distress-calamity",
+          "title": {
+            "ar": "عند المصيبة",
+            "en": "When a calamity strikes"
+          },
+          "text": "إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ، اللَّهُمَّ أْجُرْنِي فِي مُصِيبَتِي، وَأَخْلِفْ لِي خَيْرًا مِنْهَا",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "2127"
+          },
+          "virtue": {
+            "text": "أَجَرَهُ اللَّهُ فِي مُصِيبَتِهِ، وَأَخْلَفَ لَهُ خَيْرًا مِنْهَا"
+          }
+        },
+        {
+          "id": "distress-decree",
+          "title": {
+            "ar": "إذا وقع ما تكره",
+            "en": "When something goes against you"
+          },
+          "text": "قَدَرُ اللَّهِ وَمَا شَاءَ فَعَلَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6774"
+          }
+        },
+        {
+          "id": "distress-debt",
+          "title": {
+            "ar": "قضاء الدَّين والغنى من الفقر",
+            "en": "Relief from debt and poverty"
+          },
+          "text": "اللَّهُمَّ رَبَّ السَّمَوَاتِ السَّبْعِ وَرَبَّ الْعَرْشِ الْعَظِيمِ، رَبَّنَا وَرَبَّ كُلِّ شَيْءٍ، مُنْزِلَ التَّوْرَاةِ وَالْإِنْجِيلِ وَالْقُرْآنِ، فَالِقَ الْحَبِّ وَالنَّوَى، أَعُوذُ بِكَ مِنْ شَرِّ كُلِّ شَيْءٍ أَنْتَ آخِذٌ بِنَاصِيَتِهِ، أَنْتَ الْأَوَّلُ فَلَيْسَ قَبْلَكَ شَيْءٌ، وَأَنْتَ الْآخِرُ فَلَيْسَ بَعْدَكَ شَيْءٌ، وَأَنْتَ الظَّاهِرُ فَلَيْسَ فَوْقَكَ شَيْءٌ، وَأَنْتَ الْبَاطِنُ فَلَيْسَ دُونَكَ شَيْءٌ، اقْضِ عَنِّي الدَّيْنَ، وَأَغْنِنِي مِنَ الْفَقْرِ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3481"
+          }
+        }
+      ]
+    },
+    {
+      "id": "illness",
+      "kind": "occasion",
+      "title": {
+        "ar": "المرض وعيادة المريض",
+        "en": "Illness and visiting the sick"
+      },
+      "items": [
+        {
+          "id": "illness-visit",
+          "title": {
+            "ar": "عند زيارة المريض",
+            "en": "When visiting the sick"
+          },
+          "text": "لَا بَأْسَ، طَهُورٌ إِنْ شَاءَ اللَّهُ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5656"
+          }
+        },
+        {
+          "id": "illness-ask-healing",
+          "title": {
+            "ar": "سؤال الشفاء للمريض",
+            "en": "Asking Allah to heal the sick"
+          },
+          "text": "أَسْأَلُ اللَّهَ الْعَظِيمَ، رَبَّ الْعَرْشِ الْعَظِيمِ، أَنْ يَشْفِيَكَ",
+          "count": 7,
+          "source": {
+            "book": "abu-dawood",
+            "hadith": "3106"
+          },
+          "note": {
+            "ar": "يُقال عند مريض لم يحضر أجله.",
+            "en": "Said beside a sick person whose time has not come."
+          }
+        },
+        {
+          "id": "illness-remove-harm",
+          "title": {
+            "ar": "أذهب الباس رب الناس",
+            "en": "Remove the harm, Lord of mankind"
+          },
+          "text": "أَذْهِبِ الْبَاسَ رَبَّ النَّاسِ، وَاشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "5750"
+          }
+        },
+        {
+          "id": "illness-jibril-ruqya",
+          "title": {
+            "ar": "رقية جبريل",
+            "en": "The ruqya of Jibril"
+          },
+          "text": "بِاسْمِ اللَّهِ أَرْقِيكَ، مِنْ كُلِّ شَيْءٍ يُؤْذِيكَ، مِنْ شَرِّ كُلِّ نَفْسٍ أَوْ عَيْنِ حَاسِدٍ، اللَّهُ يَشْفِيكَ، بِاسْمِ اللَّهِ أَرْقِيكَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "5700"
+          }
+        },
+        {
+          "id": "illness-fatiha",
+          "title": {
+            "ar": "الرقية بالفاتحة",
+            "en": "Ruqya with al-Fatiha"
+          },
+          "quran": [
+            [
+              1,
+              1,
+              7
+            ]
+          ],
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "2276"
+          }
+        },
+        {
+          "id": "illness-pain-bismillah",
+          "title": {
+            "ar": "ضع يدك على موضع الألم",
+            "en": "Place your hand where it hurts"
+          },
+          "text": "بِاسْمِ اللَّهِ",
+          "count": 3,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "5737"
+          }
+        },
+        {
+          "id": "illness-pain-refuge",
+          "title": {
+            "ar": "ثم الاستعاذة من الألم",
+            "en": "Then seek refuge from the pain"
+          },
+          "text": "أَعُوذُ بِاللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ",
+          "count": 7,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "5737"
+          }
+        },
+        {
+          "id": "illness-severe",
+          "title": {
+            "ar": "بدلًا من تمني الموت",
+            "en": "Instead of wishing for death"
+          },
+          "text": "اللَّهُمَّ أَحْيِنِي مَا كَانَتِ الْحَيَاةُ خَيْرًا لِي، وَتَوَفَّنِي إِذَا كَانَتِ الْوَفَاةُ خَيْرًا لِي",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "6351"
+          },
+          "note": {
+            "ar": "نهى النبي ﷺ عن تمني الموت لضرّ نزل، ومن كان لا بد فاعلًا فليقل هذا الدعاء.",
+            "en": "The Prophet ﷺ forbade wishing for death because of hardship. Whoever feels they must should say this instead."
+          }
+        }
+      ]
+    },
+    {
+      "id": "comprehensive",
+      "kind": "occasion",
+      "title": {
+        "ar": "أدعية جامعة",
+        "en": "Comprehensive du'as"
+      },
+      "items": [
+        {
+          "id": "comprehensive-guidance",
+          "title": {
+            "ar": "الهدى والتقى والعفاف",
+            "en": "Guidance, piety and sufficiency"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى، وَالْعَفَافَ وَالْغِنَى",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6904"
+          }
+        },
+        {
+          "id": "comprehensive-right-aim",
+          "title": {
+            "ar": "الهداية والسداد",
+            "en": "Guidance and a right aim"
+          },
+          "text": "اللَّهُمَّ اهْدِنِي وَسَدِّدْنِي",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6911"
+          }
+        },
+        {
+          "id": "comprehensive-firm-heart",
+          "title": {
+            "ar": "ثبات القلب على الدين",
+            "en": "A heart firm on the religion"
+          },
+          "text": "يَا مُقَلِّبَ الْقُلُوبِ، ثَبِّتْ قَلْبِي عَلَى دِينِكَ",
+          "count": 1,
+          "source": {
+            "book": "al-tirmidhi",
+            "hadith": "3522"
+          }
+        },
+        {
+          "id": "comprehensive-hearts-obedience",
+          "title": {
+            "ar": "صرف القلوب إلى الطاعة",
+            "en": "Turn our hearts to obedience"
+          },
+          "text": "اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَى طَاعَتِكَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6750"
+          }
+        },
+        {
+          "id": "comprehensive-set-right",
+          "title": {
+            "ar": "صلاح الدين والدنيا والآخرة",
+            "en": "Set right my religion and my life"
+          },
+          "text": "اللَّهُمَّ أَصْلِحْ لِي دِينِيَ الَّذِي هُوَ عِصْمَةُ أَمْرِي، وَأَصْلِحْ لِي دُنْيَايَ الَّتِي فِيهَا مَعَاشِي، وَأَصْلِحْ لِي آخِرَتِي الَّتِي فِيهَا مَعَادِي، وَاجْعَلِ الْحَيَاةَ زِيَادَةً لِي فِي كُلِّ خَيْرٍ، وَاجْعَلِ الْمَوْتَ رَاحَةً لِي مِنْ كُلِّ شَرٍّ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6903"
+          }
+        },
+        {
+          "id": "comprehensive-purify-soul",
+          "title": {
+            "ar": "تزكية النفس",
+            "en": "Purifying the soul"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَالْهَرَمِ، وَعَذَابِ الْقَبْرِ، اللَّهُمَّ آتِ نَفْسِي تَقْوَاهَا، وَزَكِّهَا أَنْتَ خَيْرُ مَنْ زَكَّاهَا، أَنْتَ وَلِيُّهَا وَمَوْلَاهَا، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عِلْمٍ لَا يَنْفَعُ، وَمِنْ قَلْبٍ لَا يَخْشَعُ، وَمِنْ نَفْسٍ لَا تَشْبَعُ، وَمِنْ دَعْوَةٍ لَا يُسْتَجَابُ لَهَا",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6906"
+          }
+        },
+        {
+          "id": "comprehensive-mercy-provision",
+          "title": {
+            "ar": "المغفرة والعافية والرزق",
+            "en": "Forgiveness, well-being and provision"
+          },
+          "text": "اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي، وَارْزُقْنِي",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6850"
+          }
+        },
+        {
+          "id": "comprehensive-all-good",
+          "title": {
+            "ar": "سؤال الخير كله",
+            "en": "Asking for all good"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنَ الْخَيْرِ كُلِّهِ، عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ، وَأَعُوذُ بِكَ مِنَ الشَّرِّ كُلِّهِ، عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ خَيْرِ مَا سَأَلَكَ عَبْدُكَ وَنَبِيُّكَ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا عَاذَ بِهِ عَبْدُكَ وَنَبِيُّكَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ، وَمَا قَرَّبَ إِلَيْهَا مِنْ قَوْلٍ أَوْ عَمَلٍ، وَأَعُوذُ بِكَ مِنَ النَّارِ، وَمَا قَرَّبَ إِلَيْهَا مِنْ قَوْلٍ أَوْ عَمَلٍ، وَأَسْأَلُكَ أَنْ تَجْعَلَ كُلَّ قَضَاءٍ قَضَيْتَهُ لِي خَيْرًا",
+          "count": 1,
+          "source": {
+            "book": "ibn-e-majah",
+            "hadith": "3846"
+          }
+        },
+        {
+          "id": "comprehensive-lasting-blessings",
+          "title": {
+            "ar": "دوام النعمة والعافية",
+            "en": "Refuge from losing blessings"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ زَوَالِ نِعْمَتِكَ، وَتَحَوُّلِ عَافِيَتِكَ، وَفُجَاءَةِ نِقْمَتِكَ، وَجَمِيعِ سَخَطِكَ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6944"
+          }
+        },
+        {
+          "id": "comprehensive-refuge-fire",
+          "title": {
+            "ar": "الاستعاذة من عذاب النار",
+            "en": "Refuge from the Fire"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، وَمِنْ عَذَابِ النَّارِ، وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ، وَمِنْ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "1377"
+          }
+        },
+        {
+          "id": "comprehensive-refuge-deeds",
+          "title": {
+            "ar": "الاستعاذة من شر العمل",
+            "en": "Refuge from the evil of my deeds"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ مَا عَمِلْتُ، وَمِنْ شَرِّ مَا لَمْ أَعْمَلْ",
+          "count": 1,
+          "source": {
+            "book": "sahih-muslim",
+            "hadith": "6895"
+          }
+        },
+        {
+          "id": "comprehensive-istikhara",
+          "title": {
+            "ar": "دعاء الاستخارة",
+            "en": "Du'a for guidance in a decision"
+          },
+          "text": "اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، أَوْ قَالَ عَاجِلِ أَمْرِي وَآجِلِهِ، فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي، ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، أَوْ قَالَ فِي عَاجِلِ أَمْرِي وَآجِلِهِ، فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِي الْخَيْرَ حَيْثُ كَانَ، ثُمَّ أَرْضِنِي بِهِ",
+          "count": 1,
+          "source": {
+            "book": "sahih-bukhari",
+            "hadith": "1162"
+          },
+          "note": {
+            "ar": "تُصلّى ركعتان من غير الفريضة قبل الدعاء، وتُسمّى الحاجة عند قول «هذا الأمر». وعبارة «أو قال» من كلام الراوي، فيُقال أحد اللفظين.",
+            "en": "Pray two voluntary rak'ahs first, and name the matter where the text says “this matter”. The words «أو قال» are the narrator's: say only one of the two wordings."
+          }
+        }
+      ]
+    },
+    {
+      "id": "quranDuas",
+      "kind": "occasion",
+      "title": {
+        "ar": "أدعية من القرآن",
+        "en": "Du'as from the Quran"
+      },
+      "items": [
+        {
+          "id": "quran-duas-both-worlds",
+          "title": {
+            "ar": "خير الدنيا والآخرة",
+            "en": "Good in this world and the next"
+          },
+          "quran": [
+            [
+              2,
+              201,
+              201
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-no-burden",
+          "title": {
+            "ar": "التخفيف والعفو والمغفرة",
+            "en": "Ease, pardon and forgiveness"
+          },
+          "quran": [
+            [
+              2,
+              286,
+              286
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-steadfast-heart",
+          "title": {
+            "ar": "ثبات القلب بعد الهداية",
+            "en": "A heart that stays guided"
+          },
+          "quran": [
+            [
+              3,
+              8,
+              8
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-zakariyya",
+          "title": {
+            "ar": "دعاء زكريا بالذرية الطيبة",
+            "en": "Zakariyya asks for good offspring"
+          },
+          "quran": [
+            [
+              3,
+              38,
+              38
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-adam",
+          "title": {
+            "ar": "توبة آدم وحواء",
+            "en": "The repentance of Adam and Hawwa"
+          },
+          "quran": [
+            [
+              7,
+              23,
+              23
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-magicians",
+          "title": {
+            "ar": "دعاء سحرة فرعون بعد إيمانهم",
+            "en": "Pharaoh's magicians after they believed"
+          },
+          "quran": [
+            [
+              7,
+              126,
+              126
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-yusuf",
+          "title": {
+            "ar": "دعاء يوسف بحسن الخاتمة",
+            "en": "Yusuf asks for a good end"
+          },
+          "quran": [
+            [
+              12,
+              101,
+              101
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-ibrahim",
+          "title": {
+            "ar": "دعاء إبراهيم بإقامة الصلاة والمغفرة",
+            "en": "Ibrahim on prayer and forgiveness"
+          },
+          "quran": [
+            [
+              14,
+              40,
+              41
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-parents",
+          "title": {
+            "ar": "الرحمة بالوالدين",
+            "en": "Mercy for parents"
+          },
+          "quran": [
+            [
+              17,
+              24,
+              24
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-cave",
+          "title": {
+            "ar": "دعاء أصحاب الكهف",
+            "en": "The people of the cave"
+          },
+          "quran": [
+            [
+              18,
+              10,
+              10
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-musa-ease",
+          "title": {
+            "ar": "دعاء موسى بتيسير الأمر",
+            "en": "Musa asks for ease"
+          },
+          "quran": [
+            [
+              20,
+              25,
+              28
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-knowledge",
+          "title": {
+            "ar": "طلب زيادة العلم",
+            "en": "Asking for more knowledge"
+          },
+          "quran": [
+            [
+              20,
+              114,
+              114
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-ayyub",
+          "title": {
+            "ar": "دعاء أيوب عند الضر",
+            "en": "Ayyub in hardship"
+          },
+          "quran": [
+            [
+              21,
+              83,
+              83
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-devils",
+          "title": {
+            "ar": "الاستعاذة من همزات الشياطين",
+            "en": "Refuge from the devils' urgings"
+          },
+          "quran": [
+            [
+              23,
+              97,
+              98
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-mercy",
+          "title": {
+            "ar": "طلب المغفرة والرحمة",
+            "en": "Asking for forgiveness and mercy"
+          },
+          "quran": [
+            [
+              23,
+              118,
+              118
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-hellfire",
+          "title": {
+            "ar": "صرف عذاب جهنم",
+            "en": "Turning away the punishment of Hell"
+          },
+          "quran": [
+            [
+              25,
+              65,
+              65
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-family",
+          "title": {
+            "ar": "صلاح الأزواج والذرية",
+            "en": "A righteous spouse and children"
+          },
+          "quran": [
+            [
+              25,
+              74,
+              74
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-sulayman",
+          "title": {
+            "ar": "دعاء سليمان بشكر النعمة",
+            "en": "Sulayman on gratitude"
+          },
+          "quran": [
+            [
+              27,
+              19,
+              19
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-musa-need",
+          "title": {
+            "ar": "دعاء موسى عند الحاجة",
+            "en": "Musa in need"
+          },
+          "quran": [
+            [
+              28,
+              24,
+              24
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-believers",
+          "title": {
+            "ar": "الاستغفار للسابقين وسلامة الصدر",
+            "en": "Forgiveness for earlier believers, and a clean heart"
+          },
+          "quran": [
+            [
+              59,
+              10,
+              10
+            ]
+          ],
+          "count": 1
+        },
+        {
+          "id": "quran-duas-nuh",
+          "title": {
+            "ar": "دعاء نوح لوالديه وللمؤمنين",
+            "en": "Nuh for his parents and the believers"
+          },
+          "quran": [
+            [
+              71,
+              28,
+              28
+            ]
+          ],
+          "count": 1
+        }
+      ]
+    }
+  ]
+}
