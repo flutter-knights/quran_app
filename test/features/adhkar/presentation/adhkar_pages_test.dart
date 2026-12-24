@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
@@ -160,6 +162,15 @@ void main() {
             locale: locale,
           );
           expect(tester.takeException(), isNull, reason: '$locale $scale');
+          for (final id in [AdhkarCategoryId.tasbih, afterPrayer.id]) {
+            final title = adhkarCategory(id).title.of(locale);
+            final width = tester.getSize(find.text(title)).width;
+            final longestWord = title
+                .split(' ')
+                .map((word) => _wordWidth(tester, title, word))
+                .reduce(max);
+            expect(width, greaterThanOrEqualTo(longestWord), reason: title);
+          }
         }
       }
     });
@@ -288,4 +299,15 @@ void main() {
       }
     });
   });
+}
+
+double _wordWidth(WidgetTester tester, String title, String word) {
+  final text = tester.widget<Text>(find.text(title));
+  final painter = TextPainter(
+    text: TextSpan(text: word, style: text.style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(tester.element(find.text(title))),
+  )..layout();
+  addTearDown(painter.dispose);
+  return painter.width;
 }

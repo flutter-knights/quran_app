@@ -103,7 +103,10 @@ class _AppLoaderState extends State<AppLoader> {
                 ..refresh(sl<PlaybackCubit>().state.reciter),
         ),
         BlocProvider(create: (_) => sl<AlertsSyncCubit>()),
-        BlocProvider(create: (_) => sl<AdhkarCatalogCubit>()..load()),
+        BlocProvider(
+          create: (_) => sl<AdhkarCatalogCubit>()..load(),
+          lazy: false,
+        ),
         BlocProvider(create: (_) => sl<AdhkarProgressCubit>()),
         BlocProvider(create: (_) => sl<AdhkarPrefsCubit>()),
         BlocProvider(create: (_) => sl<LocationCubit>(), lazy: false),

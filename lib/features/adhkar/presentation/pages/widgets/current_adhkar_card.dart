@@ -32,9 +32,15 @@ class CurrentAdhkarCard extends StatelessWidget {
         final catalog = context.watch<AdhkarCatalogCubit>().state;
         final progress = context.watch<AdhkarProgressCubit>();
         if (moment == null) return const SizedBox.shrink();
+        final due =
+            moment.isAfterPrayer ||
+            moment.currentSet != null &&
+                progress.state[moment.currentSet]?.finishedAt == null;
         final rows = switch (catalog) {
-          AdhkarCatalogLoading() => const [SizedBox(height: _rowHeight)],
-          AdhkarCatalogFailed() => const <Widget>[],
+          AdhkarCatalogLoading() when due => const [
+            SizedBox(height: _rowHeight),
+          ],
+          AdhkarCatalogLoading() || AdhkarCatalogFailed() => const <Widget>[],
           AdhkarCatalogLoaded() => [
             for (final entry in _entries(catalog, progress, moment))
               _row(context, entry),
@@ -49,7 +55,10 @@ class CurrentAdhkarCard extends StatelessWidget {
             const SizedBox(height: 10),
             SurfaceCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              child: Column(children: rows),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(children: rows),
+              ),
             ),
           ],
         );
@@ -70,18 +79,12 @@ class CurrentAdhkarCard extends StatelessWidget {
       );
     }
 
-    final timed = [
-      for (final id in AdhkarCategoryId.values)
-        if (id.isTimed) entry(id),
-    ];
     return [
       if (moment.isAfterPrayer) entry(AdhkarCategoryId.afterPrayer),
-      ...timed.where((entry) => entry.status is SetInProgress),
-      ...timed.where(
-        (entry) =>
-            entry.category.id == moment.currentSet &&
-            entry.status is SetUntouched,
-      ),
+      if (moment.currentSet case final current?) entry(current),
+      for (final id in AdhkarCategoryId.values)
+        if (id.isTimed && id != moment.currentSet)
+          if (entry(id) case final left when left.status is SetInProgress) left,
     ].where((entry) => entry.status is! SetFinished).take(2);
   }
 

@@ -41,7 +41,7 @@ class SetProgress extends Equatable {
   SetProgress undo(Dhikr dhikr, DateTime now) {
     final done = countOf(dhikr);
     if (done == 0) return this;
-    return _with(dhikr, now, count: done - 1, reopen: done == dhikr.count);
+    return _with(dhikr, now, count: done - 1);
   }
 
   SetProgress moveTo(Dhikr dhikr, DateTime now) => _with(dhikr, now);
@@ -55,16 +55,11 @@ class SetProgress extends Equatable {
           finishedAt: now,
         );
 
-  SetProgress _with(
-    Dhikr dhikr,
-    DateTime now, {
-    int? count,
-    bool reopen = false,
-  }) => SetProgress(
+  SetProgress _with(Dhikr dhikr, DateTime now, {int? count}) => SetProgress(
     touchedAt: now,
     currentId: dhikr.id,
     counts: count == null ? counts : {...counts, dhikr.id: count},
-    finishedAt: reopen ? null : finishedAt,
+    finishedAt: count == null ? finishedAt : null,
   );
 
   int? firstIncompleteIn(List<Dhikr> items) {
@@ -108,15 +103,12 @@ sealed class SetStatus extends Equatable {
     if (progress == null || !progress.isFresh(category.id, now)) {
       return const SetUntouched();
     }
-    if (progress.finishedAt case final finishedAt?) {
-      if (category.id != AdhkarCategoryId.afterPrayer) {
-        return const SetFinished();
-      }
+    if (category.id == AdhkarCategoryId.afterPrayer) {
       final since = lastPrayerAt ?? now.subtract(SetProgress._keepAfterPrayer);
-      return finishedAt.isBefore(since)
-          ? const SetUntouched()
-          : const SetFinished();
+      final last = progress.finishedAt ?? progress.touchedAt;
+      if (last.isBefore(since)) return const SetUntouched();
     }
+    if (progress.finishedAt != null) return const SetFinished();
     final position = progress.positionIn(category.items);
     if (position == 0 && !progress.isCountedIn(category.items)) {
       return const SetUntouched();

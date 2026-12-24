@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:quran/quran.dart' as quran;
 
 import '../../../../core/helper functions/locale_helpers.dart';
+import '../../../../core/helper functions/numeral_helpers.dart';
 import '../../../../core/localization/pending_s.dart';
 import '../../../../generated/l10n.dart';
 import '../../../ahadith/presentation/pages/widgets/books_list_view.dart';
@@ -25,6 +26,9 @@ String positionLabel(BuildContext context, int position, int total) =>
       position.toLocalized(context),
       total.toLocalized(context),
     );
+
+String spokenList(BuildContext context, List<String> parts) =>
+    parts.join(context.isArabic ? '، ' : ', ');
 
 String hadithLabel(BuildContext context, HadithRef ref) =>
     '${hadithBookTitle(context, ref.bookSlug)} '
@@ -52,10 +56,25 @@ String sourceLabel(BuildContext context, Dhikr dhikr) => switch (dhikr.source) {
 };
 
 String dhikrShareText(BuildContext context, Dhikr dhikr) => [
-  if (dhikr.text case final text?) text else '﴿${dhikr.words}﴾',
+  dhikr.text ?? _passagesText(dhikr),
   if (dhikr.count > 1) '(${timesInWords(context, dhikr.count)})',
   [
     for (final passage in dhikr.passages) passageLabel(context, passage),
     if (dhikr.source case final source?) hadithLabel(context, source),
   ].join('\n'),
 ].join('\n\n');
+
+String _passagesText(Dhikr dhikr) => [
+  for (final (index, passage) in dhikr.passages.indexed)
+    _passageText(passage, skip: index == 0 ? dhikr.skip : 0),
+].join('\n');
+
+String _passageText(List<DhikrVerse> passage, {required int skip}) {
+  final text = [
+    for (final verse in passage) ...[
+      verse.text,
+      if (passage.length > 1) '(${'${verse.ayah}'.toIndicNumerals('ar')})',
+    ],
+  ].join(' ');
+  return '﴿${text.split(' ').skip(skip).join(' ')}﴾';
+}

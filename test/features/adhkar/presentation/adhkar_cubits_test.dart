@@ -89,6 +89,26 @@ void main() {
       expect(cubit.state[afterPrayer.id], isNull);
     });
 
+    test('tasbih counted after reading it to the end keeps its count', () {
+      final cubit = progress()..finish(tasbih.id);
+      for (var i = 0; i < 20; i++) {
+        cubit.count(tasbih.id, tasbih.items.first);
+      }
+      cubit.open(tasbih);
+      expect(cubit.state[tasbih.id]!.countOf(tasbih.items.first), 20);
+    });
+
+    test('after-prayer left half way opens clean at the next prayer', () {
+      now = DateTime(2026, 12, 24, 14, 20);
+      final cubit = progress()..moveTo(afterPrayer.id, afterPrayer.items[3]);
+      now = DateTime(2026, 12, 24, 14, 40);
+      cubit.open(afterPrayer, lastPrayerAt: dhuhr);
+      expect(cubit.state[afterPrayer.id], isNotNull);
+      now = DateTime(2026, 12, 24, 15, 10);
+      cubit.open(afterPrayer, lastPrayerAt: asr);
+      expect(cubit.state[afterPrayer.id], isNull);
+    });
+
     test('opening a finished evening keeps it, a finished tasbih restarts', () {
       final cubit = progress()
         ..finish(evening.id)

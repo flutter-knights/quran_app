@@ -56,7 +56,7 @@ class DhikrText extends StatelessWidget {
         TextSpan(
           text: index == 0 ? first.skip(dhikr.skip).join(' ') : verse.text,
         ),
-        TextSpan(text: ' ۝${'${verse.ayah}'.toIndicNumerals('ar')}'),
+        TextSpan(text: '\u00A0۝${'${verse.ayah}'.toIndicNumerals('ar')}'),
       ],
       const TextSpan(text: '﴾'),
     ];

@@ -78,11 +78,13 @@ class _Session extends StatefulWidget {
 
 class _SessionState extends State<_Session> {
   final _gate = SettleGate();
+  final _endKey = GlobalKey();
   late final _progress = context.read<AdhkarProgressCubit>();
   late final _wake = SessionWake(widget.screenWake);
   late final AppLifecycleListener _lifecycle;
   late final PageController _pager;
   late int _page;
+  int? _target;
   String? _autoMovedTo;
   bool _afterTap = false;
   String _spoken = '';
@@ -92,6 +94,10 @@ class _SessionState extends State<_Session> {
   SetProgress? get _saved => _progress.state[_id];
 
   bool _isComplete(Dhikr dhikr) => _saved?.isComplete(dhikr) ?? false;
+
+  bool get _isWhole => _items.every(_isComplete);
+
+  int get _nextPage => _isWhole ? _items.length : _page + 1;
 
   @override
   void initState() {
@@ -105,6 +111,7 @@ class _SessionState extends State<_Session> {
     _page = status is SetFinished
         ? _items.length
         : _saved?.positionIn(_items) ?? 0;
+    if (_page == _items.length) _gate.settle(fixedBeforeButtons, _open);
     _pager = PageController(initialPage: _page);
     _wake.touched();
     _lifecycle = AppLifecycleListener(
@@ -145,7 +152,8 @@ class _SessionState extends State<_Session> {
       return;
     }
     HapticFeedback.heavyImpact();
-    final next = _page + 1 < _items.length ? _items[_page + 1] : null;
+    if (_isWhole) _progress.finish(_id);
+    final next = _nextPage < _items.length ? _items[_nextPage] : null;
     setState(() {
       _spoken = PendingS.of(context).adhkar_complete;
       _gate.settle(
@@ -164,8 +172,9 @@ class _SessionState extends State<_Session> {
         context.read<AdhkarPrefsCubit>().state.autoAdvance &&
         !MediaQuery.accessibleNavigationOf(context);
     if (!moves) return setState(_gate.ready);
-    _autoMovedTo = _page + 1 < _items.length ? _items[_page + 1].id : null;
-    _goTo(_page + 1);
+    final next = _nextPage;
+    _autoMovedTo = next < _items.length ? _items[next].id : null;
+    _goTo(next);
   }
 
   void _undo() {
@@ -173,6 +182,7 @@ class _SessionState extends State<_Session> {
     final dhikr = _items[_page];
     final wasMovedHere = _autoMovedTo == dhikr.id;
     _autoMovedTo = null;
+    _spoken = '';
     if ((_saved?.countOf(dhikr) ?? 0) > 0) {
       _progress.undo(_id, dhikr);
       _goTo(_page);
@@ -184,6 +194,7 @@ class _SessionState extends State<_Session> {
 
   void _goTo(int page) {
     _gate.hold();
+    _target = page;
     if (_pager.page == page) return _rest();
     if (MediaQuery.disableAnimationsOf(context) || (page - _page).abs() > 1) {
       _pager.jumpToPage(page);
@@ -201,6 +212,7 @@ class _SessionState extends State<_Session> {
     if (notification case ScrollStartNotification(dragDetails: _?)) {
       setState(() {
         _gate.hold();
+        _target = null;
         _autoMovedTo = null;
         _afterTap = false;
       });
@@ -214,6 +226,9 @@ class _SessionState extends State<_Session> {
     final at = _pager.page!;
     final page = at.round();
     if ((at - page).abs() > 0.01) return;
+    final target = _target;
+    _target = null;
+    if (target != null && target != page) return _jumpLater(target);
     final moved = page != _page;
     final byTap = _afterTap;
     _afterTap = false;
@@ -229,13 +244,33 @@ class _SessionState extends State<_Session> {
       }
       if (moved) _spoken = _arrivalWords(page);
     });
-    if (!moved || page == _items.length) return;
-    if (_autoMovedTo == _items[page].id) _pulseTwice();
-    if (MediaQuery.accessibleNavigationOf(context)) {
-      GlobalObjectKey(_items[page]).currentContext
-          ?.findRenderObject()
-          ?.sendSemanticsEvent(const FocusSemanticEvent());
-    }
+    if (!moved) return;
+    _focusPage();
+    if (page < _items.length && _autoMovedTo == _items[page].id) _pulseTwice();
+  }
+
+  void _jumpLater(int page) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pager.jumpToPage(page);
+      });
+
+  void _focusPage() {
+    if (!MediaQuery.accessibleNavigationOf(context)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final text = _page == _items.length
+          ? _endKey
+          : GlobalObjectKey(_items[_page]);
+      text.currentContext?.findRenderObject()?.sendSemanticsEvent(
+        const FocusSemanticEvent(),
+      );
+    });
+  }
+
+  Future<void> _focusAfterSheet() async {
+    if (!MediaQuery.accessibleNavigationOf(context)) return;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (mounted) setState(_focusPage);
   }
 
   void _open() => setState(_gate.ready);
@@ -251,8 +286,10 @@ class _SessionState extends State<_Session> {
           ? s.adhkar_endTitle
           : s.adhkar_endReached;
     }
-    return '${positionLabel(context, page + 1, _items.length)}، '
-        '${_items[page].title.of(context.langCode)}';
+    return spokenList(context, [
+      positionLabel(context, page + 1, _items.length),
+      _items[page].title.of(context.langCode),
+    ]);
   }
 
   Future<void> _pulseTwice() async {
@@ -263,16 +300,21 @@ class _SessionState extends State<_Session> {
 
   void _pause() => setState(_gate.cancel);
 
+  bool get _isCovered => !(ModalRoute.isCurrentOf(context) ?? true);
+
   Future<void> _openList() async {
+    if (_isCovered) return;
     _pause();
     final index = await SetListSheet.show(context, widget.category, _page);
     if (index != null && mounted) {
       _autoMovedTo = null;
       _goTo(index);
+      await _focusAfterSheet();
     }
   }
 
   Future<void> _openOptions() async {
+    if (_isCovered) return;
     _pause();
     if (await ReadingOptionsSheet.show(context) ?? false) await _restart();
   }
@@ -287,6 +329,7 @@ class _SessionState extends State<_Session> {
       if (sure != true) return;
     }
     _progress.restart(_id);
+    if (mounted) await _focusAfterSheet();
   }
 
   void _startOver() {
@@ -316,22 +359,25 @@ class _SessionState extends State<_Session> {
               label: atEnd
                   ? null
                   : positionLabel(context, _page + 1, _items.length),
-              trailing: Row(
-                spacing: 8,
-                children: [
-                  BarAction(
-                    icon: context.isArabic
-                        ? HugeIcons.strokeRoundedRightToLeftListBullet
-                        : HugeIcons.strokeRoundedLeftToRightListBullet,
-                    label: s.adhkar_list,
-                    onPressed: _openList,
-                  ),
-                  BarAction(
-                    icon: HugeIcons.strokeRoundedTextFont,
-                    label: s.adhkar_options,
-                    onPressed: _openOptions,
-                  ),
-                ],
+              trailing: Listener(
+                onPointerDown: (_) => _pause(),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    BarAction(
+                      icon: context.isArabic
+                          ? HugeIcons.strokeRoundedRightToLeftListBullet
+                          : HugeIcons.strokeRoundedLeftToRightListBullet,
+                      label: s.adhkar_list,
+                      onPressed: _openList,
+                    ),
+                    BarAction(
+                      icon: HugeIcons.strokeRoundedTextFont,
+                      label: s.adhkar_options,
+                      onPressed: _openOptions,
+                    ),
+                  ],
+                ),
               ),
             ),
             Expanded(child: LayoutBuilder(builder: _body)),
@@ -365,8 +411,8 @@ class _SessionState extends State<_Session> {
                           ? EdgeInsetsDirectional.only(end: hand, bottom: foot)
                           : EdgeInsets.only(bottom: hand),
                       child: DhikrLeaf(
-                        key: GlobalObjectKey(_items[index]),
                         dhikr: _items[index],
+                        textKey: GlobalObjectKey(_items[index]),
                       ),
                     ),
             ),
@@ -399,8 +445,9 @@ class _SessionState extends State<_Session> {
             ),
           ),
         ),
-        Positioned(
-          top: 0,
+        PositionedDirectional(
+          bottom: 0,
+          end: 0,
           width: 1,
           height: 1,
           child: IgnorePointer(
@@ -425,12 +472,16 @@ class _SessionState extends State<_Session> {
                 height: 48,
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
-                  child: SourceRow(
-                    dhikr: dhikr,
-                    onOpenSource: _pause,
-                    onUndo: count > 0 || _autoMovedTo == dhikr.id
-                        ? _undo
-                        : null,
+                  child: Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    child: SourceRow(
+                      dhikr: dhikr,
+                      onOpenSource: _pause,
+                      onUndo: count > 0 || _autoMovedTo == dhikr.id
+                          ? _undo
+                          : null,
+                    ),
                   ),
                 ),
               ),
@@ -451,6 +502,7 @@ class _SessionState extends State<_Session> {
   }
 
   Widget _end(BuildContext context, SetProgress? progress) => SessionEnd(
+    titleKey: _endKey,
     finished: progress?.endsSet(_items) ?? true,
     active: _page == _items.length && _gate.accepting,
     setTitle: widget.category.title.of(context.langCode),

@@ -398,16 +398,27 @@ void main() {
       ]);
     });
 
-    testWidgets('a set left half way comes before the current one', (
+    testWidgets('a set left half way comes after the current one', (
       tester,
     ) async {
       now = DateTime(2026, 12, 24, 6);
       progress.moveTo(morning.id, morning.items[6]);
       expect(await rowsAt(tester, DateTime(2026, 12, 24, 16, 30)), [
-        (morning.id, false),
         (evening.id, true),
+        (morning.id, false),
       ]);
       expect(find.text('7 of 13'), findsOneWidget);
+    });
+
+    testWidgets('after Fajr a sleep set left half way does not hide the '
+        'morning', (tester) async {
+      final sleep = adhkarCategory(AdhkarCategoryId.sleep);
+      now = DateTime(2026, 12, 23, 23, 30);
+      progress.moveTo(sleep.id, sleep.items[2]);
+      expect(await rowsAt(tester, DateTime(2026, 12, 24, 5, 30)), [
+        (afterPrayer.id, true),
+        (morning.id, true),
+      ]);
     });
 
     testWidgets('nothing once the current set is done', (tester) async {

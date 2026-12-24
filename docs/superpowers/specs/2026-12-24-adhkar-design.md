@@ -73,7 +73,7 @@ App bar with search and favourites. Then:
 الفجر  ٥:١٣  o  أذكار الاستيقاظ
              ✓  أذكار الصباح               تمّت
 العصر  ٢:٥٥  ●  ┌ أذكار المساء      وقتها الآن ┐
-             |  │ first line of the next dhikr │
+             |  │ first line, dhikr at the place│
              |  └ ٤ من ١٢            [متابعة]  ┘
 العشاء ٦:٤٥  o  أذكار النوم
 
@@ -85,7 +85,7 @@ App bar with search and favourites. Then:
 … two columns
 ```
 
-- **Day rail**: the four timed sets on the day's prayer times. The current one opens into a card with its next dhikr and one button: «متابعة» when a place is saved, «البدء» otherwise. Every row opens its set.
+- **Day rail**: the four timed sets on the day's prayer times. The current one opens into a card with the dhikr at the saved place (the first one when none is saved) and one button: «متابعة» when a place is saved, «البدء» otherwise. Every row opens its set.
 - **Current set** by the last prayer time that has passed: Fajr and sunrise → morning; Dhuhr → none; Asr and Maghrib → evening; Isha, or before Fajr → sleep.
 - **Any time**: after-prayer adhkar and tasbih, openable always. After-prayer reads «وقتها الآن» for the first hour after each of the five prayers.
 - **States of a set**: untouched (no wording), in progress («٧ من ١٢», current or not), finished (tick and «تمّت»). A finished current set keeps its row and opens no card.
@@ -116,16 +116,16 @@ The leaf (5.4) in a horizontal pager over the list it was opened from. A count a
 
 The pager holds the leaves and, last, the end page. The source row and the zone sit outside the pager and act on the page at rest.
 
-**Leaf.** Dhikr in Scheherazade New at 40, 34 or 28 px by length (up to 4 words, up to 16, longer) × reader step × system text scale, with the system scale capped at 1.3. Reader steps: 0.85, 1.0 (default), 1.2, 1.4, 1.6. Centred up to 30 words, start-aligned beyond. The title appears only when the text does not already begin with it. Verses sit in ﴿ ﴾ with ayah marks and never repeat the basmala. A fade at the lower edge shows that more text follows.
+**Leaf.** Dhikr in Scheherazade New at 40, 34 or 28 px by length (up to 4 words, up to 16, longer) × reader step × system text scale, with the system scale capped at 1.3 for the dhikr only; title, virtue and note follow the system scale in full. Reader steps: 0.85, 1.0 (default), 1.2, 1.4, 1.6. Centred up to 30 words, start-aligned beyond. The title appears only when the text does not already begin with it. Verses sit in ﴿ ﴾ with ayah marks and never repeat the basmala. A fade at the lower edge shows that more text follows.
 
-**Counting zone.** Same height on every dhikr: 184 px, or 30% of the available height when that is smaller, never under 96. Edge line in `secondary` (3:1). It holds «٣٧ من ١٠٠», the strand and a permanent label: «العدّ باللمس», «لمسة بعد القراءة» for a one-time dhikr (whose number line reads «مرة واحدة»), «لمسة للانتقال» when finished.
+**Counting zone.** Same height on every dhikr: 184 px, or 30% of the available height when that is smaller, never under 96. Edge line in `secondary` (3:1). It holds «٣٧ من ١٠٠» (before the first count, the number of times in words: «ثلاث مرات»), the strand and a permanent label: «العدّ باللمس», «لمسة بعد القراءة» for a one-time dhikr, «لمسة للانتقال» when finished.
 
 **Strand** (the memorable element). One bead per repetition on a sagging line, with a gap under the thumb. A tap carries one bead across. Waiting beads are outlined, counted ones filled in primary ink. Up to 4 beads are large; more are small and run off both edges, with a tick at each ten. Beads mean repetitions only. No gloss, bounce or sound. (One reviewer proposed dropping the long strand because the number already says it. Kept: both design judges named it the strongest part, and it is one cheap painter.)
 
 **Touch rules**
 1. Counts on release anywhere in the zone, each finger separately, ignoring travel over 40 px. A release counts only if that finger went down while the zone was accepting touches for the same dhikr. It never waits for an animation.
 2. Light haptic per count, medium at each ten, heavy at the last.
-3. **Settle**, after the last repetition: the zone shows a tick and ignores touches. When the next page is a one-time dhikr or the end page, it waits until no touch has arrived for 700 ms (350 ms if the finished dhikr was itself one-time), and every extra touch restarts the wait. When the next dhikr is repeated and not yet complete, the wait is a fixed 400 ms, so a run of 33, 33, 34 never stalls. Then the page moves on, and a double light haptic says the new dhikr accepts touches.
+3. **Settle**, after the last repetition: the zone shows a tick and ignores touches. When the next page is a one-time dhikr or the end page, it waits until no touch has arrived for 700 ms (350 ms if the finished dhikr was itself one-time), and every extra touch restarts the wait. When the next dhikr is repeated and not yet complete, the wait is a fixed 400 ms, so a run of 33, 33, 34 never stalls. Then the page moves on (to the end page when that was the last incomplete dhikr of the set, wherever it sits), and a double light haptic says the new dhikr accepts touches.
 4. With «الانتقال التلقائي» off, or a screen reader on, the same wait runs, the page stays, and the next new tap moves on. A finished dhikr the reader returns to behaves the same way: a tap turns the page at once, and the new page then ignores the zone until no touch has arrived for 700 ms, so tapping on cannot complete it unread.
 5. «تراجع» takes one repetition off the dhikr on screen and cancels a pending move. If that dhikr is at zero and was reached by an automatic move, it goes back one page and takes off that dhikr's last repetition. One step only. Otherwise, at zero, it is disabled.
 6. Swiping moves without counting, and nothing is marked as missed. Every dhikr keeps its own count.
@@ -153,21 +153,21 @@ The bundled books are a search index without vowels, so the full hadith comes fr
 Per set: id of the current dhikr, count per dhikr id, `finishedAt`, last touch. Saved on every count, undo and move.
 
 - **Fresh for 12 hours after the last touch, one hour for unfinished after-prayer**; after that the set starts clean. A finished set is fresh for 12 hours after it was finished, so looking at it again does not renew it. There is no calendar day in the rule, so a sleep set begun at 23:50 survives midnight. **[call]**
-- After-prayer counts as finished for display while `finishedAt` is at or after the last prayer's time, so finishing at 12:20 does not bring it back at 13:20. Without prayer times, freshness decides.
+- After-prayer counts as finished for display while `finishedAt` is at or after the last prayer's time, so finishing at 12:20 does not bring it back at 13:20. Without prayer times it shows as finished for one hour, then starts clean.
 - One owner: `AdhkarProgressCubit` drops stale progress on start, on resume, when a session opens, and before every change: a tap that finds stale progress drops it and counts nothing. An open session whose progress was dropped returns to its first dhikr.
 - **A place is saved** when progress is fresh, unfinished, and a count is above zero or the current dhikr is not the first.
-- Opening a set that shows as finished opens its end page, with «البدء من جديد». After-prayer starts clean once the next prayer has entered, and tasbih always does, because they are repeated. An undo that takes a dhikr below its count clears `finishedAt`.
+- Opening a set that shows as finished opens its end page, with «البدء من جديد». After-prayer starts clean once the next prayer has entered, finished or not, and a finished tasbih always does, because they are repeated. Any count or undo clears `finishedAt`, so counting in a set finished by reading reopens it; completing the last incomplete dhikr finishes it again.
 
 ### 5.7 Home
 - Quick access gains «الأذكار» and becomes three columns, two full rows, at today's tile height.
 - Under the prayer list, a card with up to two rows, each opening its set:
   1. «أذكار بعد الصلاة» for the first hour after each prayer, until finished for that prayer.
-  2. A timed set in progress with its place («٧ من ١٢»), then the current set with «وقتها الآن» while it is untouched. The first two rows that apply are shown, and no card when none does.
-- The card holds its height while the catalogue loads.
+  2. The current set until it is finished, with «وقتها الآن» or its place («٧ من ١٢»), then any other timed set in progress. The first two rows that apply are shown, and no card when none does. The current set comes first so that a set left half way at night never hides the morning adhkar.
+- The card holds its height while the catalogue loads, when a row can apply.
 - Quick access also appears under the location card and under the prayer-times error card. Today a reader who declines location cannot reach any section, and adhkar need neither. **[call]**
 
 ### 5.8 Favourites and search
-Favourites: newest first, with an empty state that says how to add one. Ids missing from the catalogue are hidden and kept in storage. Search: titles, texts from the du'a's first word, verses and category names. Query and index drop everything that is not a letter, mark, digit or space, then go through `normalizeArabic`, so «سبحان الله والحمد لله» finds a text with commas. A dhikr in several sets is listed once per set, with the set named.
+Favourites: newest first, with an empty state that says how to add one. Ids missing from the catalogue are hidden and kept in storage. Search: titles, texts from the du'a's first word, verses and category names. Query and index drop apostrophes, turn everything else that is not a letter, mark or digit into a space, then go through `normalizeArabic`, so «سبحان الله والحمد لله» finds a text with commas and "dua" finds "Du'a". A dhikr in several sets is listed once per set, with the set named.
 
 ## 6. Architecture
 
@@ -198,9 +198,9 @@ lib/features/adhkar/
 ## 7. Accessibility
 
 - The zone is one button node. While counting: label = dhikr title, value «٣٧ من ١٠٠», `increasedValue` «٣٨ من ١٠٠», tap and increase both count one. When finished: value «تمّ», hint «لمسة للانتقال», tap moves on, no increase action. The strand is excluded.
-- A screen reader hears the last repetition, the new position and title after every move, and the end of the set; never every count. One live region says them, because Android does not support announcements. After a move, accessibility focus goes to the leaf.
+- A screen reader hears the last repetition, the new position and title after every move, and the end of the set; never every count. One live region says them, because Android does not support announcements. After a move, accessibility focus goes to the dhikr's text, or to the title of the end page.
 - Reading order: position, text, virtue, note, source, favourite, undo, zone.
-- Text contrast at least 4.5:1, zone edge and beads 3:1, targets at least 48 px (chips keep the app's 38 px look).
+- Text contrast at least 4.5:1, zone edge and beads 3:1, targets at least 48 px, except the app bar chips, which stay the app-wide 38 px.
 - Reduced motion: beads and pages change without animation.
 
 ## 8. Testing

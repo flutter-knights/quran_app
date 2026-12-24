@@ -49,18 +49,20 @@ class DhikrRow extends StatelessWidget {
                           dhikr.title.of(context.langCode),
                           style: TS.semi16.copyWith(color: scheme.onSurface),
                         ),
-                        Text(
-                          dhikr.words.replaceAll('\n', ' '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          locale: const Locale('ar'),
-                          textDirection: TextDirection.rtl,
-                          style: TS.regular16.scheherazade
-                              .sized(19)
-                              .copyWith(
-                                color: scheme.onSurfaceVariant,
-                                height: 1.6,
-                              ),
+                        ExcludeSemantics(
+                          child: Text(
+                            dhikr.words.replaceAll('\n', ' '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            locale: const Locale('ar'),
+                            textDirection: TextDirection.rtl,
+                            style: TS.regular16.scheherazade
+                                .sized(19)
+                                .copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  height: 1.6,
+                                ),
+                          ),
                         ),
                         if (caption case final caption?)
                           Text(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/utils/screen_wake.dart';
@@ -80,6 +81,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> frames(WidgetTester tester) async {
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(ms * 16);
+    }
+  }
+
   int firstWhere(AdhkarCategory category, bool Function(int index) test) =>
       [for (var i = 0; i < category.items.length; i++) i].firstWhere(test);
 
@@ -148,6 +155,22 @@ void main() {
       await finger.up();
       await tester.pump();
       expect(countOf(harness, evening, beforeOnce), 0);
+    });
+
+    testWidgets('a finger held across the page turn does not count', (
+      tester,
+    ) async {
+      final harness = await open(tester, evening, at: beforeOnce);
+      await tapZone(tester, 100);
+      final finger = await tester.startGesture(tester.getCenter(zone));
+      await rest(tester);
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(
+        find.text(_position(beforeOnce + 2, evening.items.length)),
+        findsOneWidget,
+      );
+      expect(countOf(harness, evening, beforeOnce + 1), 0);
     });
 
     testWidgets('two fingers count twice', (tester) async {
@@ -270,6 +293,46 @@ void main() {
       await rest(tester);
       expect(
         find.text(_position(threes + 3, evening.items.length)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('opening the list late in the wait still cancels the move', (
+      tester,
+    ) async {
+      final start = firstWhere(
+        afterPrayer,
+        (i) => afterPrayer.items[i].count == 33,
+      );
+      await open(tester, afterPrayer, at: start);
+      await tapZone(tester, 33);
+      await tester.pump(ms * 290);
+      await tester.tap(find.bySemanticsLabel('قائمة الأذكار'));
+      await rest(tester);
+      expect(
+        find.text(_position(start + 1, afterPrayer.items.length)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('turning the phone during the page turn keeps the target', (
+      tester,
+    ) async {
+      final start = firstWhere(
+        evening,
+        (i) => i > 3 && evening.items[i].count == 3,
+      );
+      await open(tester, evening, at: start);
+      await tapZone(tester, 3);
+      while (tester.widget<PageView>(find.byType(PageView)).controller!.page ==
+          start) {
+        await tester.pump(ms * 16);
+      }
+      await tester.pump(ms * 48);
+      tester.view.physicalSize = const Size(740, 360);
+      await frames(tester);
+      expect(
+        find.text(_position(start + 2, evening.items.length)),
         findsOneWidget,
       );
     });
@@ -405,10 +468,38 @@ void main() {
       expect(harness.pushed.single.path, AppRouter.adhkarPath);
     });
 
+    testWidgets('filling the last gap finishes the set and shows the end', (
+      tester,
+    ) async {
+      final harness = await open(
+        tester,
+        evening,
+        at: threes,
+        before: (h) {
+          for (final (index, dhikr) in evening.items.indexed) {
+            if (index == threes) continue;
+            for (var i = 0; i < dhikr.count; i++) {
+              h.progress.count(evening.id, dhikr);
+            }
+          }
+          h.progress.moveTo(evening.id, evening.items[threes]);
+        },
+      );
+      await tapZone(tester, 3);
+      expect(harness.progress.statusOf(evening), const SetFinished());
+      await rest(tester);
+      expect(find.text('تمّ بحمد الله'), findsOneWidget);
+    });
+
     testWidgets('from the hub it goes back to the hub', (tester) async {
       await open(tester, evening, before: (h) => h.progress.finish(evening.id));
       expect(find.text('تمّ بحمد الله'), findsOneWidget);
-      await tester.tap(find.text('العودة إلى الأذكار'));
+      final back = find.text('العودة إلى الأذكار');
+      await tester.tap(back, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('under'), findsNothing);
+      await tester.pump(ms * 700);
+      await tester.tap(back);
       await tester.pumpAndSettle();
       expect(find.text('under'), findsOneWidget);
     });
@@ -424,7 +515,7 @@ void main() {
       );
       expect(evening.items.last.count, greaterThan(0));
       await toEnd(tester);
-      expect(find.text('آخر الأذكار'), findsOneWidget);
+      expect(find.text('وصلت إلى آخر الأذكار'), findsOneWidget);
       expect(harness.progress.state[evening.id]!.finishedAt, isNull);
       await tester.pump(ms * 700);
       await tester.tap(find.text('متابعة ما بقي'));
@@ -444,6 +535,7 @@ void main() {
         ),
         before: (h) => h.progress.finish(afterPrayer.id),
       );
+      await tester.pump(ms * 700);
       await tester.tap(find.text('أذكار المساء'));
       await tester.pumpAndSettle();
       expect(harness.pushed.single.path, AppRouter.adhkarSessionPath);
@@ -515,6 +607,93 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('reading order is source, favourite, undo, zone', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, evening, at: threes);
+      final labels = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          if (node.label.isNotEmpty || node.tooltip.isNotEmpty)
+            node.label.isEmpty ? node.tooltip : node.label,
+      ];
+      final zoneLabel = evening.items[threes].title.ar;
+      final order = [
+        labels.indexWhere((label) => label.startsWith('المصدر')),
+        labels.indexOf('حفظ'),
+        labels.indexOf('تراجع'),
+        labels.lastIndexOf(zoneLabel),
+      ];
+      expect(order, everyElement(greaterThan(0)));
+      expect(order, [...order]..sort());
+      handle.dispose();
+    });
+
+    testWidgets('focus follows a swipe, a choice from the list and the end', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final focused = <int>[];
+      tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler(
+        SystemChannels.accessibility,
+        (message) async {
+          final event = message! as Map;
+          if (event['type'] == 'focus') focused.add(event['nodeId'] as int);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler(SystemChannels.accessibility, null),
+      );
+      await open(
+        tester,
+        evening,
+        at: threes,
+        media: (data) => data.copyWith(accessibleNavigation: true),
+      );
+      Future<void> expectFocusOn(Finder text) async {
+        await frames(tester);
+        expect(focused, isNotEmpty);
+        expect(focused.last, tester.getSemantics(text).id);
+        focused.clear();
+      }
+
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1200);
+      await expectFocusOn(_words(evening, threes + 1));
+      await tester.tap(find.bySemanticsLabel('قائمة الأذكار'));
+      await frames(tester);
+      await tester.tap(find.byType(DhikrRow).at(threes - 1));
+      await expectFocusOn(_words(evening, threes - 1));
+      final pager = tester.widget<PageView>(find.byType(PageView)).controller!;
+      pager.jumpToPage(evening.items.length - 1);
+      await expectFocusOn(_words(evening, evening.items.length - 1));
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1200);
+      await expectFocusOn(find.text('تمّ بحمد الله'));
+      handle.dispose();
+    });
+
+    testWidgets('a completion counted again after undo is spoken again', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(
+        tester,
+        evening,
+        at: threes,
+        media: (data) => data.copyWith(accessibleNavigation: true),
+      );
+      final live = find.semantics.byFlag(SemanticsFlag.isLiveRegion);
+      await tapZone(tester, 3);
+      expect(live.evaluate().single.label, 'تمّ');
+      await tester.tap(find.text('تراجع'));
+      await rest(tester);
+      expect(live.evaluate().single.label, isEmpty);
+      await tapZone(tester);
+      expect(live.evaluate().single.label, 'تمّ');
+      handle.dispose();
+    });
+
     testWidgets('only the last repetition and a move are spoken', (
       tester,
     ) async {
@@ -566,7 +745,27 @@ void main() {
       expect(hand.width, closeTo(296, 1));
     });
 
-    testWidgets('every set fits small screens and large text', (tester) async {
+    testWidgets('the longest text of every set fits', (tester) async {
+      for (final id in AdhkarCategoryId.values.where((id) => id.isSet)) {
+        final category = adhkarCategory(id);
+        final longest = category.items.indexed.reduce(
+          (a, b) => a.$2.words.length >= b.$2.words.length ? a : b,
+        );
+        for (final locale in ['ar', 'en']) {
+          await open(
+            tester,
+            category,
+            at: longest.$1,
+            size: const Size(320, 560),
+            textScale: 1.3,
+            locale: locale,
+          );
+          expect(tester.takeException(), isNull, reason: '$id $locale');
+        }
+      }
+    });
+
+    testWidgets('evening fits small screens and large text', (tester) async {
       for (final (size, scale, locale) in [
         (const Size(320, 560), 2.0, 'ar'),
         (const Size(320, 560), 1.3, 'en'),

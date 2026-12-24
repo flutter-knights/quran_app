@@ -23,10 +23,15 @@ class AdhkarProgressCubit extends HydratedCubit<AdhkarProgressState> {
 
   void open(AdhkarCategory category, {DateTime? lastPrayerAt}) {
     expireStale();
-    if (state[category.id]?.finishedAt == null) return;
-    final startsClean =
-        category.id == AdhkarCategoryId.tasbih ||
-        statusOf(category, lastPrayerAt: lastPrayerAt) is! SetFinished;
+    if (state[category.id] == null) return;
+    final startsClean = switch (statusOf(
+      category,
+      lastPrayerAt: lastPrayerAt,
+    )) {
+      SetUntouched() => true,
+      SetInProgress() => false,
+      SetFinished() => category.id == AdhkarCategoryId.tasbih,
+    };
     if (startsClean) restart(category.id);
   }
 

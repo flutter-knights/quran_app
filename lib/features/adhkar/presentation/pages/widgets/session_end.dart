@@ -10,6 +10,7 @@ import '../../../../../core/localization/pending_s.dart';
 class SessionEnd extends StatelessWidget {
   const SessionEnd({
     super.key,
+    this.titleKey,
     required this.finished,
     required this.active,
     required this.setTitle,
@@ -19,6 +20,7 @@ class SessionEnd extends StatelessWidget {
     this.nextSet,
   });
 
+  final Key? titleKey;
   final bool finished;
   final bool active;
   final String setTitle;
@@ -54,10 +56,14 @@ class SessionEnd extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                   ],
-                  Text(
-                    finished ? s.adhkar_endTitle : s.adhkar_endReached,
-                    textAlign: TextAlign.center,
-                    style: TS.bold24.copyWith(color: scheme.onSurface),
+                  Semantics(
+                    key: titleKey,
+                    container: true,
+                    child: Text(
+                      finished ? s.adhkar_endTitle : s.adhkar_endReached,
+                      textAlign: TextAlign.center,
+                      style: TS.bold24.copyWith(color: scheme.onSurface),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(

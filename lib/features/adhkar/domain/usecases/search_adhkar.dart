@@ -27,10 +27,12 @@ class SearchAdhkar {
         ),
   ];
 
+  static final _apostrophes = RegExp("['’‘ʼʿʾ`]");
   static final _separators = RegExp(r'[^\p{L}\p{M}\p{N}\s]', unicode: true);
 
-  static String _key(String text) =>
-      normalizeArabic(text.replaceAll(_separators, ' '));
+  static String _key(String text) => normalizeArabic(
+    text.replaceAll(_apostrophes, '').replaceAll(_separators, ' '),
+  );
 
   List<DhikrHit> call(String query) {
     final key = _key(query);

@@ -35,18 +35,31 @@ void main() {
     expect(tester.getSize(find.byType(IconChip).last).width, 38);
   });
 
+  testWidgets('the back chip is a named button', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AppScreenAppBar(title: 'Travel')),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      tester.getSemantics(find.byType(IconChip)),
+      isSemantics(label: 'Back', isButton: true, hasTapAction: true),
+    );
+    handle.dispose();
+  });
+
   testWidgets('it keeps 60 px and grows only for large text', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     Future<double> heightAt(double scale) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
       await tester.pumpWidget(
-        MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-          child: const MaterialApp(
-            useInheritedMediaQuery: true,
-            home: Scaffold(
-              body: Align(
-                alignment: Alignment.topCenter,
-                child: AppScreenAppBar(title: 'السفر', label: '٢ من ٥'),
-              ),
+        const MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: AppScreenAppBar(title: 'السفر', label: '٢ من ٥'),
             ),
           ),
         ),

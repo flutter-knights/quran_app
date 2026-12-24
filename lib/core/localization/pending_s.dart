@@ -531,7 +531,8 @@ class PendingS {
       : 'The counts in this set will be cleared.';
   String get adhkar_endTitle =>
       _ar ? 'تمّ بحمد الله' : 'Completed, praise be to Allah';
-  String get adhkar_endReached => _ar ? 'آخر الأذكار' : 'The end of the set';
+  String get adhkar_endReached =>
+      _ar ? 'وصلت إلى آخر الأذكار' : 'The end of the set';
   String get adhkar_endLeft => _ar
       ? 'بقي في هذه الأذكار ما لم يكتمل عدّه.'
       : 'Some counts in this set are not complete.';

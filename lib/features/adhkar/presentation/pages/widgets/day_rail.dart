@@ -186,15 +186,17 @@ class _CurrentCard extends StatelessWidget {
             ),
             SizedBox(
               width: double.infinity,
-              child: Text(
-                category.items[(position ?? 1) - 1].words,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                locale: const Locale('ar'),
-                textDirection: TextDirection.rtl,
-                style: TS.regular16.scheherazade
-                    .sized(23)
-                    .copyWith(color: scheme.onSurface, height: 1.8),
+              child: ExcludeSemantics(
+                child: Text(
+                  category.items[(position ?? 1) - 1].words,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  locale: const Locale('ar'),
+                  textDirection: TextDirection.rtl,
+                  style: TS.regular16.scheherazade
+                      .sized(23)
+                      .copyWith(color: scheme.onSurface, height: 1.8),
+                ),
               ),
             ),
             const SizedBox(height: 6),

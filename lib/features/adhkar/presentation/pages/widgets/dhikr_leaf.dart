@@ -13,12 +13,18 @@ import '../../utils/adhkar_labels.dart';
 import 'dhikr_text.dart';
 
 class DhikrLeaf extends StatefulWidget {
-  const DhikrLeaf({super.key, required this.dhikr, this.showTimes = false});
+  const DhikrLeaf({
+    super.key,
+    required this.dhikr,
+    this.showTimes = false,
+    this.textKey,
+  });
 
   static const maxTextScale = 1.3;
 
   final Dhikr dhikr;
   final bool showTimes;
+  final Key? textKey;
 
   @override
   State<DhikrLeaf> createState() => _DhikrLeafState();
@@ -50,80 +56,86 @@ class _DhikrLeafState extends State<DhikrLeaf> {
     final opensWithTitle = normalizeArabic(
       dhikr.words,
     ).startsWith(normalizeArabic(dhikr.title.ar));
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: DhikrLeaf.maxTextScale,
-      child: Stack(
-        children: [
-          NotificationListener(
-            onNotification: _onScroll,
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: _padding,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight - _padding.vertical)
-                        .clamp(0, double.infinity),
+    return Stack(
+      children: [
+        NotificationListener(
+          onNotification: _onScroll,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: _padding,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - _padding.vertical).clamp(
+                    0,
+                    double.infinity,
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      opensWithTitle && context.isArabic
-                          ? const SizedBox.shrink()
-                          : Text(
-                              title,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    opensWithTitle && context.isArabic
+                        ? const SizedBox.shrink()
+                        : Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: TS.semi14.copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            key: widget.textKey,
+                            container: true,
+                            child: MediaQuery.withClampedTextScaling(
+                              maxScaleFactor: DhikrLeaf.maxTextScale,
+                              child: DhikrText(dhikr: dhikr, scale: scale),
+                            ),
+                          ),
+                          if (widget.showTimes && dhikr.count > 1)
+                            Text(
+                              timesInWords(context, dhikr.count),
                               textAlign: TextAlign.center,
-                              style: TS.semi14.copyWith(
-                                color: context.colorScheme.onSurfaceVariant,
+                              style: TS.semi16.copyWith(
+                                color: context.palette.primaryInk,
                               ),
                             ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            DhikrText(dhikr: dhikr, scale: scale),
-                            if (widget.showTimes && dhikr.count > 1)
-                              Text(
-                                timesInWords(context, dhikr.count),
-                                textAlign: TextAlign.center,
-                                style: TS.semi16.copyWith(
-                                  color: context.palette.primaryInk,
-                                ),
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
-                      _Details(dhikr: dhikr),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            start: 0,
-            end: 0,
-            bottom: 0,
-            height: 36,
-            child: IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: _hasMore ? 1 : 0,
-                duration: const Duration(milliseconds: 160),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [surface.withValues(alpha: 0), surface],
                     ),
+                    _Details(dhikr: dhikr),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          bottom: 0,
+          height: 36,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _hasMore ? 1 : 0,
+              duration: const Duration(milliseconds: 160),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [surface.withValues(alpha: 0), surface],
                   ),
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

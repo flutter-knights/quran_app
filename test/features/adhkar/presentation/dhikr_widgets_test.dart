@@ -81,6 +81,17 @@ void main() {
     expect(text, contains('١٩'));
   });
 
+  testWidgets('several verses are shared with their numbers between them', (
+    tester,
+  ) async {
+    final context = await contextIn(tester);
+    final text = dhikrShareText(context, dhikr('morning-ikhlas'));
+    expect('﴿'.allMatches(text), hasLength(1));
+    for (final number in ['(١)', '(٢)', '(٣)', '(٤)']) {
+      expect(text, contains(number));
+    }
+  });
+
   testWidgets('a hadith text is shared with its count and reference', (
     tester,
   ) async {

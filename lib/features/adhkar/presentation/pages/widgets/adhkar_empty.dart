@@ -26,10 +26,13 @@ class AdhkarEmpty extends StatelessWidget {
           spacing: 8,
           children: [
             HugeIcon(icon: icon, size: 32, color: scheme.secondary),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TS.bold16.copyWith(color: scheme.onSurface),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TS.bold16.copyWith(color: scheme.onSurface),
+              ),
             ),
             if (body case final body?)
               Text(

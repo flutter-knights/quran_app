@@ -36,7 +36,6 @@ class SetRow extends StatelessWidget {
     required this.onTap,
     this.idle,
     this.leading,
-    this.trailing,
   });
 
   final AdhkarCategory category;
@@ -44,7 +43,6 @@ class SetRow extends StatelessWidget {
   final VoidCallback onTap;
   final String? idle;
   final Widget? leading;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -72,14 +70,20 @@ class SetRow extends StatelessWidget {
               children: [
                 ?leading,
                 Expanded(
-                  child: Text(
-                    category.title.of(context.langCode),
-                    style: TS.semi16.copyWith(color: scheme.onSurface),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    children: [
+                      Text(
+                        category.title.of(context.langCode),
+                        style: TS.semi16.copyWith(color: scheme.onSurface),
+                      ),
+                      if (caption != null)
+                        Text(caption, style: TS.semi14.copyWith(color: colour)),
+                    ],
                   ),
                 ),
-                if (caption != null)
-                  Text(caption, style: TS.semi14.copyWith(color: colour)),
-                ?trailing,
               ],
             ),
           ),

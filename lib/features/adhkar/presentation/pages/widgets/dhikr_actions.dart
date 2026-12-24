@@ -64,16 +64,19 @@ class _DhikrActionsState extends State<DhikrActions> {
     return ActionButtonsRow(
       children: [
         if (widget.withSave)
-          ActionBtn(
-            icon: HugeIcon(
-              icon: saved
-                  ? HugeIcons.strokeRoundedHeartCheck
-                  : HugeIcons.strokeRoundedFavourite,
-              size: 18,
-            ),
-            label: saved ? s.adhkar_saved : s.adhkar_save,
-            onPressed: () => context.read<AdhkarPrefsCubit>().toggleFavourite(
-              widget.dhikr.id,
+          Semantics(
+            selected: saved,
+            child: ActionBtn(
+              icon: HugeIcon(
+                icon: saved
+                    ? HugeIcons.strokeRoundedHeartCheck
+                    : HugeIcons.strokeRoundedFavourite,
+                size: 18,
+              ),
+              label: saved ? s.adhkar_saved : s.adhkar_save,
+              onPressed: () => context.read<AdhkarPrefsCubit>().toggleFavourite(
+                widget.dhikr.id,
+              ),
             ),
           ),
         ActionBtn(

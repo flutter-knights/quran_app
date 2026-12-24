@@ -96,8 +96,8 @@ class _CountingZoneState extends State<CountingZone> {
             ),
             child: Column(
               children: [
-                SizedBox(
-                  height: 36,
+                Expanded(
+                  flex: 5,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: complete
@@ -111,17 +111,26 @@ class _CountingZoneState extends State<CountingZone> {
                               ),
                               Text(
                                 s.adhkar_complete,
-                                style: TS.bold20.copyWith(color: ink),
+                                style: TS.bold32.copyWith(
+                                  color: ink,
+                                  height: 1.2,
+                                ),
                               ),
                             ],
                           )
                         : Text(
-                            value,
-                            style: TS.bold20.copyWith(color: scheme.onSurface),
+                            count == 0
+                                ? timesInWords(context, dhikr.count)
+                                : value,
+                            style: TS.bold32.copyWith(
+                              color: scheme.onSurface,
+                              height: 1.2,
+                            ),
                           ),
                   ),
                 ),
                 Expanded(
+                  flex: 9,
                   child: TweenAnimationBuilder(
                     key: ValueKey(dhikr.id),
                     tween: Tween(end: count.toDouble()),
@@ -147,9 +156,8 @@ class _CountingZoneState extends State<CountingZone> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 24,
+                Expanded(
+                  flex: 3,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(

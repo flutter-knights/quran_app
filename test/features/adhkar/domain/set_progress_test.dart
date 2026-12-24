@@ -46,9 +46,11 @@ void main() {
     expect(undone.undo(once, now).countOf(once), 0);
   });
 
-  test('undoing part of a dhikr leaves a set finished by reading', () {
-    final read = empty.finish(now).count(hundred, now).$1;
-    expect(read.undo(hundred, now).finishedAt, now);
+  test('counting reopens a set that was finished by reading', () {
+    final read = empty.finish(now);
+    final counted = read.count(evening.items.first, now).$1;
+    expect(counted.finishedAt, isNull);
+    expect(counted.endsSet(evening.items), isFalse);
   });
 
   test('the place is a dhikr id, and a removed id falls back', () {
@@ -72,12 +74,8 @@ void main() {
     expect(countAll(empty, evening).firstIncompleteIn(evening.items), isNull);
   });
 
-  test('a set finished by reading stays finished when one is counted', () {
+  test('finishing again keeps the first time', () {
     final read = empty.finish(now);
-    expect(
-      read.count(evening.items.first, now).$1.endsSet(evening.items),
-      isTrue,
-    );
     expect(read.finish(now.add(const Duration(hours: 1))).finishedAt, now);
   });
 
@@ -159,6 +157,23 @@ void main() {
       expect(at(14, 56, asr), const SetUntouched());
       expect(at(13, 0, null), const SetFinished());
       expect(at(13, 30, null), const SetUntouched());
+    });
+
+    test('after-prayer left half way starts clean at the next prayer', () {
+      final left = SetProgress(
+        touchedAt: DateTime(2026, 12, 24, 14, 20),
+      ).moveTo(afterPrayer.items[3], DateTime(2026, 12, 24, 14, 20));
+      SetStatus at(int hour, int minute, DateTime prayer) => SetStatus.of(
+        afterPrayer,
+        left,
+        now: DateTime(2026, 12, 24, hour, minute),
+        lastPrayerAt: prayer,
+      );
+      expect(
+        at(14, 40, DateTime(2026, 12, 24, 11, 52)),
+        const SetInProgress(4, 10),
+      );
+      expect(at(15, 10, DateTime(2026, 12, 24, 14, 55)), const SetUntouched());
     });
   });
 }

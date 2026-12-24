@@ -22,7 +22,7 @@ class SourceLink extends StatelessWidget {
     final label = sourceLabel(context, dhikr);
     return Semantics(
       button: true,
-      label: '${PendingS.of(context).adhkar_source}، $label',
+      label: spokenList(context, [PendingS.of(context).adhkar_source, label]),
       excludeSemantics: true,
       onTap: () => _open(context),
       child: InkWell(
@@ -35,11 +35,10 @@ class SourceLink extends StatelessWidget {
             spacing: 6,
             children: [
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TS.semi14.copyWith(color: ink),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(label, style: TS.semi14.copyWith(color: ink)),
                 ),
               ),
               HugeIcon(icon: forwardArrowIcon(context), size: 16, color: ink),

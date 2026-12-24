@@ -32,6 +32,14 @@ void main() {
     expect(ids('فتبسم ضاحكا'), isEmpty);
   });
 
+  test('an apostrophe in the text or the query changes nothing', () {
+    final hits = ids('dua for travel');
+    expect(hits, isNotEmpty);
+    expect(ids("du'a for travel"), hits);
+    expect(ids('du’a for travel'), hits);
+    expect(ids('laylat al qadr'), isNotEmpty);
+  });
+
   test('a query with no letters finds nothing', () {
     expect(ids(''), isEmpty);
     expect(ids(' ، . '), isEmpty);

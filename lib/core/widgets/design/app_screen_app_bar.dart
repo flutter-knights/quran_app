@@ -35,9 +35,13 @@ class AppScreenAppBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconChip(
-            icon: HugeIcon(icon: backArrowIcon(context)),
-            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+          Semantics(
+            button: true,
+            label: MaterialLocalizations.of(context).backButtonTooltip,
+            child: IconChip(
+              icon: HugeIcon(icon: backArrowIcon(context)),
+              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(
