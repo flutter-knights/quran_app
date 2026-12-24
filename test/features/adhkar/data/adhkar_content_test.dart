@@ -6,6 +6,7 @@ import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_arabic_search_local_data_source.dart';
 
+const _eveningForm = 'evening-amsayna';
 const _morningForm = 'morning-asbahna';
 
 const _eveningWords = {
@@ -15,6 +16,8 @@ const _eveningWords = {
 };
 
 const _narratorAside = 'قال اراه قال فيهن';
+
+const _asideForms = {_eveningForm, _morningForm};
 
 String _letters(String text) => AhadithHelpers.cleanArabicQuery(text)
     .replaceAll('ٱ', 'ا')
@@ -59,7 +62,7 @@ void main() {
   Map<String, dynamic>? ref(Map<String, dynamic> from, String key) =>
       from[key] as Map<String, dynamic>?;
 
-  test('the six sets come first, then the nine occasions', () {
+  test('the six sets come first, then the ten occasions', () {
     expect(
       [for (final c in categories) '${c['kind']} ${c['id']}'],
       [
@@ -69,13 +72,14 @@ void main() {
         'set sleep',
         'set waking',
         'set tasbih',
-        'occasion prayer',
-        'occasion mosque',
-        'occasion home',
         'occasion travel',
-        'occasion nature',
+        'occasion home',
+        'occasion mosque',
+        'occasion prayer',
         'occasion distress',
         'occasion illness',
+        'occasion night',
+        'occasion nature',
         'occasion comprehensive',
         'occasion quranDuas',
       ],
@@ -121,22 +125,55 @@ void main() {
   test('every dhikr is word for word in the hadith it cites', () {
     for (final item in items) {
       final text = item['text'] as String?;
-      if (text == null || item['id'] == _morningForm) continue;
+      if (text == null || _asideForms.contains(item['id'])) continue;
       final cited = hadith(ref(item, 'wording') ?? ref(item, 'source'));
       expect(cited, isNotNull, reason: '${item['id']}');
       expect(cited, contains(_letters(text)), reason: '${item['id']}');
     }
   });
 
-  test('the morning form is the cited evening form, word for word', () {
-    final item = items.singleWhere((item) => item['id'] == _morningForm);
-    final cited = hadith(ref(item, 'source'))!;
+  test('the evening form is cited without the narrator\'s aside', () {
+    final evening = items.singleWhere((item) => item['id'] == _eveningForm);
+    final cited = hadith(ref(evening, 'source'))!;
+    expect(cited, contains(_narratorAside));
     expect(
       cited.replaceFirst('$_narratorAside ', ''),
-      contains(_toEveningForm(item['text'] as String)),
+      contains(_letters(evening['text'] as String)),
     );
-    expect(cited, contains('واذا اصبح قال ذلك ايضا اصبحنا واصبح الملك لله'));
-    expect(item['note'], isNotNull);
+  });
+
+  test('the morning form is the evening form with the morning words', () {
+    final evening = items.singleWhere((item) => item['id'] == _eveningForm);
+    final morning = items.singleWhere((item) => item['id'] == _morningForm);
+    expect(
+      _toEveningForm(morning['text'] as String),
+      _letters(evening['text'] as String),
+    );
+    expect(
+      hadith(ref(morning, 'source')),
+      contains('واذا اصبح قال ذلك ايضا اصبحنا واصبح الملك لله'),
+    );
+    expect(morning['note'], isNotNull);
+  });
+
+  test('a verse with narration names the word its du\'a starts at', () {
+    final starts = <String, String>{
+      for (final item in items)
+        if (item['skip'] case final int skip)
+          item['id'] as String: _letters(
+            quran
+                .getVerse(
+                  ((item['quran'] as List).first as List)[0] as int,
+                  ((item['quran'] as List).first as List)[1] as int,
+                )
+                .split(RegExp(r'\s+'))[skip],
+          ),
+    };
+    expect(starts, hasLength(19));
+    expect(starts.remove('distress-yunus'), 'لا');
+    expect(starts.remove('distress-hasbuna-allah'), 'حسبنا');
+    expect(starts.remove('quran-duas-ayyub'), 'اني');
+    expect(starts.values.toSet(), {'رب', 'ربنا'});
   });
 
   test('every virtue is a quotation from the hadith it cites', () {

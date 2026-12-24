@@ -41,7 +41,7 @@ A group of du'as for a situation, such as travel, that is read and not counted.
 _Avoid_: topic, tag
 
 **Set progress**:
-Where the reader is in one adhkar set and how many repetitions of each dhikr are counted. It goes stale some hours after the last touch, and then the set starts clean.
+Where the reader is in one adhkar set, how many repetitions of each dhikr are counted and when the set was finished. It is fresh for some hours after the last touch; stale progress is dropped.
 _Avoid_: streak, history, score
 
 **Virtue** (الفضل):
@@ -51,6 +51,10 @@ _Avoid_: benefit, reward text
 **Hadith reference**:
 A book and a hadith number. It carries no grade.
 _Avoid_: citation, takhrij
+
+**Current set**:
+The timed set whose hours it is now, worked out from today's prayer times. There is none between Dhuhr and Asr, and none when no times are known.
+_Avoid_: suggested, due, missed
 
 **Settle**:
 The pause after a dhikr's last repetition, while leftover taps are ignored, before the next dhikr appears.
