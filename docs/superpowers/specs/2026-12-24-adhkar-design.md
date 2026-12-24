@@ -125,7 +125,7 @@ The pager holds the leaves and, last, the end page. The source row and the zone 
 **Touch rules**
 1. Counts on release anywhere in the zone, each finger separately, ignoring travel over 40 px. A release counts only if that finger went down while the zone was accepting touches for the same dhikr. It never waits for an animation.
 2. Light haptic per count, medium at each ten, heavy at the last.
-3. **Settle**, after the last repetition: the zone shows a tick and ignores touches. When the next page is a one-time dhikr or the end page, it waits until no touch has arrived for 700 ms (350 ms if the finished dhikr was itself one-time), and every extra touch restarts the wait. When the next dhikr is repeated, the wait is a fixed 400 ms, so a run of 33, 33, 34 never stalls. Then the page moves on, and a double light haptic says the new dhikr accepts touches.
+3. **Settle**, after the last repetition: the zone shows a tick and ignores touches. When the next page is a one-time dhikr or the end page, it waits until no touch has arrived for 700 ms (350 ms if the finished dhikr was itself one-time), and every extra touch restarts the wait. When the next dhikr is repeated and not yet complete, the wait is a fixed 400 ms, so a run of 33, 33, 34 never stalls. Then the page moves on, and a double light haptic says the new dhikr accepts touches.
 4. With «الانتقال التلقائي» off, or a screen reader on, the same wait runs, the page stays, and the next new tap moves on. A finished dhikr the reader returns to behaves the same way.
 5. «تراجع» takes one repetition off the dhikr on screen and cancels a pending move. If that dhikr is at zero and was reached by an automatic move, it goes back one page and takes off that dhikr's last repetition. One step only. Otherwise, at zero, it is disabled.
 6. Swiping moves without counting, and nothing is marked as missed. Every dhikr keeps its own count.
@@ -152,11 +152,11 @@ The bundled books are a search index without vowels, so the full hadith comes fr
 ### 5.6 Progress
 Per set: id of the current dhikr, count per dhikr id, `finishedAt`, last touch. Saved on every count, undo and move.
 
-- **Fresh for 12 hours after the last touch, one hour for after-prayer**; after that the set starts clean. There is no calendar day in the rule, so a sleep set begun at 23:50 survives midnight. **[call]**
+- **Fresh for 12 hours after the last touch, one hour for unfinished after-prayer**; after that the set starts clean. A finished set is fresh for 12 hours after it was finished, so looking at it again does not renew it. There is no calendar day in the rule, so a sleep set begun at 23:50 survives midnight. **[call]**
 - After-prayer counts as finished for display while `finishedAt` is at or after the last prayer's time, so finishing at 12:20 does not bring it back at 13:20. Without prayer times, freshness decides.
-- One owner: `AdhkarProgressCubit` drops stale progress on start, on resume, when a session opens, and before every change, so a tap can never revive old counts. An open session whose progress was dropped returns to its first dhikr.
+- One owner: `AdhkarProgressCubit` drops stale progress on start, on resume, when a session opens, and before every change: a tap that finds stale progress drops it and counts nothing. An open session whose progress was dropped returns to its first dhikr.
 - **A place is saved** when progress is fresh, unfinished, and a count is above zero or the current dhikr is not the first.
-- Opening a finished morning, evening, sleep or waking set shows its end page. After-prayer and tasbih start clean, because they are repeated. An undo that takes a dhikr below its count clears `finishedAt`.
+- Opening a set that shows as finished opens its end page, with «البدء من جديد». After-prayer starts clean once the next prayer has entered, and tasbih always does, because they are repeated. An undo that takes a dhikr below its count clears `finishedAt`.
 
 ### 5.7 Home
 - Quick access gains «الأذكار» and becomes three columns, two full rows, at today's tile height.
@@ -185,11 +185,11 @@ lib/features/adhkar/
 
 - **`SetProgress`** is a pure value holding every counting rule: `count`, `undo`, `moveTo`, `finish`, `restart`, freshness. `count` never passes the target and says whether it was an ordinary, tenth or last repetition, or nothing. Haptics, settle and semantics all follow from that one answer; touch, tap action and increase action share one path.
 - **`SettleGate`** is a small presentation class that owns touch rules 1, 3 and 7, so the momentum rule has its own tests. The session page's state owns only it and the `PageController`.
-- **Cubits.** `AdhkarCatalogCubit` (loads once), `AdhkarProgressCubit` and `AdhkarPrefsCubit` (both `HydratedCubit`; the second holds favourites, text step, automatic move) are app-wide in `main.dart`, because Home, hub and readers share them. `AdhkarMomentCubit` is a factory: today's cached times through `GetCachedPrayerDays`, re-read every minute and on resume, emitting only when the current prayer changes. Home does not lend its countdown: after Isha it already holds tomorrow's times.
+- **Cubits.** `AdhkarCatalogCubit` (loads once), `AdhkarProgressCubit` and `AdhkarPrefsCubit` (both `HydratedCubit`; the second holds favourites, text step, automatic move) are app-wide in `main.dart`, because Home, hub and readers share them. `AdhkarMomentCubit` is a factory: today's cached times through `GetCachedPrayerDays`, re-read every minute and on resume, compared by value, so it emits when the prayer, the hour after it or the times change. Home does not lend its countdown: after Isha it already holds tomorrow's times.
 - **Persistence**: `fromJson` never throws and never returns null. It reads field by field and skips only what is malformed, because hydrated_bloc writes the fallback over the stored value at once. Position is a dhikr id; a missing id falls back to the first incomplete dhikr.
 - **Verses become words once**, in the repository, so list, search, share and leaf cannot disagree about the basmala.
 - **Home** gets one widget, `CurrentAdhkarCard`, which knows nothing about Home. Rows select only their own set.
-- **Routes**, all through `_fadePage`: `/adhkar`, `/adhkarFavourites`, `/adhkarSearch` (no extra); `/adhkarCategory` (category id); `/adhkarReading` (title, dhikr ids, index); `/adhkarSession` (category id, whether the hub opened it).
+- **Routes**, all through `_fadePage`: `/adhkar`, `/adhkarFavourites`, `/adhkarSearch` (no extra); `/adhkarCategory` (category id); `/adhkarReading` (title, dhikr ids, index); `/adhkarSession` (category id, whether the hub opened it, and the moment it was opened at, so the end page can offer the current set).
 - **Shared changes**: `verseWithoutBasmala(surah, ayah)` in `basmala_helpers.dart`, with `ayahVerseText` calling it; `findHadith` extracted from `bookmarks_page.dart`, each caller keeping its own messages; `TextStyle.sized()` in `typography_styles.dart` for runtime sizes; `AppScreenAppBar` titles get one line with ellipsis so two trailing chips fit at 360 px.
 - **Strings**: `PendingS` and both ARB files, keys `adhkar_*`.
 - Not `PrettierTap` for the zone: it waits 120 ms and has its own haptic.
@@ -198,7 +198,7 @@ lib/features/adhkar/
 ## 7. Accessibility
 
 - The zone is one button node. While counting: label = dhikr title, value «٣٧ من ١٠٠», `increasedValue` «٣٨ من ١٠٠», tap and increase both count one. When finished: value «تمّ», hint «لمسة للانتقال», tap moves on, no increase action. The strand is excluded.
-- A screen reader hears the last repetition, the new position and title after every move, and the end of the set; never every count. After a move, accessibility focus goes to the leaf.
+- A screen reader hears the last repetition, the new position and title after every move, and the end of the set; never every count. One live region says them, because Android does not support announcements. After a move, accessibility focus goes to the leaf.
 - Reading order: position, text, virtue, note, source, favourite, undo, zone.
 - Text contrast at least 4.5:1, zone edge and beads 3:1, targets at least 48 px (chips keep the app's 38 px look).
 - Reduced motion: beads and pages change without animation.

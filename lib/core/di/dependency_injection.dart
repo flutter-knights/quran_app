@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:quran_app/features/adhkar/adhkar_di.dart';
 import 'package:quran_app/features/ahadith/ahadith_di.dart';
 import 'package:quran_app/features/ayah_share/ayah_share_di.dart';
 import 'package:quran_app/features/bookmarks/bookmarks_di.dart';
@@ -44,4 +45,5 @@ Future<void> initGetIt() async {
   initAyahShare();
   initBookmarks();
   initLastRead();
+  initAdhkar();
 }
