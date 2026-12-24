@@ -24,9 +24,9 @@ class AdhkarCategoryModel extends AdhkarCategory {
     title: _localized(json['title'])!,
     count: json['count'] as int,
     text: json['text'] as String?,
-    verses: [
+    passages: [
       for (final range in (json['quran'] as List?) ?? const [])
-        ..._verses((range as List).cast<int>()),
+        _passage((range as List).cast<int>()),
     ],
     skip: json['skip'] as int? ?? 0,
     source: _ref(json['source']),
@@ -35,7 +35,7 @@ class AdhkarCategoryModel extends AdhkarCategory {
     note: _localized(json['note']),
   );
 
-  static List<DhikrVerse> _verses(List<int> range) {
+  static List<DhikrVerse> _passage(List<int> range) {
     final [surah, from, to] = range;
     return [
       for (var ayah = from; ayah <= to; ayah++)

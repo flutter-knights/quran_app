@@ -39,7 +39,7 @@ class Dhikr {
     required this.title,
     required this.count,
     this.text,
-    this.verses = const [],
+    this.passages = const [],
     this.skip = 0,
     this.source,
     this.wording,
@@ -51,7 +51,7 @@ class Dhikr {
   final LocalizedText title;
   final int count;
   final String? text;
-  final List<DhikrVerse> verses;
+  final List<List<DhikrVerse>> passages;
   final int skip;
   final HadithRef? source;
   final HadithRef? wording;
@@ -61,6 +61,7 @@ class Dhikr {
   String get words =>
       text ??
       [
-        for (final verse in verses) verse.text,
-      ].join(' ').split(' ').skip(skip).join(' ');
+        for (final passage in passages)
+          [for (final verse in passage) verse.text].join(' '),
+      ].join('\n').split(' ').skip(skip).join(' ');
 }

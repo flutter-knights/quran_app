@@ -48,14 +48,14 @@ void main() {
     final all = await load();
     final ikhlas = byId(all, 'morning-ikhlas');
     expect(ikhlas.words, startsWith('قُلْ هُوَ'));
-    expect([for (final v in ikhlas.verses) v.ayah], [1, 2, 3, 4]);
+    expect([for (final v in ikhlas.passages.single) v.ayah], [1, 2, 3, 4]);
     final sulayman = byId(all, 'quran-duas-sulayman');
     expect(
       normalizeArabic(sulayman.words),
       startsWith(normalizeArabic('رب أوزعني')),
     );
     expect(
-      normalizeArabic(sulayman.verses.single.text),
+      normalizeArabic(sulayman.passages.single.single.text),
       startsWith(normalizeArabic('فتبسم')),
     );
   });

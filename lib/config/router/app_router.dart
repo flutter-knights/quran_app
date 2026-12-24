@@ -45,6 +45,12 @@ abstract class AppRouter {
   static const String settingsPath = "/settings";
   static const String bookmarksPath = "/bookmarks";
   static const String qiblaPath = "/qibla";
+  static const String adhkarPath = "/adhkar";
+  static const String adhkarCategoryPath = "/adhkarCategory";
+  static const String adhkarReadingPath = "/adhkarReading";
+  static const String adhkarSessionPath = "/adhkarSession";
+  static const String adhkarFavouritesPath = "/adhkarFavourites";
+  static const String adhkarSearchPath = "/adhkarSearch";
 
   /// Builds the router once with a startup-computed [initialLocation] (see
   /// `QuranApp`): splash on first run / when the splash is enabled, otherwise
