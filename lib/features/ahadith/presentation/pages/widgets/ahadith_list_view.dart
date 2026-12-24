@@ -90,13 +90,6 @@ class _AhadithListViewState extends State<AhadithListView> {
     context.read<SearchHadithCubit>().reapplyFilter(filter);
   }
 
-  String _bookTitle(BuildContext context) {
-    for (final b in getHadithBooks(context)) {
-      if (b.slug == widget.bookSlug) return b.title;
-    }
-    return widget.bookSlug;
-  }
-
   int? _bookHadithCount(BuildContext context) {
     for (final b in getHadithBooks(context)) {
       if (b.slug == widget.bookSlug) return b.hadithCount;
@@ -134,7 +127,7 @@ class _AhadithListViewState extends State<AhadithListView> {
           children: [
             AppScreenAppBar(
               label: S.of(context).hadith_screen_title,
-              title: _bookTitle(context),
+              title: hadithBookTitle(context, widget.bookSlug),
               trailing: IconChip(
                 icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedFilterHorizontal,
@@ -178,8 +171,9 @@ class _AhadithListViewState extends State<AhadithListView> {
     final scheme = context.colorScheme;
     return BlocBuilder<AhadithCubit, AhadithState>(
       builder: (context, state) {
-        void retry() =>
-            context.read<AhadithCubit>().fetchAhadith(bookSlug: widget.bookSlug);
+        void retry() => context.read<AhadithCubit>().fetchAhadith(
+          bookSlug: widget.bookSlug,
+        );
         final paginationError = state is AhadithError && state.paginationError;
         if (state is AhadithError && !paginationError) {
           return Center(
@@ -235,7 +229,9 @@ class _AhadithListViewState extends State<AhadithListView> {
                     if (index >= ahadith.length) {
                       return paginationError
                           ? AppRetryMessage(
-                              message: PendingS.of(context).mushaf_pageLoadFailed,
+                              message: PendingS.of(
+                                context,
+                              ).mushaf_pageLoadFailed,
                               onRetry: retry,
                             )
                           : const _LoadMoreSkeleton();

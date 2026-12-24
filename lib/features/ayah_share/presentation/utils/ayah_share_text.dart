@@ -9,12 +9,8 @@ import '../../../../generated/l10n.dart';
 import '../../../quran_playback/domain/entities/ayah_identifier.dart';
 import '../../../quran_playback/domain/entities/reciter.dart';
 
-String ayahVerseText(AyahIdentifier ayah) {
-  final verse = quran.getVerse(ayah.surah, ayah.ayah);
-  final hasBasmala = ayah.ayah == 1 && surahHasBasmala(ayah.surah);
-  if (!hasBasmala) return verse;
-  return verse.split(RegExp(r'\s+')).skip(4).join(' ').trim();
-}
+String ayahVerseText(AyahIdentifier ayah) =>
+    verseWithoutBasmala(ayah.surah, ayah.ayah);
 
 String ayahLabel(BuildContext context, AyahIdentifier ayah, S s) =>
     s.ayah_label(
