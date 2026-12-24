@@ -20,6 +20,7 @@ import 'package:quran_app/features/home/presentation/pages/widgets/notification_
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/last_read_card.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/location_recovery_card.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/current_adhkar_card.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/widgets/daily_hadith_card.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/prayers_list.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/quick_access_grid.dart';
@@ -70,9 +71,47 @@ class _NoLocation extends StatelessWidget {
       selector: (state) => state.issue,
       builder: (context, issue) => issue == null
           ? const HomeSkeleton()
-          : LocationRecoveryCard(issue: issue, onAction: onAction),
+          : _WithQuickAccess(
+              child: LocationRecoveryCard(issue: issue, onAction: onAction),
+            ),
     );
   }
+}
+
+class _WithQuickAccess extends StatelessWidget {
+  const _WithQuickAccess({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 32),
+      child: Column(
+        children: [
+          child,
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: _QuickAccess(),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _QuickAccess extends StatelessWidget {
+  const _QuickAccess();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 10,
+    children: [
+      AppSectionHeader(label: S.of(context).quickAccess),
+      const QuickAccessGrid(),
+    ],
+  );
 }
 
 class _PrayerContent extends StatelessWidget {
@@ -84,7 +123,7 @@ class _PrayerContent extends StatelessWidget {
     return BlocBuilder<DailyPrayerContextCubit, DailyPrayerContextState>(
       builder: (context, state) {
         if (state is DailyPrayerContextFailed) {
-          return Center(
+          return _WithQuickAccess(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: SurfaceCard(
@@ -141,6 +180,7 @@ class _PrayerContent extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       PrayersList(prayerTimes: ctx.prayerTimes),
+                      const CurrentAdhkarCard(),
                       if (last != null) ...[
                         const SizedBox(height: 14),
                         AppSectionHeader(label: S.of(context).lastRead),
@@ -148,9 +188,7 @@ class _PrayerContent extends StatelessWidget {
                         last,
                       ],
                       const SizedBox(height: 14),
-                      AppSectionHeader(label: S.of(context).quickAccess),
-                      const SizedBox(height: 10),
-                      const QuickAccessGrid(),
+                      const _QuickAccess(),
                       const DailyHadithCard(),
                       const SizedBox(height: 28),
                       Center(

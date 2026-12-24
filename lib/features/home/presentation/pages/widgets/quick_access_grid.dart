@@ -14,12 +14,12 @@ class QuickAccessGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.count(
-      crossAxisCount: 4,
+      crossAxisCount: 3,
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 0.78,
+      childAspectRatio: 1.07,
       children: [
         _QuickTile(
           icon: HugeIcons.strokeRoundedBookOpen01,
@@ -30,6 +30,11 @@ class QuickAccessGrid extends StatelessWidget {
           icon: HugeIcons.strokeRoundedBookmark02,
           label: S.of(context).hadith_screen_title,
           onTap: () => context.push(AppRouter.booksPath),
+        ),
+        _QuickTile(
+          icon: HugeIcons.strokeRoundedTasbih,
+          label: PendingS.of(context).adhkar_quick,
+          onTap: () => context.push(AppRouter.adhkarPath),
         ),
         _QuickTile(
           icon: HugeIcons.strokeRoundedFavourite,

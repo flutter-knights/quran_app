@@ -162,7 +162,7 @@ Per set: id of the current dhikr, count per dhikr id, `finishedAt`, last touch. 
 - Quick access gains «الأذكار» and becomes three columns, two full rows, at today's tile height.
 - Under the prayer list, a card with up to two rows, each opening its set:
   1. «أذكار بعد الصلاة» for the first hour after each prayer, until finished for that prayer.
-  2. A timed set in progress with its place («٧ من ١٢»); otherwise the current set with «وقتها الآن»; nothing once it is finished.
+  2. A timed set in progress with its place («٧ من ١٢»), then the current set with «وقتها الآن» while it is untouched. The first two rows that apply are shown, and no card when none does.
 - The card holds its height while the catalogue loads.
 - Quick access also appears under the location card and under the prayer-times error card. Today a reader who declines location cannot reach any section, and adhkar need neither. **[call]**
 
