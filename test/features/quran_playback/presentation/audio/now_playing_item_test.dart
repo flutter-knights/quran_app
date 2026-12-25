@@ -22,7 +22,7 @@ void main() {
   });
 
   test('the given art rides on the item', () {
-    final art = Uri.file('/data/media_art.png');
+    final art = Uri.file('/data/now_playing.png');
     final item = nowPlayingItem(
       const PlaybackState(currentAyah: AyahIdentifier(surah: 3, ayah: 4)),
       langCode: 'ar',

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splashBackground">#FF110C09</color>
+    <color name="launch_ink">#FFEEE8E4</color>
 
     <color name="strip_page">#FF110C09</color>
     <color name="strip_ink">#FFEEE8E4</color>

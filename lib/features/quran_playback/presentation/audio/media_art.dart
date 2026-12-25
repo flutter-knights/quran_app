@@ -6,10 +6,10 @@ import 'package:quran_app/core/constants/assets_dir.dart';
 
 Future<Uri?> mediaArtUri({required Directory dir, AssetBundle? bundle}) async {
   try {
-    final file = File('${dir.path}/media_art.png');
+    final file = File('${dir.path}/now_playing.png');
     if (!file.existsSync()) {
       final data = await (bundle ?? rootBundle).load(
-        AssetsDir.iconsDir('quran_icon.png'),
+        AssetsDir.iconsDir('now_playing.png'),
       );
       await file.writeAsBytes(
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),

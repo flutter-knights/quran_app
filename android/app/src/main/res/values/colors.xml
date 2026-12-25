@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splashBackground">#FFFCFAF9</color>
-    <color name="ic_launcher_background">#FF1C4558</color>
+    <color name="launch_ink">#FF1D1512</color>
+    <color name="ic_launcher_background">#FFFFFFFF</color>
 
     <color name="strip_page">#FFFCFAF9</color>
     <color name="strip_ink">#FF1D1512</color>

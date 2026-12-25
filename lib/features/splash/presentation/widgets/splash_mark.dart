@@ -59,23 +59,26 @@ class SplashMarkPainter extends CustomPainter {
     final unit = size.height / 200;
     final line = AppMotion.standard.transform((drawn / .75).clamp(0, 1));
     final fall = AppMotion.enter.transform(((drawn - .6) / .4).clamp(0, 1));
+    final base = Paint()..color = ink;
+    final left = (size.width - size.height) / 2;
     canvas
-      ..save()
-      ..clipRect(
+      ..drawRect(
         Rect.fromLTRB(
           size.width * (1 - line),
-          -size.height,
+          126 * unit,
           size.width,
-          size.height,
+          152 * unit,
         ),
+        base,
       )
       ..drawRect(
-        Rect.fromLTRB(0, 126 * unit, size.width, 152 * unit),
-        Paint()..color = ink,
+        Rect.fromLTRB(left, 126 * unit, left + size.height, 152 * unit),
+        base,
       )
-      ..translate((size.width - size.height) / 2, 0)
+      ..save()
+      ..translate(left, 0)
       ..scale(unit)
-      ..drawPath(_arch, Paint()..color = ink)
+      ..drawPath(_arch, base)
       ..restore();
     if (fall == 0) return;
     canvas.drawCircle(
