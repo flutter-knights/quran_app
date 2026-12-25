@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -10,6 +12,7 @@ import '../../../../../core/widgets/icons/app_icon.dart';
 import '../../../../../core/widgets/layout/app_sheet.dart';
 import '../../../../../core/widgets/type/app_text.dart';
 import '../../../domain/entities/dhikr.dart';
+import '../../../domain/usecases/phrase_cuts.dart';
 import '../../cubit/adhkar_prefs_cubit.dart';
 import 'dhikr_view.dart';
 import 'restart_question.dart';
@@ -128,30 +131,64 @@ class _Sample extends StatelessWidget {
   final Dhikr dhikr;
   final double scale;
 
+  static const _lines = 2;
+  static const _minHeight = 88.0;
+
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 104),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: context.furqan.sunken,
-        borderRadius: BorderRadius.circular(AppRadius.r3),
-      ),
-      child: Text(
-        dhikr.words.split('\n').first,
-        maxLines: 2,
-        overflow: TextOverflow.fade,
-        locale: const Locale('ar'),
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(
+      context,
+    ).clamp(maxScaleFactor: dhikrMaxTextScale);
+    ({int lines, double height}) largest(String words, double width) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: words,
+          style: AppType.dhikr.scaled(AdhkarPrefs.textScales.last),
+        ),
         textDirection: TextDirection.rtl,
-        textAlign: TextAlign.center,
-        textScaler: MediaQuery.textScalerOf(
-          context,
-        ).clamp(maxScaleFactor: dhikrMaxTextScale),
-        style: AppType.dhikr.scaled(scale).copyWith(color: context.furqan.ink),
+        textScaler: scaler,
+        locale: const Locale('ar'),
+      )..layout(maxWidth: width);
+      final size = (
+        lines: painter.computeLineMetrics().length,
+        height: painter.height,
+      );
+      painter.dispose();
+      return size;
+    }
+
+    return ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: context.furqan.sunken,
+          borderRadius: BorderRadius.circular(AppRadius.r3),
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final words = longestCut(
+              dhikrCuts(dhikr),
+              (cut) => largest(cut, box.maxWidth).lines <= _lines,
+            );
+            return Container(
+              height: max(_minHeight, largest(words, box.maxWidth).height),
+              alignment: Alignment.center,
+              child: Text(
+                words,
+                locale: const Locale('ar'),
+                textDirection: TextDirection.rtl,
+                textAlign: TextAlign.center,
+                textScaler: scaler,
+                style: AppType.dhikr
+                    .scaled(scale)
+                    .copyWith(color: context.furqan.ink),
+              ),
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Sizes extends StatelessWidget {

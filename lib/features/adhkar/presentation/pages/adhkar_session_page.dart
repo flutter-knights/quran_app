@@ -85,6 +85,7 @@ class _Session extends StatefulWidget {
 class _SessionState extends State<_Session> {
   final _gate = SettleGate();
   final _endKey = GlobalKey();
+  late final _textKeys = {for (final dhikr in _items) dhikr: GlobalKey()};
   late final _progress = context.read<AdhkarProgressCubit>();
   late final _wake = SessionWake(widget.screenWake);
   late final AppLifecycleListener _lifecycle;
@@ -285,10 +286,8 @@ class _SessionState extends State<_Session> {
     if (!MediaQuery.accessibleNavigationOf(context)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final text = _page == _items.length
-          ? _endKey
-          : GlobalObjectKey(_items[_page]);
-      text.currentContext?.findRenderObject()?.sendSemanticsEvent(
+      final text = _page == _items.length ? _endKey : _textKeys[_items[_page]];
+      text?.currentContext?.findRenderObject()?.sendSemanticsEvent(
         const FocusSemanticEvent(),
       );
     });
@@ -520,7 +519,7 @@ class _SessionState extends State<_Session> {
 
   Widget _dhikr(BuildContext context, Dhikr dhikr) => DhikrView(
     dhikr: dhikr,
-    textKey: GlobalObjectKey(dhikr),
+    textKey: _textKeys[dhikr],
     centered: true,
     reserved: context.largeText ? AppSpace.target : 0,
     afterWords: [
@@ -567,7 +566,9 @@ class _SessionState extends State<_Session> {
           child: CountZone(
             dhikr: dhikr,
             count: progress?.countOf(dhikr) ?? 0,
-            next: shown + 1 < _items.length ? _items[shown + 1] : null,
+            next: !_endsNext && shown + 1 < _items.length
+                ? _items[shown + 1]
+                : null,
             gate: _gate,
             onTap: _tap,
             side: shape.side,

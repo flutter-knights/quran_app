@@ -35,10 +35,17 @@ class SourceSheet extends StatefulWidget {
 
 class _SourceSheetState extends State<SourceSheet> {
   bool _copied = false;
+  bool _shareFailed = false;
 
   Future<void> _copy() async {
     await copyDhikr(context, widget.dhikr);
     if (mounted) setState(() => _copied = true);
+  }
+
+  Future<void> _share() async {
+    if (_shareFailed) setState(() => _shareFailed = false);
+    final opened = await shareDhikr(context, widget.dhikr);
+    if (mounted && !opened) setState(() => _shareFailed = true);
   }
 
   @override
@@ -82,7 +89,7 @@ class _SourceSheetState extends State<SourceSheet> {
         expand: true,
         kind: AppButtonKind.tonal,
         icon: AppIcons.share,
-        onPressed: () => shareDhikr(context, dhikr),
+        onPressed: _share,
       ),
     ];
     return AppSheet(
@@ -131,6 +138,15 @@ class _SourceSheetState extends State<SourceSheet> {
                       for (final button in buttons) Expanded(child: button),
                     ],
                   ),
+                if (_shareFailed)
+                  Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: AppText(
+                      S.of(context).share_failed,
+                      role: TextRole.caption,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -176,6 +192,7 @@ class _HadithRowState extends State<_HadithRow> {
         (hadith) => hadith == null ? s.adhkar_hadithMissing : null,
       );
     });
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     result.fold((_) {}, (hadith) {
       if (hadith == null) return;
       context.push(

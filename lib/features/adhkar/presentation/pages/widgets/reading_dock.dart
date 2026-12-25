@@ -5,6 +5,7 @@ import '../../../../../config/theme/theme_context.dart';
 import '../../../../../core/helper functions/locale_helpers.dart';
 import '../../../../../core/localization/pending_s.dart';
 import '../../../../../core/widgets/controls/app_tap.dart';
+import '../../../../../core/widgets/feedback/app_snack.dart';
 import '../../../../../core/widgets/icons/app_icon.dart';
 import '../../../../../core/widgets/type/app_text.dart';
 import '../../../../../generated/l10n.dart';
@@ -33,6 +34,13 @@ class ReadingDock extends StatelessWidget {
   final bool copied;
   final VoidCallback onCopy;
   final ValueChanged<int> onGoTo;
+
+  Future<void> _share(BuildContext context) async {
+    final opened = await shareDhikr(context, dhikr);
+    if (context.mounted && !opened) {
+      showAppSnack(context, S.of(context).share_failed);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +84,7 @@ class ReadingDock extends StatelessWidget {
                         _Action(
                           AppIcons.share,
                           label: S.of(context).share,
-                          onTap: () => shareDhikr(context, dhikr),
+                          onTap: () => _share(context),
                         ),
                       ],
                     ),

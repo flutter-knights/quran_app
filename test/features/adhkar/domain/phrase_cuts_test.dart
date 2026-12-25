@@ -31,6 +31,23 @@ void main() {
     );
   });
 
+  test('a verse is cut only at its stop signs, after its narration', () {
+    final kursi = dhikr('sleep-ayat-al-kursi').passages.single.single.text;
+    expect(dhikrCuts(dhikr('sleep-ayat-al-kursi')).clauses, isEmpty);
+    expect(
+      dhikrCuts(dhikr('sleep-ayat-al-kursi')).phrases.first,
+      '${kursi.split(' ').take(7).join(' ')}…',
+    );
+    final sulayman = dhikr('quran-duas-sulayman');
+    expect(dhikrCuts(sulayman).phrases, [
+      sulayman.passages.single.single.text.split(' ').skip(5).join(' '),
+    ]);
+    expect(
+      dhikrCuts(dhikr('morning-ikhlas')).phrases.last,
+      dhikr('morning-ikhlas').passages.single.first.text,
+    );
+  });
+
   test('no cut breaks a word, and the shahada is never cut inside', () {
     for (final category in allAdhkar) {
       for (final dhikr in category.items) {

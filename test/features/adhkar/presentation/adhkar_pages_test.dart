@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/config/theme/app_type.dart';
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
+import 'package:quran_app/features/adhkar/domain/usecases/phrase_cuts.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_category_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_favourites_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_hub_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_reading_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/widgets/dhikr_tile.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/reading_options_sheet.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/widgets/set_name.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
 
@@ -448,6 +451,57 @@ void main() {
       expect(args.id, AdhkarCategoryId.morning);
       expect(args.dhikrId, 'morning-tasbih');
       expect(args.fromHub, isFalse);
+    });
+
+    testWidgets('the size sample is one whole phrase, the same at every size', (
+      tester,
+    ) async {
+      final long = [
+        for (final category in allAdhkar)
+          for (final item in category.items)
+            if (item.words.length > 60) item,
+      ];
+      late StateSetter show;
+      var item = long.first;
+      final harness = AdhkarHarness();
+      await harness.pump(
+        tester,
+        Scaffold(
+          body: StatefulBuilder(
+            builder: (_, setState) {
+              show = setState;
+              return ReadingOptionsSheet(
+                dhikr: item,
+                counting: false,
+                canRestart: false,
+              );
+            },
+          ),
+        ),
+      );
+      for (item in long) {
+        show(() {});
+        final seen = <String>{};
+        final heights = <double>{};
+        for (var step = 0; step < 5; step++) {
+          harness.prefs.setTextStep(step);
+          await tester.pump();
+          final sample = find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                w.style?.fontFamily == AppType.dhikr.fontFamily &&
+                (w.data?.length ?? 0) > 1,
+          );
+          final words = tester.widget<Text>(sample);
+          expect(words.maxLines, isNull);
+          seen.add(words.data!);
+          heights.add(tester.getSize(find.byType(ReadingOptionsSheet)).height);
+          expect(tester.takeException(), isNull, reason: item.id);
+        }
+        final (:phrases, :clauses) = dhikrCuts(item);
+        expect([...phrases, ...clauses], contains(seen.single));
+        expect(heights, hasLength(1), reason: item.id);
+      }
     });
 
     testWidgets('its options hold only the text size', (tester) async {

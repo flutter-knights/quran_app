@@ -7,6 +7,7 @@ import '../../../../core/helper functions/numeral_helpers.dart';
 import '../../../../core/localization/counted.dart';
 import '../../../../core/localization/pending_s.dart';
 import '../../../../core/prayer/prayer_wording.dart';
+import '../../../../core/utils/uthmani_text.dart';
 import '../../../../generated/l10n.dart';
 import '../../../ahadith/presentation/utils/hadith_names.dart';
 import '../../../settings/presentation/cubit/settings_cubit.dart';
@@ -109,26 +110,54 @@ String sourceLabel(BuildContext context, Dhikr dhikr) => switch (dhikr.source) {
   null => passageLabel(context, dhikr.passages.first),
 };
 
-String dhikrShareText(BuildContext context, Dhikr dhikr) => [
-  dhikr.text ?? _passagesText(dhikr),
-  if (dhikr.count > 1) '(${timesInWords(context, dhikr.count)})',
-  [
+Future<String> dhikrShareText(BuildContext context, Dhikr dhikr) async {
+  final times = dhikr.count > 1
+      ? '(${timesInWords(context, dhikr.count)})'
+      : null;
+  final places = [
     for (final passage in dhikr.passages) passageLabel(context, passage),
     if (dhikr.source case final source?) hadithLabel(context, source),
-  ].join('\n'),
-].join('\n\n');
+  ].join('\n');
+  final words = dhikr.text ?? _passagesText(dhikr, await loadUthmaniText());
+  return [words, ?times, places].join('\n\n');
+}
 
-String _passagesText(Dhikr dhikr) => [
+String _passagesText(Dhikr dhikr, VerseText textOf) => [
   for (final (index, passage) in dhikr.passages.indexed)
-    _passageText(passage, skip: index == 0 ? dhikr.skip : 0),
+    _passageText(passage, textOf, skip: index == 0 ? dhikr.skip : 0),
 ].join('\n');
 
-String _passageText(List<DhikrVerse> passage, {required int skip}) {
+String _passageText(
+  List<DhikrVerse> passage,
+  VerseText textOf, {
+  required int skip,
+}) {
   final text = [
-    for (final verse in passage) ...[
-      verse.text,
+    for (final (index, verse) in passage.indexed) ...[
+      _withoutNarration(
+        textOf(verse.surah, verse.ayah),
+        verse,
+        skip: index == 0 ? skip : 0,
+      ),
       if (passage.length > 1) '(${'${verse.ayah}'.toIndicNumerals('ar')})',
     ],
   ].join(' ');
-  return '﴿${text.split(' ').skip(skip).join(' ')}﴾';
+  return '﴿$text﴾';
+}
+
+final _letter = RegExp('[\u0621-\u064A]');
+
+String _withoutNarration(
+  String uthmani,
+  DhikrVerse verse, {
+  required int skip,
+}) {
+  if (skip == 0) return uthmani;
+  final words = uthmani.split(' ');
+  var left = verse.text.split(' ').skip(skip).where(_letter.hasMatch).length;
+  var start = words.length;
+  while (left > 0) {
+    if (_letter.hasMatch(words[--start])) left--;
+  }
+  return words.skip(start).join(' ');
 }

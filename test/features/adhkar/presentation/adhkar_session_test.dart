@@ -600,6 +600,7 @@ void main() {
       );
       await tapZone(tester, 3);
       expect(harness.progress.statusOf(evening), const SetFinished());
+      expect(find.textContaining('التالي'), findsNothing);
       await rest(tester);
       expect(find.text('تمّ بحمد الله'), findsOneWidget);
     });
@@ -694,6 +695,28 @@ void main() {
       expect(find.text(_position(1, tasbih.items.length)), findsOneWidget);
     });
   });
+
+  testWidgets(
+    'a second session of the same set leaves the words of the first',
+    (tester) async {
+      await open(tester, evening, at: threes);
+      final context = tester.element(find.byType(AdhkarSessionPage));
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => AdhkarSessionPage(
+            args: AdhkarSessionArgs(id: evening.id),
+            screenWake: RecordingWake(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      Navigator.pop(context);
+      await tester.pumpAndSettle();
+      expect(_words(evening, threes), findsOneWidget);
+    },
+  );
 
   group('restart', () {
     Finder inQuestion(String text) => find.descendant(
@@ -1009,7 +1032,9 @@ String _position(int position, int total) =>
 
 Finder _words(AdhkarCategory category, int index) => find
     .descendant(
-      of: find.byKey(GlobalObjectKey(category.items[index])),
-      matching: find.byType(DhikrWords),
+      of: find.byType(PageView),
+      matching: find.byWidgetPredicate(
+        (w) => w is DhikrWords && w.dhikr == category.items[index],
+      ),
     )
     .first;

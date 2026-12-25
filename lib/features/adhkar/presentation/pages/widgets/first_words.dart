@@ -16,7 +16,7 @@ class FirstWords extends StatelessWidget {
       color: context.furqan.ink,
     );
     final scaler = MediaQuery.textScalerOf(context);
-    final (:phrases, :clauses) = phraseCuts(text);
+    final cuts = phraseCuts(text);
     return LayoutBuilder(
       builder: (context, box) {
         bool fits(String cut) {
@@ -32,9 +32,7 @@ class FirstWords extends StatelessWidget {
         }
 
         return Text(
-          phrases.takeWhile(fits).lastOrNull ??
-              clauses.takeWhile(fits).lastOrNull ??
-              phrases.first,
+          longestCut(cuts, fits),
           style: style,
           locale: const Locale('ar'),
           textDirection: TextDirection.rtl,
