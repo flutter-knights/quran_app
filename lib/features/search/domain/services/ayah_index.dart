@@ -7,6 +7,8 @@ import 'package:quran_app/features/search/domain/services/search_key.dart';
 
 final _letter = RegExp('[\u0621-\u064A\u0671]');
 final _spaces = RegExp(r'\s+');
+final _soft = softAlef.codeUnitAt(0);
+final _alef = 'ا'.codeUnitAt(0);
 
 List<String> ayahWords(AyahIdentifier ayah) {
   final words = <String>[];
@@ -27,7 +29,7 @@ AyahKeys readAyahKeys() {
   final text = StringBuffer();
   final starts = [0];
   for (final (:surah, :ayah) in _places) {
-    text.write(' ${searchKey(verseWithoutBasmala(surah, ayah))} ');
+    text.write(' ${textKey(verseWithoutBasmala(surah, ayah))} ');
     starts.add(text.length);
   }
   return (
@@ -53,8 +55,8 @@ class AyahIndex {
   final Uint16List _text;
   final Uint32List _starts;
 
-  List<AyahIdentifier> phrase(String key) => [
-    for (final at in _with(key)) _ayat[at],
+  List<AyahIdentifier> phrase(String query) => [
+    for (final at in _withAny(keyForms(query)).toList()..sort()) _ayat[at],
   ];
 
   List<AyahIdentifier> allOf(List<String> words) {
@@ -68,7 +70,11 @@ class AyahIndex {
   }
 
   Set<int> _withWord(String word) =>
-      _with(isShortWord(word) ? ' $word ' : word).toSet();
+      _withAny(isShortWord(word) ? {' $word '} : keyForms(word));
+
+  Set<int> _withAny(Set<String> keys) => {
+    for (final key in keys) ..._with(key),
+  };
 
   List<int> _with(String key) {
     if (key.isEmpty) return const [];
@@ -76,12 +82,18 @@ class AyahIndex {
     final first = wanted.first;
     final found = <int>[];
     for (var ayah = 0; ayah < _ayat.length; ayah++) {
-      final last = _starts[ayah + 1] - wanted.length;
-      for (var at = _starts[ayah]; at <= last; at++) {
+      final end = _starts[ayah + 1];
+      for (var at = _starts[ayah]; at <= end - wanted.length; at++) {
         if (_text[at] != first) continue;
         var same = 1;
-        while (same < wanted.length && _text[at + same] == wanted[same]) {
-          same++;
+        for (var to = at + 1; same < wanted.length && to < end; to++) {
+          final letter = _text[to];
+          if (letter == wanted[same] ||
+              letter == _soft && wanted[same] == _alef) {
+            same++;
+          } else if (letter != _soft) {
+            break;
+          }
         }
         if (same < wanted.length) continue;
         found.add(ayah);

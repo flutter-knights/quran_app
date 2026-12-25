@@ -22,6 +22,7 @@ import 'package:quran_app/features/search/presentation/cubit/hadith_wording_cubi
 import 'package:quran_app/features/search/presentation/cubit/recent_searches_cubit.dart';
 import 'package:quran_app/features/search/presentation/cubit/search_cubit.dart';
 import 'package:quran_app/features/search/presentation/utils/search_routes.dart';
+import 'package:quran_app/features/search/presentation/utils/search_words.dart';
 import 'package:quran_app/features/search/presentation/widgets/hadith_rows.dart';
 import 'package:quran_app/features/search/presentation/widgets/matching_hadith_list.dart';
 import 'package:quran_app/features/search/presentation/widgets/place_pad.dart';
@@ -61,6 +62,7 @@ class _SearchPageState extends State<SearchPage> {
   late String? _book = widget.bookSlug;
   bool _pad = false;
   String _spoken = '';
+  String _shown = '';
   Timer? _speech;
 
   @override
@@ -120,7 +122,16 @@ class _SearchPageState extends State<SearchPage> {
 
   void _onState(BuildContext context, SearchState state) {
     _speech?.cancel();
-    if (state.isBlank) return setState(() => _spoken = '');
+    final asked = state.isBlank ? '' : state.answer!.query;
+    if (asked != _shown) {
+      setState(() {
+        _spoken = '';
+        _shown = asked;
+      });
+      final scroll = PrimaryScrollController.maybeOf(context);
+      if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
+    }
+    if (state.isBlank) return;
     _speech = Timer(_speechPause, () => _announce(state));
     if (state.isCounting) return;
     final recents = context.read<RecentSearchesCubit>();
@@ -137,11 +148,11 @@ class _SearchPageState extends State<SearchPage> {
   void _announce(SearchState state) {
     final answer = state.answer!;
     final s = PendingS.of(context);
-    if (!answer.searched) return;
     setState(() {
       _spoken = state.isNothing
           ? s.adhkar_searchEmpty
           : joined(context, [
+              if (answer.place case final place?) placeName(context, place),
               if (answer.ayat.isNotEmpty)
                 Counted.ayah.of(context, answer.ayat.length),
               if (answer.adhkar.isNotEmpty)

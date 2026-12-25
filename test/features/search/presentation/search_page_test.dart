@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
@@ -98,6 +99,30 @@ void main() {
       expect(h.recentQueries, ['٢:٢٥٥', 'الكهف']);
     });
 
+    testWidgets('a screen reader removes one from its row', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = SearchHarness();
+      h.recents
+        ..record('الكهف')
+        ..record('لدنك رحمة');
+      await h.open(tester);
+      final row = tester.getSemantics(find.text('لدنك رحمة'));
+      expect(
+        row,
+        isSemantics(
+          label: 'عبارة\nلدنك رحمة',
+          isButton: true,
+          hasTapAction: true,
+          customActions: [
+            const CustomSemanticsAction(
+              label: 'حذف «لدنك رحمة» من عمليات البحث الأخيرة',
+            ),
+          ],
+        ),
+      );
+      handle.dispose();
+    });
+
     testWidgets('one recent search is removed by a swipe', (tester) async {
       final h = SearchHarness();
       h.recents
@@ -170,6 +195,25 @@ void main() {
       await settle(tester);
       expect(reader(h).focusAyah, const AyahIdentifier(surah: 2, ayah: 255));
       expect(reader(h).origin, MushafOrigin.jump);
+    });
+
+    testWidgets('the tafsir names its ayah and says each step', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = SearchHarness();
+      await h.open(tester);
+      await h.type(tester, '٢:٢٥٥');
+      await tester.tap(find.text('التفسير'));
+      await settle(tester);
+      expect(find.text('البقرة ٢٥٥'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tafsir-next')));
+      await settle(tester);
+      expect(find.text('البقرة ٢٥٥'), findsNothing);
+      expect(
+        tester.getSemantics(find.text('البقرة ٢٥٦')),
+        isSemantics(label: 'البقرة ٢٥٦', isLiveRegion: true, isHeader: true),
+      );
+      expect(find.text('التفسير الميسر'), findsOneWidget);
+      handle.dispose();
     });
 
     testWidgets('an ayah past the end keeps the surah on offer', (
@@ -489,6 +533,20 @@ void main() {
       expect(find.text('فتح السورة'), findsOneWidget);
     });
 
+    testWidgets(
+      'inside a book a number shows the wording of the app language',
+      (tester) async {
+        final h = SearchHarness();
+        h.source.texts['6412'] = textOf('6412', english: 'translated');
+        await h.open(tester, extra: const HadithSearchScope('sahih-bukhari'));
+        for (final number in ['٦٤١٢', '6412']) {
+          await h.type(tester, number);
+          expect(find.textContaining('نص 6412'), findsOneWidget);
+          expect(find.textContaining('translated'), findsNothing);
+        }
+      },
+    );
+
     testWidgets('inside a book: the total, no match and a failure', (
       tester,
     ) async {
@@ -605,6 +663,37 @@ void main() {
     expect(h.recentQueries, ['لدنك رحمة', 'الكهف']);
   });
 
+  testWidgets('the search key opens no surah for part of its name', (
+    tester,
+  ) async {
+    final h = SearchHarness();
+    await h.open(tester);
+    for (final query in ['عمر', 'أنس', 'عاد']) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await settle(tester);
+      expect(find.byType(BigName), findsNothing, reason: query);
+    }
+    expect(h.pushed, isEmpty);
+  });
+
+  testWidgets('a new query starts at the top of its results', (tester) async {
+    final h = SearchHarness();
+    await h.open(tester);
+    await h.type(tester, 'رحمة');
+    await tester.drag(scroll, const Offset(0, -300));
+    await settle(tester);
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+          find.descendant(of: scroll, matching: find.byType(Scrollable)),
+        )
+        .position;
+    expect(position().pixels, greaterThan(0));
+    await h.type(tester, 'الرحمة');
+    expect(position().maxScrollExtent, greaterThan(0));
+    expect(position().pixels, 0);
+  });
+
   testWidgets('the hadith heading opens every match', (tester) async {
     final h = SearchHarness()
       ..hadithCounts('الصحة والفراغ', {'sahih-bukhari': 2, 'mishkat': 1});
@@ -698,6 +787,36 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^آيتان، ذكران')), findsNothing);
     await h.answered(tester);
     expect(find.bySemanticsLabel('آيتان، ذكران، حديثان'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('what is spoken belongs to the last query', (tester) async {
+    final handle = tester.ensureSemantics();
+    final h = SearchHarness()
+      ..hadithCounts('لدنك رحمة', {'abu-dawood': 1, 'mishkat': 1});
+    await h.open(tester);
+    await h.type(tester, 'لدنك رحمة');
+    final counts = find.bySemanticsLabel('آيتان، ذكران، حديثان');
+    expect(counts, findsOneWidget);
+    await tester.enterText(find.byType(TextField), '١٨:١٠');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(counts, findsNothing);
+    await tester.pump(const Duration(milliseconds: 800));
+    Matcher spoken(String label) =>
+        isSemantics(label: label, isLiveRegion: true);
+    SemanticsNode region(String label) =>
+        tester.getSemantics(find.bySemanticsLabel(label).first);
+    expect(region('الكهف ١٠، صفحة ٢٩٤'), spoken('الكهف ١٠، صفحة ٢٩٤'));
+    for (final query in ['خزعبلات قوقلية', 'قوقلية خزعبلات']) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(find.bySemanticsLabel('لا نتائج لهذا البحث'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(find.bySemanticsLabel('لا نتائج لهذا البحث'), findsOneWidget);
+    }
     handle.dispose();
   });
 

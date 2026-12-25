@@ -89,23 +89,60 @@ void main() {
 
   testWidgets('a finished download is told once, here', (tester) async {
     final h = await open(tester);
-    h.downloads.emit(const DownloadBookState(progress: {'abu-dawood': 90}));
+    final end = h.source.downloadOpens();
+    h.downloads.downloadBook(bookSlug: 'abu-dawood');
     await tester.pumpAndSettle();
-    h.downloads.emit(const DownloadBookState(downloadedBooks: ['abu-dawood']));
+    end();
     await tester.pumpAndSettle();
     expect(find.text('اكتمل تنزيل سنن أبي داود'), findsOneWidget);
+  });
+
+  testWidgets('a download that ends on another page is told on the way back', (
+    tester,
+  ) async {
+    final h = await open(tester);
+    final end = h.source.downloadOpens();
+    h.downloads.downloadBook(bookSlug: 'abu-dawood');
+    h.router.go(AppRouter.homePath);
+    await tester.pumpAndSettle();
+    end();
+    await tester.pumpAndSettle();
+    expect(find.text('اكتمل تنزيل سنن أبي داود'), findsNothing);
+    h.router.go(AppRouter.booksPath);
+    await tester.pumpAndSettle();
+    expect(find.text('اكتمل تنزيل سنن أبي داود'), findsOneWidget);
+  });
+
+  testWidgets('a download told on the page above is not told again', (
+    tester,
+  ) async {
+    final h = await open(tester);
+    final end = h.source.downloadOpens();
+    h.router.push(AppRouter.ahadithPath, extra: 'abu-dawood');
+    await tester.pumpAndSettle();
+    h.downloads.downloadBook(bookSlug: 'abu-dawood');
+    end();
+    await tester.pumpAndSettle();
+    expect(find.text('اكتمل تنزيل سنن أبي داود'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    h.router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('اكتمل تنزيل سنن أبي داود'), findsNothing);
   });
 
   testWidgets('a download that was already running is told too', (
     tester,
   ) async {
-    final h = await open(
+    late void Function() end;
+    await open(
       tester,
-      given: (h) => h.downloads.emit(
-        const DownloadBookState(progress: {'abu-dawood': 90}),
-      ),
+      given: (h) {
+        end = h.source.downloadOpens();
+        h.downloads.downloadBook(bookSlug: 'abu-dawood');
+      },
     );
-    h.downloads.emit(const DownloadBookState(downloadedBooks: ['abu-dawood']));
+    end();
     await tester.pumpAndSettle();
     expect(find.text('اكتمل تنزيل سنن أبي داود'), findsOneWidget);
   });

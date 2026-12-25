@@ -68,12 +68,7 @@ class PlaceAnswer extends StatelessWidget {
     final s = PendingS.of(context);
     return _Answer(
       name: surahDisplayName(context, surah),
-      line: beyond
-          ? s.search_surahHas(
-              surahDisplayName(context, surah),
-              Counted.ayah.of(context, quran.getVerseCount(surah)),
-            )
-          : surahLine(context, surah),
+      line: beyond ? surahLength(context, surah) : surahLine(context, surah),
       action: s.search_openSurah,
       onAction: () => _open(context, place),
       onListen: beyond
@@ -199,11 +194,7 @@ class PlaceAnswer extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ResultHeading(switch (rows.length) {
-          3 => s.search_threePlaces(digits),
-          2 => s.search_twoPlaces(digits),
-          _ => s.search_onePlace(digits),
-        }),
+        ResultHeading(numberHeading(context, place)),
         RowGroup(children: rows),
         const RowDivider(),
         Padding(

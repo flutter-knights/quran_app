@@ -131,6 +131,17 @@ void main() {
     expect(find.text('نص هذا الحديث يحتاج إلى اتصال'), findsOneWidget);
   });
 
+  testWidgets('a list that could not be read is not empty, it is retried', (
+    tester,
+  ) async {
+    final h = await open(tester, given: (h) => h.source.unreadable = true);
+    expect(find.text('لا أحاديث محفوظة بعد'), findsNothing);
+    h.source.unreadable = false;
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+    expect(find.text('٤ أحاديث'), findsOneWidget);
+  });
+
   group('an empty list', () {
     testWidgets('leads to the books when nothing was read', (tester) async {
       final h = await open(tester, given: (h) => h.source.saved = []);

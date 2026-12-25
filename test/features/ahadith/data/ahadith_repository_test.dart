@@ -10,7 +10,6 @@ import 'package:quran_app/features/ahadith/data/models/hadith_model.dart';
 import 'package:quran_app/features/ahadith/data/repositories/ahadith_repository_impl.dart';
 import 'package:quran_app/features/ahadith/domain/entities/download_progress.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 
 import '../fake_source.dart';
 import '../hadith_fixture.dart';

@@ -3,8 +3,8 @@ import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/domain/services/ayah_index.dart';
 import 'package:quran_app/features/search/domain/services/match_words.dart';
-import 'package:quran_app/features/search/domain/services/search_key.dart';
 import 'package:quran_app/features/search/presentation/utils/match_excerpt.dart';
+import 'package:quran_app/features/search/presentation/utils/search_words.dart';
 
 TextSpan _marked(
   BuildContext context,
@@ -131,7 +131,7 @@ class _HadithMatchTextState extends State<HadithMatchText> {
 
   @override
   Widget build(BuildContext context) {
-    final arabic = hasArabic(widget.query);
+    final arabic = readsArabic(context, widget.query);
     final direction = arabic ? TextDirection.rtl : TextDirection.ltr;
     final locale = arabic ? const Locale('ar') : const Locale('en');
     final style = DefaultTextStyle.of(context).style

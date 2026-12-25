@@ -125,10 +125,15 @@ void main() {
     repo.pending[1].complete(const Left(NetworkFailure('offline')));
     await pumpEventQueue();
     offline.cancel();
+    await offline.retry();
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(repo.requests, hasLength(2));
     await sub.cancel();
-    expect(states, const [TafsirLoading(a), TafsirFailed(a, offline: true)]);
+    expect(states, const [
+      TafsirLoading(a),
+      TafsirFailed(a, offline: true),
+      TafsirIdle(),
+    ]);
     await offline.close();
   });
 

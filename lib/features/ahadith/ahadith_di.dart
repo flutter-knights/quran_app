@@ -91,6 +91,7 @@ Future<void> initAhadith() async {
     () => DownloadBookCubit(
       downloadAhadithBookUseCase: sl(),
       deleteHadithBooks: sl(),
+      localTexts: sl(),
     ),
   );
   sl.registerLazySingleton(HadithPlacesCubit.new);
@@ -122,5 +123,7 @@ void initAhadithSearch() {
 }
 
 Future<Map<String, dynamic>> _readJson(String name) async =>
-    jsonDecode(await rootBundle.loadString(AssetsDir.jsonDir(name)))
+    jsonDecode(
+          await rootBundle.loadString(AssetsDir.jsonDir(name), cache: false),
+        )
         as Map<String, dynamic>;

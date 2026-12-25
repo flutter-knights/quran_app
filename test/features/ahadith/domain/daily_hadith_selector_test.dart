@@ -3,7 +3,7 @@ import 'package:quran_app/core/constants/hadith_constants.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/daily_hadith_selector.dart';
 
 void main() {
-  test('same UTC day yields the same pick regardless of time of day', () {
+  test('same day yields the same pick regardless of time of day', () {
     final morning = DateTime.utc(2026, 5, 29, 1, 0);
     final night = DateTime.utc(2026, 5, 29, 23, 30);
     final a = DailyHadithSelector.select(morning);
@@ -12,9 +12,14 @@ void main() {
     expect(a.hadithNumber, b.hadithNumber);
   });
 
-  test('dateKey normalizes to UTC YYYY-MM-DD', () {
+  test('dateKey is the date as it stands, YYYY-MM-DD', () {
     expect(
       DailyHadithSelector.dateKey(DateTime.utc(2026, 1, 5, 12)),
+      '2026-01-05',
+    );
+    expect(DailyHadithSelector.dateKey(DateTime(2026, 1, 5)), '2026-01-05');
+    expect(
+      DailyHadithSelector.dateKey(DateTime(2026, 1, 5, 23, 59)),
       '2026-01-05',
     );
   });

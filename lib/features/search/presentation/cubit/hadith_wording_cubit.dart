@@ -50,18 +50,24 @@ class HadithWordingCubit extends Cubit<HadithWordingState> {
   }
 
   Future<void> retry() async {
+    if (state.missing.isEmpty) return check();
+    await _askAgain(state.texts);
+  }
+
+  Future<void> _askAgain(Map<HadithId, Hadith> texts) async {
     final waiting = state.missing;
-    if (waiting.isEmpty) return check();
-    emit(HadithWordingState(texts: state.texts));
+    emit(HadithWordingState(texts: texts));
     await Future.wait([for (final id in waiting) _fetch(id, _asked[id]!)]);
   }
 
   Future<void> _fetch(HadithId id, HadithEntry entry) async {
     final loaded = await _load(id.$1, [entry]);
     if (isClosed) return;
-    loaded.fold((failure) => _fail(failure, {id}), (texts) {
+    await loaded.fold((failure) async => _fail(failure, {id}), (texts) async {
       final text = texts[entry.number];
-      text == null ? _fail(null, {id}) : _show({id: text});
+      if (text == null) return _fail(null, {id});
+      if (state.failure is! NetworkFailure) return _show({id: text});
+      await _askAgain({...state.texts, id: text});
     });
   }
 

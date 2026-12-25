@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:flutter/foundation.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
@@ -17,6 +18,11 @@ const _gradeInTheSource = {
   HadithStatus.hasan: 'Hasan',
   HadithStatus.daeef: 'Da`eef',
 };
+
+List<int> _holding(({List<String> texts, String words}) wanted) => [
+  for (final (i, text) in wanted.texts.indexed)
+    if (text.toLowerCase().contains(wanted.words)) i,
+];
 
 class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
   AhadithSearchRepositoryImpl({
@@ -51,7 +57,13 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
       ));
     }
     if (local.textsOf(bookSlug) >= book.count) {
-      return Right(_inTexts(book, words.toLowerCase(), grade, kitabId));
+      return Right(
+        await _matching(
+          book.entriesOf(kitabId: kitabId, grade: grade),
+          (entry) => local.text(bookSlug, entry.number)?.englishHadith,
+          words.toLowerCase(),
+        ),
+      );
     }
     return _atTheSource(book, words, grade, kitabId, page);
   }
@@ -67,31 +79,28 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
       return Left(HadithIndexFailure(PendingS.current.failure_unexpected));
     }
     return Right(
-      _all([
-        for (final entry in book.entriesOf(
-          kitabId: filter.kitabId,
-          grade: filter.grade,
-        ))
-          if (texts[entry.number]?.text.contains(words) ?? false) entry,
-      ]),
+      await _matching(
+        book.entriesOf(kitabId: filter.kitabId, grade: filter.grade),
+        (entry) => texts[entry.number]?.text,
+        words,
+      ),
     );
   }
 
-  HadithMatches _inTexts(
-    HadithBook book,
+  Future<HadithMatches> _matching(
+    List<HadithEntry> entries,
+    String? Function(HadithEntry) textOf,
     String words,
-    HadithStatus? grade,
-    int? kitabId,
-  ) => _all([
-    for (final entry in book.entriesOf(kitabId: kitabId, grade: grade))
-      if (local
-              .text(book.slug, entry.number)
-              ?.englishHadith
-              .toLowerCase()
-              .contains(words) ??
-          false)
-        entry,
-  ]);
+  ) async {
+    final found = await compute(_holding, (
+      texts: [for (final entry in entries) textOf(entry) ?? ''],
+      words: words,
+    ));
+    return HadithMatches(
+      total: found.length,
+      entries: [for (final i in found) entries[i]],
+    );
+  }
 
   Future<Either<Failure, HadithMatches>> _atTheSource(
     HadithBook book,
@@ -123,9 +132,6 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
       return Left(Failure.fromException(e));
     }
   }
-
-  HadithMatches _all(List<HadithEntry> entries) =>
-      HadithMatches(total: entries.length, entries: entries);
 
   @override
   void dispose() => index.close();

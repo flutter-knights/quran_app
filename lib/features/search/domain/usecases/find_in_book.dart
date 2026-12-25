@@ -27,16 +27,14 @@ class FindInBook {
     String query,
     BookAnswer known,
   ) async {
-    final page = known.pages + 1;
-    final found = await _search(bookSlug: bookSlug, query: query, page: page);
-    return found.fold(
-      (_) => known,
-      (matches) => _known[(bookSlug, query)] = BookAnswer(
-        total: known.total,
-        entries: {...known.entries, ...matches.entries}.toList(),
-        hasMore: matches.hasMore,
-        pages: page,
-      ),
+    final next = await _search(
+      bookSlug: bookSlug,
+      query: query,
+      page: known.pages + 1,
+    );
+    return next.fold(
+      (failure) => known.nextPage(failure: failure),
+      (found) => _known[(bookSlug, query)] = known.nextPage(found: found),
     );
   }
 

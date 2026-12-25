@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
@@ -179,6 +180,15 @@ void main() {
     await tester.tap(find.text('إعادة المحاولة'));
     await tester.pumpAndSettle();
     expect(find.text('نص 10'), findsOneWidget);
+  });
+
+  testWidgets('a text the source does not have says so and ends', (
+    tester,
+  ) async {
+    await open(tester, given: (h) => h.source.absent.add('10'), settle: false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('نص هذا الحديث غير متوفر في المصدر'), findsOneWidget);
+    expect(find.byType(HadithTextSkeleton), findsNothing);
   });
 
   testWidgets('grouped numbers head the page together', (tester) async {
@@ -430,6 +440,38 @@ void main() {
       );
       await h.open(tester, AppRouter.hadithPath, extra: tenth);
       expect(find.byType(HadithText), findsOneWidget);
+    });
+
+    testWidgets('is painted as wide as it was measured', (tester) async {
+      await open(
+        tester,
+        given: (h) => h.source.texts['10'] = textOf(
+          '10',
+          arabic: List.filled(120, 'لا كلمة إلا الأولى').join(' '),
+        ),
+      );
+      final texts = find.descendant(of: view(), matching: find.byType(Text));
+      expect(texts, findsWidgets);
+      for (final element in texts.evaluate().toList()) {
+        final line = element.widget as Text;
+        final measured = TextPainter(
+          text: TextSpan(text: line.data, style: line.style),
+          textDirection: TextDirection.rtl,
+          textScaler: line.textScaler!,
+          locale: const Locale('ar'),
+        )..layout();
+        final painted = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byElementPredicate((e) => e == element),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(
+          painted.getMaxIntrinsicWidth(double.infinity),
+          closeTo(measured.width, .5),
+        );
+        measured.dispose();
+      }
     });
 
     test('is split into lines without losing a letter', () {

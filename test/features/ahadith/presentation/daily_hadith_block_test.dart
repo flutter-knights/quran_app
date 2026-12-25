@@ -102,6 +102,32 @@ void main() {
     );
   });
 
+  testWidgets('a new day brings its own when the app is back', (tester) async {
+    final h = await open(tester);
+    h.source.today = '11';
+    resumeApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('نص 10'), findsOneWidget);
+    expect(h.source.days, hasLength(1));
+    h.now = DateTime(2026, 5, 30, 0, 5);
+    resumeApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('نص 11'), findsOneWidget);
+  });
+
+  testWidgets('one that could not be loaded comes when the app is back', (
+    tester,
+  ) async {
+    final h = await open(
+      tester,
+      given: (h) => h.source.failure = const NetworkFailure(''),
+    );
+    h.source.failure = null;
+    resumeApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('نص 10'), findsOneWidget);
+  });
+
   for (final locale in ['ar', 'en']) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('it can be used in $locale at $scale', (tester) async {

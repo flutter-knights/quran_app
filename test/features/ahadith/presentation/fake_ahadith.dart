@@ -16,6 +16,7 @@ import 'package:quran_app/features/ahadith/domain/usecases/download_ahadith_book
 import 'package:quran_app/features/ahadith/domain/usecases/get_daily_hadith.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_bookmarks.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_by_number.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/get_local_hadith_texts.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/load_hadith_texts.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/remove_saved_hadith.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/save_hadith.dart';
@@ -32,6 +33,9 @@ class FakeAhadith
   Failure? failure;
   Future<void>? gate;
   var online = true;
+  var today = '10';
+  var unreadable = false;
+  var uncopied = false;
   final absent = <String>{};
   final asked = <String>[];
   final cached = <String, Map<String, Hadith>>{};
@@ -42,8 +46,11 @@ class FakeAhadith
   var saved = <SavedHadith>[];
   Stream<Either<Failure, DownloadProgress>> download = const Stream.empty();
 
-  void downloadOpens() =>
-      download = StreamController<Either<Failure, DownloadProgress>>().stream;
+  void Function() downloadOpens() {
+    final steps = StreamController<Either<Failure, DownloadProgress>>();
+    download = steps.stream;
+    return steps.close;
+  }
 
   late final getHadith = GetHadithByNumber(this);
   late final loadTexts = LoadHadithTexts(this);
@@ -54,6 +61,7 @@ class FakeAhadith
       ahadithRepository: this,
     ),
     deleteHadithBooks: DeleteHadithBooks(this, this),
+    localTexts: GetLocalHadithTexts(this),
   );
 
   HadithBookmarkCubit bookmarks() => HadithBookmarkCubit(
@@ -129,7 +137,12 @@ class FakeAhadith
   Future<bool> isSourceReachable() async => online;
 
   @override
-  Future<Either<Failure, List<SavedHadith>>> getAll() async => Right(saved);
+  Future<Either<Failure, List<SavedHadith>>> getAll() async =>
+      unreadable ? const Left(CacheFailure('تعذّرت القراءة')) : Right(saved);
+
+  @override
+  Future<Either<Failure, Unit>> keepLocalTexts() async =>
+      uncopied ? const Left(CacheFailure('')) : const Right(unit);
 
   @override
   Future<Either<Failure, Unit>> save(
@@ -158,7 +171,7 @@ class FakeAhadith
     days.add(date);
     await gate;
     return _answer((
-      hadith: _text('sahih-bukhari', '10')!,
+      hadith: _text('sahih-bukhari', today)!,
       bookSlug: 'sahih-bukhari',
     ));
   }

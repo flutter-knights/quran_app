@@ -63,6 +63,10 @@ class CacheFailure extends Failure {
   const CacheFailure(super.message);
 }
 
+class StorageFullFailure extends Failure {
+  const StorageFullFailure(super.message);
+}
+
 class PlatformNotSupportedFailure extends Failure {
   const PlatformNotSupportedFailure(super.message);
 }

@@ -18,7 +18,7 @@ class SearchCubit extends Cubit<SearchState> {
 
   final FindAnswer _find;
   final FindInBook _findInBook;
-  final _loading = <String>{};
+  final _loading = <(int, String)>{};
   String? _bookSlug;
   Timer? _toAnswer;
   Timer? _toCount;
@@ -75,10 +75,15 @@ class SearchCubit extends Cubit<SearchState> {
 
   Future<void> loadMore(String bookSlug) async {
     final known = state.books[bookSlug];
-    if (known == null || !known.hasMore || !_loading.add(bookSlug)) return;
     final asked = _asked;
+    if (known == null || !known.hasMore || !_loading.add((asked, bookSlug))) {
+      return;
+    }
+    if (known.pageFailure != null) {
+      emit(state.withBooks({...state.books, bookSlug: known.nextPage()}));
+    }
     final more = await _findInBook.more(bookSlug, state.answer!.query, known);
-    _loading.remove(bookSlug);
+    _loading.remove((asked, bookSlug));
     if (_isStale(asked)) return;
     emit(state.withBooks({...state.books, bookSlug: more}));
   }

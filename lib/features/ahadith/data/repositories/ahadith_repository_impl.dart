@@ -11,7 +11,6 @@ import 'package:quran_app/features/ahadith/domain/entities/download_progress.dar
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_book_space.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ahadith/domain/repositories/ahadith_repository.dart';
 import 'package:quran_app/features/ahadith/domain/repositories/hadith_catalog_repository.dart';
 

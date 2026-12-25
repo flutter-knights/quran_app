@@ -20,6 +20,7 @@ class TafsirPanel extends StatelessWidget {
     required this.previous,
     required this.next,
     required this.onClose,
+    this.title,
     this.compact = false,
   });
 
@@ -27,6 +28,7 @@ class TafsirPanel extends StatelessWidget {
   final TafsirStep? previous;
   final TafsirStep? next;
   final VoidCallback onClose;
+  final String? title;
   final bool compact;
 
   @override
@@ -70,14 +72,7 @@ class TafsirPanel extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: AppText(
-                          s.tafsir_muyassar,
-                          role: TextRole.heading,
-                          heading: true,
-                          maxLines: 1,
-                        ),
-                      ),
+                      Expanded(child: _head(context)),
                       if (compact) ...[
                         _iconStep(context, previous, back: true),
                         _iconStep(context, next, back: false),
@@ -118,6 +113,26 @@ class TafsirPanel extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _head(BuildContext context) {
+    final s = PendingS.of(context);
+    AppText heading(String text) =>
+        AppText(text, role: TextRole.heading, heading: true, maxLines: 1);
+    return switch (title) {
+      null => heading(s.tafsir_muyassar),
+      final title => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(liveRegion: true, child: heading(title)),
+          AppText(
+            s.tafsir_muyassar,
+            role: TextRole.caption,
+            color: context.furqan.ink2,
+          ),
+        ],
+      ),
+    };
   }
 
   String _name(BuildContext context, AyahIdentifier to) =>

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_grades.dart';
+import 'package:quran_app/features/ahadith/presentation/utils/hadith_names.dart';
 import 'package:quran_app/features/search/presentation/cubit/search_cubit.dart';
 import 'package:quran_app/features/search/presentation/utils/search_routes.dart';
 import 'package:quran_app/features/search/presentation/widgets/hadith_rows.dart';
@@ -49,12 +53,7 @@ class MatchingHadithList extends StatelessWidget {
       }
       if (i > entries.length) return const OfflineBooks();
       final (slug, entry) = entries[i - 1];
-      if (i == entries.length) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) context.read<SearchCubit>().loadMore(slug);
-        });
-      }
-      return DecoratedBox(
+      final row = DecoratedBox(
         decoration: BoxDecoration(
           border: i == 1
               ? null
@@ -73,6 +72,41 @@ class MatchingHadithList extends StatelessWidget {
           },
         ),
       );
+      if (i < entries.length && entries[i].$1 == slug) return row;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [row, _NextPage(slug)],
+      );
     },
   );
+}
+
+class _NextPage extends StatelessWidget {
+  const _NextPage(this.bookSlug);
+
+  final String bookSlug;
+
+  @override
+  Widget build(BuildContext context) {
+    final search = context.read<SearchCubit>();
+    final (hasMore, failure) = context.select((SearchCubit cubit) {
+      final book = cubit.state.books[bookSlug];
+      return (book?.hasMore ?? false, book?.pageFailure);
+    });
+    if (!hasMore) return const SizedBox.shrink();
+    if (failure != null) {
+      return SearchNotice(
+        title: failure.message,
+        message: PendingS.of(
+          context,
+        ).search_bookFailed(hadithBookTitle(context, bookSlug)),
+        icon: failure is NetworkFailure ? AppIcons.offline : null,
+        onRetry: () => search.loadMore(bookSlug),
+      );
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) search.loadMore(bookSlug);
+    });
+    return const AppSkeleton(child: HadithBones());
+  }
 }

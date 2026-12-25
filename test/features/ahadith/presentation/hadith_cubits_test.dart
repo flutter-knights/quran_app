@@ -9,6 +9,7 @@ import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_bookmark.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_place.dart';
 import 'package:quran_app/features/ahadith/domain/entities/saved_hadith.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/daily_hadith_selector.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/daily_hadith_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/hadith_bookmark_cubit.dart';
@@ -120,6 +121,17 @@ void main() {
       expect(cubit.state.of('mishkat'), BookDownload.done);
     });
 
+    test('is not deleted while saved texts could not be copied', () async {
+      ahadith.download = const Stream.empty();
+      cubit.downloadBook(bookSlug: 'mishkat');
+      await pumpEventQueue();
+      ahadith.uncopied = true;
+      expect(await cubit.delete('mishkat'), isFalse);
+      expect(await cubit.deleteAll(), isFalse);
+      expect(ahadith.deleted, isEmpty);
+      expect(cubit.state.of('mishkat'), BookDownload.done);
+    });
+
     test('that was running when the app closed did not finish', () async {
       cubit.downloadBook(bookSlug: 'mishkat');
       step(40);
@@ -136,11 +148,26 @@ void main() {
       await HydratedBloc.storage.write('DownloadBookCubit', {
         'downloadedBooks': ['sahih-muslim', 'mishkat', 'mishkat'],
       });
+      ahadith.cached.addAll({
+        'sahih-muslim': {'1': textOf('1')},
+        'mishkat': {'1': textOf('1')},
+      });
       final cubit = ahadith.downloads();
       addTearDown(cubit.close);
       expect(cubit.state.downloadedBooks, ['sahih-muslim', 'mishkat']);
       expect(cubit.state.of('sahih-muslim'), BookDownload.done);
       expect(cubit.state.of('sahih-bukhari'), BookDownload.none);
+    });
+
+    test('about a book whose texts are gone is dropped', () async {
+      await HydratedBloc.storage.write('DownloadBookCubit', {
+        'downloadedBooks': ['sahih-muslim', 'mishkat'],
+      });
+      ahadith.cached['mishkat'] = {'1': textOf('1')};
+      final cubit = ahadith.downloads();
+      addTearDown(cubit.close);
+      expect(cubit.state.of('sahih-muslim'), BookDownload.none);
+      expect(cubit.state.of('mishkat'), BookDownload.done);
     });
 
     test('that is broken starts from nothing', () async {
@@ -433,6 +460,42 @@ void main() {
       expect(cubit.state.bookmarks.toList(), [nine, ten, eleven]);
     });
 
+    test('put back without a text say again what they need', () async {
+      ahadith.failure = offline;
+      await cubit.loadTexts();
+      ahadith.failure = null;
+      final removed = await cubit.remove(ten);
+      ahadith.absent.add('10');
+      expect(await cubit.restore(removed!), isTrue);
+      await pumpEventQueue();
+      expect(cubit.state.withoutText, {ten});
+    });
+
+    test('put back while the texts are loading get theirs too', () async {
+      final gate = Completer<void>();
+      ahadith.gate = gate.future;
+      final loading = cubit.loadTexts();
+      final removed = await cubit.remove(ten);
+      gate.complete();
+      await cubit.restore(removed!);
+      await loading;
+      await pumpEventQueue();
+      expect(cubit.state.texts, contains(ten));
+    });
+
+    test('that could not be read are not an empty list', () async {
+      ahadith.unreadable = true;
+      final cubit = ahadith.bookmarks();
+      addTearDown(cubit.close);
+      await pumpEventQueue();
+      expect(cubit.state.loaded, isFalse);
+      expect(cubit.state.error, isNotNull);
+      expect(await cubit.toggle(nine), isFalse);
+      ahadith.unreadable = false;
+      await cubit.load();
+      expect(cubit.state.bookmarks, {nine, ten, eleven});
+    });
+
     test('stay as they were when a write fails', () async {
       ahadith.failure = offline;
       expect(await cubit.remove(nine), isNull);
@@ -445,14 +508,20 @@ void main() {
     });
   });
 
-  test('the hadith of the day asks for the date alone', () async {
-    final cubit = DailyHadithCubit(getDailyHadith: ahadith.daily);
+  test('the hadith of the day follows the date of the phone', () async {
+    var now = DateTime(2026, 5, 29, 0, 30);
+    final cubit = DailyHadithCubit(
+      getDailyHadith: ahadith.daily,
+      now: () => now,
+    );
     addTearDown(cubit.close);
     await cubit.load();
     expect(cubit.state, isA<DailyHadithLoaded>());
-    expect(ahadith.days.single.isUtc, isTrue);
+    expect(ahadith.days.map(DailyHadithSelector.dateKey), ['2026-05-29']);
+    now = DateTime(2026, 5, 30, 0, 1);
     ahadith.failure = offline;
     await cubit.load();
     expect(cubit.state, const DailyHadithUnavailable());
+    expect(ahadith.days.map(DailyHadithSelector.dateKey).last, '2026-05-30');
   });
 }

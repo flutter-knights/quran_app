@@ -70,7 +70,18 @@ class _SavedHadithState extends State<_SavedHadith> {
             ),
         ],
         child: !state.loaded
-            ? const SizedBox.shrink()
+            ? switch (state.error) {
+                null => const SizedBox.shrink(),
+                final error => StateView(
+                  icon: AppIcons.error,
+                  title: error,
+                  action: AppButton(
+                    s.common_retry,
+                    kind: AppButtonKind.tonal,
+                    onPressed: context.read<HadithBookmarkCubit>().load,
+                  ),
+                ),
+              }
             : state.bookmarks.isEmpty
             ? const _Empty()
             : _List(state: state),

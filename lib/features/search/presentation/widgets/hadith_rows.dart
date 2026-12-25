@@ -14,7 +14,6 @@ import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_book.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_grades.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_names.dart';
-import 'package:quran_app/features/search/domain/services/search_key.dart';
 import 'package:quran_app/features/search/presentation/cubit/hadith_wording_cubit.dart';
 import 'package:quran_app/features/search/presentation/utils/search_words.dart';
 import 'package:quran_app/features/search/presentation/widgets/match_text.dart';
@@ -77,7 +76,9 @@ class _HadithMatchRowState extends State<HadithMatchRow> {
       role: widget.named ? TextRole.row : TextRole.label,
     );
     final kitab = kitabOf(context, bookSlug, entry);
-    final words = hasArabic(query) ? text?.arabicHadith : text?.englishHadith;
+    final words = readsArabic(context, query)
+        ? text?.arabicHadith
+        : text?.englishHadith;
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -158,26 +159,32 @@ class HadithSkeletons extends StatelessWidget {
     child: ListView.builder(
       physics: const NeverScrollableScrollPhysics(),
       itemCount: 6,
-      itemBuilder: (_, i) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.gutter,
-          12,
-          AppSpace.gutter,
-          14,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [
-            Bone.text(width: 120 + i % 3 * 20, fontSize: 16),
-            const Bone(height: 14, width: double.infinity),
-            const FractionallySizedBox(
-              widthFactor: .62,
-              child: Bone(height: 14),
-            ),
-          ],
-        ),
-      ),
+      itemBuilder: (_, i) => HadithBones(width: 120 + i % 3 * 20),
+    ),
+  );
+}
+
+class HadithBones extends StatelessWidget {
+  const HadithBones({super.key, this.width = 120});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.gutter,
+      12,
+      AppSpace.gutter,
+      14,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 10,
+      children: [
+        Bone.text(width: width, fontSize: 16),
+        const Bone(height: 14, width: double.infinity),
+        const FractionallySizedBox(widthFactor: .62, child: Bone(height: 14)),
+      ],
     ),
   );
 }

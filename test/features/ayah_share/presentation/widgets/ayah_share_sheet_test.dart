@@ -14,7 +14,6 @@ import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ayah_share/presentation/widgets/ayah_share_sheet.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';

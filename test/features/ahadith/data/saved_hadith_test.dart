@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:quran_app/core/errors/exceptions.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_data_source.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/hadith_bookmark_local_data_source.dart';
 import 'package:quran_app/features/ahadith/data/models/hadith_hive_model.dart';
 import 'package:quran_app/features/ahadith/data/repositories/ahadith_repository_impl.dart';
 import 'package:quran_app/features/ahadith/data/repositories/hadith_bookmark_repository_impl.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_bookmark.dart';
 import 'package:quran_app/features/ahadith/domain/entities/saved_hadith.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/delete_hadith_books.dart';
@@ -19,6 +21,14 @@ const three = HadithBookmark(
   hadithNumber: '299, 300, 301',
 );
 const weak = HadithBookmark(bookSlug: 'ibn-e-majah', hadithNumber: '1437');
+
+class _FullPhone extends HadithBookmarkLocalDataSource {
+  _FullPhone({required super.box});
+
+  @override
+  Future<void> keepText(HadithBookmark bookmark, Hadith hadith) =>
+      throw CacheException('no space');
+}
 
 void main() {
   late Box<List> box;
@@ -75,6 +85,30 @@ void main() {
       await reopen();
       expect((await saved()).first.hadith!.arabicHadith, 'نص قديم');
       expect(box.get('all'), hasLength(3));
+    });
+
+    test('is all there when its texts cannot be copied', () async {
+      await cache.put(
+        'sahih-bukhari_1_9',
+        storedByOldVersion('sahih-bukhari', '9'),
+      );
+      final texts = AhadithLocalDataSource(hadithBox: cache);
+      final books = AhadithRepositoryImpl(
+        local: texts,
+        remote: FakeSource(),
+        catalog: hadithCatalog,
+      );
+      repository = HadithBookmarkRepositoryImpl(
+        dataSource: _FullPhone(box: box),
+        texts: texts,
+      );
+      expect(await bookmarks(), [nine, three, weak]);
+      expect((await saved()).first.hadith!.arabicHadith, 'نص قديم');
+
+      final delete = DeleteHadithBooks(books, repository);
+      expect((await delete.one('sahih-bukhari')).isLeft(), isTrue);
+      expect((await delete.all()).isLeft(), isTrue);
+      expect(cache.length, 1);
     });
 
     test('ignores broken entries', () async {

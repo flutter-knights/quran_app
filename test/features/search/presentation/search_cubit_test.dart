@@ -191,6 +191,30 @@ void main() {
     });
   });
 
+  test('a page that fails keeps the list, says why and is asked again', () {
+    world.hadith
+      ..has('cave', {'sahih-bukhari': bukhariFive})
+      ..totals['sahih-bukhari'] = 5;
+    run((time, cubit) {
+      cubit
+        ..limitTo('sahih-bukhari')
+        ..search('cave', now: true);
+      time.elapse(Duration.zero);
+      world.hadith.failures['sahih-bukhari'] = const NetworkFailure('');
+      cubit.loadMore('sahih-bukhari');
+      time.elapse(Duration.zero);
+      final failed = cubit.state.books['sahih-bukhari']!;
+      expect(failed.entries, hasLength(3));
+      expect(failed.failure, isNull);
+      expect(failed.pageFailure, isA<NetworkFailure>());
+      world.hadith.failures.clear();
+      cubit.loadMore('sahih-bukhari');
+      expect(cubit.state.books['sahih-bukhari']!.pageFailure, isNull);
+      time.elapse(Duration.zero);
+      expect(cubit.state.books['sahih-bukhari']!.entries, hasLength(5));
+    });
+  });
+
   test('a book that fails offline is not remembered as searched', () {
     world.hadith.failures['sahih-bukhari'] = const NetworkFailure('');
     run((time, cubit) {

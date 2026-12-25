@@ -127,6 +127,60 @@ void main() {
       );
     });
 
+    testWidgets('in all books every book loads past its first page', (
+      tester,
+    ) async {
+      final h = SearchHarness()
+        ..hadithCounts('prayer', {'sahih-bukhari': 7, 'mishkat': 7});
+      h.world.hadith.totals.addAll({'sahih-bukhari': 7, 'mishkat': 7});
+      await push(tester, h, AppRouter.searchHadithPath, (
+        query: 'prayer',
+        bookSlug: null,
+      ), locale: 'en');
+      final list = find.byWidgetPredicate(
+        (w) => w is ListView && w.primary == true,
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.drag(list, const Offset(0, -500));
+        await settle(tester);
+      }
+      expect(
+        h.world.hadith.asked,
+        containsAll([
+          for (final slug in ['sahih-bukhari', 'mishkat'])
+            for (final page in [2, 3]) '$slug prayer $page',
+        ]),
+      );
+      expect(find.text('14 hadith'), findsOneWidget);
+    });
+
+    testWidgets('a next page that fails is named and loads on retry', (
+      tester,
+    ) async {
+      final h = SearchHarness()..hadithCounts('prayer', {'sahih-bukhari': 5});
+      h.world.hadith.totals['sahih-bukhari'] = 5;
+      h.world.hadith.failingPages['sahih-bukhari'] = const NetworkFailure(
+        'No connection',
+      );
+      await push(tester, h, AppRouter.searchHadithPath, (
+        query: 'prayer',
+        bookSlug: 'sahih-bukhari',
+      ), locale: 'en');
+      final list = find.byWidgetPredicate(
+        (w) => w is ListView && w.primary == true,
+      );
+      await tester.dragUntilVisible(
+        find.text('No connection'),
+        list,
+        const Offset(0, -120),
+      );
+      h.world.hadith.failingPages.clear();
+      await tester.tap(find.text('Try again'));
+      await settle(tester);
+      expect(find.text('No connection'), findsNothing);
+      expect(find.text('5 hadith'), findsOneWidget);
+    });
+
     testWidgets('a hadith without a text says so', (tester) async {
       final h = SearchHarness()..hadithCounts('الكهف', {'sahih-bukhari': 1});
       final [one, ...] = bukhariFive;

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/service_locator.dart';
+import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/localization/counted.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
@@ -9,7 +12,6 @@ import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/layout/app_sheet.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/check_hadith_source.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_names.dart';
@@ -36,16 +38,40 @@ class DownloadSheet extends StatefulWidget {
 
 class _DownloadSheetState extends State<DownloadSheet> {
   var _online = true;
+  var _checking = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _check();
+    _lifecycle = AppLifecycleListener(onResume: _check);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> _check() async {
     final online = await sl<CheckHadithSource>()();
-    if (mounted && online != _online) setState(() => _online = online);
+    if (!mounted) return;
+    setState(() {
+      _online = online;
+      _checking = false;
+    });
+  }
+
+  void _checkAgain() {
+    setState(() => _checking = true);
+    _check();
+  }
+
+  void _openStorage() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push(AppRouter.storagePath);
   }
 
   @override
@@ -55,9 +81,28 @@ class _DownloadSheetState extends State<DownloadSheet> {
     final downloads = context.watch<DownloadBookCubit>();
     final full = downloads.state.failed[book.slug] is StorageFullFailure;
     final obstacle = !_online
-        ? (AppIcons.offline, s.hadith_downloadNeedsNet)
+        ? (
+            AppIcons.offline,
+            s.hadith_downloadNeedsNet,
+            AppButton(
+              s.common_retry,
+              kind: AppButtonKind.text,
+              small: true,
+              loading: _checking,
+              onPressed: _checkAgain,
+            ),
+          )
         : full
-        ? (AppIcons.storage, s.hadith_noSpace)
+        ? (
+            AppIcons.storage,
+            s.hadith_noSpace,
+            AppButton(
+              s.set_storage,
+              kind: AppButtonKind.text,
+              small: true,
+              onPressed: _openStorage,
+            ),
+          )
         : null;
     return AppSheet(
       title: s.hadith_downloadTitle(hadithBookTitle(context, book.slug)),
@@ -66,16 +111,24 @@ class _DownloadSheetState extends State<DownloadSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 4,
         children: [
-          if (obstacle case (final icon, final cause))
+          if (obstacle case (final icon, final cause, final way))
             Semantics(
               liveRegion: true,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  spacing: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppIcon(icon),
-                    Expanded(child: AppText(cause, weight: FontWeight.w600)),
+                    Row(
+                      spacing: 10,
+                      children: [
+                        AppIcon(icon),
+                        Expanded(
+                          child: AppText(cause, weight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    way,
                   ],
                 ),
               ),
@@ -83,7 +136,7 @@ class _DownloadSheetState extends State<DownloadSheet> {
           AppButton(
             s.hadith_downloadBook,
             expand: true,
-            onPressed: _online && !full
+            onPressed: _online
                 ? () {
                     downloads.downloadBook(bookSlug: book.slug);
                     Navigator.of(context).pop();

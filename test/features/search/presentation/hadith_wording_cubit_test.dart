@@ -59,6 +59,29 @@ void main() {
     expect(source.asked, ['$book $one', '$book $two', '$book $two']);
   });
 
+  test('a text that arrives after offline clears it and asks again', () async {
+    source.failure = const NetworkFailure('');
+    cubit.want(book, entryOf(book, one));
+    await pumpEventQueue();
+    source.failure = null;
+    cubit.want(book, entryOf(book, two));
+    await pumpEventQueue();
+    expect(cubit.state.failure, isNull);
+    expect(cubit.state.missing, isEmpty);
+    expect(cubit.state.texts.keys, containsAll([(book, one), (book, two)]));
+  });
+
+  test('a text on the phone says nothing about the connection', () async {
+    source
+      ..failure = const NetworkFailure('')
+      ..cached[book] = {two: textOf(two)};
+    cubit
+      ..want(book, entryOf(book, one))
+      ..want(book, entryOf(book, two));
+    await pumpEventQueue();
+    expect(cubit.state.failure, isA<NetworkFailure>());
+  });
+
   test('a text the source does not have is missing without a cause', () async {
     source.absent.add(one);
     cubit.want(book, entryOf(book, one));

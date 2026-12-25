@@ -7,6 +7,7 @@ import '../entities/saved_hadith.dart';
 
 abstract class HadithBookmarkRepository {
   Future<Either<Failure, List<SavedHadith>>> getAll();
+  Future<Either<Failure, Unit>> keepLocalTexts();
   Future<Either<Failure, Unit>> save(
     HadithBookmark bookmark, {
     Hadith? hadith,

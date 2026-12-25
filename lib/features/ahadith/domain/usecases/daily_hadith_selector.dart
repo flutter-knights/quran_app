@@ -15,10 +15,9 @@ class DailyHadithSelection {
 class DailyHadithSelector {
   static const List<String> books = ['sahih-bukhari', 'sahih-muslim'];
   static String dateKey(DateTime date) {
-    final utc = date.toUtc();
-    final m = utc.month.toString().padLeft(2, '0');
-    final d = utc.day.toString().padLeft(2, '0');
-    return '${utc.year}-$m-$d';
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$m-$d';
   }
 
   static int _seed(String key, int attempt) {

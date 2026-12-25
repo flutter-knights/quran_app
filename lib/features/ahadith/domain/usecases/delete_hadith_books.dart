@@ -8,13 +8,16 @@ class DeleteHadithBooks {
   final AhadithRepository _repository;
   final HadithBookmarkRepository _bookmarks;
 
-  Future<Either<Failure, Unit>> one(String bookSlug) async {
-    await _bookmarks.getAll();
-    return _repository.deleteBook(bookSlug);
-  }
+  Future<Either<Failure, Unit>> one(String bookSlug) =>
+      _keepingSaved(() => _repository.deleteBook(bookSlug));
 
-  Future<Either<Failure, Unit>> all() async {
-    await _bookmarks.getAll();
-    return _repository.deleteAllBooks();
+  Future<Either<Failure, Unit>> all() =>
+      _keepingSaved(_repository.deleteAllBooks);
+
+  Future<Either<Failure, Unit>> _keepingSaved(
+    Future<Either<Failure, Unit>> Function() delete,
+  ) async {
+    final kept = await _bookmarks.keepLocalTexts();
+    return kept.isLeft() ? kept : delete();
   }
 }

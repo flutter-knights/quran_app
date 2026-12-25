@@ -5,6 +5,8 @@ import 'package:quran_app/core/localization/counted.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_names.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/search/domain/entities/place.dart';
+import 'package:quran_app/features/search/domain/services/search_key.dart';
 import 'package:quran_app/features/surah/presentation/utils/surah_caption.dart';
 
 String surahLine(BuildContext context, int surah) => joined(context, [
@@ -40,6 +42,44 @@ String ayahLine(BuildContext context, AyahIdentifier ayah) => joined(context, [
 String hadithName(BuildContext context, String bookSlug, String number) =>
     '${hadithBookTitle(context, bookSlug)} '
     '${joined(context, number.split(',').map((part) => digits(context, part.trim())))}';
+
+String numberHeading(BuildContext context, NumberPlace place) {
+  final s = PendingS.of(context);
+  final digits = place.number.toLocalized(context);
+  return place.isJuz
+      ? s.search_threePlaces(digits)
+      : place.isSurah
+      ? s.search_twoPlaces(digits)
+      : s.search_onePlace(digits);
+}
+
+String placeName(BuildContext context, Place place) {
+  final s = PendingS.of(context);
+  return switch (place) {
+    SurahPlace(:final surah) => surahTitle(context, surah),
+    SurahsPlace(:final surahs) => Counted.surah.of(context, surahs.length),
+    AyahPlace(:final ayah) => ayahLine(context, ayah),
+    AyahBeyondPlace(:final surah) => surahLength(context, surah),
+    PagePlace(:final page) => pageLabel(context, page),
+    JuzPlace(:final juz) => juzLabel(context, juz),
+    NumberPlace() => numberHeading(context, place),
+    OutOfRangePlace(:final page) => page ? s.search_pageRange : s.search_ranges,
+    HadithPlace(:final bookSlug, :final number) => hadithName(
+      context,
+      bookSlug,
+      number,
+    ),
+  };
+}
+
+String surahLength(BuildContext context, int surah) =>
+    PendingS.of(context).search_surahHas(
+      surahDisplayName(context, surah),
+      Counted.ayah.of(context, quran.getVerseCount(surah)),
+    );
+
+bool readsArabic(BuildContext context, String query) =>
+    hasLetters(query) ? hasArabic(query) : context.isArabic;
 
 String booksPhrase(BuildContext context, int count) =>
     context.isArabic && count == 2

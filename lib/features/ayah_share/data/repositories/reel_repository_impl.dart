@@ -11,7 +11,6 @@ import 'package:pro_video_editor/pro_video_editor.dart';
 
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/pending_s.dart';
-import '../../../ahadith/domain/entities/hadith_failures.dart';
 import '../../domain/entities/reel_request.dart';
 import '../../domain/entities/reel_segment.dart';
 import '../../domain/repositories/reel_repository.dart';

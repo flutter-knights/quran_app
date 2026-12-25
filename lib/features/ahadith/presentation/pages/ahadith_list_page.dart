@@ -78,6 +78,12 @@ class _ContentsState extends State<_Contents> {
     return false;
   }
 
+  void _onQuery(String _) {
+    setState(() {});
+    final scroll = PrimaryScrollController.maybeOf(context);
+    if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
+  }
+
   void _read(HadithPlace? place) => context.push(
     AppRouter.kitabPath,
     extra: KitabArgs(
@@ -167,7 +173,7 @@ class _ContentsState extends State<_Contents> {
                 SearchField(
                   controller: _query,
                   hint: s.hadith_jumpField,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: _onQuery,
                 ),
                 if (!searching)
                   AppButton(

@@ -32,6 +32,7 @@ class FakeAdhkarRepository implements AdhkarRepository {
 class FakeHadithSearch implements AhadithSearchRepository {
   final matches = <String, Map<String, List<String>>>{};
   final failures = <String, Failure>{};
+  final failingPages = <String, Failure>{};
   final totals = <String, int>{};
   final asked = <String>[];
   final gates = <String, Completer<void>>{};
@@ -51,6 +52,9 @@ class FakeHadithSearch implements AhadithSearchRepository {
     asked.add('$bookSlug $query${page == 1 ? '' : ' $page'}');
     await gates[bookSlug]?.future;
     if (failures[bookSlug] case final failure?) return Left(failure);
+    if (failingPages[bookSlug] case final failure? when page > 1) {
+      return Left(failure);
+    }
     final book = bookOf(bookSlug);
     final all = [
       for (final number in matches[query]?[bookSlug] ?? const <String>[])

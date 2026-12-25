@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/hadith.dart';
@@ -17,7 +19,7 @@ class HadithBookmarkCubit extends Cubit<HadithBookmarkState> {
     required this.removeSaved,
     required this.getHadith,
   }) : super(const HadithBookmarkState()) {
-    _load();
+    load();
   }
 
   final GetHadithBookmarks getBookmarks;
@@ -27,11 +29,11 @@ class HadithBookmarkCubit extends Cubit<HadithBookmarkState> {
 
   var _loadingTexts = false;
 
-  Future<void> _load() async {
+  Future<void> load() async {
     final result = await getBookmarks();
     if (isClosed) return;
     result.fold(
-      (failure) => emit(state.copyWith(loaded: true, error: failure.message)),
+      (failure) => emit(state.copyWith(error: failure.message)),
       (saved) => emit(
         HadithBookmarkState(
           loaded: true,
@@ -99,17 +101,33 @@ class HadithBookmarkCubit extends Cubit<HadithBookmarkState> {
     );
   }
 
-  Future<bool> restore(RemovedHadith removed) =>
-      save(removed.bookmark, hadith: removed.hadith, at: removed.at);
+  Future<bool> restore(RemovedHadith removed) async {
+    final back = await save(
+      removed.bookmark,
+      hadith: removed.hadith,
+      at: removed.at,
+    );
+    if (back && !isClosed) unawaited(_fillTexts());
+    return back;
+  }
 
   Future<void> loadTexts() async {
-    if (_loadingTexts) return;
-    _loadingTexts = true;
     if (state.withoutText.isNotEmpty) {
       emit(state.copyWith(withoutText: const {}));
     }
-    for (final bookmark in [...state.bookmarks]) {
-      if (state.texts.containsKey(bookmark)) continue;
+    await _fillTexts();
+  }
+
+  HadithBookmark? get _unanswered => state.bookmarks
+      .where((b) => !state.texts.containsKey(b))
+      .where((b) => !state.withoutText.contains(b))
+      .firstOrNull;
+
+  Future<void> _fillTexts() async {
+    if (_loadingTexts) return;
+    _loadingTexts = true;
+    for (var next = _unanswered; next != null; next = _unanswered) {
+      final bookmark = next;
       final result = await getHadith(
         bookSlug: bookmark.bookSlug,
         hadithNumber: bookmark.hadithNumber,

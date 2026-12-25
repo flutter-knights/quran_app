@@ -60,6 +60,12 @@ void main() {
     expect(answer.words['لدنك'], (ayat: 6, adhkar: 3));
   });
 
+  test('a hamza on its letter is found in another order too', () async {
+    final answer = await world.findAnswer('القائمة التامة');
+    expect(answer.reordered, isTrue);
+    expect(answer.adhkar, isNotEmpty);
+  });
+
   test('nothing found names the closest surah', () async {
     final answer = await world.findAnswer('الكهب');
     expect(answer.total, 0);

@@ -9,6 +9,8 @@ import 'package:quran_app/features/search/domain/services/place_parser.dart';
 import 'package:quran_app/features/search/domain/services/search_key.dart';
 import 'package:quran_app/features/search/domain/services/surah_names.dart';
 
+final _spaces = RegExp(r'\s+');
+
 class FindAnswer {
   FindAnswer({
     required Future<AyahIndex> ayat,
@@ -33,7 +35,7 @@ class FindAnswer {
     final index = await _ayat;
     final adhkar = await _readAdhkar();
     final ayat = hasArabic(query)
-        ? index.phrase(key)
+        ? index.phrase(query)
         : const <AyahIdentifier>[];
     final hits = adhkar?.call(query) ?? const [];
     final parts = {...key.split(' ')}.toList();
@@ -54,7 +56,11 @@ class FindAnswer {
       );
     }
     final otherAyat = index.allOf(parts);
-    final otherAdhkar = _everyWord(adhkar, parts);
+    final words = {
+      for (final word in query.split(_spaces))
+        if (!isShortWord(searchKey(word))) word,
+    };
+    final otherAdhkar = _everyWord(adhkar, words);
     return SearchAnswer(
       query: query,
       searched: true,
@@ -63,12 +69,11 @@ class FindAnswer {
       adhkarFailed: adhkar == null,
       reordered: otherAyat.isNotEmpty || otherAdhkar.isNotEmpty,
       words: {
-        for (final word in query.split(RegExp(r'\s+')))
-          if (!isShortWord(searchKey(word)))
-            word: (
-              ayat: index.phrase(searchKey(word)).length,
-              adhkar: adhkar?.call(word).length ?? 0,
-            ),
+        for (final word in words)
+          word: (
+            ayat: index.phrase(word).length,
+            adhkar: adhkar?.call(word).length ?? 0,
+          ),
       },
       closest: closestSurah(query),
     );
@@ -80,10 +85,8 @@ class FindAnswer {
     return entry == null ? null : HadithPlace(place.bookSlug, entry.number);
   }
 
-  List<DhikrHit> _everyWord(SearchAdhkar? adhkar, List<String> parts) {
-    if (adhkar == null) return const [];
-    final words = parts.where((word) => !isShortWord(word));
-    if (words.length < 2) return const [];
+  List<DhikrHit> _everyWord(SearchAdhkar? adhkar, Set<String> words) {
+    if (adhkar == null || words.length < 2) return const [];
     return words
         .map((word) => adhkar(word).toSet())
         .reduce((all, hits) => all.intersection(hits))

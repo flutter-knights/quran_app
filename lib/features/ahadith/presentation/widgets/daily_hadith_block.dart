@@ -15,34 +15,55 @@ import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart
 import 'package:quran_app/features/ahadith/presentation/widgets/hadith_text.dart';
 import 'package:quran_app/generated/l10n.dart';
 
-class DailyHadithBlock extends StatelessWidget {
+class DailyHadithBlock extends StatefulWidget {
   const DailyHadithBlock({super.key, this.topLine = false});
 
   final bool topLine;
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => sl<DailyHadithCubit>()..load(),
-    child: BlocBuilder<DailyHadithCubit, DailyHadithState>(
-      builder: (context, state) => switch (state) {
-        DailyHadithUnavailable() => const SizedBox.shrink(),
-        DailyHadithLoading() => _Frame(
-          topLine: topLine,
-          child: HadithTextSkeleton(
-            lines: 2,
-            height: MediaQuery.textScalerOf(
-              context,
-            ).scale(AppType.snippet.fontSize! * AppType.snippet.height!),
+  State<DailyHadithBlock> createState() => _DailyHadithBlockState();
+}
+
+class _DailyHadithBlockState extends State<DailyHadithBlock> {
+  final _cubit = sl<DailyHadithCubit>();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit.load();
+    _lifecycle = AppLifecycleListener(onResume: _cubit.load);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _cubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<DailyHadithCubit, DailyHadithState>(
+        bloc: _cubit,
+        builder: (context, state) => switch (state) {
+          DailyHadithUnavailable() => const SizedBox.shrink(),
+          DailyHadithLoading() => _Frame(
+            topLine: widget.topLine,
+            child: HadithTextSkeleton(
+              lines: 2,
+              height: MediaQuery.textScalerOf(
+                context,
+              ).scale(AppType.snippet.fontSize! * AppType.snippet.height!),
+            ),
           ),
-        ),
-        DailyHadithLoaded(:final hadith, :final bookSlug) => _Loaded(
-          hadith: hadith,
-          bookSlug: bookSlug,
-          topLine: topLine,
-        ),
-      },
-    ),
-  );
+          DailyHadithLoaded(:final hadith, :final bookSlug) => _Loaded(
+            hadith: hadith,
+            bookSlug: bookSlug,
+            topLine: widget.topLine,
+          ),
+        },
+      );
 }
 
 class _Loaded extends StatelessWidget {

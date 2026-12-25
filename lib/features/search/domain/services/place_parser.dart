@@ -71,10 +71,6 @@ final _apostrophes = RegExp("['’‘ʼ`]");
 final _tokens = RegExp(r'\d+|[^\d\s:/\-–.,،؛()«»]+');
 final _digits = RegExp(r'^\d+$');
 final _article = RegExp('^ال');
-final _leadingSurah = RegExp(
-  r'^(?:(?:ال)?سور[ةه]|sura[ht]?)(?:\s+|$)',
-  caseSensitive: false,
-);
 
 Place? parsePlace(String query, {String? bookSlug}) {
   final numbers = <int>[];
@@ -93,7 +89,7 @@ Place? parsePlace(String query, {String? bookSlug}) {
         : null;
   }
   if (numbers.isEmpty) {
-    return _named(query.trim().replaceFirst(_leadingSurah, ''));
+    return _named(withoutSurahWord(query));
   }
   final kind = words.map((word) => _kinds[word]).nonNulls.firstOrNull;
   final names = [
@@ -140,7 +136,7 @@ Place? _named(String name) {
   final (:exact, :surahs) = surahsNamed(name);
   return surahs.isEmpty
       ? null
-      : exact || surahs.length == 1 && foldName(name).length > 2
+      : exact
       ? SurahPlace(surahs.single, named: true)
       : SurahsPlace(surahs);
 }

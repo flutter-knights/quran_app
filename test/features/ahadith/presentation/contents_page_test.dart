@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/download_sheet.dart';
@@ -122,6 +121,19 @@ void main() {
       expect(find.textContaining('الأحاديث ٢٩٩، ٣٠٠، ٣٠١'), findsOneWidget);
     });
 
+    testWidgets('shows its answer from the top of a scrolled list', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2500));
+      await tester.pumpAndSettle();
+      await type(tester, '١');
+      expect(
+        find.textContaining('الحديث ١، كتاب بدء الوحي').hitTestable(),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('says when nothing fits', (tester) async {
       await open(tester);
       await type(tester, '99999');
@@ -196,6 +208,59 @@ void main() {
       );
     });
 
+    AppButton start(WidgetTester tester) => tester.widget<AppButton>(
+      find.widgetWithText(AppButton, 'تنزيل الكتاب'),
+    );
+
+    testWidgets('can start once the connection is back', (tester) async {
+      final h = await open(tester, given: (h) => h.source.online = false);
+      await tester.tap(icon());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      expect(start(tester).onPressed, isNull);
+      h.source.online = true;
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      expect(start(tester).onPressed, isNotNull);
+      expect(find.text('يلزم اتصال بالإنترنت لبدء التنزيل'), findsNothing);
+    });
+
+    testWidgets('looks for the connection when the app is back', (
+      tester,
+    ) async {
+      final h = await open(tester, given: (h) => h.source.online = false);
+      await tester.tap(icon());
+      await tester.pumpAndSettle();
+      h.source.online = true;
+      resumeApp(tester);
+      await tester.pumpAndSettle();
+      expect(start(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('after a full phone leads to storage and can start again', (
+      tester,
+    ) async {
+      final h = await open(tester);
+      h.downloads.emit(
+        const DownloadBookState(
+          failed: {'sahih-bukhari': StorageFullFailure('المساحة لا تكفي')},
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(icon());
+      await tester.pumpAndSettle();
+      expect(start(tester).onPressed, isNotNull);
+      await tester.tap(find.text('التنزيلات والمساحة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DownloadSheet), findsNothing);
+      expect(h.pushed.last.path, AppRouter.storagePath);
+      expect(find.text('tab 1'), findsOneWidget);
+      h.router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('صحيح البخاري'), findsOneWidget);
+    });
+
     testWidgets('says that the space is not enough', (tester) async {
       final h = await open(tester);
       h.downloads.emit(
@@ -239,7 +304,7 @@ void main() {
     for (final scale in [1.0, 2.0]) {
       testWidgets('it can be used in $locale at $scale', (tester) async {
         final semantics = tester.ensureSemantics();
-        await open(
+        final h = await open(
           tester,
           locale: locale,
           textScale: scale,
@@ -251,6 +316,17 @@ void main() {
             locale == 'ar' ? 'تنزيل صحيح البخاري' : 'Download Sahih al-Bukhari',
           ),
         );
+        await tester.pumpAndSettle();
+        await expectUsable(tester);
+        h.downloads.emit(
+          const DownloadBookState(
+            failed: {'sahih-bukhari': StorageFullFailure('المساحة لا تكفي')},
+          ),
+        );
+        await tester.pumpAndSettle();
+        await expectUsable(tester);
+        h.source.online = false;
+        resumeApp(tester);
         await tester.pumpAndSettle();
         await expectUsable(tester);
         semantics.dispose();

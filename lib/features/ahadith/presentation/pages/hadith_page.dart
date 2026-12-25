@@ -323,7 +323,9 @@ class _Text extends StatelessWidget {
         ),
       );
     }
-    return const HadithTextSkeleton(lines: 6);
+    return state.loading
+        ? const HadithTextSkeleton(lines: 6)
+        : _Note(s.hadith_textMissing);
   }
 }
 

@@ -46,11 +46,14 @@ class HadithHarness {
       ..registerLazySingleton<HadithBookmarkCubit>(source.bookmarks)
       ..registerLazySingleton(HadithPlacesCubit.new)
       ..registerLazySingleton(HadithTextSizeCubit.new)
-      ..registerFactory(() => DailyHadithCubit(getDailyHadith: source.daily));
+      ..registerFactory(
+        () => DailyHadithCubit(getDailyHadith: source.daily, now: () => now),
+      );
     addTearDown(sl.reset);
   }
 
   final source = FakeAhadith();
+  var now = DateTime(2026, 5, 29, 22);
   final pushed = <({String path, Object? extra})>[];
   late GoRouter router;
 
@@ -103,6 +106,7 @@ class HadithHarness {
                   AppRouter.homePath,
                   (_) => const Scaffold(body: DailyHadithBlock()),
                 ),
+                elsewhere(AppRouter.storagePath),
               ],
             ),
             StatefulShellBranch(
@@ -155,6 +159,11 @@ class HadithHarness {
 }
 
 Future<void> resetHadith() => sl.reset();
+
+void resumeApp(WidgetTester tester) => [
+  AppLifecycleState.inactive,
+  AppLifecycleState.resumed,
+].forEach(tester.binding.handleAppLifecycleStateChanged);
 
 Future<void> expectUsable(WidgetTester tester) async {
   expect(tester.takeException(), isNull);

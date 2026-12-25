@@ -75,7 +75,10 @@ class TafsirCubit extends Cubit<TafsirState> {
   void cancel() {
     _dropToken();
     _request++;
-    if (!isClosed && state is TafsirLoading) emit(const TafsirIdle());
+    if (isClosed) return;
+    if (state case TafsirLoading() || TafsirFailed()) {
+      emit(const TafsirIdle());
+    }
   }
 
   @override

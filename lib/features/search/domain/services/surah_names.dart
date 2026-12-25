@@ -4,7 +4,12 @@ import 'package:quran_app/features/ahadith/domain/services/kitab_search.dart';
 typedef _Names = ({Set<String> whole, Set<String> bare, List<String> meaning});
 
 final _arabicArticle = RegExp('^ال(?=[^ ])');
+final _family = RegExp('^ال ');
 final _latinArticle = RegExp('^(a[ndrstz]|al|ash|ath|adh)[ -]+(?=[a-z])');
+final _surahWord = RegExp(
+  r'^(?:(?:ال)?سور[ةه]|sura[ht]?)(?:\s+|$)',
+  caseSensitive: false,
+);
 final _notLatin = RegExp('[^a-z0-9]');
 final _twice = RegExp(r'(.)\1+');
 final _lastH = RegExp(r'(?<=..a)h$');
@@ -23,7 +28,7 @@ _Names _namesOf(String arabic, String latin, String meaning) {
   final ar = foldName(arabic);
   final en = latin.toLowerCase();
   return (
-    whole: {ar, _sound(en)},
+    whole: {ar, ar.replaceFirst(_family, ''), _sound(en)},
     bare: {_bareArabic(ar), _sound(_bareLatin(en))},
     meaning: meaning.toLowerCase().replaceFirst(_the, '').split(' '),
   );
@@ -42,6 +47,9 @@ String _sound(String latin) => latin
     .replaceAllMapped(_twice, (m) => m[1]!)
     .replaceFirst(_lastH, '');
 
+String withoutSurahWord(String query) =>
+    query.trim().replaceFirst(_surahWord, '');
+
 bool isArticle(String query) =>
     const {'ال', 'ا', 'al', 'the'}.contains(foldName(query));
 
@@ -51,7 +59,6 @@ bool isArticle(String query) =>
   final whole = {folded, _sound(folded)}..remove('');
   final meaning = folded.replaceFirst(_the, '');
   final starts = <int>[];
-  final contains = <int>[];
   if (bare.isEmpty || isArticle(query)) return (exact: false, surahs: starts);
   for (final (i, names) in _surahs.indexed) {
     if (names.whole.any(whole.contains) ||
@@ -65,17 +72,13 @@ bool isArticle(String query) =>
         ) ||
         meaning.length > 3 && names.meaning.any((n) => n.startsWith(meaning))) {
       starts.add(i + 1);
-    } else if (names.whole.any(
-      (n) => whole.any((q) => q.length > 2 && n.contains(q)),
-    )) {
-      contains.add(i + 1);
     }
   }
-  return (exact: false, surahs: starts.isEmpty ? contains : starts);
+  return (exact: false, surahs: starts);
 }
 
 int? closestSurah(String query) {
-  final folded = foldName(query);
+  final folded = foldName(withoutSurahWord(query));
   final asked = {folded, _bareArabic(folded), _sound(_bareLatin(folded))}
     ..removeWhere((name) => name.length < 3);
   for (final (i, names) in _surahs.indexed) {

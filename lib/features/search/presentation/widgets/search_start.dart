@@ -16,14 +16,13 @@ import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_book.dart'
 import 'package:quran_app/features/search/domain/entities/place.dart';
 import 'package:quran_app/features/search/domain/entities/recent_search.dart';
 import 'package:quran_app/features/search/domain/services/place_parser.dart';
+import 'package:quran_app/features/search/domain/services/search_key.dart';
 import 'package:quran_app/features/search/presentation/cubit/recent_searches_cubit.dart';
 import 'package:quran_app/features/search/presentation/utils/search_routes.dart';
 import 'package:quran_app/features/search/presentation/utils/search_words.dart';
 import 'package:quran_app/features/search/presentation/widgets/hadith_rows.dart';
 import 'package:quran_app/features/search/presentation/widgets/result_heading.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_index.dart';
-
-final _letters = RegExp(r'\p{L}', unicode: true);
 
 class SearchStart extends StatelessWidget {
   const SearchStart({super.key, required this.onRun, required this.onPad});
@@ -138,27 +137,29 @@ class _RecentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.furqan;
     final (kind, detail) = _describe(context);
-    return Semantics(
-      customSemanticsActions: {
-        CustomSemanticsAction(
-          label: PendingS.of(context).search_recentRemove(search.query),
-        ): onRemove,
-      },
-      child: Dismissible(
-        key: ValueKey(search),
-        onDismissed: (_) => onRemove(),
-        background: ColoredBox(color: c.sunken),
-        child: AppRow(
-          title: search.query,
-          subtitle: detail,
-          lead: SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(52).clamp(52, 84),
-            child: Text(
-              kind,
-              style: AppType.heading.scaled(.8).copyWith(color: c.ink2),
+    return MergeSemantics(
+      child: Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(
+            label: PendingS.of(context).search_recentRemove(search.query),
+          ): onRemove,
+        },
+        child: Dismissible(
+          key: ValueKey(search),
+          onDismissed: (_) => onRemove(),
+          background: ColoredBox(color: c.sunken),
+          child: AppRow(
+            title: search.query,
+            subtitle: detail,
+            lead: SizedBox(
+              width: MediaQuery.textScalerOf(context).scale(52).clamp(52, 84),
+              child: Text(
+                kind,
+                style: AppType.heading.scaled(.8).copyWith(color: c.ink2),
+              ),
             ),
+            onTap: onTap,
           ),
-          onTap: onTap,
         ),
       ),
     );
@@ -180,7 +181,7 @@ class _RecentRow extends StatelessWidget {
       ),
       AyahPlace(:final ayah) => (
         s.search_kindAyah,
-        _letters.hasMatch(search.query)
+        hasLetters(search.query)
             ? pageLabel(context, quran.getPageNumber(ayah.surah, ayah.ayah))
             : ayahLine(context, ayah),
       ),

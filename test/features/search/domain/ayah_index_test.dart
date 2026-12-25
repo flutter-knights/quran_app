@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:quran/quran_text_normal.dart';
+import 'package:quran_app/core/helper%20functions/arabic_normalizer.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/domain/services/ayah_index.dart';
 import 'package:quran_app/features/search/domain/services/match_words.dart';
@@ -98,6 +100,72 @@ void main() {
     });
   });
 
+  group('every ayah that v1.4.0 found', () {
+    final ayat = [
+      for (var surah = 1; surah <= 114; surah++)
+        for (var ayah = 1; ayah <= quran.getVerseCount(surah); ayah++)
+          AyahIdentifier(surah: surah, ayah: ayah),
+    ];
+    final v140 = [
+      for (final surah in quranTextNormal)
+        for (final ayah in surah) normalizeArabic(ayah),
+    ];
+    Set<AyahIdentifier> lost(String query) {
+      final key = normalizeArabic(query);
+      final before = {
+        for (final (i, ayah) in ayat.indexed)
+          if (v140[i].contains(key)) ayah,
+      };
+      expect(before, isNotEmpty, reason: query);
+      return before.difference(index.phrase(query).toSet());
+    }
+
+    test('is still found for common words', () {
+      for (final query in [
+        ...['ساعة', 'الساعة', 'كافرين', 'الكافرين', 'باطل', 'الباطل'],
+        ...['والدين', 'الوالدين', 'وارثين', 'فائزون', 'باقيات', 'الكتاب'],
+        ...['لباس', 'لسان', 'لوط', 'فاسقين', 'ساجدين', 'سارق', 'ساحر'],
+        ...['كبائر', 'كاذبين', 'سائلين', 'سابقون', 'بارك', 'فاكهة', 'فتنة'],
+        ...['فرعون', 'موسى', 'عيسى', 'نوح', 'يوسف', 'إبراهيم', 'آدم'],
+        ...['سبيل', 'صراط', 'صابرين', 'شاكرين', 'رحمة', 'مغفرة', 'توبة'],
+        ...['جنة', 'جنات', 'النار', 'عذاب', 'العالمين', 'المؤمنين', 'المتقين'],
+        ...['الرحمن', 'الرحيم', 'صبر', 'شكر', 'نور', 'قلوب', 'صدقة', 'وكيل'],
+        ...['القرآن', 'الملائكة', 'الشيطان', 'إبليس', 'السماوات', 'والله'],
+        ...['سميع', 'بصير', 'عليم', 'حكيم', 'غفور', 'كوثر', 'فاحشة', 'مكان'],
+        ...['الصلوة', 'الزكوة', 'الحيوة', 'ياأيها', 'ياقوم', 'ياموسى'],
+        ...['لا إله إلا الله', 'ياأيها الذين آمنوا', 'بالوالدين إحسانا'],
+      ]) {
+        expect(lost(query), isEmpty, reason: query);
+      }
+    });
+
+    test('is still found when it has the letters of a short word', () {
+      String letters(String text) =>
+          normalizeArabic(text.replaceAll(RegExp('[اأإآٱ\u0670]'), '\u0002'));
+      for (final query in [
+        ...['سأل', 'كان', 'كاد', 'باب', 'كلا', 'لأن', 'فإن', 'سلام', 'كتاب'],
+        ...['الناس', 'بيت', 'وعد', 'الأرض'],
+      ]) {
+        for (final AyahIdentifier(:surah, :ayah) in lost(query)) {
+          expect(
+            letters(quran.getVerse(surah, ayah)),
+            isNot(contains(letters(query))),
+            reason: '$query $surah:$ayah',
+          );
+        }
+      }
+    });
+  });
+
+  test('finds Dawud in every spelling and nothing else', () {
+    final found = phrase('داود');
+    expect(found, hasLength(16));
+    expect(found, containsAll(['2:251', '38:17']));
+    expect(found, isNot(contains('2:80')));
+    expect(phrase('داوود'), found);
+    expect(phrase('لِدَاوُودَ'), ['38:30']);
+  });
+
   group('the matched words of an ayah', () {
     test('are the phrase as it stands', () {
       expect(matched(18, 10, 'لدنك رحمة'), searchKey('لدنك رحمة'));
@@ -107,6 +175,17 @@ void main() {
     test('are the closest words when the order differs', () {
       expect(matched(18, 10, 'رحمة من لدنك'), searchKey('من لدنك رحمة'));
       expect(matched(3, 8, 'رحمة من لدنك'), searchKey('من لدنك رحمة'));
+    });
+
+    test('are the word behind an article or a particle', () {
+      expect(matched(7, 34, 'ساعة'), searchKey('ساعة'));
+      expect(matched(6, 31, 'ساعة'), searchKey('الساعة'));
+      expect(matched(2, 19, 'كافرين'), searchKey('بالكافرين'));
+      expect(matched(2, 83, 'والدين'), searchKey('وبالوالدين'));
+    });
+
+    test('are the call with its name', () {
+      expect(matched(5, 20, 'ياقوم'), searchKey('يا قوم'));
     });
 
     test('are none when a word is missing', () {

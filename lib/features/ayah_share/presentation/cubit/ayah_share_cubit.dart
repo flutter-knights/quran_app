@@ -11,7 +11,6 @@ import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/utils/screen_wake.dart';
 import 'package:quran_app/core/utils/uthmani_text.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_segment.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_stop.dart';

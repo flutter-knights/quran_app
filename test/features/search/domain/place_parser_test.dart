@@ -93,7 +93,6 @@ void main() {
       ('كهف', 18),
       ('سورة الكهف', 18),
       ('الْكَهْفِ', 18),
-      ('الكه', 18),
       ('ص', 38),
       ('ق', 50),
       ('طه', 20),
@@ -109,6 +108,7 @@ void main() {
       ('alkahf', 18),
       ('kahf', 18),
       ('Surah Yaseen', 36),
+      ('Imran', 3),
       ('fatihah', 1),
       ('Ash-Shuara', 26),
       ('cow', 2),
@@ -139,6 +139,21 @@ void main() {
       'الأن': const SurahsPlace([6, 8, 21, 76, 82, 84]),
       'يو': const SurahsPlace([10, 12]),
       'من': const SurahsPlace([63]),
+      'الكه': const SurahsPlace([18]),
+      'أنس': const SurahsPlace([76]),
+      'عاد': const SurahsPlace([100]),
+    }),
+  );
+
+  test(
+    'letters in the middle of a surah name are not that surah',
+    () => parses({
+      'عمر': null,
+      'علي': null,
+      'على': null,
+      'نبي': null,
+      'رسل': null,
+      'علي ٤': null,
     }),
   );
 
@@ -183,6 +198,8 @@ void main() {
   test('the closest surah name is one letter away', () {
     expect(closestSurah('الكهب'), 18);
     expect(closestSurah('كهب'), 18);
+    expect(closestSurah('سورة الكهب'), 18);
+    expect(closestSurah('surah hujurat'), 49);
     expect(closestSurah('البقر'), 2);
     expect(closestSurah('العنكبوتت'), 29);
     expect(closestSurah('hujurat'), 49);

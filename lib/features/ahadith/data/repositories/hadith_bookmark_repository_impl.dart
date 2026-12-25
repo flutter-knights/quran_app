@@ -15,21 +15,28 @@ class HadithBookmarkRepositoryImpl implements HadithBookmarkRepository {
   final AhadithLocalDataSource texts;
 
   @override
-  Future<Either<Failure, List<SavedHadith>>> getAll() => _guard(() async {
-    final saved = dataSource.getAll();
-    return [
-      for (final item in saved)
-        if (item.hadith == null) await _withKnownText(item) else item,
-    ];
+  Future<Either<Failure, List<SavedHadith>>> getAll() async {
+    await keepLocalTexts();
+    return _guard(
+      () async => [
+        for (final SavedHadith(:bookmark, :hadith) in dataSource.getAll())
+          SavedHadith(bookmark: bookmark, hadith: hadith ?? _local(bookmark)),
+      ],
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> keepLocalTexts() => _guard(() async {
+    for (final SavedHadith(:bookmark, :hadith) in dataSource.getAll()) {
+      if (hadith != null) continue;
+      final text = _local(bookmark);
+      if (text != null) await dataSource.keepText(bookmark, text);
+    }
+    return unit;
   });
 
-  Future<SavedHadith> _withKnownText(SavedHadith saved) async {
-    final HadithBookmark(:bookSlug, :hadithNumber) = saved.bookmark;
-    final text = texts.text(bookSlug, hadithNumber);
-    if (text == null) return saved;
-    await dataSource.keepText(saved.bookmark, text);
-    return SavedHadith(bookmark: saved.bookmark, hadith: text);
-  }
+  Hadith? _local(HadithBookmark bookmark) =>
+      texts.text(bookmark.bookSlug, bookmark.hadithNumber);
 
   @override
   Future<Either<Failure, Unit>> save(
@@ -37,11 +44,7 @@ class HadithBookmarkRepositoryImpl implements HadithBookmarkRepository {
     Hadith? hadith,
     int? at,
   }) => _guard(() async {
-    await dataSource.save(
-      bookmark,
-      hadith: hadith ?? texts.text(bookmark.bookSlug, bookmark.hadithNumber),
-      at: at,
-    );
+    await dataSource.save(bookmark, hadith: hadith ?? _local(bookmark), at: at);
     return unit;
   });
 
