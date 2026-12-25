@@ -13,14 +13,26 @@ class LastReadHiveModelAdapter extends TypeAdapter<LastReadHiveModel> {
   @override
   LastReadHiveModel read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0, field1, field2, field3;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return LastReadHiveModel(
-      page: (fields[0] as num).toInt(),
-      surah: (fields[1] as num?)?.toInt(),
-      ayah: (fields[2] as num?)?.toInt(),
-      updatedAt: fields[3] as DateTime?,
+      page: (field0 as num).toInt(),
+      surah: (field1 as num?)?.toInt(),
+      ayah: (field2 as num?)?.toInt(),
+      updatedAt: field3 as DateTime?,
     );
   }
 

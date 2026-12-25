@@ -13,20 +13,53 @@ class HadithHiveModelAdapter extends TypeAdapter<HadithHiveModel> {
   @override
   HadithHiveModel read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0,
+        field1,
+        field2,
+        field3,
+        field4,
+        field5,
+        field6,
+        field7,
+        field8,
+        field9;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        case 7:
+          field7 = reader.read();
+        case 8:
+          field8 = reader.read();
+        case 9:
+          field9 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return HadithHiveModel(
-      hadithNumber: fields[0] as String,
-      englishHadith: fields[1] as String,
-      arabicHadith: fields[2] as String,
-      englishNarrator: fields[5] as String,
-      arabicHeader: fields[4] as String,
-      englishHeader: fields[3] as String,
-      status: fields[6] as String,
-      pageNumber: (fields[7] as num).toInt(),
-      bookSlug: fields[8] as String,
-      chapterId: (fields[9] as num).toInt(),
+      hadithNumber: field0 as String,
+      englishHadith: field1 as String,
+      arabicHadith: field2 as String,
+      englishNarrator: field5 as String,
+      arabicHeader: field4 as String,
+      englishHeader: field3 as String,
+      status: field6 as String,
+      pageNumber: (field7 as num).toInt(),
+      bookSlug: field8 as String,
+      chapterId: (field9 as num).toInt(),
     );
   }
 

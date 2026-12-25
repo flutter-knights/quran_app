@@ -13,24 +13,69 @@ class PrayerTimesHiveModelAdapter extends TypeAdapter<PrayerTimesHiveModel> {
   @override
   PrayerTimesHiveModel read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0,
+        field1,
+        field2,
+        field3,
+        field4,
+        field5,
+        field6,
+        field7,
+        field8,
+        field9,
+        field10,
+        field11,
+        field12,
+        field13;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        case 7:
+          field7 = reader.read();
+        case 8:
+          field8 = reader.read();
+        case 9:
+          field9 = reader.read();
+        case 10:
+          field10 = reader.read();
+        case 11:
+          field11 = reader.read();
+        case 12:
+          field12 = reader.read();
+        case 13:
+          field13 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return PrayerTimesHiveModel(
-      fajr: fields[0] as String,
-      sunrise: fields[1] as String,
-      dhuhr: fields[2] as String,
-      asr: fields[3] as String,
-      maghrib: fields[4] as String,
-      isha: fields[5] as String,
-      hijriMonth: fields[6] as String,
-      hijriWeekDay: fields[7] as String,
-      hijriYear: fields[8] as String,
-      hijriDay: fields[9] as String,
-      key: fields[10] as String,
-      enHijriMonth: fields[11] as String,
-      enHijriWeekDay: fields[12] as String,
-      utcOffset: (fields[13] as num?)?.toInt(),
+      fajr: field0 as String,
+      sunrise: field1 as String,
+      dhuhr: field2 as String,
+      asr: field3 as String,
+      maghrib: field4 as String,
+      isha: field5 as String,
+      hijriMonth: field6 as String,
+      hijriWeekDay: field7 as String,
+      hijriYear: field8 as String,
+      hijriDay: field9 as String,
+      key: field10 as String,
+      enHijriMonth: field11 as String,
+      enHijriWeekDay: field12 as String,
+      utcOffset: (field13 as num?)?.toInt(),
     );
   }
 
