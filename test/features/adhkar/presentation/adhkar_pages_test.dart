@@ -526,6 +526,7 @@ void main() {
       final handle = tester.ensureSemantics();
       for (final (size, scale, locale) in [
         (const Size(740, 360), 1.0, 'ar'),
+        (const Size(800, 272), 1.3, 'ar'),
         (const Size(360, 640), 2.0, 'ar'),
         (const Size(360, 640), 2.0, 'en'),
       ]) {

@@ -109,4 +109,17 @@ void fitsEverywhere(
       await expectLater(tester, meetsGuideline(textContrastGuideline));
     });
   }
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('$name fits over the player on its side at $scale', (
+      tester,
+    ) async {
+      await tester.pumpSettings(
+        page(),
+        cubits(),
+        textScale: scale,
+        size: const Size(800, 272),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

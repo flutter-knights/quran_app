@@ -19,4 +19,4 @@ paths: ["lib/**/*.dart"]
   - Fonts are bundled in `assets/fonts/` and declared in `pubspec.yaml`, never fetched at runtime. A new font needs its licence in `assets/licenses/` and `config/app_licences.dart`.
 - **Spacing and shape.** `AppSpace` (`s1`–`s8`, `gutter`, `target` 48, `wide` 600, `contentWidth` 640) and `AppRadius` (`r1`–`r4`), both in `app_space.dart`.
 - **Motion.** `context.motion.press/change/open/close/page` with `AppMotion.standard/enter/exit`; every duration is zero when the phone asks for less motion, so don't write a bare `Duration` for an animation.
-- **Large text.** The app follows the system size up to 200%. Every screen must hold at 200% on a 360 px phone; `context.largeText` (over 130%) switches a row to a stacked layout.
+- **Large text.** The app follows the system size up to 200%. Every screen must hold at 200% on a 360 px phone; `context.largeText` (over 130%) switches a row to a stacked layout. `context.lowScreen` (under 500 px high, a phone on its side) folds what is fixed above and below the content; the mini player takes another 88 px there.

@@ -167,7 +167,8 @@ void main() {
       ..downloads.show({'alafasy:18': const SurahDownloading(.4)});
     await world.pump(tester);
     expect(find.text('لا تنزيلات بعد'), findsNothing);
-    await tap(tester, find.text('مشاري راشد العفاسي'));
+    await tester.tap(find.text('مشاري راشد العفاسي'));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('جارٍ التنزيل، ٤٠٪'), findsOneWidget);
     expect(find.text('إلغاء'), findsOneWidget);
   });
@@ -179,6 +180,7 @@ void main() {
       ..books.show({'sahih-muslim': 0});
     await world.pump(tester);
     expect(find.text('لا تنزيلات بعد'), findsNothing);
+    expect(find.text('٠ كيلوبايت'), findsNothing);
     when(() => world.booksSpace()).thenAnswer(
       (_) async => const Right([
         HadithBookSpace(

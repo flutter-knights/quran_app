@@ -24,6 +24,7 @@ import 'package:quran_app/features/quran_playback/presentation/widgets/player_sh
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
+import 'package:quran_app/features/surah/presentation/utils/reader_frame.dart';
 import 'package:quran_app/features/surah/presentation/widgets/anchored_list.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_head.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_slot.dart';
@@ -893,9 +894,76 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('تعذّر تشغيل الآية ٩'), findsOneWidget);
           expect(key('slot-retry'), findsOneWidget);
-          expect(key('slot-end'), findsOneWidget);
+          expect(key('slot-end'), away ? findsNothing : findsOneWidget);
           expect(key('slot-follow'), away ? findsOneWidget : findsNothing);
+          if (away) {
+            expect(
+              tester.getSize(find.byType(ReaderSlot)).height,
+              readerSlotHeight,
+            );
+          }
           expect(tester.takeException(), isNull);
+          await closeReader(tester);
+        },
+      );
+    }
+
+    testWidgets('a failure while an ayah is open is said, with a retry', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      h.mushaf.select(id(18, 9));
+      await tester.pumpAndSettle();
+      h.playback.fail();
+      await tester.pumpAndSettle();
+      expect(find.text('تعذّر تشغيل الآية ٩'), findsOneWidget);
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      expect(find.text('تعذّر تشغيل الآية ٩'), findsNothing);
+      expect(h.mushaf.state.selectedAyah, id(18, 9));
+      await closeReader(tester);
+    });
+
+    testWidgets('a technical cause is never shown', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.push(
+        PlaybackState(
+          currentAyah: id(18, 10),
+          requestedAyah: id(18, 10),
+          error: '(0) Source error',
+          failure: PlaybackFailure.unknown,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Source error'), findsNothing);
+      expect(find.text('حدث خطأ غير متوقع.'), findsOneWidget);
+      await closeReader(tester);
+    });
+
+    for (final (heard, failed) in [
+      (id(18, 15), id(18, 16)),
+      (id(18, 10), id(67, 1)),
+    ]) {
+      testWidgets(
+        'holding ${heard.ayah} stays when ${failed.surah}:${failed.ayah} failed',
+        (tester) async {
+          final h = await pumpMushafPage(tester, kahf);
+          h.playback.recite(heard);
+          await tester.pumpAndSettle();
+          h.playback.push(
+            PlaybackState(
+              currentAyah: heard,
+              requestedAyah: failed,
+              error: 'boom',
+              failure: PlaybackFailure.offline,
+            ),
+          );
+          await tester.pumpAndSettle();
+          h.mushaf.select(heard);
+          await tester.pumpAndSettle();
+          expect(h.mushaf.state.currentPage, 294);
+          expect(h.mushaf.state.selectedAyah, heard);
           await closeReader(tester);
         },
       );

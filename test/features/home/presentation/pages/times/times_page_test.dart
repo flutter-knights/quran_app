@@ -168,8 +168,12 @@ void main() {
 
   for (final locale in ['ar', 'en']) {
     for (final look in AppLook.values) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets('both pages fit 360 ($locale, ${look.name}, $scale)', (
+      for (final (scale, size) in [
+        (1.0, const Size(360, 640)),
+        (2.0, const Size(360, 640)),
+        (1.3, const Size(800, 272)),
+      ]) {
+        testWidgets('both pages fit $size ($locale, ${look.name}, $scale)', (
           tester,
         ) async {
           for (final page in const [TimesPage(), MonthPage()]) {
@@ -187,7 +191,7 @@ void main() {
               locale: locale,
               look: look,
               textScale: scale,
-              size: const Size(360, 640),
+              size: size,
             );
             expect(tester.takeException(), isNull);
           }

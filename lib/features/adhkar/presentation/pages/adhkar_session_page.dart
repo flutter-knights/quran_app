@@ -638,7 +638,7 @@ class _SessionShape {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final side =
         size.width > size.height &&
-        (size.width >= AppSpace.wide || size.height < _short);
+        (size.width >= AppSpace.wide || context.lowScreen);
     final endInset = rtl ? safe.left : safe.right;
     final above = SessionTools.height + deadBand;
     final zone = size.height * CountZone.share;
@@ -658,7 +658,6 @@ class _SessionShape {
   }
 
   static const deadBand = 12.0;
-  static const _short = 500.0;
   static const _sideWidth = 380.0;
   static const _endShare = .8;
 

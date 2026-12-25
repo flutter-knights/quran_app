@@ -202,4 +202,17 @@ void main() {
       });
     }
   }
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('a surah stays in reach over the player on its side, $scale', (
+      tester,
+    ) async {
+      await open(tester, size: const Size(800, 272), textScale: scale);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(Scrollable).last).height,
+        greaterThan(scale == 2 ? 32 : 48),
+      );
+    });
+  }
 }

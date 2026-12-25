@@ -105,6 +105,19 @@ class _ContentsState extends State<_Contents> {
     final answer = number == null ? null : book.entryOf(number);
     final kutub = searchKutub(book.kutub, query);
     final searching = query.trim().isNotEmpty;
+    final low = context.lowScreen;
+    final field = SearchField(
+      controller: _query,
+      hint: s.hadith_jumpField,
+      onChanged: _onQuery,
+    );
+    final read = AppButton(
+      place == null
+          ? s.hadith_startFrom(firstNumber(context, _first.number))
+          : s.hadith_continueFrom(hadithInline(context, place.number)),
+      expand: true,
+      onPressed: () => _read(place),
+    );
     return AppPage(
       title: _titleHidden ? name : null,
       actions: [
@@ -159,34 +172,20 @@ class _ContentsState extends State<_Contents> {
           ),
           HadithDock(
             root: true,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.gutter,
-              12,
-              AppSpace.gutter,
-              12,
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSpace.gutter,
+              vertical: low ? 4 : 12,
             ),
-            child: Column(
+            child: Flex(
+              direction: low ? Axis.horizontal : Axis.vertical,
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: low
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                SearchField(
-                  controller: _query,
-                  hint: s.hadith_jumpField,
-                  onChanged: _onQuery,
-                ),
-                if (!searching)
-                  AppButton(
-                    place == null
-                        ? s.hadith_startFrom(
-                            firstNumber(context, _first.number),
-                          )
-                        : s.hadith_continueFrom(
-                            hadithInline(context, place.number),
-                          ),
-                    expand: true,
-                    onPressed: () => _read(place),
-                  ),
+                low ? Expanded(child: field) : field,
+                if (!searching) low ? Flexible(child: read) : read,
               ],
             ),
           ),

@@ -71,7 +71,7 @@ class _Hadith extends StatefulWidget {
 
 class _HadithState extends State<_Hadith> {
   static const _swipe = 300.0;
-  static const _lowScreen = 500.0;
+  static const _lineHeight = 58.0;
 
   late final _cubit = context.read<HadithPageCubit>();
   var _sizing = false;
@@ -112,12 +112,24 @@ class _HadithState extends State<_Hadith> {
         : s.hadith_positionLine(book, at, all);
   }
 
+  bool _isEnlarged(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) > 1.1;
+
   bool _isTight(BuildContext context) =>
-      context.largeText &&
+      _isEnlarged(context) &&
       MediaQuery.sizeOf(context).height < (_stacksSteps(context) ? 1000 : 700);
 
   bool _showsTranslation(HadithPageState state) =>
-      _translating && (state.hadith?.englishHadith.trim() ?? '').isNotEmpty;
+      _translating &&
+      state.missed == null &&
+      (state.hadith?.englishHadith.trim() ?? '').isNotEmpty;
+
+  void _onState(HadithPageState state) {
+    _keepPlace(state);
+    if (_sizing && (state.movingTo ?? state.missed) != null) {
+      setState(() => _sizing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -132,8 +144,11 @@ class _HadithState extends State<_Hadith> {
         setState(() => _sizing ? _sizing = false : _translating = false);
       },
       child: BlocConsumer<HadithPageCubit, HadithPageState>(
-        listenWhen: (before, now) => before.number != now.number,
-        listener: (_, state) => _keepPlace(state),
+        listenWhen: (before, now) =>
+            before.number != now.number ||
+            before.movingTo != now.movingTo ||
+            before.missed != now.missed,
+        listener: (_, state) => _onState(state),
         builder: (context, state) {
           final entry = state.entry;
           final kitab = entry == null ? null : book?.kitabOf(entry);
@@ -183,6 +198,9 @@ class _HadithState extends State<_Hadith> {
     final heading = _Heading(
       number: state.entry?.number ?? state.number,
       grade: grade == null ? null : gradeName(context, grade),
+      book: context.largeText
+          ? hadithBookTitle(context, _cubit.bookSlug)
+          : null,
     );
     final line = index < 0 || kitab == null
         ? null
@@ -195,9 +213,14 @@ class _HadithState extends State<_Hadith> {
     return LayoutBuilder(
       builder: (context, box) {
         final scaler = MediaQuery.textScalerOf(context);
-        final fixed =
-            (line == null ? 0 : 58) + scaler.scale(AppType.title.fontSize!) * 2;
-        if (tight || box.maxHeight - fixed < 4 * textLine) {
+        final room =
+            box.maxHeight -
+            scaler.scale(
+              AppType.title.fontSize! * 2 +
+                  (context.largeText ? AppType.caption.fontSize! * 1.6 : 0),
+            );
+        final withLine = line != null && room - _lineHeight >= 2 * textLine;
+        if (tight || context.lowScreen || room < textLine) {
           return SingleChildScrollView(
             key: key,
             primary: false,
@@ -224,9 +247,10 @@ class _HadithState extends State<_Hadith> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ?line,
+            if (withLine) line,
             heading,
             Expanded(
+              key: const ValueKey('text'),
               child: written.isEmpty
                   ? SingleChildScrollView(
                       primary: false,
@@ -248,21 +272,18 @@ class _HadithState extends State<_Hadith> {
     final hadith = state.hadith;
     final english = hadith?.englishHadith.trim() ?? '';
     final tight = _isTight(context);
-    final height = MediaQuery.sizeOf(context).height;
-    final missed =
-        state.missed != null && (context.largeText || height < _lowScreen);
-    final showsTranslation = _showsTranslation(state) && !missed;
+    final showsTranslation = _showsTranslation(state);
     final dock = _Dock(
       state: state,
       steps: !tight,
-      actions: showsTranslation
+      actions: showsTranslation || tight && state.missed != null
           ? null
           : _Actions(
               state: state,
               onTranslate: english.isEmpty
                   ? null
                   : () {
-                      if (missed) _cubit.forgetMissed();
+                      if (state.missed != null) _cubit.forgetMissed();
                       setState(() => _translating = true);
                     },
             ),
@@ -275,10 +296,10 @@ class _HadithState extends State<_Hadith> {
         ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight:
-                height *
+                MediaQuery.sizeOf(context).height *
                 (tight
                     ? .4
-                    : context.largeText
+                    : _isEnlarged(context)
                     ? .3
                     : .45),
           ),
@@ -302,10 +323,15 @@ class _HadithState extends State<_Hadith> {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading({required this.number, required this.grade});
+  const _Heading({
+    required this.number,
+    required this.grade,
+    required this.book,
+  });
 
   final String number;
   final String? grade;
+  final String? book;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -316,10 +342,21 @@ class _Heading extends StatelessWidget {
         Expanded(
           child: Semantics(
             liveRegion: true,
-            child: AppText(
-              hadithLabel(context, number),
-              role: TextRole.title,
-              heading: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText(
+                  hadithLabel(context, number),
+                  role: TextRole.title,
+                  heading: true,
+                ),
+                if (book case final book?)
+                  AppText(
+                    book,
+                    role: TextRole.caption,
+                    color: context.furqan.ink2,
+                  ),
+              ],
             ),
           ),
         ),
@@ -643,35 +680,57 @@ class _Missed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Row(
-        spacing: 8,
+    final cubit = context.read<HadithPageCubit>();
+    final words = Padding(
+      padding: const EdgeInsetsDirectional.only(start: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText(
-                    s.hadith_oneFailed(hadithLabel(context, number)),
-                    weight: FontWeight.w700,
-                  ),
-                  AppText(failure.message, role: TextRole.caption),
-                ],
-              ),
-            ),
+          AppText(
+            s.hadith_oneFailed(hadithLabel(context, number)),
+            weight: FontWeight.w700,
           ),
-          AppButton(
-            s.common_retry,
-            kind: AppButtonKind.text,
-            small: true,
-            onPressed: context.read<HadithPageCubit>().retryMove,
-          ),
+          AppText(failure.message, role: TextRole.caption),
         ],
       ),
+    );
+    final retry = AppButton(
+      s.common_retry,
+      kind: AppButtonKind.text,
+      small: true,
+      onPressed: cubit.retryMove,
+    );
+    final close = AppIconButton(
+      AppIcons.close,
+      label: s.common_close,
+      onPressed: cubit.forgetMissed,
+    );
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      liveRegion: true,
+      child: context.largeText && !_isWide(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                words,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(child: retry),
+                    close,
+                  ],
+                ),
+              ],
+            )
+          : Row(
+              spacing: 4,
+              children: [
+                Expanded(child: words),
+                retry,
+                close,
+              ],
+            ),
     );
   }
 }

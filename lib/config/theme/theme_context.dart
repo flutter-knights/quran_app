@@ -17,4 +17,6 @@ extension ThemeContext on BuildContext {
       AppMotion(reduced: MediaQuery.disableAnimationsOf(this));
 
   bool get largeText => MediaQuery.textScalerOf(this).scale(10) > 13;
+
+  bool get lowScreen => MediaQuery.sizeOf(this).height < 500;
 }

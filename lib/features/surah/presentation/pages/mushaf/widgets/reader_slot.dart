@@ -18,7 +18,7 @@ import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifie
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/utils/playback_labels.dart'
-    show reciterName;
+    show failureText, reciterName;
 import 'package:quran_app/features/surah/presentation/utils/range_picking.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_frame.dart';
 import 'package:quran_app/features/surah/presentation/utils/slot_role.dart';
@@ -885,6 +885,7 @@ class _Who extends StatelessWidget {
     this.short,
     required this.onTap,
     this.live = false,
+    this.brief = false,
   });
 
   final String title;
@@ -892,6 +893,7 @@ class _Who extends StatelessWidget {
   final String? short;
   final VoidCallback onTap;
   final bool live;
+  final bool brief;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -922,16 +924,17 @@ class _Who extends StatelessWidget {
                   maxLines: live ? 2 : 1,
                 ),
               ),
-              AppText(
-                subtitle,
-                role: TextRole.caption,
-                color: context.furqan.ink2,
-                maxLines: live
-                    ? null
-                    : context.largeText
-                    ? 2
-                    : 1,
-              ),
+              if (!brief)
+                AppText(
+                  subtitle,
+                  role: TextRole.caption,
+                  color: context.furqan.ink2,
+                  maxLines: live
+                      ? null
+                      : context.largeText
+                      ? 2
+                      : 1,
+                ),
             ],
           ),
         ),
@@ -941,14 +944,15 @@ class _Who extends StatelessWidget {
 }
 
 (String, String)? _failureOf(BuildContext context, PlaybackState state) {
-  final cause = state.error;
-  if (cause == null) return null;
+  if (state.error == null) return null;
   final s = PendingS.of(context);
   return (
     s.reader_audioFailed(
       state.displayedAyah?.realAyah.toLocalized(context) ?? '',
     ),
-    state.failure == PlaybackFailure.offline ? s.reader_audioOffline : cause,
+    state.failure == PlaybackFailure.offline
+        ? s.reader_audioOffline
+        : failureText(context, state.failure),
   );
 }
 
@@ -1077,14 +1081,15 @@ class _Away extends StatelessWidget {
           s.reader_ayah(ayah.realAyah.toLocalized(context)),
           s.mushaf_pageNumber(page.toLocalized(context)),
         );
+    final stacked = context.largeText;
     final who = _Who(
       title,
       subtitle,
       live: failure != null,
+      brief: failure != null && !stacked,
       onTap: actions.onPlayer,
     );
     final back = jumpFrom;
-    final stacked = context.largeText || failure != null;
     final button = _Told(
       AppButton(
         back == null || back == page

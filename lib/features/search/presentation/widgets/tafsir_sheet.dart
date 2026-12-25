@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/widgets/layout/app_sheet.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
@@ -28,7 +29,6 @@ class _TafsirSheet extends StatefulWidget {
 
 class _TafsirSheetState extends State<_TafsirSheet> {
   static const _share = .8;
-  static const _short = 500.0;
 
   late AyahIdentifier _ayah = widget.ayah;
 
@@ -48,7 +48,7 @@ class _TafsirSheetState extends State<_TafsirSheet> {
   @override
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
-    final short = height < _short;
+    final short = context.lowScreen;
     return SafeArea(
       top: false,
       child: SizedBox(

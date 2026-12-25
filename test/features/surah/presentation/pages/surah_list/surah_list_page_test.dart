@@ -379,6 +379,8 @@ void main() {
     ('en', 2.0, const Size(360, 800)),
     ('en', 1.0, const Size(360, 800)),
     ('ar', 1.0, const Size(800, 360)),
+    ('ar', 1.3, const Size(800, 272)),
+    ('en', 2.0, const Size(800, 272)),
   ]) {
     testWidgets('fits at ${scale}x in $locale on $size', (tester) async {
       final h = await pumpMushafTab(

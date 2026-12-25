@@ -17,6 +17,7 @@ void main() {
     WidgetTester tester, {
     String locale = 'ar',
     double textScale = 1,
+    Size size = phone,
     void Function(HadithHarness h)? given,
   }) async {
     final h = HadithHarness();
@@ -26,6 +27,7 @@ void main() {
       AppRouter.booksPath,
       locale: locale,
       textScale: textScale,
+      size: size,
     );
     return h;
   }
@@ -64,6 +66,34 @@ void main() {
       ),
     ));
   });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets(
+      'on a low screen over the player a book can be opened, $scale',
+      (tester) async {
+        tester.view.padding = const FakeViewPadding(top: 24);
+        addTearDown(tester.view.reset);
+        final h = await open(
+          tester,
+          textScale: scale,
+          size: const Size(800, 272),
+          given: (h) => h
+            ..readAt('sahih-bukhari', '10')
+            ..source.texts['10'] = realHadith('10')
+            ..keep('sahih-bukhari', ['10']),
+        );
+        expect(tester.takeException(), isNull);
+        final list = find.byType(Scrollable).first;
+        expect(tester.getSize(list).height, greaterThanOrEqualTo(62));
+        await tester.tap(find.text('صحيح البخاري'));
+        await tester.pumpAndSettle();
+        expect(h.pushed.last, (
+          path: AppRouter.ahadithPath,
+          extra: 'sahih-bukhari',
+        ));
+      },
+    );
+  }
 
   testWidgets('without its text the place stands alone', (tester) async {
     await open(tester, given: (h) => h.readAt('sahih-bukhari', '10'));

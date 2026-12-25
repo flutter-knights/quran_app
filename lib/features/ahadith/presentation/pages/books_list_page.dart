@@ -162,49 +162,49 @@ class _LastPlace extends StatelessWidget {
   Widget build(BuildContext context) {
     final HadithPlace(:bookSlug, :kitabId, :number) = place;
     final kitab = sl<GetHadithBook>()(bookSlug)?.kitab(kitabId);
-    final text = context.largeText
+    final low = context.lowScreen;
+    final text = context.largeText || low
         ? null
         : sl<GetLocalHadithTexts>()(bookSlug, [number])[number]?.arabicHadith;
+    final label = AppText(
+      placeLabel(context, bookSlug: bookSlug, number: number, kitab: kitab),
+      role: TextRole.caption,
+      weight: FontWeight.w600,
+    );
+    final button = AppButton(
+      PendingS.of(context).hadith_continue,
+      expand: !low,
+      onPressed: () => context.push(
+        AppRouter.kitabPath,
+        extra: KitabArgs(bookSlug: bookSlug, kitabId: kitabId, number: number),
+      ),
+    );
     return HadithDock(
       root: true,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.gutter,
-        12,
-        AppSpace.gutter,
-        12,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpace.gutter,
+        vertical: low ? 4 : 12,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppText(
-            placeLabel(
-              context,
-              bookSlug: bookSlug,
-              number: number,
-              kitab: kitab,
+      child: low
+          ? Row(
+              spacing: 12,
+              children: [
+                Expanded(child: label),
+                button,
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                label,
+                const SizedBox(height: 2),
+                if (text != null && text.trim().isNotEmpty)
+                  HadithExcerpt(text, lines: 2),
+                const SizedBox(height: 8),
+                button,
+              ],
             ),
-            role: TextRole.caption,
-            weight: FontWeight.w600,
-          ),
-          const SizedBox(height: 2),
-          if (text != null && text.trim().isNotEmpty)
-            HadithExcerpt(text, lines: 2),
-          const SizedBox(height: 8),
-          AppButton(
-            PendingS.of(context).hadith_continue,
-            expand: true,
-            onPressed: () => context.push(
-              AppRouter.kitabPath,
-              extra: KitabArgs(
-                bookSlug: bookSlug,
-                kitabId: kitabId,
-                number: number,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

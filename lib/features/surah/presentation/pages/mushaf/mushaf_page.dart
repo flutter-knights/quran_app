@@ -365,7 +365,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final waits =
         !_isShown ||
         _picking.value != null ||
-        selected != null && selected != state.playingAyah;
+        selected != null && !_isAtVoice(selected);
     if (waits) return;
     final reciting = _mushaf.playingPage;
     if (reciting == state.currentPage) return _mushaf.resumeFollow();
@@ -378,6 +378,9 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _guided(target, animate: !returning);
     if (!returning) _saver.schedule();
   }
+
+  bool _isAtVoice(AyahIdentifier ayah) =>
+      ayah == _mushaf.state.playingAyah && _pageOf(ayah) == _mushaf.playingPage;
 
   void _onRoute() {
     if (_isShown) _follow(returning: true);
@@ -402,11 +405,30 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       _tafsir.cancel();
     }
     if (_tafsirOpen.value) _tafsir.load(selected);
-    if (selected == state.playingAyah) _mushaf.resumeFollow();
+    if (_isAtVoice(selected)) _mushaf.resumeFollow();
   }
 
   void _onPlayback(PlaybackState state) =>
       _controls.value = state.nowPlaying == null;
+
+  void _onFailure(PlaybackState state) {
+    _controls.value = false;
+    final isSaid = _picking.value == null && _mushaf.state.selectedAyah == null;
+    if (isSaid || !_isShown) return;
+    final s = PendingS.of(context);
+    _say(
+      SlotNotice(
+        s.reader_audioFailed(
+          state.displayedAyah?.realAyah.toLocalized(context) ?? '',
+        ),
+        actionLabel: s.common_retry,
+        onAction: () {
+          _hush();
+          _playback.retry();
+        },
+      ),
+    );
+  }
 
   void _onStreamed(PlaybackState state) {
     if (state.error == null) _streamed = state.skipOrigin?.surah ?? _streamed;
@@ -847,7 +869,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           onSelection: _onSelection,
           onPlayback: _onPlayback,
           onStreamed: _onStreamed,
-          onFailure: () => _controls.value = false,
+          onFailure: _onFailure,
           onNewRecitation: _onNewRecitation,
           onReveal: _reveal,
           onKeepAwake: (on) => widget.screenWake.hold(this, on: on),
@@ -1260,7 +1282,7 @@ class _Listeners extends StatelessWidget {
   final ValueChanged<MushafState> onSelection;
   final ValueChanged<PlaybackState> onPlayback;
   final ValueChanged<PlaybackState> onStreamed;
-  final VoidCallback onFailure;
+  final ValueChanged<PlaybackState> onFailure;
   final VoidCallback onNewRecitation;
   final VoidCallback onReveal;
   final ValueChanged<bool> onKeepAwake;
@@ -1299,7 +1321,7 @@ class _Listeners extends StatelessWidget {
       ),
       BlocListener<PlaybackCubit, PlaybackState>(
         listenWhen: (a, b) => a.error == null && b.error != null,
-        listener: (_, _) => onFailure(),
+        listener: (_, state) => onFailure(state),
       ),
       BlocListener<PlaybackCubit, PlaybackState>(
         listenWhen: startsRecitation,

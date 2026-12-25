@@ -112,7 +112,7 @@ class _SurahTabState extends State<SurahTab>
         ],
       );
     }
-    final short = MediaQuery.sizeOf(context).height < 500;
+    final short = context.lowScreen;
     final largeText = context.largeText && !short;
     Widget block({bool lines = true}) => EaseSize(
       child: ContinueBlock(folded: _folded || short, lines: lines),

@@ -411,6 +411,7 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
     final c = context.furqan;
+    final known = space.measured && space.total > 0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.gutter,
@@ -423,11 +424,9 @@ class _Total extends StatelessWidget {
         children: [
           AppText(s.storage_used, role: TextRole.caption, color: c.ink2),
           AppSkeleton(
-            enabled: !space.measured,
+            enabled: !known,
             child: AppText(
-              space.measured
-                  ? sizeLabel(context, space.total)
-                  : s.storage_mb('100'),
+              known ? sizeLabel(context, space.total) : s.storage_mb('100'),
               role: TextRole.display,
             ),
           ),
