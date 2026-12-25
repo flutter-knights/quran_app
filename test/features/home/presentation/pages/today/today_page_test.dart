@@ -470,10 +470,13 @@ void main() {
     expect(spoken, ['الآن الجمعة']);
   });
 
-  testWidgets('everything that can be tapped is 48 high', (tester) async {
+  testWidgets('everything that can be tapped is 48 high and named', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await pump(tester, TodayCubits(hifz: mulk5));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();
   });
 

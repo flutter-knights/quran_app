@@ -89,10 +89,15 @@ class ReadingBlock extends StatelessWidget {
   }
 
   Widget _tapLines(BuildContext context, ReadingPlace place, Widget lines) =>
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => place.open(context),
-        child: lines,
+      MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => place.open(context),
+            child: lines,
+          ),
+        ),
       );
 
   List<Widget> _lines(BuildContext context, ReadingPlace place) {

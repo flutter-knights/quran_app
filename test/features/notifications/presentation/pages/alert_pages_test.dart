@@ -394,6 +394,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await tester.pumpWidget(const SizedBox());
     });
   });

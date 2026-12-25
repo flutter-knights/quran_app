@@ -185,6 +185,7 @@ void main() {
       );
     }
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     expect(tester.takeException(), isNull);
     handle.dispose();
