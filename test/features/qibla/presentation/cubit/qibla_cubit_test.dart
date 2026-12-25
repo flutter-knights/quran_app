@@ -306,6 +306,17 @@ void main() {
       });
     });
 
+    test('a still iPhone without the permission sends only a few', () {
+      run(isIOS: true, (async) {
+        open(async);
+        for (var i = 0; i < 9; i++) {
+          compass.send(null);
+          async.elapse(const Duration(milliseconds: 500));
+        }
+        expect(shown(), QiblaCompass.missing);
+      });
+    });
+
     test('a few empty readings before the first real one do not count', () {
       run((async) {
         open(async);

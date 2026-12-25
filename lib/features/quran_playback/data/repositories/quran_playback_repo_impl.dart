@@ -128,7 +128,9 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
       }
       if (!file.existsSync()) await file.writeAsBytes(silentWav(length));
       _silence = file;
-      return await playPreparedAudio(file.path);
+      await player.setFilePath(file.path);
+      if (!_held) unawaited(_play());
+      return const Right(null);
     } catch (e) {
       return left(UnknownFailure(e.toString()));
     }
@@ -181,9 +183,13 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
   var _held = false;
   var _wantsSound = false;
 
-  Future<void> _play() {
+  Future<void> _play() async {
     _wantsSound = true;
-    return player.play();
+    try {
+      await player.play();
+    } catch (_) {
+      await player.pause();
+    }
   }
 
   @override
@@ -204,13 +210,7 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
   }
 
   @override
-  Future<void> resume() async {
-    try {
-      await _play();
-    } catch (_) {
-      await player.pause();
-    }
-  }
+  Future<void> resume() => _play();
 
   @override
   void notifyAyahChanged(AyahIdentifier ayah) {

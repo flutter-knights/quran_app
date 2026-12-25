@@ -7,6 +7,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
+import 'package:quran_app/features/home/presentation/pages/today/widgets/reading_block.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
@@ -42,6 +43,8 @@ void main() {
     registerMushafPages();
     await loadAppFonts();
   });
+
+  setUp(() => HydratedBloc.storage.clear());
 
   late List<({String path, Object? extra})> opened;
 
@@ -149,6 +152,13 @@ void main() {
     await pump(tester, TodayCubits(last: const LastRead(page: 294)));
     expect(find.text('سورة الكهف'), findsOneWidget);
     expect(find.textContaining('الآية ١٠'), findsNothing);
+  });
+
+  test('a page never starts from a surah title', () {
+    for (var page = 1; page <= 604; page++) {
+      final place = ReadingPlace.of(LastRead(page: page));
+      expect(place.ayah.ayah, greaterThan(0), reason: '$page');
+    }
   });
 
   testWidgets('play goes away while something is playing', (tester) async {
@@ -457,6 +467,26 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('التنبيه بلا')), findsNothing);
     expect(find.bySemanticsLabel(RegExp('بلا تنبيه')), findsOneWidget);
   });
+
+  for (final (off, said) in [
+    (PrayerName.asr, 'بلا تنبيه'),
+    (PrayerName.maghrib, 'التنبيه أذان'),
+  ]) {
+    testWidgets(
+      'the minute Asr begins speaks of its own alert, with $off off',
+      (tester) async {
+        final cubits = TodayCubits(day: dayAt(14, 43));
+        cubits.settings.setPrayerAlerts({
+          off: const PrayerAlert(enabled: false),
+        });
+        await pump(tester, cubits);
+        expect(
+          find.bySemanticsLabel(RegExp('حان وقت العصر.*$said')),
+          findsOneWidget,
+        );
+      },
+    );
+  }
 
   testWidgets('a saved place with its governorate shows the name alone', (
     tester,

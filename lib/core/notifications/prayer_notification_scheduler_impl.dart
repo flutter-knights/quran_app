@@ -11,12 +11,16 @@ import 'package:timezone/timezone.dart' as tz;
 
 class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
   final FlutterLocalNotificationsPlugin _plugin;
+  final DateTime Function() _now;
   final _opened = StreamController<void>.broadcast();
   bool _initialized = false;
   bool _launchedByAlert = false;
 
-  PrayerNotificationSchedulerImpl({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  PrayerNotificationSchedulerImpl({
+    FlutterLocalNotificationsPlugin? plugin,
+    DateTime Function() now = DateTime.now,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _now = now;
 
   static const String _fajrChannelId = 'prayer_fajr_channel';
   static const String _standardChannelId = 'prayer_standard_channel';
@@ -166,7 +170,7 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
     Duration delay = const Duration(seconds: 30),
   }) async {
     if (!_initialized) throw StateError('scheduleTestNotification before init');
-    final fireAt = tz.TZDateTime.now(tz.UTC).add(delay);
+    final fireAt = _now().add(delay);
     final request = planIosTestAlert(
       prayer: prayer,
       alert: alert,
@@ -177,7 +181,7 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
       id: request.id,
       title: request.title,
       body: request.body,
-      scheduledDate: fireAt,
+      scheduledDate: tz.TZDateTime.from(fireAt, tz.UTC),
       notificationDetails: _details(request.sound),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );

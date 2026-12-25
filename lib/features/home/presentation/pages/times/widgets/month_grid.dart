@@ -224,6 +224,11 @@ class MonthDay extends StatelessWidget {
         ],
       ),
     );
+    final phrase = open == null
+        ? null
+        : open.nextIsTomorrow
+        ? wording.phrase(open)
+        : wording.shortPhrase(open);
     return Semantics(
       container: true,
       button: true,
@@ -231,7 +236,7 @@ class MonthDay extends StatelessWidget {
       label:
           '${words.dayAndMonth(day)}$comma$hijriDay $hijriMonth. '
           '${[for (final (name, time, _) in cells) '$name $time'].join(comma)}'
-          '${open == null ? '' : '. ${wording.shortPhrase(open)}'}',
+          '${phrase == null ? '' : '. $phrase'}',
       onTap: onTap,
       excludeSemantics: true,
       child: DecoratedBox(
@@ -251,7 +256,7 @@ class MonthDay extends StatelessWidget {
                   constraints: const BoxConstraints(minHeight: 48),
                   child: table,
                 ),
-              if (open != null) ...[
+              if (open != null && phrase != null) ...[
                 if (!asBlock)
                   LayoutBuilder(
                     builder: (context, box) => InkLine(
@@ -274,12 +279,7 @@ class MonthDay extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       BigName(wording.big(open)),
-                      AppText(
-                        open.nextIsTomorrow
-                            ? wording.phrase(open)
-                            : wording.shortPhrase(open),
-                        role: TextRole.row,
-                      ),
+                      AppText(phrase, role: TextRole.row),
                     ],
                   ),
                 ),

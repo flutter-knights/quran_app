@@ -27,23 +27,26 @@ class MissedSheet extends StatelessWidget {
   final bool isXiaomi;
   final VoidCallback onFix;
 
-  static Future<void> show(
+  static Future<bool> show(
     BuildContext context, {
     required AlertsPrompt kind,
     required MissedAlert alert,
     required bool isXiaomi,
   }) async {
-    Future<void>? fixing;
+    var fixing = false;
     await showAppSheet(
       context,
       builder: (_) => MissedSheet(
         kind: kind,
         alert: alert,
         isXiaomi: isXiaomi,
-        onFix: () => fixing = context.push(AppRouter.alertsReliabilityPath),
+        onFix: () {
+          fixing = true;
+          context.push(AppRouter.alertsReliabilityPath);
+        },
       ),
     );
-    await fixing;
+    return fixing;
   }
 
   @override

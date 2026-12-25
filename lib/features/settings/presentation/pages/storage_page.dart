@@ -292,11 +292,24 @@ class _StoragePageState extends State<StoragePage> {
         child: BlocBuilder<StorageCubit, StorageState>(
           builder: (context, space) {
             final downloads = context.watch<SurahDownloadCubit>().state;
+            final running = {
+              for (final MapEntry(:key, :value) in downloads.statuses.entries)
+                if (value is SurahDownloading) Reciter.parseDownloadKey(key).$1,
+            };
+            final unmeasured = running.difference({
+              for (final recitation in space.recitations) recitation.reciter,
+            });
             final recitations = [
-              for (final recitation in space.recitations)
+              for (final recitation in [
+                ...space.recitations,
+                for (final reciter in unmeasured)
+                  RecitationSpace(reciter: reciter, surahs: const {}),
+              ])
                 (recitation, _recitationItems(recitation, downloads)),
             ];
-            if (space.measured && space.total == 0) {
+            if (space.measured &&
+                space.total == 0 &&
+                (space.failed || running.isEmpty)) {
               return space.failed
                   ? StateView(
                       icon: AppIcons.error,
@@ -375,8 +388,10 @@ class _StoragePageState extends State<StoragePage> {
     );
   }
 
-  static int _settled(Map<String, SurahDownloadStatus> statuses) =>
-      statuses.values.whereType<SurahDownloaded>().length;
+  static (int, int) _settled(Map<String, SurahDownloadStatus> statuses) => (
+    statuses.values.whereType<SurahDownloaded>().length,
+    statuses.values.whereType<SurahDownloading>().length,
+  );
 }
 
 class _Total extends StatelessWidget {

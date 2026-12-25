@@ -138,6 +138,39 @@ void main() {
     expect(world.downloads.log, ['cancel alafasy:18', 'download alafasy:19']);
   });
 
+  testWidgets('a download that is cancelled or fails is measured again', (
+    tester,
+  ) async {
+    final world = StorageWorld()
+      ..downloads.show({
+        'alafasy:18': const SurahDownloading(.4),
+        'alafasy:19': const SurahDownloading(.1),
+      });
+    await world.pump(tester);
+    clearInteractions(world.playback);
+    world.downloads.show({
+      'alafasy:18': const SurahNotDownloaded(),
+      'alafasy:19': const SurahDownloading(.2),
+    });
+    await tester.pumpAndSettle();
+    verify(() => world.playback.recitationSpaces()).called(1);
+    world.downloads.show({'alafasy:19': const SurahDownloadFailed()});
+    await tester.pumpAndSettle();
+    verify(() => world.playback.recitationSpaces()).called(1);
+  });
+
+  testWidgets('the first download of all shows before anything is measured', (
+    tester,
+  ) async {
+    final world = StorageWorld(recitations: [], books: [], tafsir: 0)
+      ..downloads.show({'alafasy:18': const SurahDownloading(.4)});
+    await world.pump(tester);
+    expect(find.text('لا تنزيلات بعد'), findsNothing);
+    await tap(tester, find.text('مشاري راشد العفاسي'));
+    expect(find.textContaining('٤٠٪'), findsOneWidget);
+    expect(find.text('إلغاء'), findsOneWidget);
+  });
+
   testWidgets('nothing downloaded says the mushaf needs nothing', (
     tester,
   ) async {

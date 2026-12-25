@@ -60,7 +60,10 @@ class PrayerBlock extends StatelessWidget {
     final gap = FoldGap.of(context);
     final alert =
         context.select(
-          (SettingsCubit c) => c.state.settingsModel.prayerAlerts[moment.next],
+          (SettingsCubit c) =>
+              c.state.settingsModel.prayerAlerts[moment.justBegan
+                  ? moment.lead
+                  : moment.next],
         ) ??
         const PrayerAlert();
     final delivered = !context.select((ReliabilityCubit c) => c.state.blocked);

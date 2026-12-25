@@ -22,6 +22,7 @@ class _AlertsPromptGateState extends State<AlertsPromptGate> {
   bool _open = false;
   bool _visible = false;
   DateTime? _shownUpTo;
+  ReliabilityStatus? _fixing;
 
   @override
   void didChangeDependencies() {
@@ -34,7 +35,13 @@ class _AlertsPromptGateState extends State<AlertsPromptGate> {
   void _recheck() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final state = context.read<ReliabilityCubit>().state;
+      final reliability = context.read<ReliabilityCubit>();
+      final fixing = _fixing;
+      if (fixing != null && _visible) {
+        _fixing = null;
+        reliability.ackMissed(fixing);
+      }
+      final state = reliability.state;
       if (state is ReliabilityLoaded) _evaluate(state.status);
     });
   }
@@ -70,7 +77,7 @@ class _AlertsPromptGateState extends State<AlertsPromptGate> {
         _shownUpTo = newest;
         final reliability = context.read<ReliabilityCubit>();
         if (status.isXiaomi) settings.clearXiaomiConfirmations();
-        await _show(
+        final fixing = await _show(
           MissedSheet.show(
             context,
             kind: prompt,
@@ -78,16 +85,17 @@ class _AlertsPromptGateState extends State<AlertsPromptGate> {
             isXiaomi: status.isXiaomi,
           ),
         );
-        await reliability.ackMissed(status);
+        fixing ? _fixing = status : await reliability.ackMissed(status);
       case _:
         return;
     }
   }
 
-  Future<void> _show(Future<void> sheet) async {
+  Future<T> _show<T>(Future<T> sheet) async {
     _open = true;
-    await sheet;
-    if (mounted) _open = false;
+    final answer = await sheet;
+    _open = false;
+    return answer;
   }
 
   @override

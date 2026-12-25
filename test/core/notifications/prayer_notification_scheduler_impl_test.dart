@@ -273,6 +273,43 @@ void main() {
     expect(details.iOS?.presentSound, isTrue);
   });
 
+  test('a test alert names Friday by the day of the phone', () async {
+    for (final (night, name) in [
+      (DateTime(2026, 11, 20, 0, 30), 'الجمعة'),
+      (DateTime(2026, 11, 20, 23, 30), 'الجمعة'),
+      (DateTime(2026, 11, 21, 0, 30), 'الظهر'),
+    ]) {
+      scheduler = PrayerNotificationSchedulerImpl(
+        plugin: plugin,
+        now: () => night,
+      );
+      await scheduler.init();
+      stubSchedule();
+      await scheduler.scheduleTestNotification(
+        prayer: PrayerName.dhuhr,
+        alert: const PrayerAlert(),
+        localeCode: 'ar',
+      );
+      final [at, title] = verify(
+        () => plugin.zonedSchedule(
+          id: 9999,
+          scheduledDate: captureAny(named: 'scheduledDate'),
+          notificationDetails: any(named: 'notificationDetails'),
+          androidScheduleMode: any(named: 'androidScheduleMode'),
+          title: captureAny(named: 'title'),
+          body: any(named: 'body'),
+        ),
+      ).captured;
+      expect(title, name);
+      expect(
+        (at as tz.TZDateTime).isAtSameMomentAs(
+          night.add(const Duration(seconds: 30)),
+        ),
+        isTrue,
+      );
+    }
+  });
+
   test('a silent alert sends a silent test notification', () async {
     await scheduler.init();
     stubSchedule();

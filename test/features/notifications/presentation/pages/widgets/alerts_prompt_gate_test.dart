@@ -375,6 +375,24 @@ void main() {
     verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
   });
 
+  testWidgets('the status page left by the tab bar still settles the miss, and '
+      'a newer one is shown', (tester) async {
+    final states = StreamController<ReliabilityState>();
+    addTearDown(states.close);
+    final router = await pump(tester, const [], stream: states.stream);
+    states.add(ReliabilityLoaded(xiaomiMiss));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إصلاح الآن'));
+    await tester.pumpAndSettle();
+    router.go('/');
+    await tester.pumpAndSettle();
+    expect(find.text('home-view'), findsOneWidget);
+    verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
+    states.add(ReliabilityLoaded(base.copyWith(missed: [ishaMiss2])));
+    await tester.pumpAndSettle();
+    expect(find.text(missedTitle), findsOneWidget);
+  });
+
   testWidgets('later closes the missed sheet', (tester) async {
     await pump(tester, [ReliabilityLoaded(xiaomiMiss)]);
     await tester.tap(find.text('لاحقًا'));

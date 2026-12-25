@@ -128,7 +128,9 @@ class QiblaCubit extends Cubit<QiblaState> {
   }
 
   void _onSilence() => _withdraw(
-    _everRead || _headingIsTrue ? QiblaCompass.stopped : QiblaCompass.missing,
+    _everRead || _headingIsTrue && _empty == 0
+        ? QiblaCompass.stopped
+        : QiblaCompass.missing,
   );
 
   void _onReading(CompassReading reading) {

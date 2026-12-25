@@ -242,6 +242,14 @@ void main() {
       await repo.resume();
       await pumpEventQueue();
       expect(refused, 1);
+      when(() => player.setAudioSources(any())).thenAnswer((_) async => null);
+      final started = [
+        await repo.playPreparedAudio('/a.mp3'),
+        await repo.playPreparedAudioSequence(['/a.mp3', '/b.mp3']),
+      ];
+      await pumpEventQueue();
+      expect(started.every((played) => played.isRight()), isTrue);
+      expect(refused, 3);
     });
 
     test('a pause and a stop of our own are not a refusal', () async {
@@ -691,6 +699,14 @@ void main() {
         () => player.setFilePath('${dir.path}/repeat_pause_3000.wav'),
       ).called(1);
       verify(player.play).called(1);
+    });
+
+    test('does not wait for the silence to end', () async {
+      when(player.play).thenAnswer((_) => Completer<void>().future);
+      final played = await repo
+          .playSilence(const Duration(seconds: 10))
+          .timeout(const Duration(seconds: 1));
+      expect(played.isRight(), isTrue);
     });
 
     test('keeps one file, however many lengths were used', () async {

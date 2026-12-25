@@ -110,6 +110,27 @@ void main() {
     expect(find.text('p1'), findsOneWidget);
   });
 
+  testWidgets('a page of another section opens over this one, and back '
+      'returns to it', (tester) async {
+    final router = _router();
+    await tester.pumpShell(router);
+    await tester.pumpAndSettle();
+    await tester.tap(tab(3));
+    await tester.pumpAndSettle();
+    router.push('/in3');
+    await tester.pumpAndSettle();
+    router.push('/in0');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('inner0').hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('inner3').hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('p3').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('back leads to اليوم before it leaves the app', (tester) async {
     await tester.pumpShell(_router());
     await tester.pumpAndSettle();

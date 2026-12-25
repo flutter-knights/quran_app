@@ -200,6 +200,10 @@ void main() {
   ) async {
     await pump(tester, HomeCubits(day: dayAt(19, 11)), page: const MonthPage());
     expect(find.textContaining('الفجر غدًا ٥:١٦ ص'), findsWidgets);
+    expect(
+      find.bySemanticsLabel(RegExp('العشاء.*الفجر غدًا ٥:١٦ ص')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('today picked from its chip follows the next day', (
