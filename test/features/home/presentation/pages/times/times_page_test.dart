@@ -9,6 +9,7 @@ import 'package:quran_app/core/prayer/prayer_moment.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/entities/location_issue.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_calendar_cubit.dart';
@@ -193,6 +194,32 @@ void main() {
     expect(find.textContaining('نوفمبر'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('^الخميس.*٢٤')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^الأربعاء.*٢٣')), findsNothing);
+  });
+
+  testWidgets('a city picked by hand on another clock says so', (tester) async {
+    final phone = DateTime(2026, 12, 25, 12).timeZoneOffset.inMinutes;
+    const makkah = Location(
+      latitude: 21.42,
+      longitude: 39.83,
+      city: 'مكة المكرمة',
+      enCity: 'Makkah',
+      byHand: true,
+    );
+    const said = 'ساعة مكة المكرمة تختلف عن ساعة هاتفك';
+    for (final (location, offset, times) in [
+      (makkah, phone + 60, 1),
+      (makkah, phone, 0),
+      (makkah, null, 0),
+      (cairo, phone + 60, 0),
+    ]) {
+      await pump(
+        tester,
+        HomeCubits(
+          day: dayAt(12, 20, location: location, utcOffset: offset),
+        ),
+      );
+      expect(find.text(said), findsNWidgets(times));
+    }
   });
 
   testWidgets('after Isha the open day of the month names tomorrow’s Fajr', (

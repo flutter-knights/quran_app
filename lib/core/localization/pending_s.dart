@@ -1979,4 +1979,10 @@ class PendingS {
       ? 'البوصلة تحتاج إلى إذن الموقع'
       : 'The compass needs the location permission';
   String get places_notUndone => _ar ? 'تعذّر التراجع' : 'Could not undo';
+  String times_otherClock(String place) => _ar
+      ? 'ساعة $place تختلف عن ساعة هاتفك'
+      : '$place is on a different clock from your phone';
+  String times_otherClockBody(String place) => _ar
+      ? 'هذه مواقيت $place بساعتها، والتنبيه يأتي حين تبلغ ساعة هاتفك الوقت نفسه.'
+      : 'These are the times in $place by its own clock. An alert comes when your phone’s clock shows the same time.';
 }

@@ -30,13 +30,14 @@ class PrayerTimesHiveModelAdapter extends TypeAdapter<PrayerTimesHiveModel> {
       key: fields[10] as String,
       enHijriMonth: fields[11] as String,
       enHijriWeekDay: fields[12] as String,
+      utcOffset: (fields[13] as num?)?.toInt(),
     );
   }
 
   @override
   void write(BinaryWriter writer, PrayerTimesHiveModel obj) {
     writer
-      ..writeByte(13)
+      ..writeByte(14)
       ..writeByte(0)
       ..write(obj.fajr)
       ..writeByte(1)
@@ -62,7 +63,9 @@ class PrayerTimesHiveModelAdapter extends TypeAdapter<PrayerTimesHiveModel> {
       ..writeByte(11)
       ..write(obj.enHijriMonth)
       ..writeByte(12)
-      ..write(obj.enHijriWeekDay);
+      ..write(obj.enHijriWeekDay)
+      ..writeByte(13)
+      ..write(obj.utcOffset);
   }
 
   @override

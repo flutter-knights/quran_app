@@ -7,6 +7,7 @@ class PrayerTimesModel extends PrayerTimes {
     required super.timings,
     required super.date,
     required super.key,
+    super.utcOffset,
   });
 
   factory PrayerTimesModel.fromJson(Map<String, dynamic> json) {
@@ -33,12 +34,12 @@ class PrayerTimesModel extends PrayerTimes {
 
     return PrayerTimesModel(
       timings: {
-        PrayerName.fajr: timings['Fajr'].toString().removeTimeZone(),
-        PrayerName.sunrise: timings['Sunrise'].toString().removeTimeZone(),
-        PrayerName.dhuhr: timings['Dhuhr'].toString().removeTimeZone(),
-        PrayerName.asr: timings['Asr'].toString().removeTimeZone(),
-        PrayerName.maghrib: timings['Maghrib'].toString().removeTimeZone(),
-        PrayerName.isha: timings['Isha'].toString().removeTimeZone(),
+        PrayerName.fajr: timings['Fajr'].toString().clockTime(),
+        PrayerName.sunrise: timings['Sunrise'].toString().clockTime(),
+        PrayerName.dhuhr: timings['Dhuhr'].toString().clockTime(),
+        PrayerName.asr: timings['Asr'].toString().clockTime(),
+        PrayerName.maghrib: timings['Maghrib'].toString().clockTime(),
+        PrayerName.isha: timings['Isha'].toString().clockTime(),
       },
       date: Date(
         month: date['month']['ar'],
@@ -50,6 +51,7 @@ class PrayerTimesModel extends PrayerTimes {
         gregorianDate: key,
       ),
       key: key,
+      utcOffset: timings['Dhuhr'].toString().utcOffset(),
     );
   }
 }

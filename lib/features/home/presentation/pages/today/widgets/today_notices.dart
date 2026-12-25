@@ -94,6 +94,9 @@ class TodayNotices extends StatelessWidget {
           icon: AppIcons.offline,
           action: loading ? null : const _Retry(),
         ),
+      if (day != null && day.isOnAnotherClock)
+        if (day.location.name?.inLanguage(context) case final place?)
+          Notice(title: s.times_otherClock(place), tone: NoticeTone.warning),
       if (blocked && hintWanted)
         Notice(
           title: s.today_blocked,

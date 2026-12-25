@@ -1961,5 +1961,13 @@
   },
   "today_updating": "جارٍ التحديث",
   "qibla_noPermission": "البوصلة تحتاج إلى إذن الموقع",
-  "places_notUndone": "تعذّر التراجع"
+  "places_notUndone": "تعذّر التراجع",
+  "times_otherClock": "ساعة {place} تختلف عن ساعة هاتفك",
+  "@times_otherClock": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "times_otherClockBody": "هذه مواقيت {place} بساعتها، والتنبيه يأتي حين تبلغ ساعة هاتفك الوقت نفسه.",
+  "@times_otherClockBody": {
+    "placeholders": { "place": { "type": "String" } }
+  }
 }

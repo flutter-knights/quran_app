@@ -458,6 +458,27 @@ void main() {
     expect(find.text('لم تُحدَّث بعد'), findsNothing);
   });
 
+  testWidgets('a city picked by hand on another clock says so', (tester) async {
+    final phone = DateTime(2026, 12, 25, 12).timeZoneOffset.inMinutes;
+    await pump(
+      tester,
+      TodayCubits(
+        day: dayAt(
+          12,
+          20,
+          utcOffset: phone + 60,
+          location: const Location(
+            latitude: 21.42,
+            longitude: 39.83,
+            city: 'مكة المكرمة',
+            byHand: true,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('ساعة مكة المكرمة تختلف عن ساعة هاتفك'), findsOneWidget);
+  });
+
   testWidgets('an alert that is off is said once', (tester) async {
     final cubits = TodayCubits();
     cubits.settings.setPrayerAlerts({

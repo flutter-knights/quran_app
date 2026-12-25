@@ -1962,5 +1962,13 @@
   },
   "today_updating": "Updating",
   "qibla_noPermission": "The compass needs the location permission",
-  "places_notUndone": "Could not undo"
+  "places_notUndone": "Could not undo",
+  "times_otherClock": "{place} is on a different clock from your phone",
+  "@times_otherClock": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "times_otherClockBody": "These are the times in {place} by its own clock. An alert comes when your phone’s clock shows the same time.",
+  "@times_otherClockBody": {
+    "placeholders": { "place": { "type": "String" } }
+  }
 }

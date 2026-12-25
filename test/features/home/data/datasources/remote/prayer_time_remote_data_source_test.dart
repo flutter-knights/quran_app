@@ -45,6 +45,7 @@ void main() {
       expect(captured['longitude'], 31.2);
       expect(captured['method'], 3);
       expect(captured['school'], 0);
+      expect(captured['iso8601'], isTrue);
       expect(captured.containsKey('month'), isFalse);
       expect(captured.containsKey('year'), isFalse);
     },

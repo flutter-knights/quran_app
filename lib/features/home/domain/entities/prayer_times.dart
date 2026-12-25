@@ -5,11 +5,13 @@ class PrayerTimes {
   final String key;
   final Map<PrayerName, String> timings;
   final Date date;
+  final int? utcOffset;
 
   const PrayerTimes({
     required this.key,
     required this.timings,
     required this.date,
+    this.utcOffset,
   });
 
   DateTime? get day {

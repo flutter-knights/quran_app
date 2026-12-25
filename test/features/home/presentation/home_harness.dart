@@ -52,10 +52,13 @@ PrayerDayState dayAt(
   Failure? failure,
   bool loading = false,
   bool tomorrow = true,
+  int? utcOffset,
 }) => PrayerDayState(
   day: PrayerDay(
     location: location,
-    today: friday,
+    today: utcOffset == null
+        ? friday
+        : prayerDayOf(friday.key, utcOffset: utcOffset),
     tomorrow: tomorrow ? saturday : null,
     staleCause: stale,
     timesPlace: place,

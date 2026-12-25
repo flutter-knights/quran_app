@@ -78,6 +78,13 @@ class TimesNotices extends StatelessWidget {
                   ),
                 ),
         ),
+      if (day != null && day.isOnAnotherClock)
+        if (day.location.name?.inLanguage(context) case final place?)
+          Notice(
+            title: s.times_otherClock(place),
+            message: s.times_otherClockBody(place),
+            tone: NoticeTone.warning,
+          ),
       if (alertsOn &&
           status.known?.exactAlarmsAllowed == false &&
           !status.blocked)

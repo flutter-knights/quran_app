@@ -7,6 +7,39 @@ import 'package:quran_app/features/home/data/datasources/local/prayer_times_loca
 import 'package:quran_app/features/home/data/models/prayer_times_hive_model.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 
+class _AdapterOf140 extends TypeAdapter<PrayerTimesHiveModel> {
+  @override
+  final typeId = 0;
+
+  @override
+  PrayerTimesHiveModel read(BinaryReader reader) => throw UnimplementedError();
+
+  @override
+  void write(BinaryWriter writer, PrayerTimesHiveModel obj) {
+    final fields = [
+      obj.fajr,
+      obj.sunrise,
+      obj.dhuhr,
+      obj.asr,
+      obj.maghrib,
+      obj.isha,
+      obj.hijriMonth,
+      obj.hijriWeekDay,
+      obj.hijriYear,
+      obj.hijriDay,
+      obj.key,
+      obj.enHijriMonth,
+      obj.enHijriWeekDay,
+    ];
+    writer.writeByte(fields.length);
+    for (final (i, field) in fields.indexed) {
+      writer
+        ..writeByte(i)
+        ..write(field);
+    }
+  }
+}
+
 void main() {
   late Directory tempDir;
   late Box<PrayerTimesHiveModel> box;
@@ -58,6 +91,32 @@ void main() {
   String fmt(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-${d.year}';
+
+  test('times stored by 1.4.0 still open, without an offset', () async {
+    Hive.registerAdapter(_AdapterOf140(), override: true);
+    final old = await Hive.openBox<PrayerTimesHiveModel>('of140');
+    await old.put('a', mkEntry('25-12-2026').toHive());
+    await old.close();
+    Hive.registerAdapter(PrayerTimesHiveModelAdapter(), override: true);
+    final now = await Hive.openBox<PrayerTimesHiveModel>('of140');
+    final kept = now.get('a')!.toEntity();
+    expect(kept.timings, mkEntry('25-12-2026').timings);
+    expect(kept.date.enMonth, 'Muharram');
+    expect(kept.utcOffset, isNull);
+    await now.put(
+      'b',
+      PrayerTimes(
+        key: kept.key,
+        timings: kept.timings,
+        date: kept.date,
+        utcOffset: 180,
+      ).toHive(),
+    );
+    await now.close();
+    final again = await Hive.openBox<PrayerTimesHiveModel>('of140');
+    expect(again.get('b')!.toEntity().utcOffset, 180);
+    await again.deleteFromDisk();
+  });
 
   group('getCachedKeysForMonth', () {
     test('returns only keys whose month/year match', () async {

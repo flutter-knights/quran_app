@@ -33,8 +33,10 @@ PrayerTimes prayerDayOf(
   String key, {
   Map<PrayerName, String> timings = fridayTimings,
   String day = '15',
+  int? utcOffset,
 }) => PrayerTimes(
   key: key,
+  utcOffset: utcOffset,
   timings: timings,
   date: Date(
     month: 'جُمادى الآخرة',

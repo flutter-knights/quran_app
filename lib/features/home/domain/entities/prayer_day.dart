@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
@@ -23,6 +24,12 @@ class PrayerDay extends Equatable {
   final Failure? failure;
 
   bool get isStale => staleCause != null;
+
+  bool get isOnAnotherClock {
+    final city = today.utcOffset;
+    final phone = today.at(PrayerName.dhuhr)?.timeZoneOffset.inMinutes;
+    return location.byHand && !isStale && city != null && city != phone;
+  }
 
   @override
   List<Object?> get props => [
