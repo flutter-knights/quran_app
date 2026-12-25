@@ -7,8 +7,10 @@ import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/recitation_space.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
 
+import '../../../quran_playback/playback_fakes.dart';
 import '../storage_harness.dart';
 
 void main() {
@@ -74,6 +76,28 @@ void main() {
     await world.pump(tester);
     await tap(tester, find.text('محمد صديق المنشاوي'));
     expect(find.text('آيات محفوظة أثناء الاستماع'), findsOneWidget);
+    await tap(tester, find.byTooltip('حذف الآيات المحفوظة أثناء الاستماع'));
+    await tap(tester, find.text('حذف التنزيل'));
+    verify(
+      () => world.playback.deleteCachedAyat(
+        reciter: Reciter.minshawyMurattal,
+        kept: {2},
+      ),
+    ).called(1);
+  });
+
+  testWidgets('downloads of a voice that was not opened yet are listed', (
+    tester,
+  ) async {
+    final repo = FakePlaybackRepo()
+      ..downloaded.add(Reciter.minshawyMurattal.downloadKey(2));
+    final downloads = SurahDownloadCubit(repository: repo);
+    addTearDown(downloads.close);
+    final world = StorageWorld(downloadCubit: downloads);
+    await world.pump(tester);
+    expect(find.text('سورة واحدة'), findsOneWidget);
+    await tap(tester, find.text('محمد صديق المنشاوي'));
+    expect(find.text('سورة البقرة'), findsOneWidget);
     await tap(tester, find.byTooltip('حذف الآيات المحفوظة أثناء الاستماع'));
     await tap(tester, find.text('حذف التنزيل'));
     verify(

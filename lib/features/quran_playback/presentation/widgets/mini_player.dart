@@ -43,6 +43,12 @@ class _MiniBar extends StatelessWidget {
     return reciterName(context, state.reciter);
   }
 
+  String? _news(BuildContext context) {
+    if (state.error != null || state.isWaiting) return _detail(context);
+    final cause = state.pauseCause;
+    return cause == null ? null : pauseCauseLabel(context, cause);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.furqan;
@@ -57,6 +63,14 @@ class _MiniBar extends StatelessWidget {
         maxScaleFactor: _mostTextScale,
         child: Stack(
           children: [
+            if (_news(context) case final news?)
+              Positioned.fill(
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  label: news,
+                ),
+              ),
             DecoratedBox(
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: c.line)),

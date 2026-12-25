@@ -8,6 +8,7 @@ import '../entities/recitation_space.dart';
 abstract class QuranPlaybackRepo {
   Stream<AyahIdentifier> get currentAyahStream;
   Stream<void> get onAudioCompleted;
+  Stream<void> get refusedPlays;
   Future<Either<Failure, String>> prepareAyahAudio({
     required AyahIdentifier ayah,
     required Reciter reciter,

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/pause_cause.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/mini_player.dart';
@@ -46,6 +47,53 @@ void main() {
     expect(find.text('تعذّر تشغيل الآية ١١'), findsOneWidget);
     await tester.tap(find.byTooltip('إعادة المحاولة'));
     expect(h.player.log, ['retry']);
+  });
+
+  testWidgets('says why nothing sounds, and is silent while it does', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final h = PlayerHarness();
+    await h.pump(tester);
+    final live = find.semantics.byPredicate(
+      (node) => node.flagsCollection.isLiveRegion,
+    );
+    Future<String?> said(PlaybackState state) async {
+      h.player.show(state);
+      await tester.pump();
+      return live.evaluate().singleOrNull?.label;
+    }
+
+    expect(await said(listening()), isNull);
+    expect(await said(listening(ayah: id(18, 11))), isNull);
+    expect(
+      await said(
+        listening().copyWith(isWaiting: true, requestedAyah: id(18, 11)),
+      ),
+      'جارٍ تحميل الآية ١١',
+    );
+    expect(
+      await said(
+        listening().copyWith(
+          error: 'x',
+          failure: PlaybackFailure.offline,
+          isPlaying: false,
+        ),
+      ),
+      'تعذّر تشغيل الآية ١٠',
+    );
+    expect(
+      await said(
+        listening().copyWith(
+          isPlaying: false,
+          isPaused: true,
+          pauseCause: const PauseCause(PauseReason.call),
+        ),
+      ),
+      'توقّفت التلاوة لورود مكالمة، والمتابعة من الموضع نفسه',
+    );
+    expect(await said(listening()), isNull);
+    handle.dispose();
   });
 
   testWidgets('its words open the player', (tester) async {

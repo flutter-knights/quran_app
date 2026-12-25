@@ -372,15 +372,6 @@ void main() {
       await c.close();
     });
 
-    test('restartCurrent retries the requested ayah', () async {
-      final c = await failedReplace();
-      await c.restartCurrent();
-      verify(() => repo.notifyAyahChanged(ayah26)).called(1);
-      expect(c.state.error, isNull);
-      expect(states.where(playingWithError), isEmpty);
-      await c.close();
-    });
-
     test('skipNext steps from the requested ayah', () async {
       final c = await failedReplace();
       const ayah27 = AyahIdentifier(surah: 2, ayah: 7);
@@ -1001,32 +992,6 @@ void main() {
       await c.close();
     });
   });
-
-  // ── Task 8: restartCurrent ───────────────────────────────────────────────
-
-  blocTest<PlaybackCubit, PlaybackState>(
-    'restartCurrent seeks to 0 and resumes',
-    build: () {
-      when(() => repo.seek(any())).thenAnswer((_) async {});
-      when(() => repo.resume()).thenAnswer((_) async {});
-      return build()..emit(const PlaybackState(currentAyah: ayah25));
-    },
-    act: (c) => c.restartCurrent(),
-    verify: (_) {
-      verify(() => repo.seek(Duration.zero)).called(1);
-      verify(() => repo.resume()).called(1);
-    },
-  );
-
-  blocTest<PlaybackCubit, PlaybackState>(
-    'restartCurrent is a no-op when currentAyah is null',
-    build: () => build(),
-    act: (c) => c.restartCurrent(),
-    verify: (_) {
-      verifyNever(() => repo.seek(any()));
-      verifyNever(() => repo.resume());
-    },
-  );
 
   // ── Task 9: setSpeed ─────────────────────────────────────────────────────
 

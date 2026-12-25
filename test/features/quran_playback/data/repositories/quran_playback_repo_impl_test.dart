@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
@@ -196,6 +197,68 @@ void main() {
       await repo.playPreparedAudio('/a.mp3');
 
       verify(() => player.play()).called(1);
+    });
+  });
+
+  group('refusedPlays', () {
+    late StreamController<bool> playing;
+    late int refused;
+
+    setUp(() {
+      playing = StreamController();
+      refused = 0;
+      var isPlaying = false;
+      void turn(bool value) => playing.add(isPlaying = value);
+      when(() => player.playing).thenAnswer((_) => isPlaying);
+      when(() => player.playingStream).thenAnswer((_) => playing.stream);
+      when(() => player.setFilePath(any())).thenAnswer((_) async => null);
+      when(() => player.play()).thenAnswer((_) async => turn(true));
+      when(() => player.pause()).thenAnswer((_) async => turn(false));
+      when(() => player.stop()).thenAnswer((_) async => turn(false));
+      repo.refusedPlays.listen((_) => refused++);
+    });
+
+    tearDown(() => playing.close());
+
+    test('says so when the system refuses the sound', () async {
+      when(() => player.play()).thenAnswer((_) async {
+        playing
+          ..add(true)
+          ..add(false);
+      });
+      await repo.playPreparedAudio('/a.mp3');
+      await pumpEventQueue();
+      expect(refused, 1);
+      await repo.resume();
+      await pumpEventQueue();
+      expect(refused, 2);
+    });
+
+    test('a session that fails to start is a refusal too', () async {
+      when(() => player.play()).thenAnswer((_) async {
+        playing.add(true);
+        throw PlatformException(code: 'busy');
+      });
+      await repo.resume();
+      await pumpEventQueue();
+      expect(refused, 1);
+    });
+
+    test('a pause and a stop of our own are not a refusal', () async {
+      await repo.playPreparedAudio('/a.mp3');
+      await repo.pause();
+      await repo.resume();
+      await repo.stop();
+      await pumpEventQueue();
+      expect(refused, 0);
+    });
+
+    test('a pause taken back at once is not a refusal', () async {
+      await repo.playPreparedAudio('/a.mp3');
+      unawaited(repo.pause());
+      unawaited(repo.resume());
+      await pumpEventQueue();
+      expect(refused, 0);
     });
   });
 
@@ -581,6 +644,19 @@ void main() {
         expect(stored(18, 1) && stored(18, 2) && stored(1, 1), isTrue);
         expect(stored(36, 1) || stored(1, 2), isFalse);
         expect(cache.keys, hasLength(3));
+      },
+    );
+
+    test(
+      'a recorded download stays even when the caller does not name it',
+      () async {
+        records['alafasy:18'] = true;
+        await repo.deleteCachedAyat(reciter: reciter, kept: {});
+        bool stored(int surah, int ayah) =>
+            File(pathOf(AyahIdentifier(surah: surah, ayah: ayah))).existsSync();
+        expect(stored(18, 1) && stored(18, 2) && stored(1, 1), isTrue);
+        expect(stored(36, 1) || stored(1, 2), isFalse);
+        expect(repo.isSurahDownloaded(surah: 18, reciter: reciter), isTrue);
       },
     );
 

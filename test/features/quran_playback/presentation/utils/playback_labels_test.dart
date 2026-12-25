@@ -52,7 +52,9 @@ void main() {
     expect(say(all.copyWith(clearError: true)), 'جارٍ تحميل الآية ١٠');
     final paused = all.copyWith(clearError: true, isWaiting: false);
     expect(say(paused), 'توقّفت التلاوة لفصل السمّاعة');
-    expect(say(paused.copyWith(clearPauseCause: true)), 'مهلة للترديد');
+    final silent = playing.copyWith(isRepeatPause: true);
+    expect(say(silent), 'مهلة للترديد');
+    expect(say(silent.copyWith(isPaused: true)), 'متابعة');
     expect(
       say(playing.copyWith(isPlayingBasmala: true, currentAyah: id(18, 1))),
       'البسملة، ثم الآية ١',

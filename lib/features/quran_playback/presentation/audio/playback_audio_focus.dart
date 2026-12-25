@@ -14,6 +14,7 @@ class PlaybackAudioFocus {
   PlaybackAudioFocus({
     required Stream<AudioInterruptionEvent> interruptions,
     required Stream<void> becomingNoisy,
+    required Stream<void> refusals,
     required PlaybackCubit cubit,
     FindPauseCause interruptionCause = _otherSound,
   }) : _cubit = cubit {
@@ -26,6 +27,7 @@ class PlaybackAudioFocus {
       becomingNoisy.listen(
         (_) => _pause(() async => const PauseCause(PauseReason.headphones)),
       ),
+      refusals.listen((_) => _pause(interruptionCause)),
     ];
   }
 
@@ -48,6 +50,7 @@ class PlaybackAudioFocus {
 
 Future<PlaybackAudioFocus?> connectAudioFocus({
   required Future<AudioSession> Function() session,
+  required Stream<void> refusals,
   required PlaybackCubit cubit,
   FindPauseCause interruptionCause = _otherSound,
 }) async {
@@ -61,6 +64,7 @@ Future<PlaybackAudioFocus?> connectAudioFocus({
     return PlaybackAudioFocus(
       interruptions: s.interruptionEventStream,
       becomingNoisy: s.becomingNoisyEventStream,
+      refusals: refusals,
       cubit: cubit,
       interruptionCause: interruptionCause,
     );

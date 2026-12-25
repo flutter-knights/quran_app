@@ -80,7 +80,7 @@ class RecitationRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         AppText(name, role: TextRole.heading),
-        _State(status: status, surah: surah),
+        _Status(key: ValueKey(reciter), status: status, surah: surah),
         if (status case SurahDownloading(:final progress)) _Progress(progress),
         if (context.largeText) button,
       ],
@@ -115,20 +115,35 @@ class RecitationRow extends StatelessWidget {
   }
 }
 
-class _State extends StatelessWidget {
-  const _State({required this.status, required this.surah});
+class _Status extends StatefulWidget {
+  const _Status({super.key, required this.status, required this.surah});
 
   final SurahDownloadStatus status;
   final int surah;
 
   @override
+  State<_Status> createState() => _StatusState();
+}
+
+class _StatusState extends State<_Status> {
+  var _changed = false;
+
+  @override
+  void didUpdateWidget(_Status old) {
+    super.didUpdateWidget(old);
+    _changed |=
+        (old.status is SurahDownloading) != (widget.status is SurahDownloading);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.furqan;
     final s = PendingS.of(context);
+    final status = widget.status;
     final (icon, text, spoken, color) = switch (status) {
       SurahNotDownloaded() => (
         null,
-        Counted.ayah.of(context, RangeDraft.lastAyahOf(surah).ayah),
+        Counted.ayah.of(context, RangeDraft.lastAyahOf(widget.surah).ayah),
         null,
         c.ink2,
       ),
@@ -158,7 +173,7 @@ class _State extends StatelessWidget {
       ),
     };
     return Semantics(
-      liveRegion: status is! SurahNotDownloaded,
+      liveRegion: _changed && status is! SurahNotDownloaded,
       container: true,
       child: Row(
         spacing: 6,

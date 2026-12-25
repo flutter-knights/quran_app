@@ -37,6 +37,7 @@ void main() {
 
   late StreamController<AudioInterruptionEvent> interruptions;
   late StreamController<void> noisy;
+  late StreamController<void> refusals;
   late _FakePlayback cubit;
   late PlaybackAudioFocus focus;
   late Completer<PauseCause> cause;
@@ -55,10 +56,12 @@ void main() {
     cause = Completer();
     interruptions = StreamController<AudioInterruptionEvent>.broadcast();
     noisy = StreamController<void>.broadcast();
+    refusals = StreamController<void>.broadcast();
     cubit = _FakePlayback();
     focus = PlaybackAudioFocus(
       interruptions: interruptions.stream,
       becomingNoisy: noisy.stream,
+      refusals: refusals.stream,
       cubit: cubit,
       interruptionCause: () => cause.future,
     );
@@ -68,6 +71,7 @@ void main() {
     await focus.dispose();
     await interruptions.close();
     await noisy.close();
+    await refusals.close();
     await cubit.close();
   });
 
@@ -92,6 +96,16 @@ void main() {
     noisy.add(null);
     await pumpEventQueue();
     expect(cubit.causes, [const PauseCause(PauseReason.headphones)]);
+  });
+
+  test('a play the system refuses is a pause, with its cause', () async {
+    cubit.push(playing);
+    refusals.add(null);
+    await pumpEventQueue();
+    expect(cubit.pauses, 1);
+    cause.complete(const PauseCause(PauseReason.call));
+    await pumpEventQueue();
+    expect(cubit.causes, [const PauseCause(PauseReason.call)]);
   });
 
   test('a duck interruption does not pause: the player ducks itself', () async {
@@ -225,6 +239,7 @@ void main() {
 
     final connected = await connectAudioFocus(
       session: () async => session,
+      refusals: const Stream.empty(),
       cubit: cubit,
     );
 
@@ -253,6 +268,7 @@ void main() {
   test('connectAudioFocus survives a session that will not start', () async {
     final result = await connectAudioFocus(
       session: () async => throw Exception('no session'),
+      refusals: const Stream.empty(),
       cubit: cubit,
     );
     expect(result, isNull);

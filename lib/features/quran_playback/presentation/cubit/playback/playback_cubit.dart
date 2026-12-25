@@ -90,8 +90,9 @@ class PlaybackCubit extends Cubit<PlaybackState> {
       state
           .copyWith(clearRange: true)
           .copyWith(
-            rangeStart: openStart ? null : first,
+            rangeStart: first,
             rangeEnd: end,
+            openStart: openStart,
             isAutoPlaying: true,
             isLoading: true,
             isPaused: held,
@@ -104,7 +105,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
             sleepAt: state.sleepAt ?? _sleepTime(state.sleepTimer),
           ),
     );
-    await _playAyah(first);
+    await _playAyah(first, cuts: true);
   }
 
   bool applyRange(RangeDraft draft) {
@@ -129,6 +130,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
         next.copyWith(
           rangeStart: draft.start,
           rangeEnd: draft.end,
+          openStart: false,
           currentAyahPlayCount: 1,
           currentRangePass: 1,
         ),
@@ -149,7 +151,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
     return true;
   }
 
-  Future<void> _playAyah(AyahIdentifier ayah) async {
+  Future<void> _playAyah(AyahIdentifier ayah, {bool cuts = false}) async {
     if (isClosed) return;
     final generation = ++_playGeneration;
     bool stale() => isClosed || generation != _playGeneration;
@@ -161,6 +163,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
         !cached ||
         (withBasmala &&
             !repository.isAyahCached(ayah: _basmala, reciter: reciter));
+    final silences = cuts && waits && state.isSounding;
     emit(
       state.copyWith(
         requestedAyah: ayah,
@@ -175,6 +178,10 @@ class PlaybackCubit extends Cubit<PlaybackState> {
       _slowTimer = Timer(slowAfter, () {
         if (!stale()) emit(state.copyWith(isSlow: true));
       });
+    }
+    if (silences) {
+      await repository.playSilence(slowAfter);
+      if (stale()) return;
     }
 
     String? basmalaPath;
@@ -409,9 +416,11 @@ class PlaybackCubit extends Cubit<PlaybackState> {
   }
 
   Future<void> _skipTo(AyahIdentifier ayah) async {
+    final start = state.rangeStart;
     _release();
     emit(
       state.copyWith(
+        rangeStart: start != null && ayah.compareTo(start) < 0 ? ayah : start,
         clearError: true,
         clearPauseCause: true,
         isLoading: true,
@@ -419,21 +428,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
         currentAyahPlayCount: 1,
       ),
     );
-    await _playAyah(ayah);
-  }
-
-  Future<void> restartCurrent() async {
-    final current = state.currentAyah;
-    if (current == null) return;
-    if (state.error != null) return retry();
-    final silent = state.isRepeatPause;
-    _release();
-    if (silent) return _playAyah(current);
-    await repository.seek(Duration.zero);
-    await repository.resume();
-    emit(
-      state.copyWith(isPlaying: true, isPaused: false, clearPauseCause: true),
-    );
+    await _playAyah(ayah, cuts: true);
   }
 
   Future<void> seek(Duration position) => repository.seek(position);
@@ -500,6 +495,7 @@ class PlaybackCubit extends Cubit<PlaybackState> {
     );
     if (pending != null) return _apply(pending);
     if (heldAyah != null) return _playAyah(heldAyah);
+    if (_readyGeneration != _playGeneration) return;
     await repository.resume();
   }
 

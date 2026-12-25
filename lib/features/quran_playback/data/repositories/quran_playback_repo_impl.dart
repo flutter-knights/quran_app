@@ -55,6 +55,11 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
       .map((_) {});
 
   @override
+  Stream<void> get refusedPlays => player.playingStream
+      .where((playing) => !playing && _wantsSound && !player.playing)
+      .map((_) {});
+
+  @override
   Future<Either<Failure, String>> prepareAyahAudio({
     required AyahIdentifier ayah,
     required Reciter reciter,
@@ -101,7 +106,7 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
     try {
       await player.setFilePath(localPath);
       if (_held) return const Right(null);
-      await player.play();
+      await _play();
       return const Right(null);
     } catch (e) {
       return left(UnknownFailure(e.toString()));
@@ -165,7 +170,7 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
       }
 
       if (_held) return const Right(null);
-      await player.play();
+      await _play();
       return const Right(null);
     } catch (e) {
       return left(UnknownFailure(e.toString()));
@@ -174,22 +179,38 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
 
   StreamSubscription<int?>? _sequenceIndexSub;
   var _held = false;
+  var _wantsSound = false;
+
+  Future<void> _play() {
+    _wantsSound = true;
+    return player.play();
+  }
 
   @override
   void holdPlayback(bool hold) => _held = hold;
 
   @override
   Future<void> stop() async {
+    _wantsSound = false;
     await _sequenceIndexSub?.cancel();
     _sequenceIndexSub = null;
     await player.stop();
   }
 
   @override
-  Future<void> pause() => player.pause();
+  Future<void> pause() {
+    _wantsSound = false;
+    return player.pause();
+  }
 
   @override
-  Future<void> resume() => player.play();
+  Future<void> resume() async {
+    try {
+      await _play();
+    } catch (_) {
+      await player.pause();
+    }
+  }
 
   @override
   void notifyAyahChanged(AyahIdentifier ayah) {
@@ -412,12 +433,18 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
     required Set<int> kept,
   }) async {
     try {
-      for (var surah = 1; surah <= quran.totalSurahCount; surah++) {
-        if (kept.contains(surah)) continue;
+      final surahs = [
+        for (var surah = 1; surah <= quran.totalSurahCount; surah++)
+          if (!kept.contains(surah) &&
+              !isSurahDownloaded(surah: surah, reciter: reciter))
+            surah,
+      ];
+      final keepsBasmala = surahs.length < quran.totalSurahCount;
+      for (final surah in surahs) {
         await _deleteAyat(
           surah,
           reciter,
-          from: surah == 1 && kept.isNotEmpty ? 2 : 1,
+          from: surah == 1 && keepsBasmala ? 2 : 1,
         );
       }
       return const Right(null);

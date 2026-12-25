@@ -95,6 +95,32 @@ void main() {
     ]);
   });
 
+  testWidgets('only a download that changes here is said aloud', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final h = await open(tester, downloads: mixed);
+    Iterable<String> live() => find.semantics
+        .byPredicate((node) => node.flagsCollection.isLiveRegion)
+        .evaluate()
+        .map((node) => node.label);
+
+    expect(live(), isEmpty);
+    h.downloads.show({key(19): const SurahDownloaded()});
+    await tester.pump();
+    expect(live(), isEmpty);
+    h.downloads.show({key(20): const SurahDownloading(0)});
+    await tester.pump();
+    expect(live(), ['جارٍ التنزيل']);
+    h.downloads.show({
+      key(18): const SurahDownloaded(),
+      key(20): const SurahDownloadFailed(PlaybackFailure.offline),
+    });
+    await tester.pump();
+    expect(live(), ['منزّلة، تُسمع دون اتصال', 'تعذّر لعدم الاتصال بالإنترنت']);
+    handle.dispose();
+  });
+
   testWidgets('deleting asks first', (tester) async {
     final h = await open(tester, downloads: mixed);
     await tester.tap(find.bySemanticsLabel('حذف تنزيل سورة الإسراء'));

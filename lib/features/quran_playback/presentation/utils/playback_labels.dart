@@ -185,7 +185,9 @@ PlaybackStatus playbackStatus(BuildContext context, PlaybackState state) {
   if (state.pauseCause case final cause? when state.isPaused) {
     return (text: pauseCauseLabel(context, cause), strong: true);
   }
-  if (state.isRepeatPause) return (text: s.player_repeatWait, strong: true);
+  if (state.isRepeatPause && !state.isPaused) {
+    return (text: s.player_repeatWait, strong: true);
+  }
   if (state.isPlayingBasmala) {
     return (
       text: s.player_basmala(ayah.realAyah.toLocalized(context)),

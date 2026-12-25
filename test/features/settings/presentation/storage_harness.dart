@@ -80,7 +80,9 @@ class StorageWorld {
       ),
     ],
     int tafsir = 2 * mb,
+    SurahDownloadCubit? downloadCubit,
   }) {
+    this.downloadCubit = downloadCubit ?? downloads;
     when(
       () => playback.recitationSpaces(),
     ).thenAnswer((_) async => Right(recitations));
@@ -110,6 +112,7 @@ class StorageWorld {
     'alafasy:12': const SurahDownloaded(),
     Reciter.minshawyMurattal.downloadKey(2): const SurahDownloaded(),
   });
+  late final SurahDownloadCubit downloadCubit;
   final books = FakeBooks();
 
   StorageCubit cubit() => StorageCubit(
@@ -132,7 +135,7 @@ class StorageWorld {
       above: (_, app) => MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => measure ? (cubit()..measure()) : cubit()),
-          BlocProvider<SurahDownloadCubit>.value(value: downloads),
+          BlocProvider<SurahDownloadCubit>.value(value: downloadCubit),
           BlocProvider<DownloadBookCubit>.value(value: books),
         ],
         child: app!,
@@ -144,5 +147,6 @@ class StorageWorld {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    downloads.log.clear();
   }
 }

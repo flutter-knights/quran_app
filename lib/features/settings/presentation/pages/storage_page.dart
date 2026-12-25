@@ -82,6 +82,12 @@ class _StoragePageState extends State<StoragePage> {
   _Item? _asked;
   _Item? _deleting;
 
+  @override
+  void initState() {
+    super.initState();
+    Reciter.values.forEach(context.read<SurahDownloadCubit>().refresh);
+  }
+
   void _toggle(Object group) => setState(() {
     _asked = null;
     if (!_open.remove(group)) _open.add(group);

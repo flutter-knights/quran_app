@@ -25,6 +25,7 @@ class PlaybackState extends Equatable {
   final double speed;
   final AyahIdentifier? rangeStart;
   final AyahIdentifier? rangeEnd;
+  final bool openStart;
   final int eachAyahRepeat;
   final int rangeRepeat;
   final bool infiniteRepeat;
@@ -55,6 +56,7 @@ class PlaybackState extends Equatable {
     this.speed = 1.0,
     this.rangeStart,
     this.rangeEnd,
+    this.openStart = false,
     this.eachAyahRepeat = 1,
     this.rangeRepeat = 1,
     this.infiniteRepeat = false,
@@ -105,7 +107,7 @@ class PlaybackState extends Equatable {
   bool get canSkipPrevious {
     final at = skipOrigin;
     if (at == null) return false;
-    return rangeStart == null
+    return rangeStart == null || openStart
         ? at != const AyahIdentifier(surah: 1, ayah: 1)
         : at.compareTo(rangeStart!) > 0;
   }
@@ -153,6 +155,7 @@ class PlaybackState extends Equatable {
     speed,
     rangeStart,
     rangeEnd,
+    openStart,
     eachAyahRepeat,
     rangeRepeat,
     infiniteRepeat,
@@ -184,6 +187,7 @@ class PlaybackState extends Equatable {
     double? speed,
     AyahIdentifier? rangeStart,
     AyahIdentifier? rangeEnd,
+    bool? openStart,
     int? eachAyahRepeat,
     int? rangeRepeat,
     bool? infiniteRepeat,
@@ -222,6 +226,7 @@ class PlaybackState extends Equatable {
     speed: speed ?? this.speed,
     rangeStart: clearRange ? null : (rangeStart ?? this.rangeStart),
     rangeEnd: clearRange ? null : (rangeEnd ?? this.rangeEnd),
+    openStart: openStart ?? this.openStart,
     eachAyahRepeat: eachAyahRepeat ?? this.eachAyahRepeat,
     rangeRepeat: rangeRepeat ?? this.rangeRepeat,
     infiniteRepeat: infiniteRepeat ?? this.infiniteRepeat,

@@ -41,11 +41,43 @@ void main() {
     'playSelected runs to the end of the surah, open at the start',
     () async {
       await cubit.playSelected(id(18, 10));
-      expect(cubit.state.rangeStart, isNull);
+      expect(cubit.state.rangeStart, id(18, 10));
       expect(cubit.state.rangeEnd, id(18, 110));
       expect(cubit.state.canSkipPrevious, isTrue);
+      await cubit.skipPrevious();
+      expect(cubit.state.currentAyah, id(18, 9));
+      expect(cubit.state.rangeStart, id(18, 9));
+      await play();
+      expect(cubit.state.canSkipPrevious, isFalse);
     },
   );
+
+  test('repeat of a listened ayah starts where the listening did', () async {
+    await cubit.playSelected(id(18, 10));
+    await repo.complete();
+    final draft = cubit.state.draft(from: id(2, 255), to: id(2, 286));
+    expect((draft.start, draft.end), (id(18, 10), id(18, 110)));
+    repo.log.clear();
+    expect(cubit.applyRange(draft.copyWith(passage: 3)), isFalse);
+    expect(cubit.state.currentAyah, id(18, 11));
+    expect(cubit.state.canSkipPrevious, isTrue);
+    expect(repo.log, isEmpty);
+    await cubit.skipPrevious();
+    expect(cubit.state.canSkipPrevious, isFalse);
+  });
+
+  test('a passage repeat chosen before goes back to the first ayah', () async {
+    cubit.applyRange(
+      RangeDraft(start: id(2, 255), end: id(2, 286), passage: 2),
+    );
+    await cubit.playSelected(id(18, 108));
+    await repo.complete();
+    await repo.complete();
+    expect(cubit.state.currentAyah, id(18, 110));
+    await repo.complete();
+    expect(cubit.state.currentAyah, id(18, 108));
+    expect(cubit.state.currentRangePass, 2);
+  });
 
   group('waiting', () {
     test('cached audio never waits', () async {
@@ -111,6 +143,60 @@ void main() {
       expect(repo.log.where((l) => l.startsWith('play')), isEmpty);
       await cubit.resume();
       expect(repo.log.last, 'play alafasy/18:10');
+    });
+  });
+
+  group('a cut', () {
+    setUp(() async {
+      await play();
+      repo
+        ..allCached = false
+        ..cached.addAll([id(18, 10), id(18, 12)])
+        ..fetches[id(18, 11)] = Completer()
+        ..fetches[id(18, 60)] = Completer()
+        ..log.clear();
+    });
+
+    test('silences the ayah in progress while the next is fetched', () async {
+      unawaited(cubit.skipNext());
+      await repo.settle();
+      expect(cubit.state.isWaiting, isTrue);
+      expect(repo.log, ['silence 10000']);
+      unawaited(cubit.skipNext());
+      await repo.settle();
+      expect(repo.log, ['silence 10000', 'play alafasy/18:12']);
+    });
+
+    test('silences the old recitation when another one starts', () async {
+      unawaited(cubit.playSelected(id(18, 60)));
+      await repo.settle();
+      expect(repo.log, ['silence 10000']);
+    });
+
+    test('goes straight to an ayah on the phone', () async {
+      repo.cached.add(id(18, 11));
+      repo.fetches.clear();
+      await cubit.skipNext();
+      expect(repo.log, ['play alafasy/18:11']);
+    });
+
+    test('is not needed when an ayah ended by itself', () async {
+      await repo.complete();
+      expect(cubit.state.isWaiting, isTrue);
+      expect(repo.log, isEmpty);
+    });
+
+    test('pause then play during the fetch leaves the player alone', () async {
+      unawaited(cubit.skipNext());
+      await repo.settle();
+      await cubit.pause();
+      await cubit.resume();
+      expect(repo.log, ['silence 10000', 'pause']);
+      expect(cubit.state.isPaused, isFalse);
+      repo.fetches[id(18, 11)]!.complete();
+      await repo.settle();
+      expect(repo.log.last, 'play alafasy/18:11');
+      expect(cubit.state.isSounding, isTrue);
     });
   });
 

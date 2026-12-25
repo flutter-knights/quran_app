@@ -63,6 +63,7 @@ Future<void> initPlayback() async {
 
   final focus = await connectAudioFocus(
     session: () => AudioSession.instance,
+    refusals: sl<QuranPlaybackRepo>().refusedPlays,
     cubit: sl<PlaybackCubit>(),
     interruptionCause: () => findInterruptionCause(
       moment: sl<PrayerDayCubit>().state.moment,
