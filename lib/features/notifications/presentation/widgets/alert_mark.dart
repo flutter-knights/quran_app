@@ -19,6 +19,11 @@ import 'package:quran_app/features/notifications/domain/entities/prayer_alert.da
         PrayerSound.silent => (AppIcons.mute, s.alert_silent),
       };
 
+String alertSentence(PendingS s, PrayerAlert alert, {bool delivered = true}) {
+  final (_, label) = alertWording(s, alert, delivered: delivered);
+  return alert.enabled ? s.today_alertIs(label) : label;
+}
+
 class AlertMark extends StatelessWidget {
   const AlertMark(
     this.alert, {

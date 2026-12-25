@@ -9,6 +9,7 @@ import 'package:quran_app/core/widgets/controls/app_tap.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/prayer_alert_sheet.dart';
 import 'package:quran_app/features/notifications/presentation/widgets/alert_mark.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
@@ -34,6 +35,7 @@ class UprightDay extends StatelessWidget {
     final alerts = context.select(
       (SettingsCubit c) => c.state.settingsModel.prayerAlerts,
     );
+    final delivered = !context.select((ReliabilityCubit c) => c.state.blocked);
     final friday = times.day!.weekday == DateTime.friday;
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 6),
@@ -57,7 +59,7 @@ class UprightDay extends StatelessWidget {
                         : alerts[prayer] ?? const PrayerAlert();
                     final (icon, label) = alert == null
                         ? (null, null)
-                        : alertWording(s, alert);
+                        : alertWording(s, alert, delivered: delivered);
                     final current = moment.current == prayer;
                     final open = alert == null
                         ? null
@@ -72,7 +74,8 @@ class UprightDay extends StatelessWidget {
                       selected: current,
                       label: [
                         '$name ${wording.time(at)}',
-                        if (label != null) s.today_alertIs(label),
+                        if (alert != null)
+                          alertSentence(s, alert, delivered: delivered),
                       ].join(wording.arabic ? '، ' : ', '),
                       onTap: open,
                       excludeSemantics: true,

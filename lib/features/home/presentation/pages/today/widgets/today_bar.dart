@@ -36,7 +36,7 @@ class TodayTitle extends StatelessWidget {
     final text = saved == null
         ? date
         : s.today_datePlace(date, saved.shortName(context));
-    return Column(
+    final lines = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -66,44 +66,46 @@ class TodayTitle extends StatelessWidget {
             style: caption,
           )
         else
-          Semantics(
-            button: true,
-            label: s.today_openPlace(text),
-            excludeSemantics: true,
-            onTap: () => showLocationSheet(context),
-            child: _PlaceButton(
-              onTap: () => showLocationSheet(context),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  Flexible(
-                    child: Text(
-                      text,
-                      textScaler: scaler.clamp(maxScaleFactor: 1.4),
-                      style: caption,
-                    ),
+          ExcludeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                Flexible(
+                  child: Text(
+                    text,
+                    textScaler: scaler.clamp(maxScaleFactor: 1.4),
+                    style: caption,
                   ),
-                  AppIcon(AppIcons.down, size: 18, color: c.ink2),
-                ],
-              ),
+                ),
+                AppIcon(AppIcons.down, size: 18, color: c.ink2),
+              ],
             ),
           ),
       ],
     );
+    if (saved == null) return lines;
+    void open() => showLocationSheet(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Stack(
+        alignment: AlignmentDirectional.centerStart,
+        children: [
+          lines,
+          Positioned.fill(
+            child: Semantics(
+              button: true,
+              label: s.today_openPlace(text),
+              excludeSemantics: true,
+              onTap: open,
+              child: InkWell(
+                onTap: open,
+                borderRadius: BorderRadius.circular(AppRadius.r1),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
-}
-
-class _PlaceButton extends StatelessWidget {
-  const _PlaceButton({required this.onTap, required this.child});
-
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(AppRadius.r1),
-    child: child,
-  );
 }

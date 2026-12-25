@@ -119,6 +119,7 @@ class PrayerWording {
       nameOn(moment.lead, moment.current == null ? moment.nextAt : moment.now);
 
   String phrase(PrayerMoment moment) {
+    if (moment.justBegan) return _s.prayer_arrived(big(moment));
     final left = after(moment.untilChange);
     if (moment.endsAt case final end?) {
       return _s.prayer_fajrEnds(time(end), left);
@@ -129,12 +130,15 @@ class PrayerWording {
         : _s.prayer_nextAt(_nextName(moment), at, left);
   }
 
-  String? followUp(PrayerMoment moment) => moment.endsAt == null
+  String? followUp(PrayerMoment moment) =>
+      moment.endsAt == null || moment.justBegan
       ? null
       : _s.prayer_then(_nextName(moment), time(moment.nextAt));
 
   String shortPhrase(PrayerMoment moment, {String? place}) {
-    if (moment.endsAt != null || moment.current == null) return phrase(moment);
+    if (moment.justBegan || moment.endsAt != null || moment.current == null) {
+      return phrase(moment);
+    }
     if (moment.next == PrayerName.fajr && !moment.nextIsTomorrow) {
       return phrase(moment);
     }

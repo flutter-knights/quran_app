@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/service_locator.dart';
+import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/counted.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
@@ -27,20 +28,25 @@ class CityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final region = View.of(context).platformDispatcher.locale.countryCode;
+    void load(CityListCubit cubit) => cubit.load(
+      enCountry: context.read<LocationCubit>().state.saved?.enCountry,
+      region: View.of(context).platformDispatcher.locale.countryCode,
+    );
     return BlocProvider(
-      create: (context) => sl<CityListCubit>()
-        ..load(
-          enCountry: context.read<LocationCubit>().state.saved?.enCountry,
-          region: region,
-        ),
-      child: const _CityView(),
+      create: (_) {
+        final cubit = sl<CityListCubit>();
+        load(cubit);
+        return cubit;
+      },
+      child: _CityView(onLoad: load),
     );
   }
 }
 
 class _CityView extends StatefulWidget {
-  const _CityView();
+  const _CityView({required this.onLoad});
+
+  final ValueChanged<CityListCubit> onLoad;
 
   @override
   State<_CityView> createState() => _CityViewState();
@@ -104,7 +110,7 @@ class _CityViewState extends State<_CityView> {
                 title: s.failure_unexpected,
                 action: AppButton(
                   s.common_retry,
-                  onPressed: () => context.read<CityListCubit>().load(),
+                  onPressed: () => widget.onLoad(context.read<CityListCubit>()),
                 ),
               )
             : _pickingCountry
@@ -208,9 +214,7 @@ class _Cities extends StatelessWidget {
       itemBuilder: (context, index) {
         final (:city, :country) = rows[index];
         final name = city.name.inLanguage(context)!;
-        final region = city.region
-            ?.inLanguage(context)
-            ?.replaceFirst('محافظة ', '');
+        final region = city.region?.inLanguage(context);
         final chosen =
             saved?.byHand == true &&
             saved!.latitude == city.latitude &&
@@ -220,7 +224,10 @@ class _Cities extends StatelessWidget {
               other.city != city && other.city.name.inLanguage(context) == name,
         );
         final note = searching
-            ? [if (twin) ?region, country.name.inLanguage(context)!].join('، ')
+            ? joined(context, [
+                if (twin) region,
+                country.name.inLanguage(context),
+              ])
             : region != null && !_key(region).contains(_key(name))
             ? region
             : null;
@@ -228,7 +235,11 @@ class _Cities extends StatelessWidget {
           title: name,
           value: note,
           selected: chosen,
-          semanticsLabel: [name, ?note, if (chosen) s.city_current].join('، '),
+          semanticsLabel: joined(context, [
+            name,
+            note,
+            if (chosen) s.city_current,
+          ]),
           trailing: chosen ? const AppIcon(AppIcons.check) : null,
           onTap: () => onPick(country, city),
         );

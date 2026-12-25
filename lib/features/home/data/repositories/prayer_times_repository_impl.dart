@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/utils/dio_error_handler.dart';
 import 'package:quran_app/features/home/data/datasources/local/prayer_config_signature.dart';
 import 'package:quran_app/features/home/data/datasources/local/prayer_times_local_data_source.dart';
@@ -109,9 +110,7 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
     final replace = signatureStore.stored != signature;
     final cached = replace ? null : cachedDayFor(now);
     if (cached != null) {
-      if (signatureStore.place == null && location.name != null) {
-        await signatureStore.store(signature, place: location.name);
-      }
+      await _rememberPlace(signature, location.name);
       return Right(cached);
     }
     return _fetchAndCache(
@@ -122,6 +121,13 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
       school: school,
       replace: replace,
     );
+  }
+
+  Future<void> _rememberPlace(String signature, PlaceName? place) async {
+    if (place == null || place == timesPlace) return;
+    try {
+      await signatureStore.store(signature, place: place);
+    } catch (_) {}
   }
 
   Future<Either<Failure, PrayerTimes>> _fetchAndCache(
@@ -138,29 +144,27 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
         method: method,
         school: school,
       );
-      await _locked(() async {
-        if (!_isLatest(signature)) return;
-        if (replace) {
-          await prayerTimesLocalDataSource.replaceAll(days);
-          await signatureStore.store(signature, place: location.name);
-        } else if (signatureStore.stored == signature) {
-          await prayerTimesLocalDataSource.cache(days);
-        }
-      });
+      try {
+        await _locked(() async {
+          if (!_isLatest(signature)) return;
+          if (replace) {
+            await prayerTimesLocalDataSource.replaceAll(days);
+            await signatureStore.store(signature, place: location.name);
+          } else if (signatureStore.stored == signature) {
+            await prayerTimesLocalDataSource.cache(days);
+          }
+        });
+      } catch (_) {
+        if (replace && _stored != null) rethrow;
+      }
       final key = formatKey(date: now);
       final day = days.where((day) => day.key == key).firstOrNull;
       if (day == null) {
-        return left(
-          const UnknownFailure(
-            'Prayer times unavailable for the requested date.',
-          ),
-        );
+        return left(UnknownFailure(PendingS.current.failure_unexpected));
       }
       return Right(day);
-    } on DioException catch (e) {
-      return left(DioErrorHandler.handle(e));
     } catch (e) {
-      return left(UnknownFailure(e.toString()));
+      return left(Failure.fromException(e));
     }
   }
 

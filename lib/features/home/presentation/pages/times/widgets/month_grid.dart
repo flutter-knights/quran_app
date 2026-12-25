@@ -274,7 +274,12 @@ class MonthDay extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       BigName(wording.big(open)),
-                      AppText(wording.shortPhrase(open), role: TextRole.row),
+                      AppText(
+                        open.nextIsTomorrow
+                            ? wording.phrase(open)
+                            : wording.shortPhrase(open),
+                        role: TextRole.row,
+                      ),
                     ],
                   ),
                 ),

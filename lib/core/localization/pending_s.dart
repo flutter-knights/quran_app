@@ -1972,4 +1972,7 @@ class PendingS {
   String get strip_blocked => _ar
       ? 'الشريط مفعّل ولا يظهر لأن فئته محجوبة في إعدادات الهاتف'
       : 'The strip is on but does not show because its category is blocked in the phone settings';
+  String prayer_arrived(String name) =>
+      _ar ? 'حان وقت $name' : 'It is time for $name';
+  String get today_updating => _ar ? 'جارٍ التحديث' : 'Updating';
 }

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:quran_app/features/home/domain/entities/city_country.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
+import 'package:quran_app/features/home/domain/usecases/search_cities.dart';
 
 class CityLocalDataSource {
   CityLocalDataSource({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
@@ -52,6 +53,7 @@ List<City> _citiesOf(List rows, List<PlaceName> regions) => [
   for (final row in rows.cast<List>())
     City(
       name: _name(row),
+      keys: SearchCities.keysOf(_name(row)),
       latitude: (row[2] as num).toDouble(),
       longitude: (row[3] as num).toDouble(),
       region: row[4] == null || (row[4] as int) < 0

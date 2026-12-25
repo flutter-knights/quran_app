@@ -66,6 +66,10 @@ class PrayerMoment extends Equatable {
   DateTime? get endsAt =>
       _following.prayer == PrayerName.sunrise ? _following.at : null;
 
+  bool get justBegan =>
+      current != null &&
+      now.difference(_period.at) < const Duration(minutes: 1);
+
   DateTime get changesAt => _following.at;
   Duration get untilChange => changesAt.difference(now);
 

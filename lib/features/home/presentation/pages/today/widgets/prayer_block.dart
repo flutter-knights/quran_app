@@ -41,7 +41,7 @@ String prayerSentence(
     if (moment.current != null) s.today_now(wording.big(moment)),
     [
       [wording.phrase(moment), ?wording.followUp(moment)].join('. '),
-      if (alert != null) s.today_alertIs(alert),
+      ?alert,
     ].join(comma),
   ].join('. ');
 }
@@ -77,7 +77,7 @@ class PrayerBlock extends StatelessWidget {
             context,
             moment,
             wording,
-            alert: alertWording(s, alert, delivered: delivered).$2,
+            alert: alertSentence(s, alert, delivered: delivered),
           ),
           onTap: open,
           excludeSemantics: true,

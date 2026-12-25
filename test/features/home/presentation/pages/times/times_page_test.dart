@@ -1,8 +1,11 @@
+import 'dart:async';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:quran_app/core/prayer/prayer_moment.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/errors/failure.dart';
@@ -165,4 +168,51 @@ void main() {
       }
     }
   }
+
+  testWidgets('the month opens on yesterday, not on last month', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      HomeCubits(
+        calendar: PrayerCalendarState(
+          days: days(62, from: DateTime(2026, 11, 30)),
+        ),
+      ),
+      page: const MonthPage(),
+    );
+    expect(find.text('ديسمبر ٢٠٢٦'), findsOneWidget);
+    expect(find.textContaining('نوفمبر'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^الخميس.*٢٤')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^الأربعاء.*٢٣')), findsNothing);
+  });
+
+  testWidgets('after Isha the open day of the month names tomorrow’s Fajr', (
+    tester,
+  ) async {
+    await pump(tester, HomeCubits(day: dayAt(19, 11)), page: const MonthPage());
+    expect(find.textContaining('الفجر غدًا ٥:١٦ ص'), findsWidgets);
+  });
+
+  testWidgets('today picked from its chip follows the next day', (
+    tester,
+  ) async {
+    final cubits = HomeCubits();
+    final states = StreamController<PrayerDayState>();
+    addTearDown(states.close);
+    whenListen(cubits.day, states.stream, initialState: dayAt(12, 20));
+    await pump(tester, cubits);
+    await tester.tap(find.text('السبت ٢٦'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الجمعة ٢٥'));
+    await tester.pumpAndSettle();
+    states.add(
+      PrayerDayState(
+        day: PrayerDay(location: cairo, today: saturday),
+        moment: PrayerMoment.at(DateTime(2026, 12, 26, 8), saturday.timings),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('٢٦ ديسمبر ٢٠٢٦'), findsOneWidget);
+  });
 }

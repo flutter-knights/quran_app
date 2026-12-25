@@ -6,9 +6,11 @@ class City {
     required this.latitude,
     required this.longitude,
     required this.region,
+    required this.keys,
   });
 
   final PlaceName name;
+  final List<String> keys;
   final double latitude;
   final double longitude;
   final PlaceName? region;

@@ -3,10 +3,13 @@ import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 
 extension PlaceNameWording on PlaceName {
+  static final _governorate = RegExp(r'^محافظة | Governorate$');
+
   String? inLanguage(BuildContext context) =>
-      Localizations.localeOf(context).languageCode == 'ar'
-      ? ar ?? en
-      : en ?? ar;
+      (Localizations.localeOf(context).languageCode == 'ar'
+              ? ar ?? en
+              : en ?? ar)
+          ?.replaceFirst(_governorate, '');
 }
 
 extension LocationWording on Location {

@@ -131,4 +131,13 @@ void main() {
       expect(cubit.state.day?.failure, isNotNull);
     });
   });
+
+  test('a load that breaks is a failure, not an endless load', () {
+    run(DateTime(2026, 12, 25, 12, 20), (async, cubit, load) {
+      load.loads.single.addError(StateError('disk full'));
+      async.flushMicrotasks();
+      expect(cubit.state.loading, isFalse);
+      expect(cubit.state.failure, isA<UnknownFailure>());
+    });
+  });
 }

@@ -9,6 +9,7 @@ import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/line/fasil_flag.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
+import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
 class HifzRow extends StatelessWidget {
@@ -28,7 +29,7 @@ class HifzRow extends StatelessWidget {
       ),
       child: AppRow(
         lead: FasilFlag(
-          name: place.name ?? s.fasil_hifz,
+          name: flagName(place.name ?? s.fasil_hifz),
           color: c.hifz,
           onColor: c.onHifz,
         ),

@@ -1955,5 +1955,10 @@
   "pick_oneSurah": "The passage stays in one surah",
   "pick_cancel": "Cancel the choice",
   "pick_inside": "Inside the passage",
-  "strip_blocked": "The strip is on but does not show because its category is blocked in the phone settings"
+  "strip_blocked": "The strip is on but does not show because its category is blocked in the phone settings",
+  "prayer_arrived": "It is time for {name}",
+  "@prayer_arrived": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "today_updating": "Updating"
 }

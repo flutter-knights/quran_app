@@ -1954,5 +1954,10 @@
   "pick_oneSurah": "المقطع داخل سورة واحدة",
   "pick_cancel": "إلغاء التحديد",
   "pick_inside": "داخل المقطع",
-  "strip_blocked": "الشريط مفعّل ولا يظهر لأن فئته محجوبة في إعدادات الهاتف"
+  "strip_blocked": "الشريط مفعّل ولا يظهر لأن فئته محجوبة في إعدادات الهاتف",
+  "prayer_arrived": "حان وقت {name}",
+  "@prayer_arrived": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "today_updating": "جارٍ التحديث"
 }

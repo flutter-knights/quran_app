@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/constants/prayers_list_constants.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/home/data/datasources/local/prayer_config_signature.dart';
 import 'package:quran_app/features/home/data/datasources/local/prayer_times_local_data_source.dart'
     show PrayerTimesLocalDataSource, formatKey;
@@ -170,7 +171,7 @@ void main() {
       final first = await repo.getPrayerTimes(location);
       final second = await repo.getPrayerTimes(other);
 
-      expect(first.isLeft(), isTrue);
+      expect(first.isRight(), isTrue);
       expect(second.isRight(), isTrue);
       verify(() => local.replaceAll(secondList)).called(1);
       expect(store.stored, sigOf(other));
@@ -452,6 +453,64 @@ void main() {
       stubRemote(cairo, () async => [mk(todayKey())]);
       await repo.getPrayerTimes(cairo);
       expect(repo.timesPlace, (ar: 'القاهرة', en: 'Cairo'));
+    });
+
+    test('a place that cannot be written still gives the stored day', () async {
+      final broken = _MockStore();
+      when(() => broken.stored).thenReturn(sigOf(location));
+      when(() => broken.place).thenReturn(null);
+      when(
+        () => broken.store(any(), place: any(named: 'place')),
+      ).thenThrow(StateError('disk full'));
+      when(
+        () => local.getCached(date: any(named: 'date')),
+      ).thenReturn(mk(todayKey()));
+      final result =
+          await PrayerTimesRepositoryImpl(
+            prayerTimeRemoteDataSource: remote,
+            prayerTimesLocalDataSource: local,
+            signatureStore: broken,
+          ).getPrayerTimes(
+            const Location(latitude: 30, longitude: 31.2, city: 'القاهرة'),
+          );
+      expect(result.isRight(), isTrue);
+    });
+
+    test('a new name for the same times is remembered', () async {
+      await store.store(sigOf(location), place: (ar: 'القاهرة', en: 'Cairo'));
+      when(
+        () => local.getCached(date: any(named: 'date')),
+      ).thenReturn(mk(todayKey()));
+      await repo.getPrayerTimes(
+        const Location(
+          latitude: 30,
+          longitude: 31.2,
+          city: 'الجيزة',
+          enCity: 'Giza',
+        ),
+      );
+      expect(repo.timesPlace, (ar: 'الجيزة', en: 'Giza'));
+    });
+
+    test('a first day that cannot be kept is still given', () async {
+      stubRemote(other, () async => [mk(todayKey())]);
+      when(() => local.replaceAll(any())).thenThrow(StateError('disk full'));
+      expect((await repo.getPrayerTimes(other)).isRight(), isTrue);
+    });
+
+    test('a failure never carries the words of an exception', () async {
+      await seed(location);
+      for (final answer in [
+        () async => throw const FormatException('Unexpected character'),
+        () async => <PrayerTimes>[],
+      ]) {
+        stubRemote(other, answer);
+        stubWrites();
+        final failure = (await repo.getPrayerTimes(
+          other,
+        )).swap().getOrElse(() => throw StateError('no failure'));
+        expect(failure.message, PendingS.current.failure_unexpected);
+      }
     });
 
     test('v1.4.0 times without a place take it from the location', () async {

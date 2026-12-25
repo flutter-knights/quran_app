@@ -171,6 +171,24 @@ void main() {
       expect(cubit.state.issue, isNull);
     });
 
+    test(
+      'asking again after a stop takes the search that still runs',
+      () async {
+        final gate = Completer<Either<Failure, Location>>();
+        fixSequence([gate.future]);
+        final cubit = build();
+        cubit.refresh();
+        await pumpEventQueue();
+        cubit.stopFinding();
+        final asked = cubit.requestAndRefresh();
+        await pumpEventQueue();
+        expect(cubit.state.finding, isTrue);
+        gate.complete(Right(named));
+        expect(await asked, LocationRequestResult.refreshed);
+        expect(cubit.state.saved, named);
+      },
+    );
+
     test('is off after a failed search', () async {
       fixReturns(const Left(timeout));
       final cubit = build();

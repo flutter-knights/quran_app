@@ -1,8 +1,15 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
+import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
+import 'package:quran_app/features/home/domain/entities/location.dart';
+import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/errors/failure.dart';
@@ -336,5 +343,157 @@ void main() {
         0,
       );
     });
+  });
+
+  for (final (name, make) in [
+    ('no adhkar are due', () => TodayCubits(hifz: mulk5)),
+    (
+      'there is no place yet',
+      () => TodayCubits(
+        saved: null,
+        issue: LocationIssue.denied,
+        day: const PrayerDayState(),
+      ),
+    ),
+    (
+      'the hadith fits on the first screen',
+      () => TodayCubits(
+        categories: allAdhkar,
+        hadith: DailyHadithLoaded(
+          hadith: placeholderHadith,
+          bookSlug: 'sahih-bukhari',
+        ),
+      ),
+    ),
+  ]) {
+    testWidgets('the gaps settle when $name', (tester) async {
+      await pump(tester, make(), size: const Size(400, 360));
+      await tester.pumpAndSettle();
+      final unsettled = <double>[];
+      for (var height = 360.0; height <= 1000; height += 5) {
+        tester.view.physicalSize =
+            Size(400, height) * tester.view.devicePixelRatio;
+        for (var frame = 0; frame < 6; frame++) {
+          await tester.pump();
+        }
+        if (tester.binding.hasScheduledFrame) unsettled.add(height);
+      }
+      expect(unsettled, isEmpty);
+    });
+  }
+
+  testWidgets('the start of Dhuhr is announced', (tester) async {
+    final spoken = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler(
+      SystemChannels.accessibility,
+      (message) async {
+        final data = (message! as Map)['data'] as Map;
+        if (data['message'] case final String text) spoken.add(text);
+        return null;
+      },
+    );
+    final cubits = TodayCubits(day: dayAt(11, 54));
+    whenListen(
+      cubits.day,
+      Stream.value(dayAt(11, 55)),
+      initialState: dayAt(11, 54),
+    );
+    await pump(tester, cubits);
+    expect(spoken, ['الآن الجمعة']);
+  });
+
+  testWidgets('everything that can be tapped is 48 high', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, TodayCubits(hifz: mulk5));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('a tap on the date opens the place sheet', (tester) async {
+    await pump(tester, TodayCubits());
+    await tester.tapAt(tester.getCenter(find.textContaining('جمادى')));
+    await tester.pumpAndSettle();
+    expect(find.text('اختيار مدينة'), findsOneWidget);
+  });
+
+  testWidgets('large text says a blocked alert does not arrive', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TodayCubits(
+        reliability: ReliabilityLoaded(okStatus(notificationsEnabled: false)),
+      ),
+      textScale: 2,
+      size: const Size(360, 1600),
+    );
+    expect(find.bySemanticsLabel(RegExp('^العصر .*لا يصل')), findsOneWidget);
+  });
+
+  testWidgets('old times that are updating offer no retry', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(
+        day: dayAt(
+          12,
+          20,
+          stale: StaleCause.place,
+          place: (ar: 'الإسكندرية', en: 'Alexandria'),
+          loading: true,
+        ),
+      ),
+    );
+    expect(find.text('مواقيت الإسكندرية، قبل تغيّر الموقع'), findsOneWidget);
+    expect(find.text('إعادة المحاولة'), findsNothing);
+    expect(find.text('لم تُحدَّث بعد'), findsNothing);
+  });
+
+  testWidgets('an alert that is off is said once', (tester) async {
+    final cubits = TodayCubits();
+    cubits.settings.setPrayerAlerts({
+      PrayerName.asr: const PrayerAlert(enabled: false),
+    });
+    await pump(tester, cubits);
+    expect(find.bySemanticsLabel(RegExp('التنبيه بلا')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('بلا تنبيه')), findsOneWidget);
+  });
+
+  testWidgets('a saved place with its governorate shows the name alone', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TodayCubits(
+        saved: const Location(
+          latitude: 21.4,
+          longitude: 39.8,
+          city: 'محافظة مكة المكرمة',
+          enCity: 'Makkah Governorate',
+        ),
+      ),
+    );
+    expect(find.textContaining('محافظة'), findsNothing);
+    expect(find.textContaining('مكة المكرمة'), findsOneWidget);
+  });
+
+  testWidgets('a long marker name is cut on its flag', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(
+        hifz: Place(
+          id: 'hifz',
+          ayah: mulk5.ayah,
+          page: mulk5.page,
+          slot: FasilSlot.hifz,
+          name: 'حفظ مع الأبناء بعد صلاة العصر كل يوم',
+          createdAt: mulk5.createdAt,
+          updatedAt: mulk5.updatedAt,
+        ),
+      ),
+      textScale: 2,
+      size: const Size(360, 640),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('حفظ مع الأبن…'), findsOneWidget);
   });
 }

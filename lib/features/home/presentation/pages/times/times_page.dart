@@ -45,9 +45,14 @@ class TimesPage extends StatefulWidget {
 class _TimesPageState extends State<TimesPage> {
   late DateTime? _picked = widget.day;
 
+  void _pick(DateTime? day) {
+    final today = context.read<PrayerDayCubit>().state.day?.today.day;
+    setState(() => _picked = day == today ? null : day);
+  }
+
   Future<void> _openMonth() async {
     final day = await context.push<DateTime>(AppRouter.timesMonthPath);
-    if (day != null && mounted) setState(() => _picked = day);
+    if (day != null && mounted) _pick(day);
   }
 
   void _swipe(DragEndDetails details, List<PrayerTimes> days, DateTime shown) {
@@ -58,7 +63,7 @@ class _TimesPageState extends State<TimesPage> {
     final index = days.indexWhere((d) => d.day == shown);
     final next = index + (forward ? 1 : -1);
     if (index < 0 || next < 0 || next >= days.length) return;
-    setState(() => _picked = days[next].day);
+    _pick(days[next].day);
   }
 
   @override
@@ -89,7 +94,7 @@ class _TimesPageState extends State<TimesPage> {
               year: hijri.year,
             ),
           words.date(day),
-        ].join(Directionality.of(context) == TextDirection.rtl ? '، ' : ', '),
+        ].join(PrayerWording.of(context).arabic ? '، ' : ', '),
         actions: [
           if (days.isNotEmpty)
             AppIconButton(
@@ -109,7 +114,7 @@ class _TimesPageState extends State<TimesPage> {
                   times: shown,
                   state: state,
                   isToday: day == today,
-                  onPick: (day) => setState(() => _picked = day),
+                  onPick: _pick,
                 ),
               ),
       ),

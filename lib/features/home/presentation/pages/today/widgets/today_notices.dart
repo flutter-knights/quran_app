@@ -68,7 +68,9 @@ class TodayNotices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    final day = context.select((PrayerDayCubit c) => c.state.day);
+    final (:day, :loading) = context.select(
+      (PrayerDayCubit c) => (day: c.state.day, loading: c.state.loading),
+    );
     final hintWanted = context.select((SettingsCubit c) {
       final settings = c.state.settingsModel;
       return settings.usesNotifications && !settings.notificationHintDismissed;
@@ -83,12 +85,14 @@ class TodayNotices extends StatelessWidget {
               : place == null
               ? s.times_staleUnknown
               : s.times_staleTitle(place),
-          message: day.failure is NetworkFailure
+          message: loading
+              ? s.today_updating
+              : day.failure is NetworkFailure
               ? s.today_notUpdatedOffline
               : s.today_notUpdated,
           tone: NoticeTone.warning,
           icon: AppIcons.offline,
-          action: const _Retry(),
+          action: loading ? null : const _Retry(),
         ),
       if (blocked && hintWanted)
         Notice(

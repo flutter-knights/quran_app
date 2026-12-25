@@ -101,4 +101,18 @@ void main() {
     expect(ar.big(saturday), 'الظهر');
     expect(en.big(saturday), 'Dhuhr');
   });
+
+  test('the first minute of a prayer says that its time has come', () {
+    for (final phrase in [
+      ar.phrase(at(14, 43)),
+      ar.shortPhrase(at(14, 43, 59)),
+    ]) {
+      expect(phrase, 'حان وقت العصر');
+    }
+    expect(en.phrase(at(14, 43)), 'It is time for Asr');
+    expect(ar.phrase(at(5, 15)), 'حان وقت الفجر');
+    expect(ar.followUp(at(5, 15)), isNull);
+    expect(ar.phrase(at(6, 48)), startsWith('يدخل وقت الجمعة'));
+    expect(ar.phrase(at(14, 44)), 'المغرب ٥:٠٢ م، بعد ساعتين و١٨ دقيقة');
+  });
 }

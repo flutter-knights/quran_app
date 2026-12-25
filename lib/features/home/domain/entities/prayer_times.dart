@@ -19,8 +19,14 @@ class PrayerTimes {
         : null;
   }
 
-  DateTime? at(PrayerName prayer) =>
-      day == null ? null : prayerTimeOn(day!, timings[prayer]);
+  DateTime? at(PrayerName prayer) {
+    final day = this.day;
+    if (day == null) return null;
+    final all = prayersOn(day, timings);
+    return all == null
+        ? prayerTimeOn(day, timings[prayer])
+        : all.where((time) => time.prayer == prayer).firstOrNull?.at;
+  }
 }
 
 class Date {

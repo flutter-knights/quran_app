@@ -70,7 +70,7 @@ class _PrayerAnnouncer extends StatelessWidget {
   Widget build(BuildContext context) =>
       BlocListener<PrayerDayCubit, PrayerDayState>(
         listenWhen: (prev, curr) =>
-            prev.moment?.current != null &&
+            prev.moment != null &&
             curr.moment?.current != null &&
             prev.moment?.current != curr.moment?.current,
         listener: (context, state) => SemanticsService.sendAnnouncement(
@@ -158,9 +158,12 @@ class _TodayBodyState extends State<_TodayBody> {
                     (gaps: 0, child: WaitingTimes(finding: saved == null)),
                   (gaps: 0, child: const TodayNotices()),
                   (gaps: 1, child: const DueAdhkar()),
-                  (gaps: 3, child: ReadingBlock(leads: placeless || failed)),
+                  (
+                    gaps: placeless || failed ? 1 : 3,
+                    child: ReadingBlock(leads: placeless || failed),
+                  ),
                   (gaps: 0, child: const HifzRow()),
-                  (gaps: 1, child: const DailyHadithBlock()),
+                  (gaps: 0, child: const DailyHadithBlock()),
                 ],
               ),
             ),

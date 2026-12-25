@@ -139,4 +139,24 @@ void main() {
       });
     }
   }
+
+  testWidgets('a retried list opens in the country of the saved place', (
+    tester,
+  ) async {
+    cities.result = left(const UnknownFailure('x'));
+    await pump(tester);
+    cities.result = right(all);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+    expect(find.text('مصر'), findsOneWidget);
+  });
+
+  testWidgets('English notes use an English comma', (tester) async {
+    await pump(tester, locale: 'en');
+    await tester.enterText(find.byType(TextField), 'springfield');
+    await tester.pumpAndSettle();
+    expect(find.textContaining(', United States'), findsWidgets);
+    expect(find.textContaining('،'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('،')), findsNothing);
+  });
 }

@@ -56,7 +56,11 @@ class MonthPage extends StatelessWidget {
     final stalePlace = day?.staleCause == StaleCause.place
         ? day?.timesPlace?.inLanguage(context)
         : null;
-    final first = calendar.days.firstOrNull?.day ?? DateTime.now();
+    final today = day?.today.day ?? DateTime.now();
+    final days = calendar.from(
+      today.day == 1 ? today : DateTime(today.year, today.month, today.day - 1),
+    );
+    final first = days.firstOrNull?.day ?? today;
     bool sameMonth(PrayerTimes times, DateTime month) =>
         times.day!.year == month.year && times.day!.month == month.month;
     final comma = Directionality.of(context) == TextDirection.rtl ? '، ' : ', ';
@@ -70,7 +74,7 @@ class MonthPage extends StatelessWidget {
             : [
                 ?place,
                 _hijriMonths(context, [
-                  for (final times in calendar.days)
+                  for (final times in days)
                     if (sameMonth(times, first)) times,
                 ]),
               ].join(comma),
@@ -78,9 +82,8 @@ class MonthPage extends StatelessWidget {
           builder: (context, box) {
             final blocks = context.largeText || box.maxWidth < 360;
             final entries = [
-              for (final (i, times) in calendar.days.indexed) ...[
-                if (i > 0 && !sameMonth(times, calendar.days[i - 1].day!))
-                  times.day!,
+              for (final (i, times) in days.indexed) ...[
+                if (i > 0 && !sameMonth(times, days[i - 1].day!)) times.day!,
                 times,
               ],
             ];
@@ -101,7 +104,7 @@ class MonthPage extends StatelessWidget {
                         final DateTime month => _MonthBreak(
                           title: words.monthAndYear(month),
                           hijri: _hijriMonths(context, [
-                            for (final times in calendar.days)
+                            for (final times in days)
                               if (sameMonth(times, month)) times,
                           ]),
                         ),

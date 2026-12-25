@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:quran_app/core/helper%20functions/arabic_normalizer.dart';
 import 'package:quran_app/features/home/domain/entities/city_country.dart';
+import 'package:quran_app/features/home/domain/entities/location.dart';
 
 typedef CityMatch = ({City city, CityCountry country});
 
@@ -34,12 +35,20 @@ class SearchCities {
       for (final letter in value.split('')) letter: key,
   };
 
+  static final _marks = RegExp('[\u0300-\u036f‘’ʻʼ\'`-]');
+  static final _spaces = RegExp(r'\s+');
+
+  static List<String> keysOf(PlaceName name) => [
+    for (final text in [name.ar, name.en])
+      if (text != null) _withoutArticle(fold(text)),
+  ];
+
   static String fold(String text) => normalizeArabic(text)
       .split('')
       .map((letter) => _plain[letter] ?? letter)
       .join()
-      .replaceAll(RegExp('[\u0300-\u036f‘’ʻʼ\'`-]'), '')
-      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(_marks, '')
+      .replaceAll(_spaces, ' ')
       .trim();
 
   static String _withoutArticle(String text) =>
@@ -74,10 +83,7 @@ class SearchCities {
   }
 
   static int? _rank(City city, String wanted) {
-    final names = [
-      for (final name in [city.name.ar, city.name.en])
-        if (name != null) _withoutArticle(fold(name)),
-    ];
+    final names = city.keys;
     if (names.contains(wanted)) return 0;
     if (names.any((name) => name.startsWith(wanted))) return 1;
     if (wanted.length < 3) return null;

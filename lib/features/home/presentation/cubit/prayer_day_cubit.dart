@@ -51,6 +51,8 @@ class PrayerDayCubit extends Cubit<PrayerDayState> {
         (failure) => _show(null, failure: failure),
         (day) => _show(day, loading: day.isStale && day.failure == null),
       ),
+      onError: (Object error) =>
+          _show(state.day, failure: Failure.fromException(error)),
     );
     await previous?.cancel();
   }

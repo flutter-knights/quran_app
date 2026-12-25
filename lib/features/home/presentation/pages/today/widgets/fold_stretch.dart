@@ -57,10 +57,10 @@ class _FoldStretchState extends State<FoldStretch> {
   void _measure() {
     final gap = FoldStretch.gapFor(widget.height, [
       for (final (i, block) in widget.blocks.indexed)
-        (
-          gaps: block.gaps,
-          size: _keys[i].currentContext!.size!.height - block.gaps * _gap,
-        ),
+        switch (_keys[i].currentContext!.size!.height) {
+          0 => (gaps: 0, size: 0),
+          final height => (gaps: block.gaps, size: height - block.gaps * _gap),
+        },
     ]);
     if ((gap - _gap).abs() > .5) setState(() => _gap = gap);
   }
