@@ -1,0 +1,83 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/search/domain/entities/place.dart';
+
+import '../search_fakes.dart';
+
+void main() {
+  late SearchWorld world;
+  setUp(() => world = SearchWorld());
+
+  test(
+    'a surah name answers with the place, the ayat and the adhkar',
+    () async {
+      final answer = await world.findAnswer('الكهف');
+      expect(answer.place, const SurahPlace(18, named: true));
+      expect(answer.ayat, hasLength(4));
+      expect(answer.adhkar.single.dhikr.title.ar, 'دعاء أصحاب الكهف');
+      expect(answer.isExact, isTrue);
+    },
+  );
+
+  test('a reference and a number search no words', () async {
+    for (final query in ['٢:٢٥٥', '٢٩', 'صفحة ٢٩٤', 'البخاري ٦٤١٢', '٩٩٩']) {
+      final answer = await world.findAnswer(query);
+      expect(answer.place, isNotNull, reason: query);
+      expect(answer.searched, isFalse, reason: query);
+    }
+  });
+
+  test('a hadith number that no book has is not a place', () async {
+    expect((await world.findAnswer('البخاري ٩٩٩٩٩')).place, isNull);
+    expect(
+      (await world.findAnswer('٦٤١٢', bookSlug: 'sahih-bukhari')).place,
+      const HadithPlace('sahih-bukhari', '6412'),
+    );
+  });
+
+  test('one letter offers surahs and searches nothing', () async {
+    final answer = await world.findAnswer('م');
+    expect(answer.place, isA<SurahsPlace>());
+    expect(answer.searched, isFalse);
+    expect((await world.findAnswer('ال')).place, isNull);
+    expect((await world.findAnswer('ال')).searched, isFalse);
+  });
+
+  test('a phrase finds ayat and adhkar', () async {
+    final answer = await world.findAnswer('لدنك رحمة');
+    expect(answer.place, isNull);
+    expect(answer.ayat, hasLength(2));
+    expect(answer.adhkar, hasLength(2));
+    expect(answer.reordered, isFalse);
+  });
+
+  test('the same words in another order are found and counted apart', () async {
+    final answer = await world.findAnswer('رحمة من لدنك');
+    expect(answer.reordered, isTrue);
+    expect(answer.ayat, hasLength(2));
+    expect(answer.adhkar, hasLength(2));
+    expect(answer.words.keys, ['رحمة', 'لدنك']);
+    expect(answer.words['لدنك'], (ayat: 6, adhkar: 3));
+  });
+
+  test('nothing found names the closest surah', () async {
+    final answer = await world.findAnswer('الكهب');
+    expect(answer.total, 0);
+    expect(answer.closest, 18);
+  });
+
+  test('an English query searches titles, not ayat', () async {
+    final answer = await world.findAnswer('sleep');
+    expect(answer.ayat, isEmpty);
+    expect(answer.adhkar, isNotEmpty);
+  });
+
+  test('unreadable adhkar are told apart and read again next time', () async {
+    world.adhkar.failure = const CacheFailure('');
+    final failed = await world.findAnswer('الكهف');
+    expect(failed.adhkarFailed, isTrue);
+    expect(failed.ayat, hasLength(4));
+    world.adhkar.failure = null;
+    expect((await world.findAnswer('الكهف')).adhkar, hasLength(1));
+  });
+}
