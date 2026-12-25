@@ -12,6 +12,9 @@ import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/config/theme/app_palette.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_prefs_cubit.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubit.dart';
 import 'package:quran_app/features/bookmarks/domain/usecases/migrate_places.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
@@ -100,6 +103,12 @@ class _AppLoaderState extends State<AppLoader> {
                 ..refresh(sl<PlaybackCubit>().state.reciter),
         ),
         BlocProvider(create: (_) => sl<AlertsSyncCubit>()),
+        BlocProvider(
+          create: (_) => sl<AdhkarCatalogCubit>()..load(),
+          lazy: false,
+        ),
+        BlocProvider(create: (_) => sl<AdhkarProgressCubit>()),
+        BlocProvider(create: (_) => sl<AdhkarPrefsCubit>()),
         BlocProvider(create: (_) => sl<LocationCubit>(), lazy: false),
       ],
       child: const QuranApp(),

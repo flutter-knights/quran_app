@@ -4,6 +4,7 @@ extension TypographyStylesExtension on TextStyle {
   TextStyle get cairo => copyWith(fontFamily: TS.fontFamily);
   TextStyle get amiri => copyWith(fontFamily: 'Amiri');
   TextStyle get scheherazade => copyWith(fontFamily: 'ScheherazadeNew');
+  TextStyle sized(double size) => copyWith(fontSize: size);
 }
 
 typedef TS = TypographyStyles;

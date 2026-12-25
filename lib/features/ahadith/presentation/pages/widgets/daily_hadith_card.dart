@@ -32,13 +32,6 @@ class DailyHadithCard extends StatelessWidget {
 class _DailyHadithCardView extends StatelessWidget {
   const _DailyHadithCardView();
 
-  String _bookTitle(BuildContext context, String slug) {
-    for (final b in getHadithBooks(context)) {
-      if (b.slug == slug) return b.title;
-    }
-    return slug;
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
@@ -103,7 +96,7 @@ class _DailyHadithCardView extends StatelessWidget {
                           label: statusLabel(context, state.hadith.status),
                         ),
                         Text(
-                          '${_bookTitle(context, state.bookSlug)} · #${state.hadith.hadithNumber.toLocalized(context)}',
+                          '${hadithBookTitle(context, state.bookSlug)} · #${state.hadith.hadithNumber.toLocalized(context)}',
                           style: TS.semi12.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),

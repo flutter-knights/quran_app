@@ -479,4 +479,78 @@ class PendingS {
   String get prayer_loadError => _ar
       ? 'تعذّر تحميل مواقيت الصلاة، تحقق من الاتصال بالإنترنت ثم أعِد المحاولة'
       : 'Couldn\'t load prayer times. Check your internet connection, then try again';
+  String get adhkar_title => _ar ? 'الأذكار والأدعية' : 'Adhkar and du\'as';
+  String get adhkar_quick => _ar ? 'الأذكار' : 'Adhkar';
+  String get adhkar_favourites => _ar ? 'المفضلة' : 'Favourites';
+  String get adhkar_search => _ar ? 'بحث في الأذكار' : 'Search adhkar';
+  String get adhkar_searchHint =>
+      _ar ? 'كلمة من الذكر أو عنوانه…' : 'A word from the text or title…';
+  String get adhkar_searchEmpty =>
+      _ar ? 'لا نتائج لهذا البحث' : 'No results for this search';
+  String get adhkar_favouritesEmpty =>
+      _ar ? 'لا أذكار محفوظة بعد' : 'Nothing saved yet';
+  String get adhkar_favouritesHint => _ar
+      ? 'بالضغط على القلب في أي ذكر أو دعاء يظهر هنا.'
+      : 'Tap the heart on any dhikr or du\'a to keep it here.';
+  String get adhkar_now => _ar ? 'وقتها الآن' : 'Now';
+  String get adhkar_continue => _ar ? 'متابعة' : 'Continue';
+  String get adhkar_start => _ar ? 'البدء' : 'Start';
+  String get adhkar_done => _ar ? 'تمّت' : 'Done';
+  String get adhkar_afterEachPrayer =>
+      _ar ? 'بعد كل صلاة' : 'After every prayer';
+  String get adhkar_anyTime => _ar ? 'في أي وقت' : 'Any time';
+  String get adhkar_occasions =>
+      _ar ? 'أدعية لكل حال' : 'Du\'as for every occasion';
+  String get adhkar_footnote => _ar
+      ? 'يضم هذا القسم ما أمكن توثيقه من كتب الحديث في التطبيق، وقد لا ترد فيه أذكار مشهورة.'
+      : 'This section holds what could be traced to the app\'s own hadith books, so some well-known adhkar may be missing.';
+  String get adhkar_times_1 => _ar ? 'مرة واحدة' : 'Once';
+  String get adhkar_times_3 => _ar ? 'ثلاث مرات' : '3 times';
+  String get adhkar_times_7 => _ar ? 'سبع مرات' : '7 times';
+  String get adhkar_times_33 => _ar ? 'ثلاثًا وثلاثين مرة' : '33 times';
+  String get adhkar_times_34 => _ar ? 'أربعًا وثلاثين مرة' : '34 times';
+  String get adhkar_times_100 => _ar ? 'مئة مرة' : '100 times';
+  String get adhkar_tapToCount => _ar ? 'العدّ باللمس' : 'Tap to count';
+  String get adhkar_tapAfterReading =>
+      _ar ? 'لمسة بعد القراءة' : 'Tap after reading';
+  String get adhkar_tapToMoveOn => _ar ? 'لمسة للانتقال' : 'Tap to move on';
+  String get adhkar_complete => _ar ? 'تمّ' : 'Complete';
+  String get adhkar_list => _ar ? 'قائمة الأذكار' : 'List of adhkar';
+  String get adhkar_options => _ar ? 'خيارات القراءة' : 'Reading options';
+  String get adhkar_textSize => _ar ? 'حجم خط الذكر' : 'Text size';
+  String get adhkar_textSmaller => _ar ? 'تصغير الخط' : 'Smaller text';
+  String get adhkar_textLarger => _ar ? 'تكبير الخط' : 'Larger text';
+  String get adhkar_autoAdvance =>
+      _ar ? 'الانتقال التلقائي' : 'Move on by itself';
+  String get adhkar_autoAdvanceBody => _ar
+      ? 'إلى الذكر التالي بعد اكتمال العدّ'
+      : 'To the next dhikr once the count is complete';
+  String get adhkar_restart => _ar ? 'البدء من جديد' : 'Start again';
+  String get adhkar_restartBody => _ar
+      ? 'سيُمسح العدّ في هذه الأذكار.'
+      : 'The counts in this set will be cleared.';
+  String get adhkar_endTitle =>
+      _ar ? 'تمّ بحمد الله' : 'Completed, praise be to Allah';
+  String get adhkar_endReached =>
+      _ar ? 'وصلت إلى آخر الأذكار' : 'The end of the set';
+  String get adhkar_endLeft => _ar
+      ? 'بقي في هذه الأذكار ما لم يكتمل عدّه.'
+      : 'Some counts in this set are not complete.';
+  String get adhkar_finishRest => _ar ? 'متابعة ما بقي' : 'Finish the rest';
+  String get adhkar_backToHub => _ar ? 'العودة إلى الأذكار' : 'Back to adhkar';
+  String get adhkar_source => _ar ? 'المصدر' : 'Source';
+  String get adhkar_roleHadith => _ar ? 'الحديث' : 'Hadith';
+  String get adhkar_roleWording => _ar ? 'نص الذكر' : 'Wording';
+  String get adhkar_roleVirtue => _ar ? 'الفضل' : 'Virtue';
+  String get adhkar_roleVerse => _ar ? 'الآية' : 'Verse';
+  String get adhkar_hadithMissing => _ar
+      ? 'نص هذا الحديث غير متاح الآن.'
+      : 'The text of this hadith is not available right now.';
+  String get adhkar_copy => _ar ? 'نسخ' : 'Copy';
+  String get adhkar_copied => _ar ? 'تم النسخ' : 'Copied';
+  String get adhkar_save => _ar ? 'حفظ' : 'Save';
+  String get adhkar_saved => _ar ? 'محفوظ' : 'Saved';
+  String adhkar_position(String position, String total) =>
+      _ar ? '$position من $total' : '$position of $total';
+  String adhkar_times(String count) => _ar ? '$count مرة' : '$count times';
 }

@@ -131,3 +131,10 @@ List<HadithBookInfo> getHadithBooks(BuildContext context) {
     ),
   ];
 }
+
+String hadithBookTitle(BuildContext context, String slug) {
+  for (final book in getHadithBooks(context)) {
+    if (book.slug == slug) return book.title;
+  }
+  return slug;
+}

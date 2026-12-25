@@ -26,7 +26,7 @@ class AppScreenAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     return Container(
-      height: 60,
+      constraints: const BoxConstraints(minHeight: 60),
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         border: Border(
@@ -35,13 +35,19 @@ class AppScreenAppBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconChip(
-            icon: HugeIcon(icon: backArrowIcon(context)),
-            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+          Semantics(
+            button: true,
+            label: MaterialLocalizations.of(context).backButtonTooltip,
+            child: IconChip(
+              icon: HugeIcon(icon: backArrowIcon(context)),
+              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+            ),
           ),
-          const Spacer(),
-          AppBarCenterTitle(label: label, title: title),
-          const Spacer(),
+          const SizedBox(width: 8),
+          Expanded(
+            child: AppBarCenterTitle(label: label, title: title),
+          ),
+          const SizedBox(width: 8),
           trailing ?? const SizedBox(width: 38),
         ],
       ),

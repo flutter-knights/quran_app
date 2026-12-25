@@ -14,6 +14,13 @@ import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/core/widgets/design/home_skeleton.dart';
+import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_moment_cubit.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_prefs_cubit.dart';
+import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/current_adhkar_card.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/set_row.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/daily_hadith_cubit.dart';
 import 'package:quran_app/features/home/domain/entities/daily_prayer_context.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
@@ -27,10 +34,13 @@ import 'package:quran_app/features/home/presentation/cubit/prayer_countdown_cubi
 import 'package:quran_app/features/home/presentation/pages/widgets/home_view.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/location_recovery_card.dart';
 import 'package:quran_app/features/home/presentation/pages/widgets/prayers_list.dart';
+import 'package:quran_app/features/home/presentation/pages/widgets/quick_access_grid.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
 
+import '../../../../adhkar/adhkar_fixture.dart';
+import '../../../../adhkar/presentation/adhkar_harness.dart';
 import '../../../../notifications/presentation/alerts_test_harness.dart';
 
 class _MockGetDailyPrayerContext extends Mock
@@ -55,6 +65,8 @@ void main() {
   late _MockScheduler scheduler;
   late SettingsCubit settings;
   late StreamController<LocationState> locationStates;
+  late AdhkarProgressCubit progress;
+  late DateTime now;
 
   final saved = Location(
     latitude: 30,
@@ -106,6 +118,11 @@ void main() {
   setUp(() async {
     await HydratedBloc.storage.clear();
     settings = SettingsCubit();
+    now = DateTime(2026, 12, 24, 16, 30);
+    progress = AdhkarProgressCubit(clock: () => now);
+    sl.registerFactory(
+      () => AdhkarMomentCubit(FakePrayerDays(), clock: () => now),
+    );
     usecase = _MockGetDailyPrayerContext();
     contextCubit = DailyPrayerContextCubit(getDailyPrayerContext: usecase);
     locationCubit = _MockLocationCubit();
@@ -130,6 +147,8 @@ void main() {
 
   tearDown(() async {
     await sl.unregister<DailyHadithCubit>();
+    await sl.unregister<AdhkarMomentCubit>();
+    await progress.close();
     await sl.unregister<PrayerNotificationScheduler>();
     await contextCubit.close();
     await locationStates.close();
@@ -148,6 +167,9 @@ void main() {
             BlocProvider<LocationCubit>.value(value: locationCubit),
             BlocProvider<LastReadCubit>.value(value: lastRead),
             BlocProvider(create: (_) => PrayerCountdownCubit()),
+            BlocProvider<AdhkarCatalogCubit>(create: (_) => FakeCatalog()),
+            BlocProvider.value(value: progress),
+            BlocProvider(create: (_) => AdhkarPrefsCubit()),
           ],
           child: const HomeView(),
         ),
@@ -217,6 +239,7 @@ void main() {
 
     verify(() => locationCubit.requestAndRefresh()).called(1);
     expect(find.text('Couldn\'t find your location'), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the result shows even when the card is gone by then', (
@@ -250,6 +273,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SnackBar), findsNothing);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('saved location with cached times: no skeleton after the first '
@@ -307,6 +331,7 @@ void main() {
     expect(find.text(english.prayer_loadError), findsOneWidget);
     expect(find.text(english.mushaf_audioErrorHint), findsNothing);
     expect(find.byType(LocationRecoveryCard), findsNothing);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the retry button reloads with the saved location', (
@@ -319,11 +344,106 @@ void main() {
     await pumpHome(tester, LocationState(saved: saved));
 
     await tester.tap(find.text('Try again'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     final params = verify(
       () => usecase.call(captureAny()),
     ).captured.cast<GetDailyPrayerContextParams>();
     expect(params.map((p) => p.location), [other, saved]);
+  });
+
+  group('adhkar card', () {
+    final evening = adhkarCategory(AdhkarCategoryId.evening);
+    final morning = adhkarCategory(AdhkarCategoryId.morning);
+    final afterPrayer = adhkarCategory(AdhkarCategoryId.afterPrayer);
+
+    Future<List<(AdhkarCategoryId, bool)>> rowsAt(
+      WidgetTester tester,
+      DateTime time,
+    ) async {
+      now = time;
+      when(
+        () => usecase.call(any()),
+      ).thenAnswer((_) => Stream.value(Right(makeContext())));
+      await loadContext(saved);
+      await pumpHome(tester, LocationState(saved: saved));
+      await tester.pumpAndSettle();
+      return [
+        for (final row in tester.widgetList<SetRow>(
+          find.descendant(
+            of: find.byType(CurrentAdhkarCard),
+            matching: find.byType(SetRow),
+          ),
+        ))
+          (
+            row.category.id,
+            find
+                .descendant(of: find.byWidget(row), matching: find.text('Now'))
+                .evaluate()
+                .isNotEmpty,
+          ),
+      ];
+    }
+
+    testWidgets('shows the current set', (tester) async {
+      expect(await rowsAt(tester, DateTime(2026, 12, 24, 16, 30)), [
+        (evening.id, true),
+      ]);
+    });
+
+    testWidgets('after a prayer its adhkar come first', (tester) async {
+      expect(await rowsAt(tester, DateTime(2026, 12, 24, 15, 10)), [
+        (afterPrayer.id, true),
+        (evening.id, true),
+      ]);
+    });
+
+    testWidgets('a set left half way comes after the current one', (
+      tester,
+    ) async {
+      now = DateTime(2026, 12, 24, 6);
+      progress.moveTo(morning.id, morning.items[6]);
+      expect(await rowsAt(tester, DateTime(2026, 12, 24, 16, 30)), [
+        (evening.id, true),
+        (morning.id, false),
+      ]);
+      expect(find.text('7 of 13'), findsOneWidget);
+    });
+
+    testWidgets('after Fajr a sleep set left half way does not hide the '
+        'morning', (tester) async {
+      final sleep = adhkarCategory(AdhkarCategoryId.sleep);
+      now = DateTime(2026, 12, 23, 23, 30);
+      progress.moveTo(sleep.id, sleep.items[2]);
+      expect(await rowsAt(tester, DateTime(2026, 12, 24, 5, 30)), [
+        (afterPrayer.id, true),
+        (morning.id, true),
+      ]);
+    });
+
+    testWidgets('nothing once the current set is done', (tester) async {
+      now = DateTime(2026, 12, 24, 16, 20);
+      progress.finish(evening.id);
+      expect(await rowsAt(tester, DateTime(2026, 12, 24, 16, 30)), isEmpty);
+      expect(tester.getSize(find.byType(CurrentAdhkarCard)).height, 0);
+    });
+  });
+
+  testWidgets('quick access stays reachable without a location and without '
+      'prayer times', (tester) async {
+    await pumpHome(tester, denied);
+    expect(find.byType(QuickAccessGrid), findsOneWidget);
+    expect(find.text('Adhkar'), findsOneWidget);
+    when(
+      () => usecase.call(any()),
+    ).thenAnswer((_) => Stream.value(const Left(TimeoutFailure('timeout'))));
+    await loadContext(saved);
+    await emitLocation(tester, LocationState(saved: saved));
+    expect(
+      find.text(PendingS.forLanguage('en').prayer_loadError),
+      findsOneWidget,
+    );
+    expect(find.byType(QuickAccessGrid), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 }

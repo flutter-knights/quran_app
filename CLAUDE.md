@@ -3,8 +3,8 @@
 Guidance for Claude Code when working in this repository.
 
 `quran_app` is an Arabic-first Flutter app: the mushaf (page and scroll reading, reading papers,
-three named فواصل, saved ayat, the «أماكني» sheet and Tafsir al-Muyassar), recitation playback, hadith books, search, prayer times with adhan notifications, and
-settings.
+three named فواصل, saved ayat, the «أماكني» sheet and Tafsir al-Muyassar), recitation playback, hadith books, adhkar
+and du'as (counted sets and occasion du'as), search, prayer times with adhan notifications, and settings.
 
 ## Build & Run Commands
 

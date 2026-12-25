@@ -100,13 +100,6 @@ class _AhadithBookmarkTile extends StatefulWidget {
 class _AhadithBookmarkTileState extends State<_AhadithBookmarkTile> {
   bool _loading = false;
 
-  String _bookTitle(BuildContext context) {
-    for (final b in getHadithBooks(context)) {
-      if (b.slug == widget.bookmark.bookSlug) return b.title;
-    }
-    return widget.bookmark.bookSlug;
-  }
-
   Future<void> _open() async {
     if (_loading) return;
     setState(() => _loading = true);
@@ -154,7 +147,7 @@ class _AhadithBookmarkTileState extends State<_AhadithBookmarkTile> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              '${_bookTitle(context)} · #${widget.bookmark.hadithNumber.toLocalized(context)}',
+              '${hadithBookTitle(context, widget.bookmark.bookSlug)} · #${widget.bookmark.hadithNumber.toLocalized(context)}',
               style: TS.bold14.copyWith(color: scheme.onSurface),
             ),
           ),

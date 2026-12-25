@@ -27,19 +27,12 @@ import 'package:quran_app/generated/l10n.dart';
 class HadithView extends StatelessWidget {
   const HadithView({super.key});
 
-  String _bookTitle(BuildContext context, String bookSlug) {
-    for (final b in getHadithBooks(context)) {
-      if (b.slug == bookSlug) return b.title;
-    }
-    return bookSlug;
-  }
-
   Future<void> _onShare(
     BuildContext context,
     Hadith hadith,
     String bookSlug,
   ) async {
-    final title = _bookTitle(context, bookSlug);
+    final title = hadithBookTitle(context, bookSlug);
     try {
       await SharePlus.instance.share(
         ShareParams(
@@ -114,7 +107,7 @@ class HadithView extends StatelessWidget {
             return Column(
               children: [
                 AppScreenAppBar(
-                  label: _bookTitle(context, bookSlug),
+                  label: hadithBookTitle(context, bookSlug),
                   title:
                       '${S.of(context).hadith_number_label} ${hadith.hadithNumber.toLocalized(context)}',
                   trailing: IconChip(
