@@ -70,16 +70,21 @@ void main() {
     });
   });
 
-  group('pointerAngle / isAligned', () {
-    test('pointerAngle = normalize(bearing - trueHeading)', () {
-      expect(QiblaCalculator.pointerAngle(136, 100), closeTo(36, 1e-9));
-      expect(QiblaCalculator.pointerAngle(10, 350), closeTo(20, 1e-9));
+  group('shortestTurn', () {
+    test('is positive to the right and negative to the left', () {
+      expect(QiblaCalculator.shortestTurn(96, 136), closeTo(40, 1e-9));
+      expect(QiblaCalculator.shortestTurn(136, 96), closeTo(-40, 1e-9));
     });
 
-    test('aligned within +/-5 deg of 0', () {
-      expect(QiblaCalculator.isAligned(3), isTrue);
-      expect(QiblaCalculator.isAligned(357), isTrue);
-      expect(QiblaCalculator.isAligned(10), isFalse);
+    test('crosses north the short way', () {
+      expect(QiblaCalculator.shortestTurn(359, 1), closeTo(2, 1e-9));
+      expect(QiblaCalculator.shortestTurn(1, 359), closeTo(-2, 1e-9));
+    });
+
+    test('never exceeds half a turn', () {
+      expect(QiblaCalculator.shortestTurn(0, 180), 180);
+      expect(QiblaCalculator.shortestTurn(0, 181), closeTo(-179, 1e-9));
+      expect(QiblaCalculator.shortestTurn(-170, 730), closeTo(180, 1e-9));
     });
   });
 }

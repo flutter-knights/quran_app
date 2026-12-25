@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
@@ -16,122 +17,178 @@ part 'qibla_state.dart';
 
 class QiblaCubit extends Cubit<QiblaState> {
   QiblaCubit({
-    required this.getQiblaDirection,
-    required this.getMagneticDeclination,
-    required this.watchCompassHeading,
-    DateTime Function()? now,
-    bool? rawHeadingIsTrue,
-    this.sensorTimeout = const Duration(seconds: 4),
-  }) : _now = now ?? DateTime.now,
-       _rawHeadingIsTrue = rawHeadingIsTrue ?? Platform.isIOS,
-       super(const QiblaInitial());
+    required GetQiblaDirection getQiblaDirection,
+    required GetMagneticDeclination getMagneticDeclination,
+    required WatchCompassHeading watchCompassHeading,
+    bool? headingIsTrue,
+  }) : _getQiblaDirection = getQiblaDirection,
+       _getMagneticDeclination = getMagneticDeclination,
+       _watchCompassHeading = watchCompassHeading,
+       _headingIsTrue = headingIsTrue ?? Platform.isIOS,
+       super(const QiblaState());
 
-  final GetQiblaDirection getQiblaDirection;
-  final GetMagneticDeclination getMagneticDeclination;
-  final WatchCompassHeading watchCompassHeading;
-  final Duration sensorTimeout;
+  static const _enterAligned = 5;
+  static const _leaveAligned = 7;
+  static const _trustAgainAt = 30;
+  static const _distrustAbove = 35;
+  static const _askAgainAfter = Duration(seconds: 3);
+  static const _giveUpAfter = Duration(seconds: 1);
+  static const _emptyReadings = 30;
+  static const _unratedReadings = 15;
 
-  final DateTime Function() _now;
-  final bool _rawHeadingIsTrue;
+  final GetQiblaDirection _getQiblaDirection;
+  final GetMagneticDeclination _getMagneticDeclination;
+  final WatchCompassHeading _watchCompassHeading;
+  final bool _headingIsTrue;
 
-  StreamSubscription<CompassReading>? _compassSub;
-  Timer? _sensorTimer;
+  final _angle = ValueNotifier<double?>(null);
+  StreamSubscription<CompassReading>? _readings;
+  Timer? _silence;
   double _declination = 0;
+  double? _heading;
+  bool _awake = false;
+  bool _everRead = false;
+  int _empty = 0;
+  int _unrated = 0;
+  int _locations = 0;
+
+  ValueListenable<double?> get angle => _angle;
 
   Future<void> setLocation(Location location) async {
-    if (isClosed) return;
-    if (state is QiblaInitial) emit(const QiblaLoading());
-    final direction = await getQiblaDirection(location);
-    _declination = await getMagneticDeclination(
+    final request = ++_locations;
+    final direction = await _getQiblaDirection(location);
+    final declination = await _getMagneticDeclination(
       DeclinationParams(
         latitude: location.latitude,
         longitude: location.longitude,
-        date: _now(),
+        date: DateTime.now(),
       ),
     );
-    if (isClosed) return;
-    final current = state;
-    if (current is QiblaLoaded) {
-      emit(
-        QiblaLoaded(
-          direction: direction,
-          locationName: _locationName(location),
-          hasCompass: current.hasCompass,
-          trueHeading: current.trueHeading,
-          accuracy: current.accuracy,
-        ),
-      );
+    if (isClosed || request != _locations) return;
+    _declination = declination;
+    final isFirst = state.direction == null;
+    emit(
+      QiblaState(
+        direction: direction,
+        compass: state.compass,
+        turn: state.turn,
+      ),
+    );
+    if (isFirst) {
+      restart();
+    } else if (state.compass == QiblaCompass.turning || state.isAligned) {
+      _point();
+    }
+  }
+
+  void wake() {
+    if (_awake) return;
+    _awake = true;
+    restart();
+  }
+
+  void rest() {
+    _awake = false;
+    _leaveSensor();
+    _forgetReading();
+  }
+
+  void restart() {
+    if (!_awake || state.direction == null) return;
+    _empty = 0;
+    _unrated = 0;
+    _forgetReading();
+    _listen();
+    _expectReading();
+  }
+
+  void _forgetReading() {
+    if (state.compass != QiblaCompass.missing) _withdraw(QiblaCompass.waiting);
+  }
+
+  void _listen() {
+    _readings?.cancel();
+    _readings = _watchCompassHeading(
+      NoParams(),
+    ).listen(_onReading, onError: (_) {});
+  }
+
+  void _leaveSensor() {
+    _silence?.cancel();
+    _readings?.cancel();
+    _readings = null;
+  }
+
+  void _expectReading() {
+    _silence?.cancel();
+    _silence = Timer(_askAgainAfter, () {
+      _silence = Timer(_giveUpAfter, _onSilence);
+      _listen();
+    });
+  }
+
+  void _onSilence() => _withdraw(
+    _everRead || _headingIsTrue ? QiblaCompass.stopped : QiblaCompass.missing,
+  );
+
+  void _onReading(CompassReading reading) {
+    final heading = reading.heading;
+    if (heading == null) {
+      if (!_everRead && ++_empty == _emptyReadings) _onSilence();
       return;
     }
-
-    emit(
-      QiblaLoaded(
-        direction: direction,
-        locationName: _locationName(location),
-        hasCompass: true, // optimistic; flipped false on null/timeout
-      ),
-    );
-
-    _listenToCompass();
+    _everRead = true;
+    _heading = heading;
+    _expectReading();
+    final accuracy = reading.accuracy;
+    if (accuracy == null &&
+        state.compass == QiblaCompass.waiting &&
+        ++_unrated < _unratedReadings) {
+      return;
+    }
+    final limit = state.compass == QiblaCompass.inaccurate
+        ? _trustAgainAt
+        : _distrustAbove;
+    accuracy == null || accuracy > limit
+        ? _withdraw(QiblaCompass.inaccurate)
+        : _point();
   }
 
-  Future<void> recalibrate() async {
-    final current = state;
-    if (current is! QiblaLoaded) return;
-    emit(current.copyWith(hasCompass: true));
-    _listenToCompass();
-  }
-
-  void _listenToCompass() {
-    _sensorTimer?.cancel();
-    _compassSub?.cancel();
-
-    // No reading within the timeout => treat as "no compass".
-    _sensorTimer = Timer(sensorTimeout, () {
-      final s = state;
-      if (!isClosed && s is QiblaLoaded && s.trueHeading == null) {
-        emit(s.copyWith(hasCompass: false));
-      }
-    });
-
-    _compassSub = watchCompassHeading(NoParams()).listen((reading) {
-      if (isClosed) return;
-      final s = state;
-      if (s is! QiblaLoaded) return;
-
-      if (!reading.hasHeading) {
-        _sensorTimer?.cancel();
-        emit(s.copyWith(hasCompass: false));
-        return;
-      }
-
-      _sensorTimer?.cancel();
-      final trueHeading = QiblaCalculator.toTrueHeading(
-        reading.heading!,
+  void _point() {
+    final angle = QiblaCalculator.shortestTurn(
+      QiblaCalculator.toTrueHeading(
+        _heading!,
         declination: _declination,
-        rawIsTrue: _rawHeadingIsTrue,
-      );
-      emit(
-        s.copyWith(
-          trueHeading: trueHeading,
-          accuracy: reading.accuracy,
-          hasCompass: true,
-        ),
-      );
-    });
+        rawIsTrue: _headingIsTrue,
+      ),
+      state.direction!.bearing,
+    );
+    if (angle.abs() <= (state.isAligned ? _leaveAligned : _enterAligned)) {
+      _angle.value = 0;
+      _show(QiblaCompass.aligned);
+      return;
+    }
+    _angle.value = angle;
+    final keepsWords =
+        state.compass == QiblaCompass.turning &&
+        QiblaCalculator.shortestTurn(state.turn.toDouble(), angle).abs() < .75;
+    _show(QiblaCompass.turning, turn: keepsWords ? state.turn : angle.round());
   }
 
-  String? _locationName(Location l) {
-    final city = l.city ?? l.enCity;
-    final country = l.country ?? l.enCountry;
-    if (city != null && country != null) return '$city, $country';
-    return city ?? country;
+  void _withdraw(QiblaCompass compass) {
+    _angle.value = null;
+    _show(compass);
+  }
+
+  void _show(QiblaCompass compass, {int turn = 0}) {
+    if (state.compass == compass && state.turn == turn) return;
+    emit(QiblaState(direction: state.direction, compass: compass, turn: turn));
   }
 
   @override
   Future<void> close() {
-    _compassSub?.cancel();
-    _sensorTimer?.cancel();
+    _leaveSensor();
+    _angle.dispose();
     return super.close();
   }
 }
