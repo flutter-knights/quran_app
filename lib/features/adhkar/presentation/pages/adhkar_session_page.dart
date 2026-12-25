@@ -450,7 +450,7 @@ class _SessionState extends State<_Session> {
               ? null
               : placeLabel(context, _id, _page + 1, _items.length),
           actions: [
-            if (context.select((PlaybackCubit c) => c.state.isPlaying))
+            if (context.select((PlaybackCubit c) => c.state.canPause))
               AppIconButton(
                 AppIcons.pause,
                 label: S.of(context).playback_pause,

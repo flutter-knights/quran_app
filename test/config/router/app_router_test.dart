@@ -42,6 +42,15 @@ void main() {
     expect('tabRoot: true'.allMatches(routes).length, 3);
   });
 
+  test('no player bar sits under the thumb in a counting session', () {
+    final route = routes.substring(
+      routes.indexOf('path: AppRouter.adhkarSessionPath,'),
+    );
+    final body = route.substring(0, route.indexOf('GoRoute('));
+    expect(body, contains('_fadePage('));
+    expect(body, isNot(contains('_dockedPage(')));
+  });
+
   test('the mushaf path builds the one scope that provides TafsirCubit', () {
     final route = routes.substring(
       routes.indexOf('path: AppRouter.mushafPath,'),

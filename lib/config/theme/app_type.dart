@@ -29,6 +29,7 @@ abstract final class AppType {
   static const naskh = 'ScheherazadeNew';
 
   static const _plain = [FontFeature.disable('liga')];
+  static const _joined = [FontFeature.enable('liga')];
   static const _plainKufam = [
     FontFeature.disable('liga'),
     FontFeature.disable('calt'),
@@ -39,12 +40,16 @@ abstract final class AppType {
     fontSize: 72,
     height: 97 / 72,
     fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    wordSpacing: 0,
+    fontFeatures: _joined,
   );
   static const display = TextStyle(
     fontFamily: names,
     fontSize: 38,
     height: 55 / 38,
     fontWeight: FontWeight.w800,
+    letterSpacing: 0,
     fontFeatures: _plainKufam,
   );
   static const title = TextStyle(
@@ -52,6 +57,7 @@ abstract final class AppType {
     fontSize: 24,
     height: 36 / 24,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     fontFeatures: _plainKufam,
   );
   static const screenTitle = TextStyle(
@@ -59,6 +65,7 @@ abstract final class AppType {
     fontSize: 20,
     height: 29 / 20,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     fontFeatures: _plainKufam,
   );
   static const heading = TextStyle(
@@ -66,6 +73,7 @@ abstract final class AppType {
     fontSize: 19,
     height: 29 / 19,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     fontFeatures: _plainKufam,
   );
   static const count = TextStyle(
@@ -73,6 +81,7 @@ abstract final class AppType {
     fontSize: 120,
     height: 1,
     fontWeight: FontWeight.w300,
+    letterSpacing: 0,
     fontFeatures: _plain,
   );
   static const number = TextStyle(
@@ -80,6 +89,7 @@ abstract final class AppType {
     fontSize: 30,
     height: 42 / 30,
     fontWeight: FontWeight.w600,
+    letterSpacing: 0,
     fontFeatures: _plain,
   );
   static const row = TextStyle(
@@ -87,6 +97,7 @@ abstract final class AppType {
     fontSize: 17,
     height: 26 / 17,
     fontWeight: FontWeight.w600,
+    letterSpacing: 0,
     wordSpacing: -.85,
     fontFeatures: _plain,
   );
@@ -95,6 +106,7 @@ abstract final class AppType {
     fontSize: 16,
     height: 26 / 16,
     fontWeight: FontWeight.w400,
+    letterSpacing: 0,
     wordSpacing: -.8,
     fontFeatures: _plain,
   );
@@ -103,6 +115,7 @@ abstract final class AppType {
     fontSize: 16,
     height: 22 / 16,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     wordSpacing: -.8,
     fontFeatures: _plain,
   );
@@ -111,6 +124,7 @@ abstract final class AppType {
     fontSize: 14,
     height: 22 / 14,
     fontWeight: FontWeight.w500,
+    letterSpacing: 0,
     wordSpacing: -.7,
     fontFeatures: _plain,
   );
@@ -119,6 +133,7 @@ abstract final class AppType {
     fontSize: 13,
     height: 18 / 13,
     fontWeight: FontWeight.w500,
+    letterSpacing: 0,
     wordSpacing: -.65,
     fontFeatures: _plain,
   );
@@ -127,18 +142,27 @@ abstract final class AppType {
     fontSize: 38,
     height: 67 / 38,
     fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    wordSpacing: 0,
+    fontFeatures: _joined,
   );
   static const hadith = TextStyle(
     fontFamily: naskh,
     fontSize: 23,
     height: 45 / 23,
     fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+    wordSpacing: 0,
+    fontFeatures: _joined,
   );
   static const snippet = TextStyle(
     fontFamily: naskh,
     fontSize: 20,
     height: 36 / 20,
     fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+    wordSpacing: 0,
+    fontFeatures: _joined,
   );
 }
 

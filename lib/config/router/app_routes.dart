@@ -275,8 +275,8 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
     ),
     GoRoute(
       path: AppRouter.adhkarSessionPath,
-      pageBuilder: _dockedPage(
-        (context, state) =>
+      pageBuilder: _fadePage(
+        builder: (context, state) =>
             AdhkarSessionPage(args: state.extra as AdhkarSessionArgs),
       ),
     ),
