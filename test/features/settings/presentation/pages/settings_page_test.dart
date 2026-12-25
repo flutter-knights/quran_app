@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
+import 'package:quran_app/core/constants/mushaf_paper.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
+import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
 import 'package:quran_app/features/settings/presentation/pages/about_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/appearance_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/method_page.dart';
@@ -95,6 +99,18 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a paper chosen by hand no longer follows the look', (
+      tester,
+    ) async {
+      final cubits = arabic();
+      await tester.pumpSettings(const AppearancePage(), cubits);
+      expect(find.textContaining('يتبع المظهر'), findsOneWidget);
+      cubits.settings.updateMushafPaper(MushafPaper.cream);
+      await tester.pumpAndSettle();
+      expect(find.text('كريمي'), findsOneWidget);
+      expect(find.textContaining('يتبع المظهر'), findsNothing);
+    });
+
     fitsEverywhere('appearance', AppearancePage.new, HomeCubits.new);
   });
 
@@ -115,6 +131,28 @@ void main() {
         cubits.settings.state.settingsModel.calculationMethod,
         CalculationMethod.auto,
       );
+    });
+
+    testWidgets('a method that did not load never blames a new place', (
+      tester,
+    ) async {
+      for (final (failure, offline) in [
+        (const TimeoutFailure('x'), false),
+        (const NetworkFailure('x'), true),
+      ]) {
+        final cubits = HomeCubits(
+          day: dayAt(12, 20, stale: StaleCause.method, failure: failure),
+        );
+        await tester.pumpSettings(const MethodPage(), cubits);
+        expect(find.text('لم تُحدَّث بعد'), findsOneWidget);
+        expect(find.textContaining('الموقع الجديد'), findsNothing);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is AppIcon && w.icon == AppIcons.offline,
+          ),
+          offline ? findsOneWidget : findsNothing,
+        );
+      }
     });
 
     fitsEverywhere('method', MethodPage.new, HomeCubits.new);

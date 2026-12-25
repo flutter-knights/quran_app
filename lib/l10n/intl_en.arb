@@ -234,8 +234,8 @@
   "adhkar_copied": "Copied",
   "adhkar_save": "Save",
   "adhkar_saved": "Saved",
-  "adhkar_position": "{position} of {total}",
-  "@adhkar_position": {
+  "common_position": "{position} of {total}",
+  "@common_position": {
     "placeholders": { "position": { "type": "String" }, "total": { "type": "String" } }
   },
   "common_loading": "Loading",
@@ -1960,5 +1960,6 @@
   "@prayer_arrived": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "today_updating": "Updating"
+  "today_updating": "Updating",
+  "qibla_noPermission": "The compass needs the location permission"
 }

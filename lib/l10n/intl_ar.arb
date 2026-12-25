@@ -233,8 +233,8 @@
   "adhkar_copied": "تم النسخ",
   "adhkar_save": "حفظ",
   "adhkar_saved": "محفوظ",
-  "adhkar_position": "{position} من {total}",
-  "@adhkar_position": {
+  "common_position": "{position} من {total}",
+  "@common_position": {
     "placeholders": { "position": { "type": "String" }, "total": { "type": "String" } }
   },
   "common_loading": "جارٍ التحميل",
@@ -1959,5 +1959,6 @@
   "@prayer_arrived": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "today_updating": "جارٍ التحديث"
+  "today_updating": "جارٍ التحديث",
+  "qibla_noPermission": "البوصلة تحتاج إلى إذن الموقع"
 }

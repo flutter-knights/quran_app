@@ -91,7 +91,7 @@ abstract final class AppIcons {
   static const error = AppIconData(HugeIcons.strokeRoundedAlertCircle);
   static const info = AppIconData(HugeIcons.strokeRoundedInformationCircle);
   static const more = AppIconData(HugeIcons.strokeRoundedMoreVertical);
-  static const undo = AppIconData(HugeIcons.strokeRoundedUndo03);
+  static const undo = AppIconData(HugeIcons.strokeRoundedUndo03, mirrors: true);
   static const refresh = AppIconData(HugeIcons.strokeRoundedRefresh);
   static const delete = AppIconData(HugeIcons.strokeRoundedDelete02);
   static const edit = AppIconData(HugeIcons.strokeRoundedEdit02);

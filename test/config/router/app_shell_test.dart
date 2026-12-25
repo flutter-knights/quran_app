@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -34,16 +35,13 @@ GoRouter _router() {
           for (var i = 0; i < 4; i++)
             StatefulShellBranch(
               routes: [
-                GoRoute(
-                  path: '/t$i',
-                  builder: (_, _) =>
-                      i == 0 ? page(0) : BackToToday(child: page(i)),
-                ),
+                GoRoute(path: '/t$i', builder: (_, _) => page(i)),
                 GoRoute(path: '/in$i', builder: (_, _) => page(i, root: false)),
               ],
             ),
         ],
       ),
+      GoRoute(path: '/above', builder: (_, _) => const Text('above')),
     ],
   );
 }
@@ -121,6 +119,36 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('p0'), findsOneWidget);
+  });
+
+  testWidgets('the phone keeps handing back to the app off اليوم', (
+    tester,
+  ) async {
+    final handled = <bool>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+          handled.add(call.arguments as bool);
+        }
+        return null;
+      },
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final router = _router();
+    await tester.pumpShell(router);
+    await tester.pumpAndSettle();
+    for (final (index, handles) in [(1, true), (0, false), (1, true)]) {
+      await tester.tap(tab(index));
+      await tester.pumpAndSettle();
+      expect(handled.last, handles, reason: 'tab $index');
+    }
+    router.push('/above');
+    await tester.pumpAndSettle();
+    expect(handled.last, isTrue);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(handled.last, isTrue);
   });
 
   testWidgets('tabs are named, sized and marked for a screen reader', (

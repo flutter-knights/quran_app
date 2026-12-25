@@ -154,6 +154,10 @@ void main() {
     );
     await pump(const [(0, 'صفحات'), (1, 'تمرير')]);
     expect(rows, findsNothing);
+    expect(
+      tester.getSemantics(find.text('تمرير')),
+      isSemantics(value: '٢ من ٢', hasCheckedState: true),
+    );
     await pump(const [(0, 'صفحات المصحف'), (1, 'تمرير'), (2, 'نص الآيات')]);
     expect(rows, findsNWidgets(3));
     await tester.tap(find.text('تمرير'));
@@ -169,6 +173,22 @@ void main() {
     await tester.tap(find.byTooltip('مسح'));
     await tester.pumpAndSettle();
     expect(find.text('رحمة'), findsNothing);
+  });
+
+  test('only the glyphs that point in the reading direction mirror', () {
+    for (final icon in [
+      AppIcons.back,
+      AppIcons.forward,
+      AppIcons.next,
+      AppIcons.prev,
+      AppIcons.undo,
+      AppIcons.list,
+    ]) {
+      expect(icon.mirrors, isTrue);
+    }
+    for (final icon in [AppIcons.play, AppIcons.search, AppIcons.check]) {
+      expect(icon.mirrors, isFalse);
+    }
   });
 
   testWidgets('back mirrors with the language', (tester) async {

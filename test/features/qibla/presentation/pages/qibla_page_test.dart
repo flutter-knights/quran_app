@@ -309,6 +309,17 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('an iPhone without true north names the permission', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.pump(const Duration(seconds: 4));
+      await settle(tester);
+      expect(find.text('البوصلة تحتاج إلى إذن الموقع'), findsOneWidget);
+      expect(find.text('جنوب شرقي'), findsOneWidget);
+      await leave(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets('a hidden app leaves the sensor and returns without a stop', (
       tester,
     ) async {

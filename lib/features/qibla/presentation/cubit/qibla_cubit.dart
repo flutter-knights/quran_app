@@ -134,7 +134,10 @@ class QiblaCubit extends Cubit<QiblaState> {
   void _onReading(CompassReading reading) {
     final heading = reading.heading;
     if (heading == null) {
-      if (!_everRead && ++_empty == _emptyReadings) _onSilence();
+      if (!_everRead && ++_empty == _emptyReadings) {
+        _silence?.cancel();
+        _withdraw(QiblaCompass.missing);
+      }
       return;
     }
     _everRead = true;

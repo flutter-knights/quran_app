@@ -171,7 +171,6 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
             GoRoute(
               path: AppRouter.surahListPath,
               pageBuilder: _fadePage(
-                tabRoot: true,
                 builder: (context, state) => BlocProvider(
                   create: (_) => sl<SurahCubit>()..fetchSurahs(),
                   child: const SurahListPage(),
@@ -197,7 +196,6 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
             GoRoute(
               path: AppRouter.adhkarPath,
               pageBuilder: _fadePage(
-                tabRoot: true,
                 builder: (context, state) => const AdhkarHubPage(),
               ),
             ),
@@ -221,7 +219,6 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
             GoRoute(
               path: AppRouter.booksPath,
               pageBuilder: _fadePage(
-                tabRoot: true,
                 builder: (context, state) => BooksListPage(),
               ),
             ),
@@ -339,16 +336,12 @@ GoRouterPageBuilder _dockedPage(GoRouterWidgetBuilder builder) => _fadePage(
   builder: (context, state) => WithMiniPlayer(child: builder(context, state)),
 );
 
-GoRouterPageBuilder _fadePage({
-  required GoRouterWidgetBuilder builder,
-  bool tabRoot = false,
-}) => GoTransitions.fade
-    .withStyle(curve: Curves.easeInOut)
-    .build(
-      settings: const GoTransitionSettings(
-        duration: Duration(milliseconds: 200),
-      ),
-      builder: tabRoot
-          ? (context, state) => BackToToday(child: builder(context, state))
-          : builder,
-    );
+GoRouterPageBuilder _fadePage({required GoRouterWidgetBuilder builder}) =>
+    GoTransitions.fade
+        .withStyle(curve: Curves.easeInOut)
+        .build(
+          settings: const GoTransitionSettings(
+            duration: Duration(milliseconds: 200),
+          ),
+          builder: builder,
+        );

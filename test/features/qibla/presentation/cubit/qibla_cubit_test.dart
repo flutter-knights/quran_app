@@ -293,6 +293,19 @@ void main() {
       });
     });
 
+    test('an iPhone without the permission names the side, not a restart', () {
+      run(isIOS: true, (async) {
+        open(async);
+        for (var i = 0; i < 200; i++) {
+          compass.send(null);
+          async.elapse(const Duration(milliseconds: 32));
+        }
+        expect(shown(), QiblaCompass.missing);
+        face(async, 40);
+        expect(shown(), QiblaCompass.turning);
+      });
+    });
+
     test('a few empty readings before the first real one do not count', () {
       run((async) {
         open(async);

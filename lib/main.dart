@@ -15,6 +15,7 @@ import 'package:quran_app/config/startup.dart';
 import 'package:quran_app/config/theme/app_theme.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
@@ -164,7 +165,7 @@ class _QuranAppState extends State<QuranApp> {
         final settings = state.settingsModel;
         return MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          title: 'Quran',
+          onGenerateTitle: (context) => PendingS.of(context).strip_appName,
           theme: settings.theme.light,
           darkTheme: furqanTheme(FurqanColors.dark),
           themeMode: settings.theme.mode,

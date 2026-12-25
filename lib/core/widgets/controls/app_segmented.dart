@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_icon_button.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
@@ -88,9 +90,13 @@ class AppSegmented<T> extends StatelessWidget {
         child: Row(
           spacing: 2,
           children: [
-            for (final (value, text) in options)
+            for (final (index, (value, text)) in options.indexed)
               Expanded(
                 child: Semantics(
+                  value: PendingS.of(context).common_position(
+                    (index + 1).toLocalized(context),
+                    options.length.toLocalized(context),
+                  ),
                   inMutuallyExclusiveGroup: true,
                   checked: value == selected,
                   enabled: onChanged != null,

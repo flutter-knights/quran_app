@@ -147,6 +147,7 @@ class _NotUpdated extends StatelessWidget {
         .watch<PrayerDayCubit>()
         .state;
     if (day?.staleCause != StaleCause.method) return const SizedBox.shrink();
+    final offline = !loading && day!.failure is NetworkFailure;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.gutter,
@@ -156,13 +157,9 @@ class _NotUpdated extends StatelessWidget {
       ),
       child: Notice(
         title: s.method_pending,
-        message: loading
-            ? null
-            : day!.failure is NetworkFailure
-            ? s.method_offline
-            : s.times_staleBodyFailed,
+        message: offline ? s.method_offline : null,
         tone: NoticeTone.warning,
-        icon: AppIcons.offline,
+        icon: offline ? AppIcons.offline : null,
       ),
     );
   }

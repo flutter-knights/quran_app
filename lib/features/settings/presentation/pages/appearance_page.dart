@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/constants/app_theme_choice.dart';
+import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/setting_row.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
@@ -61,7 +62,9 @@ class AppearancePage extends StatelessWidget {
           const RowGap(),
           SettingRow(
             title: s.look_mushafPaper,
-            subtitle: s.look_mushafPaperSub,
+            subtitle: settings.mushafPaper == MushafPaper.automatic
+                ? s.look_mushafPaperSub
+                : null,
             value: settings.mushafPaper.localized(context),
             onTap: () => DisplaySheet.show(context, sample: true),
           ),

@@ -41,7 +41,7 @@ String itemsLabel(BuildContext context, AdhkarCategory category) =>
     );
 
 String positionLabel(BuildContext context, int position, int total) =>
-    PendingS.of(context).adhkar_position(
+    PendingS.of(context).common_position(
       position.toLocalized(context),
       total.toLocalized(context),
     );

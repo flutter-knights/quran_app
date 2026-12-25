@@ -236,7 +236,7 @@ class PendingS {
   String get adhkar_copied => _ar ? 'تم النسخ' : 'Copied';
   String get adhkar_save => _ar ? 'حفظ' : 'Save';
   String get adhkar_saved => _ar ? 'محفوظ' : 'Saved';
-  String adhkar_position(String position, String total) =>
+  String common_position(String position, String total) =>
       _ar ? '$position من $total' : '$position of $total';
   String get common_loading => _ar ? 'جارٍ التحميل' : 'Loading';
   String get common_retry => _ar ? 'إعادة المحاولة' : 'Try again';
@@ -1975,4 +1975,7 @@ class PendingS {
   String prayer_arrived(String name) =>
       _ar ? 'حان وقت $name' : 'It is time for $name';
   String get today_updating => _ar ? 'جارٍ التحديث' : 'Updating';
+  String get qibla_noPermission => _ar
+      ? 'البوصلة تحتاج إلى إذن الموقع'
+      : 'The compass needs the location permission';
 }

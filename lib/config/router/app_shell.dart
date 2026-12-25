@@ -40,39 +40,30 @@ class _AppShellState extends State<AppShell> {
     return TabReselectScope(
       reselect: _reselect,
       current: ModalRoute.of(context)?.isCurrent ?? true,
-      child: Scaffold(
-        body: wide
-            ? Row(
-                children: [
-                  sections,
-                  Expanded(child: widget.shell),
-                ],
-              )
-            : widget.shell,
-        bottomNavigationBar: wide
-            ? const DockedMiniPlayer()
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [const MiniPlayer(), sections],
-              ),
+      child: PopScope(
+        canPop: widget.shell.currentIndex == 0,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) widget.shell.goBranch(0);
+        },
+        child: Scaffold(
+          body: wide
+              ? Row(
+                  children: [
+                    sections,
+                    Expanded(child: widget.shell),
+                  ],
+                )
+              : widget.shell,
+          bottomNavigationBar: wide
+              ? const DockedMiniPlayer()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [const MiniPlayer(), sections],
+                ),
+        ),
       ),
     );
   }
-}
-
-class BackToToday extends StatelessWidget {
-  const BackToToday({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: (popped, _) {
-      if (!popped) StatefulNavigationShell.of(context).goBranch(0);
-    },
-    child: child,
-  );
 }
 
 class Sections extends StatelessWidget {

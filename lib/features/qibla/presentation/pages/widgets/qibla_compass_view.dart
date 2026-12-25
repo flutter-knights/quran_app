@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
@@ -33,7 +34,9 @@ class QiblaCompassView extends StatelessWidget {
                 vertical: 14,
               ),
               child: Notice(
-                title: s.qibla_noCompass,
+                title: defaultTargetPlatform == TargetPlatform.iOS
+                    ? s.qibla_noPermission
+                    : s.qibla_noCompass,
                 message: s.qibla_noCompassBody,
               ),
             ),

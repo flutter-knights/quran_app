@@ -39,7 +39,6 @@ void main() {
       ],
       ['homePath', 'surahListPath', 'adhkarPath', 'booksPath'],
     );
-    expect('tabRoot: true'.allMatches(routes).length, 3);
   });
 
   test('no player bar sits under the thumb in a counting session', () {
