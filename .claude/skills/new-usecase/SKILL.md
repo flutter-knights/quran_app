@@ -26,7 +26,7 @@ class GetExampleData {
 }
 ```
 
-For mutations or complex queries, create a params class:
+It may extend `UseCase<T, P>` or `StreamUseCase<T, Params>` (`core/usecases/`), with `NoParams` when it takes nothing. For mutations or complex queries, create a params class:
 ```dart
 class GetExampleParams {
   final int id;
@@ -45,12 +45,14 @@ class GetExampleData {
 
 ## 2. Domain — Add method to abstract repository
 
-## 3. Data — Add method to remote or local data source (abstract + impl)
+## 3. Data — Add method to remote or local data source (and its abstract class, when it has one)
 
 ## 4. Data — Implement in repository impl
-Catch exceptions and map them to `Failure`: `Failure.fromException(e)` for Dio and location errors, `CacheFailure` for `CacheException`/`HiveError`. Never let one escape the repository.
+Catch exceptions and map them to `Failure`: `Failure.fromException(e)` for Dio and location errors, `CacheFailure` for `CacheException` and any local storage error. Never let one escape the repository.
 
 ## 5. DI — Register the use case
+
+In `<feature>_di.dart`, with `sl` from `core/di/service_locator.dart`:
 ```dart
 sl.registerLazySingleton(() => GetExampleData(repository: sl()));
 ```

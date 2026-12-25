@@ -1,6 +1,6 @@
 import 'package:hive_ce/hive.dart';
 
-import '../../core/di/dependency_injection.dart';
+import '../../core/di/service_locator.dart';
 import '../quran_playback/domain/services/quran_page_service.dart';
 import '../surah/domain/usecases/get_mushaf_page.dart';
 import 'data/datasources/local/first_ayah_of_page.dart';

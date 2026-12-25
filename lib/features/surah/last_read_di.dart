@@ -1,6 +1,6 @@
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
-import '../../core/di/dependency_injection.dart';
+import '../../core/di/service_locator.dart';
 import 'data/datasources/last_read_local_data_source.dart';
 import 'data/models/last_read_hive_model.dart';
 import 'data/repositories/last_read_repository_impl.dart';

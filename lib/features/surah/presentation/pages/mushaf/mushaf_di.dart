@@ -1,4 +1,4 @@
-import '../../../../../core/di/dependency_injection.dart';
+import '../../../../../core/di/service_locator.dart';
 import '../../../../../features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import '../../../data/datasources/mushaf_local_data_source.dart';
 import '../../../data/repositories/mushaf_repo_impl.dart';
