@@ -120,7 +120,7 @@ void main() {
       await tester.pumpSettings(const MethodPage(), cubits);
       expect(find.text('الهيئة المصرية العامة للمساحة'), findsNWidgets(2));
       final places = [
-        for (final text in ['تلقائي', 'الحنفي', 'رابطة العالم الإسلامي'])
+        for (final text in ['الحنفي', 'تلقائي', 'رابطة العالم الإسلامي'])
           tester.getTopLeft(find.text(text)).dy,
       ];
       expect(places, [...places]..sort());
