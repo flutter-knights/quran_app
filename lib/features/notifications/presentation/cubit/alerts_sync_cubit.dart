@@ -109,11 +109,17 @@ class AlertsSyncCubit extends Cubit<AlertsSyncState> {
       if (days.isEmpty) return;
       var synced = true;
       if (full) {
+        final eve = await getCachedPrayerDays(
+          GetCachedPrayerDaysParams(
+            now: DateTime(now.year, now.month, now.day - 1),
+            maxDays: 1,
+          ),
+        );
         synced = _logFailure(
           'adhan sync',
           await syncDailyAdhans(
             SyncDailyAdhansParams(
-              days: days,
+              days: [...eve, ...days],
               alerts: s.prayerAlerts,
               localeCode: localeCode,
             ),

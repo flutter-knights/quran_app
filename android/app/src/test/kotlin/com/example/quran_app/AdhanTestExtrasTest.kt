@@ -25,6 +25,6 @@ class AdhanTestExtrasTest {
     }
 
     @Test fun eventsCarryTheDartNames() {
-        assertEquals(listOf("playing", "shown", "ended"), TestAdhan.Event.entries.map { it.wire })
+        assertEquals(listOf("playing", "shown", "ended", "blocked"), TestAdhan.Event.entries.map { it.wire })
     }
 }

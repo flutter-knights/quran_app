@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/core/helper%20functions/time_helpers.dart';
 import 'package:quran_app/features/home/data/models/prayer_times_model.dart';
 
 void main() {
@@ -32,7 +33,7 @@ void main() {
   test('parses a well-formed payload', () {
     final json = {
       'timings': {
-        'Fajr': '05:00 (UTC)',
+        'Fajr': '05:00 (EEST)',
         'Sunrise': '06:00 (UTC)',
         'Dhuhr': '12:00 (UTC)',
         'Asr': '15:00 (UTC)',
@@ -51,7 +52,19 @@ void main() {
     };
     final model = PrayerTimesModel.fromJson(json);
     expect(model.key, '30-05-2026');
-    expect(model.timings.length, 6);
+    expect(model.timings.values, [
+      '05:00',
+      '06:00',
+      '12:00',
+      '15:00',
+      '18:00',
+      '19:30',
+    ]);
+  });
+
+  test('a time that cannot be read is never stored', () {
+    expect(() => 'null'.clockTime(), throwsFormatException);
+    expect(() => '(UTC)'.clockTime(), throwsFormatException);
   });
 
   test('reads times with an offset, also past midnight', () {

@@ -26,14 +26,19 @@ class PlayerDelete extends StatefulWidget {
 }
 
 class _PlayerDeleteState extends State<PlayerDelete> {
+  late final _reciter = widget.reciter;
+  late final _surah = widget.surah;
   var _deleting = false;
   var _failed = false;
 
   Future<void> _delete() async {
-    setState(() => _deleting = true);
+    setState(() {
+      _deleting = true;
+      _failed = false;
+    });
     final done = await context.read<SurahDownloadCubit>().delete(
-      widget.reciter,
-      widget.surah,
+      _reciter,
+      _surah,
     );
     if (!mounted) return;
     if (done) return widget.onDone();
@@ -60,13 +65,13 @@ class _PlayerDeleteState extends State<PlayerDelete> {
           Semantics(
             liveRegion: true,
             child: AppText(
-              s.player_deleteTitle(surahDisplayName(context, widget.surah)),
+              s.player_deleteTitle(surahDisplayName(context, _surah)),
               role: TextRole.heading,
               heading: true,
             ),
           ),
           AppText(
-            s.player_deleteBody(reciterName(context, widget.reciter)),
+            s.player_deleteBody(reciterName(context, _reciter)),
             color: context.furqan.ink2,
           ),
           if (_failed)

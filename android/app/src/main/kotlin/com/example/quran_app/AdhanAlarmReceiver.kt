@@ -133,10 +133,12 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         ) {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                 Log.w(TAG, "deliver: notifications disabled, skipping $prayer")
+                if (isTest) TestAdhan.report(TestAdhan.Event.BLOCKED)
                 return
             }
             if (AlertChannels.isBlocked(context, AlertPlanner.deliveryChannel(sound, playing))) {
                 Log.w(TAG, "deliver: the channel is blocked, skipping $prayer")
+                if (isTest) TestAdhan.report(TestAdhan.Event.BLOCKED)
                 return
             }
             if (playing) {
@@ -163,6 +165,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
             val channel = AlertPlanner.deliveryChannel(sound, false)
             if (AlertChannels.isBlocked(context, channel)) {
                 Log.w(TAG, "postAdhanText: $channel is blocked, nothing posted for $label")
+                if (isTest) TestAdhan.report(TestAdhan.Event.BLOCKED)
                 return
             }
             val (title, body) = adhanText(localizedContext(context, localeCode), label)

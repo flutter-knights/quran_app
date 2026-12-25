@@ -18,6 +18,7 @@ import 'package:quran_app/core/widgets/type/big_name.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/test_adhan_cubit.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
@@ -66,10 +67,7 @@ class _TestAdhanPageState extends State<TestAdhanPage> {
       prayer,
       alert: alert,
       localeCode: context.langCode,
-      blocked:
-          status != null &&
-          (!status.notificationsEnabled ||
-              status.blockedChannelOf(alert.sound) != null),
+      blocked: status?.blocks(alert.sound) ?? false,
     );
   }
 
@@ -81,116 +79,127 @@ class _TestAdhanPageState extends State<TestAdhanPage> {
     final exact = context.select(
       (ReliabilityCubit c) => c.state.known?.exactAlarmsAllowed ?? true,
     );
-    return AppPage(
-      title: s.state_test,
-      bottom: SafeArea(
-        minimum: const EdgeInsets.only(bottom: 16),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.gutter,
-            12,
-            AppSpace.gutter,
-            0,
-          ),
-          child: switch (state.phase) {
-            TestAdhanPhase.waiting => AppButton(
-              s.test_cancel,
-              expand: true,
-              kind: AppButtonKind.outline,
-              onPressed: context.read<TestAdhanCubit>().stop,
-            ),
-            TestAdhanPhase.sounding => AppButton(
-              s.test_stop,
-              expand: true,
-              icon: AppIcons.stop,
-              onPressed: context.read<TestAdhanCubit>().stop,
-            ),
-            _ => AppButton(
-              state.phase == TestAdhanPhase.failed ||
-                      state.phase == TestAdhanPhase.missing
-                  ? s.common_retry
-                  : s.test_again,
-              expand: true,
-              kind: AppButtonKind.outline,
-              onPressed: () => _start(state.prayer),
-            ),
-          },
-        ),
-      ),
-      child: ListView(
-        primary: true,
-        padding: const EdgeInsets.only(bottom: 16),
-        children: [
-          Padding(
+    return BlocListener<ReliabilityCubit, ReliabilityState>(
+      listener: (context, reliability) {
+        final status = reliability.known;
+        if (status == null ||
+            !status.notificationsEnabled ||
+            status.blockedChannelOf(_alert(state.prayer).sound) != null) {
+          return;
+        }
+        context.read<TestAdhanCubit>().unblock();
+      },
+      child: AppPage(
+        title: s.state_test,
+        bottom: SafeArea(
+          minimum: const EdgeInsets.only(bottom: 16),
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpace.gutter,
-              6,
+              12,
               AppSpace.gutter,
               0,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(
-                  s.test_soundOf,
-                  role: TextRole.label,
-                  color: context.furqan.ink2,
-                ),
-                BigName(wording.name(state.prayer, friday: false)),
-                const SizedBox(height: 4),
-                _Progress(state, alert: _alert(state.prayer)),
-                if (!exact && state.phase != TestAdhanPhase.blocked)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: AppText(s.test_exact, color: context.furqan.ink2),
-                  ),
-              ],
-            ),
+            child: switch (state.phase) {
+              TestAdhanPhase.waiting => AppButton(
+                s.test_cancel,
+                expand: true,
+                kind: AppButtonKind.outline,
+                onPressed: context.read<TestAdhanCubit>().stop,
+              ),
+              TestAdhanPhase.sounding => AppButton(
+                s.test_stop,
+                expand: true,
+                icon: AppIcons.stop,
+                onPressed: context.read<TestAdhanCubit>().stop,
+              ),
+              _ => AppButton(
+                state.phase == TestAdhanPhase.failed ||
+                        state.phase == TestAdhanPhase.missing
+                    ? s.common_retry
+                    : s.test_again,
+                expand: true,
+                kind: AppButtonKind.outline,
+                onPressed: () => _start(state.prayer),
+              ),
+            },
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.gutter,
-              18,
-              AppSpace.gutter,
-              22,
-            ),
-            child: AppSegmented(
-              label: s.test_group,
-              options: [
-                for (final prayer in alertPrayers)
-                  (prayer, wording.name(prayer, friday: false)),
-              ],
-              selected: state.prayer,
-              onChanged: _start,
-            ),
-          ),
-          const RowGap(),
-          SectionHeading(s.test_noSound, top: 18),
-          for (final (icon, tip) in [
-            (AppIcons.mute, s.test_tipSilent),
-            (AppIcons.volume, s.test_tipVolume),
-            (AppIcons.moon, s.test_tipDnd),
-          ])
+        ),
+        child: ListView(
+          primary: true,
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
-                0,
+                6,
                 AppSpace.gutter,
-                8,
+                0,
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: AppIcon(icon, size: 20),
+                  AppText(
+                    s.test_soundOf,
+                    role: TextRole.label,
+                    color: context.furqan.ink2,
                   ),
-                  Expanded(child: AppText(tip)),
+                  BigName(wording.name(state.prayer, friday: false)),
+                  const SizedBox(height: 4),
+                  _Progress(state, alert: _alert(state.prayer)),
+                  if (!exact && state.phase != TestAdhanPhase.blocked)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: AppText(s.test_exact, color: context.furqan.ink2),
+                    ),
                 ],
               ),
             ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.gutter,
+                18,
+                AppSpace.gutter,
+                22,
+              ),
+              child: AppSegmented(
+                label: s.test_group,
+                options: [
+                  for (final prayer in alertPrayers)
+                    (prayer, wording.name(prayer, friday: false)),
+                ],
+                selected: state.prayer,
+                onChanged: _start,
+              ),
+            ),
+            const RowGap(),
+            SectionHeading(s.test_noSound, top: 18),
+            for (final (icon, tip) in [
+              (AppIcons.mute, s.test_tipSilent),
+              (AppIcons.volume, s.test_tipVolume),
+              (AppIcons.moon, s.test_tipDnd),
+            ])
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.gutter,
+                  0,
+                  AppSpace.gutter,
+                  8,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 10,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: AppIcon(icon, size: 20),
+                    ),
+                    Expanded(child: AppText(tip)),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

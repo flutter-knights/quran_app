@@ -74,7 +74,12 @@ class TestAdhanCubit extends Cubit<TestAdhanState> {
     _show(switch (event) {
       TestAdhanEvent.playing => TestAdhanPhase.sounding,
       TestAdhanEvent.shown || TestAdhanEvent.ended => TestAdhanPhase.arrived,
+      TestAdhanEvent.blocked => TestAdhanPhase.blocked,
     });
+  }
+
+  void unblock() {
+    if (state.phase == TestAdhanPhase.blocked) _show(TestAdhanPhase.cancelled);
   }
 
   Future<void> stop() async {

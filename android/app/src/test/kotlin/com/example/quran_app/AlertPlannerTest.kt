@@ -89,6 +89,39 @@ class AlertPlannerTest {
         assertEquals(ms("2026-11-16T00:16"), plan.first { it.key == "2026-11-15/isha" }.nextAt)
     }
 
+    private fun northern(date: String, isha: String) =
+        Day(date, mapOf("fajr" to "03:10", "sunrise" to "05:21", "dhuhr" to "13:39", "asr" to "18:01", "maghrib" to "21:53", "isha" to isha))
+
+    private fun ishas(days: List<Day>, now: String) =
+        AlertPlanner.planAdhans(days, mapOf("isha" to AdhanSpec("adhan", false)), ms(now), utc)
+
+    @Test fun planAdhans_ishaAfterMidnightRingsAtTheEndOfItsOwnEvening() {
+        val later = ishas(listOf(northern("2027-05-30", "23:59"), northern("2027-05-31", "00:00")), "2027-05-30T12:00")
+        assertEquals(listOf(ms("2027-05-30T23:59"), ms("2027-06-01T00:00")), later.map { it.triggerAt })
+        assertEquals("2027-05-31/isha", later.last().key)
+        val earlier = ishas(listOf(northern("2027-07-27", "00:00"), northern("2027-07-28", "23:59")), "2027-07-27T12:00")
+        assertEquals(listOf(ms("2027-07-28T00:00"), ms("2027-07-28T23:59")), earlier.map { it.triggerAt })
+        assertEquals(ms("2027-07-28T03:10"), earlier.first().nextAt)
+    }
+
+    @Test fun planAdhans_ishaAfterMidnightStaysArmedWhenPlannedAgainThatNight() {
+        val june = (1..12).map { northern("2027-06-%02d".format(it), "00:50") }
+        for (now in listOf("2027-06-02T00:05", "2027-06-02T00:45")) {
+            val plan = ishas(june, now)
+            assertEquals("2027-06-01/isha", plan.first().key)
+            assertEquals(ms("2027-06-02T00:50"), plan.first().triggerAt)
+            assertEquals(plan.size, plan.map { it.requestCode }.toSet().size)
+        }
+    }
+
+    @Test fun planReminders_ofAnIshaAfterMidnightComeBeforeIt() {
+        val plan = AlertPlanner.planReminders(
+            listOf(northern("2027-05-31", "00:05")), mapOf("isha" to ReminderSpec(10, "tone")), ms("2027-05-31T12:00"), utc,
+        )
+        assertEquals(listOf(ms("2027-05-31T23:55")), plan.map { it.triggerAt })
+        assertEquals(ms("2027-06-01T00:05"), plan.single().prayerAt)
+    }
+
     @Test fun planAdhans_dedupesAndSkipsMalformed() {
         val bad = Day("2026-11-16", mapOf("fajr" to "25:00", "dhuhr" to "5:7x", "asr" to "", "maghrib" to "16:58", "isha" to "18:16"))
         val plan = AlertPlanner.planAdhans(listOf(day("2026-11-15"), day("2026-11-15"), bad), allOn, ms("2026-11-15T20:00"), utc)

@@ -11,6 +11,7 @@ NextAlert? nextAlert({
   required Map<PrayerName, PrayerAlert> alerts,
 }) {
   final times = [
+    ...?prayersOn(DateTime(now.year, now.month, now.day - 1), today),
     ...?prayersOn(DateTime(now.year, now.month, now.day), today),
     ...?prayersOn(
       DateTime(now.year, now.month, now.day + 1),

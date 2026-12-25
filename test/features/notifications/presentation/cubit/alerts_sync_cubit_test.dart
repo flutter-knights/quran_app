@@ -73,11 +73,18 @@ PrayerTimes fakePrayerTimes(DateTime d) {
   );
 }
 
+final _wholeMonth = isA<GetCachedPrayerDaysParams>().having(
+  (asked) => asked.maxDays,
+  'maxDays',
+  30,
+);
+
 void main() {
   final now = DateTime(2026, 11, 15, 9);
   final cachedDays = [
     for (var i = 0; i < 30; i++) fakePrayerTimes(DateTime(2026, 11, 15 + i)),
   ];
+  final eve = fakePrayerTimes(DateTime(2026, 11, 14));
   const window = PrayerStripWindow(days: []);
 
   late SettingsCubit settingsCubit;
@@ -113,7 +120,11 @@ void main() {
     build = _MockBuild();
     enable = _MockEnable();
     disable = _MockDisable();
-    when(() => getDays(any())).thenAnswer((_) async => cachedDays);
+    when(() => getDays(any())).thenAnswer((call) async {
+      final asked =
+          call.positionalArguments.single as GetCachedPrayerDaysParams;
+      return asked.maxDays == 1 ? [eve] : cachedDays;
+    });
     when(() => sync(any())).thenAnswer((_) async => const Right(unit));
     when(() => build(any())).thenAnswer((_) async => window);
     when(() => enable(any())).thenAnswer((_) async => const Right(unit));
@@ -153,20 +164,23 @@ void main() {
       verifyNever(() => sync(any()));
     });
 
-    test('sends every cached day and the settings alerts', () async {
-      await cubit.syncNow();
-      final p =
-          verify(() => sync(captureAny())).captured.single
-              as SyncDailyAdhansParams;
-      expect(p.days.length, 30);
-      expect(p.alerts, settingsCubit.state.settingsModel.prayerAlerts);
-      expect(p.localeCode, 'ar');
-      final daysParams =
-          verify(() => getDays(captureAny())).captured.single
-              as GetCachedPrayerDaysParams;
-      expect(daysParams.now, now);
-      expect(daysParams.maxDays, 30);
-    });
+    test(
+      'sends the evening before, every cached day and the settings alerts',
+      () async {
+        await cubit.syncNow();
+        final p =
+            verify(() => sync(captureAny())).captured.single
+                as SyncDailyAdhansParams;
+        expect(p.days, [eve, ...cachedDays]);
+        expect(p.alerts, settingsCubit.state.settingsModel.prayerAlerts);
+        expect(p.localeCode, 'ar');
+        final asked = verify(
+          () => getDays(captureAny()),
+        ).captured.cast<GetCachedPrayerDaysParams>();
+        expect(asked.map((a) => a.now), [now, DateTime(2026, 11, 14)]);
+        expect(asked.map((a) => a.maxDays), [30, 1]);
+      },
+    );
 
     test('emits the sync time after a completed sync', () async {
       await cubit.syncNow();
@@ -265,7 +279,7 @@ void main() {
           verify(() => build(captureAny())).captured.single
               as BuildPrayerStripWindowParams;
       expect(p.cachedDays, same(cachedDays));
-      verify(() => getDays(any())).called(1);
+      verify(() => getDays(any(that: _wholeMonth))).called(1);
     });
 
     test('a failed adhan sync still updates the strip and is reported, and '
@@ -311,7 +325,7 @@ void main() {
         expect(third, same(first));
         held.complete(const Right(unit));
         await first;
-        verify(() => getDays(any())).called(2);
+        verify(() => getDays(any(that: _wholeMonth))).called(2);
         verifyInOrder([() => enable(any()), () => disable(any())]);
         verifyNever(() => enable(any()));
         verifyNoMoreInteractions(disable);
@@ -327,13 +341,13 @@ void main() {
       await cubit.close();
       held.complete(const Right(unit));
       await first;
-      verify(() => getDays(any())).called(1);
+      verify(() => getDays(any(that: _wholeMonth))).called(1);
     });
 
     test('a new sync starts after the previous one finished', () async {
       await cubit.syncNow();
       await cubit.syncNow();
-      verify(() => getDays(any())).called(2);
+      verify(() => getDays(any(that: _wholeMonth))).called(2);
     });
 
     test('strip refresh pushes the window without touching alerts', () async {
@@ -411,7 +425,7 @@ void main() {
         held.complete(const Right(unit));
         await first;
         verify(() => sync(any())).called(1);
-        verify(() => getDays(any())).called(2);
+        verify(() => getDays(any(that: _wholeMonth))).called(2);
         expect(cubit.state, AlertsSyncState(syncedAt: now));
       },
     );

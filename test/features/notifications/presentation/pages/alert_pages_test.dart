@@ -106,10 +106,7 @@ void main() {
         locale: 'en',
         size: const Size(360, 800),
       );
-      expect(
-        tester.getSize(find.text('No alert').first).height,
-        lessThan(26),
-      );
+      expect(tester.getSize(find.text('No alert').first).height, lessThan(26));
     });
 
     testWidgets('a prayer opens its own sheet', (tester) async {
@@ -302,6 +299,38 @@ void main() {
         findsOneWidget,
       );
       verifyNever(() => schedule(any()));
+    });
+
+    testWidgets('the phone says which category stopped the test', (
+      tester,
+    ) async {
+      final cubits = world();
+      final blocked = okStatus().copyWith(
+        blockedChannels: const [
+          (id: 'prayer_alert_tone_v2', name: 'نغمة الصلاة'),
+        ],
+      );
+      final states = StreamController<ReliabilityState>();
+      addTearDown(states.close);
+      whenListen(
+        cubits.reliability,
+        states.stream,
+        initialState: ReliabilityLoaded(blocked),
+      );
+      await tester.pumpSettings(page(), cubits);
+      await tester.tap(find.text('المغرب'));
+      await tester.pump();
+      verify(() => schedule(any())).called(1);
+      native.add(TestAdhanEvent.blocked);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('تنبيه «نغمة الصلاة» محجوب'), findsOneWidget);
+      states.add(ReliabilityLoaded(okStatus()));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('محجوب'), findsNothing);
+      expect(find.textContaining('غير مسموحة'), findsNothing);
+      expect(find.text('إعادة التجربة'), findsOneWidget);
     });
 
     testWidgets('a blocked category is named and sends nothing', (

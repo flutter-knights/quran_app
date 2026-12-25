@@ -9,7 +9,7 @@ import android.util.Log
 
 object TestAdhan {
 
-    enum class Event(val wire: String) { PLAYING("playing"), SHOWN("shown"), ENDED("ended") }
+    enum class Event(val wire: String) { PLAYING("playing"), SHOWN("shown"), ENDED("ended"), BLOCKED("blocked") }
 
     private const val TAG = "TestAdhan"
 

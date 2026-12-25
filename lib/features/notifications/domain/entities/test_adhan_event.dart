@@ -1,1 +1,1 @@
-enum TestAdhanEvent { playing, shown, ended }
+enum TestAdhanEvent { playing, shown, ended, blocked }

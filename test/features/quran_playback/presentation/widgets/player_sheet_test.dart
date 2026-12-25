@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/pause_cause.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
@@ -306,6 +307,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.downloads.log, ['delete $key']);
       expect(row, findsOneWidget);
+    });
+
+    testWidgets('the question stays with the surah it was asked for', (
+      tester,
+    ) async {
+      final h = await open(tester, downloads: {key: const SurahDownloaded()});
+      await tester.tap(find.byKey(const ValueKey('player-download')));
+      await tester.pumpAndSettle();
+      h.player.show(
+        h.player.state.copyWith(
+          currentAyah: const AyahIdentifier(surah: 19, ayah: 1),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_text('حذف التنزيل'));
+      await tester.pumpAndSettle();
+      expect(h.downloads.log, ['delete $key']);
     });
 
     testWidgets('a deletion that fails says so in the same place', (

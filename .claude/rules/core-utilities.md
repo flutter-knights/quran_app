@@ -14,7 +14,7 @@ Check here before writing a helper. Keep these free of widgets and feature impor
 - **`surahHasBasmala(surah)`** (`basmala_helpers.dart`): true for every surah except 1 and 9. **`verseWithoutBasmala(surah, ayah)`** (same file): the `quran` package's verse (`quran-1.4.1/`, simple script) without the basmala it puts before ayah 1, for the search index and the adhkar passages. An ayah copied or shared uses `uthmaniText`.
 - **`String.toIndicNumerals(localeCode)`** (`numeral_helpers.dart`) and **`Object.toLocalized(context)`** (`locale_helpers.dart`): ASCII → Arabic-Indic digits when the locale is Arabic. Never hand-roll the digit map again. **`toAsciiDigits(String)`** folds Arabic-Indic digits back before parsing user input.
 - **`context.isArabic`**, **`context.langCode`**, **`joined(context, parts)`** (joins the non-null parts with «، » or ", "), **`surahDisplayName(context, surah)`** (`locale_helpers.dart`).
-- **`String.removeTimeZone()`**, **`String.gregorianDate()`** (`time_helpers.dart`): parsing of the prayer times API.
+- **`String.clockTime()`** (`HH:mm`, throws on anything else), **`String.utcOffset()`** (minutes, null without an offset), **`String.gregorianDate()`** (`time_helpers.dart`): parsing of the prayer times API.
 
 ## Localization and prayer (`core/localization/`, `core/prayer/`)
 - **`PendingS`**, **`Counted`**, **`DayWording`**: strings, counted nouns and dates, see `localization.md`.

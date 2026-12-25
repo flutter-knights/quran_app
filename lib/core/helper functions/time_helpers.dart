@@ -1,12 +1,10 @@
+final _clock = RegExp(r'(?:^|T)(\d\d:\d\d)');
 final _offset = RegExp(r'([+-])(\d\d):?(\d\d)$');
 
 extension StringTimes on String {
-  String clockTime() {
-    final date = indexOf('T');
-    return date < 0
-        ? split(' ').first
-        : substring(date + 1).split(':').take(2).join(':');
-  }
+  String clockTime() =>
+      _clock.firstMatch(this)?[1] ??
+      (throw FormatException('not a time', this));
 
   int? utcOffset() {
     final found = _offset.firstMatch(this);

@@ -44,6 +44,26 @@ void main() {
     );
   });
 
+  test('just after midnight it can still be the Isha of the evening', () {
+    const north = {
+      PrayerName.fajr: '02:40',
+      PrayerName.sunrise: '04:30',
+      PrayerName.dhuhr: '13:10',
+      PrayerName.asr: '17:30',
+      PrayerName.maghrib: '21:50',
+      PrayerName.isha: '00:20',
+    };
+    final next = nextAlert(
+      now: DateTime(2026, 12, 25, 0, 10),
+      today: north,
+      alerts: all,
+    )!;
+    expect(
+      (next.prayer, next.at),
+      (PrayerName.isha, DateTime(2026, 12, 25, 0, 20)),
+    );
+  });
+
   test('is null when every prayer is off or times cannot be read', () {
     expect(
       at(

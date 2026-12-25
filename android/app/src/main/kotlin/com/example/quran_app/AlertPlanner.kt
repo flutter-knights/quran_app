@@ -46,6 +46,8 @@ object AlertPlanner {
     private val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
 
     private val CANONICAL = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
+    private val EVENING = setOf("maghrib", "isha")
+    private const val EVENING_ENDS_HOUR = 6
     private val DATE = Regex("""(\d{4})-(\d{2})-(\d{2})""")
     private val TIME = Regex("""(\d{1,2}):(\d{2})""")
 
@@ -95,9 +97,10 @@ object AlertPlanner {
         } catch (e: DateTimeException) {
             return null
         }
+        val afterMidnight = prayer in EVENING && hour < EVENING_ENDS_HOUR
         return Calendar.getInstance(zone).apply {
             clear()
-            set(year.toInt(), month.toInt() - 1, dom.toInt(), hour, minute, 0)
+            set(year.toInt(), month.toInt() - 1, dom.toInt() + if (afterMidnight) 1 else 0, hour, minute, 0)
         }.timeInMillis
     }
 
@@ -112,7 +115,8 @@ object AlertPlanner {
 
     private fun window(sorted: List<Day>, now: Long, zone: TimeZone, live: (Day) -> Boolean): List<Day> {
         val c = Calendar.getInstance(zone).apply { timeInMillis = now - LATE_THRESHOLD_MS }
-        val start = LocalDate.of(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)).toEpochDay()
+        val today = LocalDate.of(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)).toEpochDay()
+        val start = if (sorted.any { epochDay(it.date) == today - 1 && live(it) }) today - 1 else today
         return sorted.filter { d -> epochDay(d.date)?.let { it - start in 0L until CODE_DAYS } == true && live(d) }.take(MAX_DAYS)
     }
 

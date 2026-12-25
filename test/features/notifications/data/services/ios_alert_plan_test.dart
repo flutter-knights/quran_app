@@ -6,7 +6,7 @@ import 'package:quran_app/features/notifications/data/services/ios_alert_plan.da
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 
-PrayerTimes dayOn(int day, {String fajr = '04:52'}) {
+PrayerTimes dayOn(int day, {String fajr = '04:52', String isha = '18:16'}) {
   final key = '$day-11-2026';
   return PrayerTimes(
     key: key,
@@ -16,7 +16,7 @@ PrayerTimes dayOn(int day, {String fajr = '04:52'}) {
       PrayerName.dhuhr: '11:41',
       PrayerName.asr: '14:39',
       PrayerName.maghrib: '16:58',
-      PrayerName.isha: '18:16',
+      PrayerName.isha: isha,
     },
     date: Date(
       month: '',
@@ -142,6 +142,38 @@ void main() {
       expect(reqs.any((r) => r.id == 2 || r.id == 202), isFalse);
     },
   );
+
+  test('an Isha after midnight rings at the end of its own evening', () {
+    List<DateTime> at(List<PrayerTimes> days, DateTime now) => [
+      for (final request in planIosAlerts(
+        days: days,
+        alerts: {
+          PrayerName.isha: const PrayerAlert(
+            reminderEnabled: true,
+            reminderMinutes: 10,
+          ),
+        },
+        localeCode: 'ar',
+        now: now,
+      ))
+        request.at,
+    ];
+    expect(
+      at([
+        dayOn(15, isha: '23:59'),
+        dayOn(16, isha: '00:05'),
+      ], DateTime(2026, 11, 15, 12)),
+      [
+        DateTime(2026, 11, 15, 23, 59),
+        DateTime(2026, 11, 15, 23, 49),
+        DateTime(2026, 11, 17, 0, 5),
+        DateTime(2026, 11, 16, 23, 55),
+      ],
+    );
+    expect(at([dayOn(15, isha: '00:20')], DateTime(2026, 11, 16, 0, 15)), [
+      DateTime(2026, 11, 16, 0, 20),
+    ]);
+  });
 
   test('past triggers are skipped on the first day', () {
     final reqs = planIosAlerts(

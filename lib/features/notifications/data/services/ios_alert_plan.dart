@@ -84,7 +84,7 @@ List<IosAlertRequest> planIosAlerts({
     final timings = byDate[date]!.timings;
     final dayRequests = <IosAlertRequest>[];
     for (final (index, prayer, alert) in active) {
-      final at = _timeOn(date, timings[prayer]);
+      final at = _timeOn(date, prayer, timings[prayer]);
       if (at == null) continue;
       final id = dayIndex * _idsPerDay + index;
       final name = prayerNameLabel(
@@ -172,12 +172,19 @@ DateTime? _parseDate(String ddMMyyyy) {
   return date;
 }
 
-DateTime? _timeOn(DateTime date, String? hhmm) {
+DateTime? _timeOn(DateTime date, PrayerName prayer, String? hhmm) {
   final parts = hhmm?.split(':');
   if (parts == null || parts.length != 2) return null;
   final hour = int.tryParse(parts[0]);
   final minute = int.tryParse(parts[1]);
   if (hour == null || minute == null) return null;
   if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
-  return DateTime(date.year, date.month, date.day, hour, minute);
+  final afterMidnight = hour < 6 && prayer.index >= PrayerName.maghrib.index;
+  return DateTime(
+    date.year,
+    date.month,
+    date.day + (afterMidnight ? 1 : 0),
+    hour,
+    minute,
+  );
 }

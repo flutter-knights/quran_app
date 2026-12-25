@@ -63,17 +63,25 @@ class ReliabilityStatus extends Equatable {
        blockedStripChannel = null;
 
   static const _channelIds = {
-    PrayerSound.adhan: 'prayer_adhan_channel',
-    PrayerSound.tone: 'prayer_alert_tone_v2',
-    PrayerSound.vibrate: 'prayer_alert_vibrate_v2',
-    PrayerSound.silent: 'prayer_alert_silent_v2',
+    PrayerSound.adhan: ['prayer_adhan_channel', 'prayer_alert_tone_v2'],
+    PrayerSound.tone: ['prayer_alert_tone_v2'],
+    PrayerSound.vibrate: ['prayer_alert_vibrate_v2'],
+    PrayerSound.silent: ['prayer_alert_silent_v2'],
   };
 
   bool get batteryMatters => isXiaomi || !usesAlarmClock;
 
-  BlockedChannel? blockedChannelOf(PrayerSound sound) => blockedChannels
-      .where((channel) => channel.id == _channelIds[sound])
-      .firstOrNull;
+  List<BlockedChannel> _blockedOf(PrayerSound sound) => [
+    for (final id in _channelIds[sound]!)
+      ...blockedChannels.where((channel) => channel.id == id),
+  ];
+
+  BlockedChannel? blockedChannelOf(PrayerSound sound) =>
+      _blockedOf(sound).firstOrNull;
+
+  bool blocks(PrayerSound sound) =>
+      !notificationsEnabled ||
+      _blockedOf(sound).length == _channelIds[sound]!.length;
 
   ReliabilityStatus copyWith({
     bool? notificationsEnabled,
