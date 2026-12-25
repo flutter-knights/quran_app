@@ -65,7 +65,7 @@ class PrayerStringsTest {
             assertEquals("تذكير $name", arabic["reminder_title_$label"])
             assertEquals("اقتربت صلاة $name", arabic["reminder_body_$label"])
             val title = english.getValue("adhan_title_$label")
-            assertEquals("It is time for the ${title.replace("’", "")} prayer", english["adhan_body_$label"])
+            assertEquals("It is time for the $title prayer", english["adhan_body_$label"])
             assertEquals("$title reminder", english["reminder_title_$label"])
             assertEquals("$title is near", english["reminder_body_$label"])
         }
