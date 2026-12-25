@@ -432,7 +432,6 @@ class _Pick extends StatelessWidget {
             outside ? s.pick_oneSurah : s.pick_hint,
             role: TextRole.caption,
             color: context.furqan.ink2,
-            maxLines: 2,
           ),
         ],
       ),

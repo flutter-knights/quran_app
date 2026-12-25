@@ -24,26 +24,24 @@ class LastReadSaver {
 
   Timer? _timer;
   DateTime? _known;
-  bool _changed = false;
 
   void _write() {
     final c = readCurrent();
     final at = now();
     _known = at;
-    _changed = false;
     persist(LastRead(page: c.page, ayah: c.ayah, updatedAt: at));
   }
 
   void schedule() {
     if (_guarded) return;
-    _changed = true;
     _timer?.cancel();
-    _timer = Timer(debounce, flush);
+    _timer = Timer(debounce, _write);
   }
 
   void flush() {
+    final changed = _timer?.isActive ?? false;
     _timer?.cancel();
-    if (!_guarded && (_changed || !_overtaken)) _write();
+    if (!_guarded && (changed || !_overtaken)) _write();
   }
 
   bool get _overtaken {
@@ -51,8 +49,6 @@ class LastReadSaver {
     final known = _known;
     return stored != null && (known == null || stored.isAfter(known));
   }
-
-  void touch() => _changed = true;
 
   void onManualTurn() => _guarded = false;
 

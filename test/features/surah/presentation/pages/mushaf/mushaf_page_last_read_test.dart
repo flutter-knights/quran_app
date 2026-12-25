@@ -106,6 +106,23 @@ void main() {
     expect(saved!.page, 295);
   });
 
+  testWidgets('a step of the tafsir to the next page does too', (tester) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 294, origin: MushafOrigin.jump),
+      last: stored,
+      act: (h) async {
+        h.mushaf.select(id(18, 15));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('slot-tafsir')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('tafsir-next')));
+        await tester.pumpAndSettle();
+      },
+    );
+    expect((saved!.page, saved.ayah), (295, id(18, 16)));
+  });
+
   testWidgets('with nothing read yet a jump is the first place', (
     tester,
   ) async {
@@ -169,12 +186,14 @@ void main() {
     Future<LastRead?> after(
       WidgetTester tester, [
       Future<void> Function(MushafHarness h)? act,
+      Future<void> Function(MushafHarness h)? before,
     ]) async {
       final h = await pumpMushafPage(
         tester,
         const MushafArgs(page: 100),
         stored: stored,
       );
+      await before?.call(h);
       await tester.pump(const Duration(seconds: 1));
       h.repo
         ..saved = null
@@ -189,6 +208,19 @@ void main() {
 
     testWidgets('stays when this one closes untouched', (tester) async {
       expect(await after(tester), isNull);
+    });
+
+    testWidgets('stays when an ayah was opened here before it', (tester) async {
+      final saved = await after(tester, null, (h) async {
+        for (final ayah in [140, 141]) {
+          await tester.pump(const Duration(seconds: 1));
+          h.mushaf.select(id(4, ayah));
+          await tester.pumpAndSettle();
+          h.mushaf.clearSelection();
+          await tester.pumpAndSettle();
+        }
+      });
+      expect(saved, isNull);
     });
 
     testWidgets('gives way to a page turned here', (tester) async {
@@ -239,6 +271,43 @@ void main() {
         h.playback.recite(id(67, 1));
       });
       expect(saved!.page, 294);
+    });
+
+    testWidgets('a page that catches up with its voice does not write over a '
+        'later place, the next turn on screen does', (tester) async {
+      final h = await pumpMushafPage(
+        tester,
+        const MushafArgs(page: 294),
+        stored: stored,
+      );
+      h.playback.recite(id(18, 15));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('head-search')));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      h.repo
+        ..saved = null
+        ..changes.add(
+          LastRead(
+            page: 312,
+            updatedAt: DateTime.now().add(const Duration(minutes: 1)),
+          ),
+        );
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 295);
+      await tester.pump(const Duration(seconds: 1));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(h.repo.saved, isNull);
+      h.playback.recite(id(18, 21));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 296);
+      await tester.pump(const Duration(seconds: 1));
+      expect(h.repo.saved!.page, 296);
+      await closeReader(tester);
     });
 
     testWidgets('a chosen ayah that is recited does not write over a later '

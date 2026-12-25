@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
@@ -9,6 +12,8 @@ import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
 import 'package:quran_app/core/helper%20functions/basmala_helpers.dart';
 import 'package:quran_app/core/utils/uthmani_text.dart';
+import 'package:quran_app/features/ayah_share/presentation/cubit/ayah_share_cubit.dart';
+import 'package:quran_app/features/ayah_share/presentation/widgets/ayah_share_sheet.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
@@ -26,6 +31,7 @@ import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
 import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
 
 import '../../../../../support/fonts.dart';
+import '../../../../ayah_share/ayah_share_fakes.dart';
 import '../../../../bookmarks/place_fakes.dart';
 import '../../../../tafsir/tafsir_fakes.dart';
 import '../../../mushaf_bounds_fixture.dart';
@@ -585,6 +591,69 @@ void main() {
       await closeReader(tester);
     });
 
+    testWidgets('a tap on its notification closes the open ayah', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 15));
+      await tester.pumpAndSettle();
+      await hold(tester, 294, id(18, 9));
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      expect(key('tafsir-text'), findsOneWidget);
+      nowPlayingResume.add(null);
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 295);
+      expect(h.mushaf.state.selectedAyah, isNull);
+      expect(key('tafsir-text'), findsNothing);
+      expect(key('slot-player'), findsOneWidget);
+      h.playback.recite(firstOf(296));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 296);
+      await closeReader(tester);
+    });
+
+    testWidgets('a tap on its notification does not drop a video in the '
+        'making', (tester) async {
+      final share = registerFakeAyahShare();
+      addTearDown(GetIt.instance.unregister<AyahShareCubit>);
+      share.composeReel.completer = Completer();
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      h.mushaf.select(id(18, 10));
+      await tester.pumpAndSettle();
+      Future<void> press(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 80));
+        }
+      }
+
+      final router = GoRouter.of(tester.element(find.byType(ReaderSlot)));
+      await press(key('slot-more'));
+      await press(find.text('مشاركة'));
+      await press(find.text('فيديو'));
+      await press(find.text('مشاركة الفيديو'));
+      expect(find.text('جارٍ تجهيز الفيديو'), findsOneWidget);
+      openNowPlaying(router, id(18, 9));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('إيقاف تجهيز الفيديو؟'), findsOneWidget);
+      expect(share.composeReel.cancels, 0);
+      expect(h.mushaf.state.selectedAyah, id(18, 10));
+      await press(key('reel-stop'));
+      expect(share.composeReel.cancels, 1);
+      await press(find.text('مشاركة'));
+      expect(find.byType(AyahShareSheet), findsOneWidget);
+      openNowPlaying(router, id(18, 9));
+      await tester.pumpAndSettle();
+      expect(find.byType(AyahShareSheet), findsNothing);
+      expect(h.mushaf.state.selectedAyah, isNull);
+      expect(key('slot-player'), findsOneWidget);
+      await closeReader(tester);
+    });
+
     testWidgets('a page turned early is followed again once it is reached', (
       tester,
     ) async {
@@ -629,10 +698,14 @@ void main() {
       await tester.pumpAndSettle();
       h.mushaf.select(id(18, 12));
       await tester.pumpAndSettle();
-      expect(h.mushaf.state.followPlayback, isFalse);
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 294);
+      expect(h.mushaf.state.selectedAyah, id(18, 12));
       expect(key('slot-toggle'), findsOneWidget);
       await tap(tester, key('head-close'));
-      expect(h.mushaf.state.followPlayback, isTrue);
+      expect(h.mushaf.state.currentPage, 295);
+      expect(key('slot-follow'), findsNothing);
       await closeReader(tester);
     });
 
@@ -671,6 +744,102 @@ void main() {
       expect(key('slot-loading'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await closeReader(tester);
+    });
+
+    group('that is still loading', () {
+      Future<MushafHarness> asked(WidgetTester tester) async {
+        final h = await pumpMushafPage(tester, kahf);
+        h.playback.slow = true;
+        h.mushaf.select(id(18, 9));
+        await tester.pumpAndSettle();
+        await tap(tester, key('slot-listen'));
+        expect(key('slot-loading'), findsOneWidget);
+        return h;
+      }
+
+      testWidgets('does not pull a page turned by hand back', (tester) async {
+        final h = await asked(tester);
+        await turn(tester);
+        h.playback.sound();
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 295);
+        expect(find.text('العودة إلى الآية المتلوّة'), findsOneWidget);
+        await tap(tester, key('slot-follow'));
+        expect(h.mushaf.state.currentPage, 294);
+        await closeReader(tester);
+      });
+
+      testWidgets('waits for an ayah opened before the first sound', (
+        tester,
+      ) async {
+        final h = await asked(tester);
+        await hold(tester, 294, id(18, 12));
+        h.playback.sound();
+        await tester.pumpAndSettle();
+        h.playback.recite(id(18, 16));
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 294);
+        expect(h.mushaf.state.selectedAyah, id(18, 12));
+        await tap(tester, key('tafsir-close'));
+        expect(h.mushaf.state.currentPage, 294);
+        await tap(tester, key('head-close'));
+        expect(h.mushaf.state.currentPage, 295);
+        await closeReader(tester);
+      });
+
+      testWidgets('is left by a turn even when it fails and is tried again', (
+        tester,
+      ) async {
+        final h = await asked(tester);
+        h.playback.fail();
+        await tester.pumpAndSettle();
+        await turn(tester);
+        h.playback.sound();
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 295);
+        expect(key('slot-follow'), findsOneWidget);
+        await closeReader(tester);
+      });
+
+      testWidgets('is named by the slot in place of the one before it', (
+        tester,
+      ) async {
+        final h = await pumpMushafPage(tester, kahf);
+        h.playback.recite(id(18, 9));
+        await tester.pumpAndSettle();
+        await turn(tester);
+        h.playback.slow = true;
+        h.mushaf.select(id(18, 17));
+        await tester.pumpAndSettle();
+        await tap(tester, key('slot-more'));
+        await tap(tester, find.text('استماع من هنا'));
+        await turn(tester);
+        expect(find.text('الآية ١٧'), findsOneWidget);
+        expect(find.text('صفحة ٢٩٥'), findsOneWidget);
+        await tap(tester, key('slot-follow'));
+        expect(h.mushaf.state.currentPage, 295);
+        await closeReader(tester);
+      });
+
+      for (final (where, args, page) in [
+        ('another page', kahf, 294),
+        ('its own page', const MushafArgs(page: 562), 562),
+      ]) {
+        testWidgets('from elsewhere leaves a reader opened on $where', (
+          tester,
+        ) async {
+          final playback = FakePlayback()..slow = true;
+          await playback.playRange(start: id(67, 1), end: id(67, 30));
+          final h = await pumpMushafPage(tester, args, playback: playback);
+          if (page == 562) await turn(tester);
+          final at = h.mushaf.state.currentPage;
+          h.playback.sound();
+          await tester.pumpAndSettle();
+          expect(h.mushaf.state.currentPage, at);
+          expect(key('slot-follow'), findsOneWidget);
+          await closeReader(tester);
+        });
+      }
     });
 
     testWidgets('streaming ends with one download offer', (tester) async {
@@ -716,19 +885,110 @@ void main() {
       await closeReader(tester);
     });
 
-    testWidgets('a recited ayah that was chosen does not carry it away', (
-      tester,
-    ) async {
+    for (final chosen in [false, true]) {
+      testWidgets('its own recitation is followed again on the way back'
+          '${chosen ? ', with the ayah chosen' : ''}', (tester) async {
+        final h = await pumpMushafPage(tester, kahf);
+        h.playback.recite(id(18, 15));
+        await tester.pumpAndSettle();
+        if (chosen) h.mushaf.select(id(18, 15));
+        await tester.pumpAndSettle();
+        await tap(tester, key('head-search'));
+        h.playback.recite(id(18, 16));
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 294);
+        await back(tester);
+        expect(h.mushaf.state.currentPage, 295);
+        expect(artOf(tester, 295).left, greaterThan(0));
+        expect(h.mushaf.state.selectedAyah, chosen ? id(18, 16) : null);
+        expect(key('slot-follow'), findsNothing);
+        h.playback.recite(firstOf(296));
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 296);
+        await closeReader(tester);
+      });
+
+      testWidgets('a new recitation started there leaves its page'
+          '${chosen ? ' and closes the ayah recited before' : ''}', (
+        tester,
+      ) async {
+        final h = await pumpMushafPage(tester, kahf);
+        await h.playback.playRange(start: id(18, 15), end: id(18, 110));
+        await tester.pumpAndSettle();
+        if (chosen) h.mushaf.select(id(18, 15));
+        await tester.pumpAndSettle();
+        await tap(tester, key('head-search'));
+        await h.playback.playRange(start: id(67, 1), end: id(67, 30));
+        await tester.pumpAndSettle();
+        await back(tester);
+        expect(h.mushaf.state.currentPage, 294);
+        expect(h.mushaf.state.selectedAyah, isNull);
+        expect(key('slot-follow'), findsOneWidget);
+        await closeReader(tester);
+      });
+    }
+
+    for (final leave in ['back', 'home']) {
+      testWidgets('it can be left at once by $leave', (tester) async {
+        final h = await pumpMushafPage(tester, kahf);
+        leave == 'back'
+            ? await tap(tester, key('head-back'))
+            : GoRouter.of(
+                tester.element(key('head-back')),
+              ).go(AppRouter.homePath);
+        await tester.pumpAndSettle();
+        h.playback.recite(id(67, 1));
+        await tester.pumpAndSettle();
+        expect(find.text('at ${AppRouter.homePath}'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a page left by hand there stays left', (tester) async {
       final h = await pumpMushafPage(tester, kahf);
-      h.playback.recite(id(18, 15));
-      h.mushaf.select(id(18, 15));
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await turn(tester);
+      await tap(tester, key('head-search'));
+      h.playback.recite(id(18, 10));
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(h.mushaf.state.currentPage, 295);
+      expect(key('slot-follow'), findsOneWidget);
+      await closeReader(tester);
+    });
+
+    testWidgets('an ayah left open goes on holding the page', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      h.mushaf.select(id(18, 12));
       await tester.pumpAndSettle();
       await tap(tester, key('head-search'));
       h.playback.recite(id(18, 16));
       await tester.pumpAndSettle();
       await back(tester);
       expect(h.mushaf.state.currentPage, 294);
-      expect(h.mushaf.state.selectedAyah, isNull);
+      expect(h.mushaf.state.selectedAyah, id(18, 12));
+      await tap(tester, key('head-close'));
+      expect(h.mushaf.state.currentPage, 295);
+      await closeReader(tester);
+    });
+
+    testWidgets('a recitation from there that passes its page does not take '
+        'it along', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.mushaf.select(id(18, 12));
+      await tester.pumpAndSettle();
+      await tap(tester, key('head-search'));
+      await h.playback.playRange(start: id(18, 1), end: id(18, 110));
+      for (final ayah in [11, 12, 13, 16]) {
+        h.playback.recite(id(18, ayah));
+        await tester.pumpAndSettle();
+      }
+      await back(tester);
+      expect(h.mushaf.state.currentPage, 294);
+      expect(h.mushaf.state.selectedAyah, id(18, 12));
+      await tap(tester, key('head-close'));
+      expect(h.mushaf.state.currentPage, 294);
       expect(key('slot-follow'), findsOneWidget);
       await closeReader(tester);
     });

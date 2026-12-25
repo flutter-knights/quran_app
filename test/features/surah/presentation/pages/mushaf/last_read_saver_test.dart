@@ -89,7 +89,7 @@ void main() {
     saver.flush();
     expect(saved, hasLength(2));
     saver
-      ..touch()
+      ..schedule()
       ..flush();
     expect(saved, hasLength(3));
   });

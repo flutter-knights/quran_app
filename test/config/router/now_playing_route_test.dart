@@ -36,6 +36,11 @@ void main() {
           path: AppRouter.bookmarksPath,
           builder: (_, _) => const Text('bookmarks'),
         ),
+        GoRoute(
+          path: AppRouter.searchPath,
+          builder: (_, _) =>
+              const PopScope(canPop: false, child: Text('search')),
+        ),
       ],
     );
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -105,6 +110,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(depth(), readerDepth);
     expect(find.text('sheet'), findsNothing);
+    expect(find.text('mushaf'), findsOneWidget);
+    expect(resumes, 1);
+  });
+
+  Future<void> sheet(WidgetTester tester, Widget child) async {
+    await pumpRouter(tester);
+    router.push(AppRouter.mushafPath);
+    await tester.pumpAndSettle();
+    unawaited(
+      showModalBottomSheet<void>(
+        context: tester.element(find.text('mushaf')),
+        useRootNavigator: true,
+        builder: (_) => child,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a sheet that must not close stays and asks its own question', (
+    tester,
+  ) async {
+    var asked = 0;
+    await sheet(
+      tester,
+      PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) => asked++,
+        child: const Text('preparing'),
+      ),
+    );
+    openNowPlaying(router, playing);
+    await tester.pumpAndSettle();
+    expect(find.text('preparing'), findsOneWidget);
+    expect((asked, resumes), (1, 0));
+  });
+
+  testWidgets('a sheet that is only one step in closes', (tester) async {
+    var inside = true;
+    await sheet(
+      tester,
+      StatefulBuilder(
+        builder: (_, setState) => PopScope(
+          canPop: !inside,
+          onPopInvokedWithResult: (popped, _) {
+            if (!popped) setState(() => inside = false);
+          },
+          child: const Text('options'),
+        ),
+      ),
+    );
+    openNowPlaying(router, playing);
+    await tester.pumpAndSettle();
+    expect(find.text('options'), findsNothing);
+    expect(resumes, 1);
+  });
+
+  testWidgets('a page with an open part closes at once', (tester) async {
+    await pumpRouter(tester);
+    router.push(AppRouter.mushafPath);
+    await tester.pumpAndSettle();
+    router.push(AppRouter.searchPath);
+    await tester.pumpAndSettle();
+    openNowPlaying(router, playing);
+    await tester.pumpAndSettle();
     expect(find.text('mushaf'), findsOneWidget);
     expect(resumes, 1);
   });

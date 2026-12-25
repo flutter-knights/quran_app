@@ -104,18 +104,15 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   late final int _memoryBefore;
   late final List<StreamSubscription<void>> _subs;
   Timer? _noticeTimer;
-  int? _resumeOn;
   int? _streamed;
 
+  late final _router = GoRouter.of(context).routerDelegate;
   late final _route = GoRouterState.of(context).pageKey;
 
   BuildContext get _inner => _ground.currentContext ?? context;
 
   bool get _isShown =>
-      GoRouter.of(
-        context,
-      ).routerDelegate.currentConfiguration.matches.last.pageKey ==
-      _route;
+      _router.currentConfiguration.matches.last.pageKey == _route;
 
   @override
   void initState() {
@@ -126,11 +123,10 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _settings = context.read();
     _tafsir = context.read();
     _controls = ValueNotifier(_playback.state.nowPlaying == null);
-    final opened = _mushaf.state;
-    if (opened.selectedAyah != null &&
-        !opened.followPlayback &&
-        _mushaf.playingPage == opened.currentPage) {
-      _resumeOn = opened.currentPage;
+    _onAsked();
+    final reciting = _mushaf.playingPage;
+    if (reciting != null && reciting != _mushaf.state.currentPage) {
+      _mushaf.stopFollow();
     }
     if (_settings.state.settingsModel.keepScreenOn) {
       widget.screenWake.hold(this, on: true);
@@ -144,20 +140,21 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       persist: (v) => _lastRead.save(v).catchError((_) {}),
       guarded:
           widget.args.origin == MushafOrigin.jump && _lastRead.state != null,
-    );
+    )..schedule();
     _subs = [
       nowPlayingResume.stream.listen((_) {
-        if (_isShown) _mushaf.resumeFollow();
+        if (!_isShown) return;
+        _mushaf
+          ..clearSelection()
+          ..resumeFollow();
+        _endPick();
       }),
-      _playback.stream
-          .where((s) => !s.isLoading && !s.isPlaying)
-          .listen((_) => _mushaf.cancelFollowTarget()),
+      _playback.stream.listen((_) => _onAsked()),
       _mushaf.stream.map((s) => s.currentPage).distinct().listen((page) {
-        if (!mounted) return;
-        _saver.schedule();
-        _keepNear(page);
+        if (mounted) _keepNear(page);
       }),
     ];
+    _router.addListener(_onRoute);
     WidgetsBinding.instance
       ..addObserver(this)
       ..addPostFrameCallback((_) {
@@ -193,6 +190,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _router.removeListener(_onRoute);
     _saver
       ..flush()
       ..dispose();
@@ -281,7 +279,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   void _setPageFromView(int page) {
     final manual = _turns.isManual(page);
-    if (manual) _saver.onManualTurn();
+    if (manual) {
+      _saver
+        ..onManualTurn()
+        ..schedule();
+    }
     _mushaf.setPage(page, byUser: manual);
   }
 
@@ -322,31 +324,40 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   void _jump(int page, {AyahIdentifier? focus}) {
     _saver.onJump();
-    _resumeOn = null;
     final turn = _turns.begin(page);
     _mushaf.jumpTo(page, focus: focus);
     _moveTo(page, animate: false);
     _land(turn);
   }
 
-  void _onFollow(MushafState state) {
+  void _follow({bool returning = false}) {
+    final state = _mushaf.state;
+    final selected = state.selectedAyah;
+    final waits =
+        !_isShown ||
+        _picking.value != null ||
+        selected != null && selected != state.playingAyah;
+    if (waits) return;
+    final reciting = _mushaf.playingPage;
+    if (reciting == state.currentPage) return _mushaf.resumeFollow();
     final target = nextFollowAction(
       followPlayback: state.followPlayback,
       currentPage: state.currentPage,
-      playingPage: _mushaf.playingPage,
+      playingPage: reciting,
     );
-    if (target == null) return _followHere(state);
-    if (_isShown) return _guided(target, animate: true);
-    if (state.selectedAyah == state.playingAyah) _mushaf.clearSelection();
-    _mushaf.stopFollow();
+    if (target == null) return;
+    _guided(target, animate: !returning);
+    if (!returning) _saver.schedule();
   }
 
-  void _followHere(MushafState state) {
-    if (_picking.value == null &&
-        state.selectedAyah == null &&
-        _mushaf.playingPage == state.currentPage) {
-      _mushaf.resumeFollow();
-    }
+  void _onRoute() {
+    if (_isShown) _follow(returning: true);
+  }
+
+  void _onAsked() => _mushaf.awaitAyah(_playback.state.requestedAyah);
+
+  void _onNewRecitation() {
+    if (!_isShown) _mushaf.stopFollow();
   }
 
   void _onSelection(MushafState state) {
@@ -354,27 +365,15 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (selected == null) {
       _tafsirOpen.value = false;
       _tafsir.cancel();
-      if (_resumeOn == state.currentPage && _picking.value == null) {
-        _mushaf.resumeFollow();
-      } else {
-        _followHere(state);
-      }
-      _resumeOn = null;
       return;
     }
-    if (_isShown) _saver.touch();
+    if (_isShown) _saver.schedule();
     if (selected.ayah == 0) {
       _tafsirOpen.value = false;
       _tafsir.cancel();
     }
     if (_tafsirOpen.value) _tafsir.load(selected);
-    if (state.playingAyah == null) return;
-    if (selected != state.playingAyah) {
-      if (state.followPlayback) _resumeOn = state.currentPage;
-      _mushaf.stopFollow();
-    } else if (!state.followPlayback) {
-      _mushaf.resumeFollow();
-    }
+    if (selected == state.playingAyah) _mushaf.resumeFollow();
   }
 
   void _onPlayback(PlaybackState state) {
@@ -390,7 +389,9 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     AyahIdentifier? target() {
       final state = _mushaf.state;
       return state.selectedAyah ??
-          (state.followPlayback ? state.playingAyah : null);
+          (state.followPlayback && _picking.value == null
+              ? state.playingAyah
+              : null);
     }
 
     final ayah = target();
@@ -576,7 +577,6 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   }
 
   void _play(AyahIdentifier start, AyahIdentifier end) {
-    _resumeOn = null;
     _mushaf
       ..followFrom(start)
       ..clearSelection();
@@ -633,22 +633,20 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   void _beginPick(RangeDraft draft) {
     _hush();
-    _mushaf
-      ..clearSelection()
-      ..stopFollow();
     _picking.begin(draft);
+    _mushaf.clearSelection();
   }
 
   void _endPick() {
     _picking.end();
-    _followHere(_mushaf.state);
+    _follow();
   }
 
   void _applyPick() {
     final draft = _picking.value!.draft;
-    _endPick();
     final waiting = _playback.state.nowPlaying == null;
     if (_playback.applyRange(draft)) _followNew();
+    _endPick();
     if (waiting) _openPlayer(draft: draft);
   }
 
@@ -783,9 +781,10 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       child: Theme(
         data: furqanTheme(paper.colors.controls),
         child: _Listeners(
-          onFollow: _onFollow,
+          onFollow: _follow,
           onSelection: _onSelection,
           onPlayback: _onPlayback,
+          onNewRecitation: _onNewRecitation,
           onReveal: _reveal,
           onKeepAwake: (on) => widget.screenWake.hold(this, on: on),
           child: _BackScope(
@@ -907,6 +906,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                   frame: frame,
                   tafsirOpen: _tafsirOpen,
                   slotHeight: _slotHeight,
+                  picking: _picking,
                   extraLines: () => _extraLines(frame),
                   child: Directionality(
                     textDirection: TextDirection.rtl,
@@ -957,7 +957,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final low = _isLow(context);
     final spoken = MediaQuery.accessibleNavigationOf(context);
     final state = context.watch<MushafCubit>().state;
-    final playing = context.select((PlaybackCubit p) => p.state.nowPlaying);
+    final playing = context.select((PlaybackCubit p) => p.state.displayedAyah);
     final (hintSeen, downloadHintSeen) = context.select(
       (SettingsCubit c) => (
         c.state.settingsModel.hintSeen,
@@ -1168,14 +1168,16 @@ class _Listeners extends StatelessWidget {
     required this.onFollow,
     required this.onSelection,
     required this.onPlayback,
+    required this.onNewRecitation,
     required this.onReveal,
     required this.onKeepAwake,
     required this.child,
   });
 
-  final ValueChanged<MushafState> onFollow;
+  final VoidCallback onFollow;
   final ValueChanged<MushafState> onSelection;
   final ValueChanged<PlaybackState> onPlayback;
+  final VoidCallback onNewRecitation;
   final VoidCallback onReveal;
   final ValueChanged<bool> onKeepAwake;
   final Widget child;
@@ -1186,8 +1188,9 @@ class _Listeners extends StatelessWidget {
       BlocListener<MushafCubit, MushafState>(
         listenWhen: (a, b) =>
             a.playingAyah != b.playingAyah ||
+            a.selectedAyah != b.selectedAyah ||
             (!a.followPlayback && b.followPlayback),
-        listener: (_, state) => onFollow(state),
+        listener: (_, _) => onFollow(),
       ),
       BlocListener<MushafCubit, MushafState>(
         listenWhen: (a, b) => a.selectedAyah != b.selectedAyah,
@@ -1204,6 +1207,10 @@ class _Listeners extends StatelessWidget {
             (a.nowPlaying == null) != (b.nowPlaying == null) ||
             a.playedFromNetwork != b.playedFromNetwork,
         listener: (_, state) => onPlayback(state),
+      ),
+      BlocListener<PlaybackCubit, PlaybackState>(
+        listenWhen: startsRecitation,
+        listener: (_, _) => onNewRecitation(),
       ),
       BlocListener<SettingsCubit, SettingsState>(
         listenWhen: (a, b) =>
@@ -1250,6 +1257,7 @@ class _Slide extends StatelessWidget {
     required this.frame,
     required this.tafsirOpen,
     required this.slotHeight,
+    required this.picking,
     required this.extraLines,
     required this.child,
   });
@@ -1257,10 +1265,12 @@ class _Slide extends StatelessWidget {
   final ReaderFrame frame;
   final ValueNotifier<bool> tafsirOpen;
   final ValueNotifier<double> slotHeight;
+  final RangePicking picking;
   final int Function() extraLines;
   final Widget child;
 
   int _lines(MushafState state) {
+    if (picking.value != null) return 0;
     final ayah =
         state.selectedAyah ?? (state.followPlayback ? state.playingAyah : null);
     final covered =
@@ -1281,7 +1291,7 @@ class _Slide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([tafsirOpen, slotHeight]),
+    listenable: Listenable.merge([tafsirOpen, slotHeight, picking]),
     builder: (context, child) => BlocSelector<MushafCubit, MushafState, int>(
       selector: (state) => _lines(state),
       builder: (context, lines) => TweenAnimationBuilder<double>(

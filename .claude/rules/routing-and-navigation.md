@@ -23,7 +23,7 @@ GoRouter, built once in `main.dart` by `createRouter(initialLocation:)` (`lib/co
 
 ## Startup and notification taps
 - There is no splash route: `AppStart` shows `SplashPage` before the router exists, then the app opens on `homePath`, or `onboardingPath` on a first run.
-- `now_playing_route.dart`: `listenNowPlaying` (wired once in `main.dart`) calls `openNowPlaying`. With no reader on the stack it pushes `AppRouter.mushafPath` with `MushafArgs.nowPlaying`; with one, it pops the routes above the reader and fires `nowPlayingResume`, which `MushafPage` answers with `MushafCubit.resumeFollow()`.
+- `now_playing_route.dart`: `listenNowPlaying` (wired once in `main.dart`) calls `openNowPlaying`. With no reader on the stack it pushes `AppRouter.mushafPath` with `MushafArgs.nowPlaying`; with one, it pops the routes above the reader and fires `nowPlayingResume`, which `MushafPage` answers by closing the open ayah or the choice of a passage and following again. A sheet that refuses to close (a video being prepared) stays and asks its own question.
 - `alert_route.dart`: `openAlert(router, AlertDestination)` opens today, the times or the alert status page from a prayer alert.
 
 ## Params via `state.extra`

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/player_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_slot.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
 import '../../../../../support/app_harness.dart';
@@ -30,6 +33,7 @@ Future<MushafHarness> pick(
   AyahIdentifier? playing,
   double textScale = 1,
   String locale = 'ar',
+  bool loading = false,
 }) async {
   final h = await pumpMushafPage(
     tester,
@@ -40,11 +44,13 @@ Future<MushafHarness> pick(
   final at = playing ?? id(18, 10);
   h.playback.push(
     PlaybackState(
-      currentAyah: at,
+      currentAyah: loading ? null : at,
       requestedAyah: at,
       rangeStart: id(at.surah, at.ayah),
       rangeEnd: id(at.surah, at.ayah + 3),
-      isPlaying: true,
+      isPlaying: !loading,
+      isLoading: loading,
+      isWaiting: loading,
     ),
   );
   await tester.pumpAndSettle();
@@ -195,6 +201,59 @@ void main() {
     await closeReader(tester);
   });
 
+  testWidgets('a choice made while the voice loads is not turned away', (
+    tester,
+  ) async {
+    final h = await pick(tester, loading: true);
+    h.playback.sound();
+    await tester.pumpAndSettle();
+    h.playback.recite(id(18, 16));
+    await tester.pumpAndSettle();
+    expect(h.mushaf.state.currentPage, 294);
+    expect(key('pick-apply'), findsOneWidget);
+    await tester.tap(key('pick-cancel'));
+    await tester.pumpAndSettle();
+    expect(h.mushaf.state.currentPage, 295);
+    await closeReader(tester);
+  });
+
+  testWidgets('a passage applied after the voice went on starts on this page', (
+    tester,
+  ) async {
+    final h = await pick(tester, playing: id(18, 15));
+    h.playback.recite(id(18, 16));
+    await tester.pumpAndSettle();
+    expect(h.mushaf.state.currentPage, 294);
+    await tester.tapAt(on(tester, 294, id(18, 12)));
+    await tester.pumpAndSettle();
+    h.playback.slow = true;
+    final pages = <int>[];
+    final sub = h.mushaf.stream.listen((s) => pages.add(s.currentPage));
+    addTearDown(sub.cancel);
+    await tester.tap(key('pick-apply'));
+    await tester.pumpAndSettle();
+    expect(h.playback.playRanges.single.$1, id(18, 12));
+    h.playback.sound();
+    await tester.pumpAndSettle();
+    expect(pages, isNotEmpty);
+    expect(pages, everyElement(294));
+    expect(key('slot-player'), findsOneWidget);
+    await closeReader(tester);
+  });
+
+  testWidgets('the recitation notification ends the choice', (tester) async {
+    final h = await pick(tester);
+    h.playback.recite(id(18, 16));
+    await tester.pumpAndSettle();
+    expect(h.mushaf.state.currentPage, 294);
+    nowPlayingResume.add(null);
+    await tester.pumpAndSettle();
+    expect(key('pick-apply'), findsNothing);
+    expect(h.mushaf.state.currentPage, 295);
+    expect(key('slot-player'), findsOneWidget);
+    await closeReader(tester);
+  });
+
   testWidgets('every ayah says its number and its place in the passage', (
     tester,
   ) async {
@@ -213,12 +272,25 @@ void main() {
     await closeReader(tester);
   });
 
-  for (final (locale, scale) in [('ar', 1.0), ('ar', 2.0), ('en', 2.0)]) {
-    testWidgets('the slot fits in $locale at $scale', (tester) async {
-      await pick(tester, locale: locale, textScale: scale);
-      expect(tester.takeException(), isNull);
-      expect(key('pick-apply').hitTestable(), findsOneWidget);
-      await closeReader(tester);
-    });
+  for (final locale in ['ar', 'en']) {
+    for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+      testWidgets('the slot fits in $locale at $scale', (tester) async {
+        await pick(tester, locale: locale, textScale: scale);
+        expect(tester.takeException(), isNull);
+        expect(key('pick-apply').hitTestable(), findsOneWidget);
+        final texts = find.descendant(
+          of: find.byType(ReaderSlot),
+          matching: find.byType(RichText),
+        );
+        for (final text in tester.renderObjectList<RenderParagraph>(texts)) {
+          expect(
+            text.didExceedMaxLines,
+            isFalse,
+            reason: text.text.toPlainText(),
+          );
+        }
+        await closeReader(tester);
+      });
+    }
   }
 }

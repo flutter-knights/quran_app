@@ -23,6 +23,7 @@ import 'package:quran_app/features/bookmarks/domain/usecases/save_place.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/domain/services/quran_meta_service.dart';
@@ -41,6 +42,7 @@ import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/mushaf_page.dart';
+import 'package:quran_app/features/surah/presentation/utils/current_ayah_notifier.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
 import 'package:quran_app/generated/l10n.dart';
@@ -120,25 +122,40 @@ class FakeScreenWake extends ScreenWake {
 }
 
 class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
-  FakePlayback([super.initial = const PlaybackState()]) {
-    current.value = state.nowPlaying;
-  }
+  FakePlayback([super.initial = const PlaybackState()]);
 
-  final current = ValueNotifier<AyahIdentifier?>(null);
+  late final current = CurrentAyahNotifier(playbackCubit: this);
   final playRanges = <(AyahIdentifier, AyahIdentifier)>[];
   final applied = <RangeDraft>[];
+  var slow = false;
   var stopCalls = 0;
   var pauseCalls = 0;
   var resumeCalls = 0;
   var retryCalls = 0;
 
-  void push(PlaybackState s) {
-    emit(s);
-    current.value = s.nowPlaying;
-  }
+  void push(PlaybackState s) => emit(s);
 
   void recite(AyahIdentifier ayah) => push(
-    PlaybackState(currentAyah: ayah, requestedAyah: ayah, isPlaying: true),
+    state.copyWith(
+      currentAyah: ayah,
+      requestedAyah: ayah,
+      isPlaying: true,
+      isLoading: false,
+      isWaiting: false,
+      clearError: true,
+    ),
+  );
+
+  void sound() => recite(state.requestedAyah!);
+
+  void fail() => push(
+    state.copyWith(
+      isPlaying: false,
+      isLoading: false,
+      isWaiting: false,
+      error: 'boom',
+      failure: PlaybackFailure.offline,
+    ),
   );
 
   @override
@@ -150,19 +167,27 @@ class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
     push(
       state.copyWith(
         requestedAyah: start,
-        currentAyah: start,
         rangeStart: start,
         rangeEnd: end,
-        isPlaying: true,
+        isLoading: true,
+        isWaiting: true,
         clearError: true,
       ),
     );
+    if (!slow) sound();
   }
 
   @override
   bool applyRange(RangeDraft draft) {
     applied.add(draft);
-    return false;
+    final at = state.skipOrigin;
+    if (at == null) return false;
+    if (draft.start == state.rangeStart && at.compareTo(draft.end) <= 0) {
+      push(state.copyWith(rangeEnd: draft.end));
+      return false;
+    }
+    playRange(start: draft.start, end: draft.end);
+    return true;
   }
 
   @override

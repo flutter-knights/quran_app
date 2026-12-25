@@ -22,12 +22,7 @@ class MushafCubit extends Cubit<MushafState> {
     _notifier.addListener(_onPlayingAyahChanged);
     _onPlayingAyahChanged();
     final page = playingPage;
-    final selected = state.selectedAyah;
-    if (page != null &&
-        (page != state.currentPage ||
-            selected != null && selected != state.playingAyah)) {
-      emit(state.copyWith(followPlayback: false));
-    }
+    if (page != null && page != state.currentPage) stopFollow();
     _loadPageAyahs(args.page);
   }
 
@@ -147,7 +142,13 @@ class MushafCubit extends Cubit<MushafState> {
   void resumeFollow() => emit(state.copyWith(followPlayback: true));
 
   void stopFollow() {
-    if (state.followPlayback) emit(state.copyWith(followPlayback: false));
+    if (!state.followPlayback) return;
+    emit(
+      state.copyWith(
+        followPlayback: false,
+        clearSelected: state.selectedAyah == state.playingAyah,
+      ),
+    );
   }
 
   void followFrom(AyahIdentifier start) {
@@ -155,11 +156,12 @@ class MushafCubit extends Cubit<MushafState> {
     emit(state.copyWith(followPlayback: true));
   }
 
-  void cancelFollowTarget() => _followTarget = null;
+  void awaitAyah(AyahIdentifier? ayah) => _followTarget = ayah;
 
   Future<void> reloadPageAyahs() => _loadPageAyahs(state.currentPage);
 
   void _onPlayingAyahChanged() {
+    final asked = _followTarget != null;
     _followTarget = null;
     final next = _notifier.value;
     final prevPlaying = state.playingAyah;
@@ -167,15 +169,17 @@ class MushafCubit extends Cubit<MushafState> {
       if (state.playingAyah != null) emit(state.copyWith(clearPlaying: true));
       return;
     }
-    final wasFollowing =
-        state.selectedAyah != null && state.selectedAyah == prevPlaying;
-    if (wasFollowing) {
+    final goesAlong =
+        state.followPlayback &&
+        state.selectedAyah != null &&
+        state.selectedAyah == prevPlaying;
+    if (goesAlong) {
       emit(state.copyWith(playingAyah: next, selectedAyah: next));
     } else if (prevPlaying != next) {
       emit(
         state.copyWith(
           playingAyah: next,
-          followPlayback: prevPlaying == null ? true : null,
+          followPlayback: prevPlaying == null && !asked ? true : null,
         ),
       );
     }
