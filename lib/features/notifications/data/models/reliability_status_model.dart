@@ -15,6 +15,7 @@ class ReliabilityStatusModel extends ReliabilityStatus {
     super.missed,
     super.late,
     super.blockedChannels,
+    super.blockedStripChannel,
   });
 
   factory ReliabilityStatusModel.fromMap(Map<String, Object?> map) {
@@ -39,6 +40,10 @@ class ReliabilityStatusModel extends ReliabilityStatus {
       missed: _alerts(map['missed']),
       late: _alerts(map['late']),
       blockedChannels: _channels(map['blockedChannels']),
+      blockedStripChannel: switch (map['blockedStripChannel']) {
+        final String id => id,
+        _ => null,
+      },
     );
   }
 

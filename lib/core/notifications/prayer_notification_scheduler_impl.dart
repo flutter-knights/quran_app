@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/features/notifications/data/services/ios_alert_plan.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
-import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
@@ -65,10 +63,6 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
 
   @override
   Future<void> init() async {
-    tz.initializeTimeZones();
-    final timezoneInfo = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(timezoneInfo.identifier));
-
     const initSettings = InitializationSettings(
       android: AndroidInitializationSettings('@drawable/ic_stat_alfurqan'),
       iOS: DarwinInitializationSettings(
@@ -100,7 +94,6 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
     );
 
     _initialized = true;
-    debugPrint('[PrayerNotif] init complete, tz=${tz.local.name}');
   }
 
   @override
@@ -125,7 +118,7 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
           id: request.id,
           title: request.title,
           body: request.body,
-          scheduledDate: tz.TZDateTime.from(request.at, tz.local),
+          scheduledDate: tz.TZDateTime.from(request.at, tz.UTC),
           notificationDetails: _details(request.sound),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         );
@@ -172,11 +165,8 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
     required String localeCode,
     Duration delay = const Duration(seconds: 30),
   }) async {
-    if (!_initialized) {
-      debugPrint('[PrayerNotif] test called before init — skipping');
-      return;
-    }
-    final fireAt = tz.TZDateTime.now(tz.local).add(delay);
+    if (!_initialized) throw StateError('scheduleTestNotification before init');
+    final fireAt = tz.TZDateTime.now(tz.UTC).add(delay);
     final request = planIosTestAlert(
       prayer: prayer,
       alert: alert,

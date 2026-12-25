@@ -33,7 +33,7 @@ class TestAdhanCubit extends Cubit<TestAdhanState> {
     required String localeCode,
     bool blocked = false,
   }) async {
-    final running = state.isRunning;
+    final running = _mayStillSound;
     _timer?.cancel();
     emit(
       TestAdhanState(
@@ -66,8 +66,11 @@ class TestAdhanCubit extends Cubit<TestAdhanState> {
     _timer = Timer(patience, () => _show(TestAdhanPhase.missing));
   }
 
+  bool get _mayStillSound =>
+      state.isRunning || state.phase == TestAdhanPhase.missing;
+
   void _onEvent(TestAdhanEvent event) {
-    if (!state.isRunning && state.phase != TestAdhanPhase.missing) return;
+    if (!_mayStillSound) return;
     _show(switch (event) {
       TestAdhanEvent.playing => TestAdhanPhase.sounding,
       TestAdhanEvent.shown || TestAdhanEvent.ended => TestAdhanPhase.arrived,
@@ -88,7 +91,7 @@ class TestAdhanCubit extends Cubit<TestAdhanState> {
   @override
   Future<void> close() async {
     _timer?.cancel();
-    if (state.isRunning) await _cancel(NoParams());
+    if (_mayStillSound) await _cancel(NoParams());
     await _events.cancel();
     return super.close();
   }

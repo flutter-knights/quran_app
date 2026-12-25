@@ -68,15 +68,17 @@ class _AlertsPromptGateState extends State<AlertsPromptGate> {
         final shownUpTo = _shownUpTo;
         if (shownUpTo != null && !newest.isAfter(shownUpTo)) return;
         _shownUpTo = newest;
-        final sheet = MissedSheet.show(
-          context,
-          kind: prompt,
-          alert: alert,
-          isXiaomi: status.isXiaomi,
-        );
-        context.read<ReliabilityCubit>().ackMissed(status);
+        final reliability = context.read<ReliabilityCubit>();
         if (status.isXiaomi) settings.clearXiaomiConfirmations();
-        await _show(sheet);
+        await _show(
+          MissedSheet.show(
+            context,
+            kind: prompt,
+            alert: alert,
+            isXiaomi: status.isXiaomi,
+          ),
+        );
+        await reliability.ackMissed(status);
       case _:
         return;
     }

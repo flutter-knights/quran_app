@@ -32,15 +32,19 @@ class MissedSheet extends StatelessWidget {
     required AlertsPrompt kind,
     required MissedAlert alert,
     required bool isXiaomi,
-  }) => showAppSheet(
-    context,
-    builder: (_) => MissedSheet(
-      kind: kind,
-      alert: alert,
-      isXiaomi: isXiaomi,
-      onFix: () => context.push(AppRouter.alertsReliabilityPath),
-    ),
-  );
+  }) async {
+    Future<void>? fixing;
+    await showAppSheet(
+      context,
+      builder: (_) => MissedSheet(
+        kind: kind,
+        alert: alert,
+        isXiaomi: isXiaomi,
+        onFix: () => fixing = context.push(AppRouter.alertsReliabilityPath),
+      ),
+    );
+    await fixing;
+  }
 
   @override
   Widget build(BuildContext context) {

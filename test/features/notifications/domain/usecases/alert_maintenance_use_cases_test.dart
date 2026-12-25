@@ -111,11 +111,10 @@ void main() {
   });
 
   test('WatchPreviewEnded forwards the repository stream', () async {
-    when(
-      () => repo.previewEnded(),
-    ).thenAnswer((_) => Stream.value(PreviewSound.tone));
+    const end = (sound: PreviewSound.tone, failed: false);
+    when(() => repo.previewEnded()).thenAnswer((_) => Stream.value(end));
     expect(await WatchPreviewEnded(repository: repo)(NoParams()).toList(), [
-      PreviewSound.tone,
+      end,
     ]);
   });
 }

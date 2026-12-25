@@ -12,6 +12,7 @@ import 'package:quran_app/core/widgets/feedback/notice.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
+import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/strip_preview.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
@@ -25,9 +26,10 @@ class PrayerStripPage extends StatelessWidget {
     final cubit = context.watch<SettingsCubit>();
     final settings = cubit.state.settingsModel;
     final (on, style) = (settings.isPrayerStripPinned, settings.stripStyle);
-    final allowed = context.select(
-      (ReliabilityCubit c) => c.state.known?.notificationsEnabled ?? true,
-    );
+    final (allowed, blocked) = context.select((ReliabilityCubit c) {
+      final known = c.state.known;
+      return (known?.notificationsEnabled ?? true, known?.blockedStripChannel);
+    });
     return AppPage(
       title: s.alerts_strip,
       child: ListView(
@@ -35,7 +37,7 @@ class PrayerStripPage extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           StripPreview(style: style, on: on),
-          if (on && !allowed)
+          if (on && (!allowed || blocked != null))
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.gutter,
@@ -44,14 +46,24 @@ class PrayerStripPage extends StatelessWidget {
                 4,
               ),
               child: Notice(
-                title: s.strip_notShown,
+                title: allowed ? s.strip_blocked : s.strip_notShown,
                 tone: NoticeTone.warning,
-                action: AppButton(
-                  s.rel_title,
-                  kind: AppButtonKind.text,
-                  onPressed: () =>
-                      context.push(AppRouter.alertsReliabilityPath),
-                ),
+                action: allowed
+                    ? AppButton(
+                        s.rel_openSettings,
+                        kind: AppButtonKind.text,
+                        onPressed: () =>
+                            context.read<ReliabilityCubit>().openSettings(
+                              SystemSettingsTarget.channel,
+                              channel: blocked,
+                            ),
+                      )
+                    : AppButton(
+                        s.rel_title,
+                        kind: AppButtonKind.text,
+                        onPressed: () =>
+                            context.push(AppRouter.alertsReliabilityPath),
+                      ),
               ),
             ),
           RowGroup(
@@ -96,8 +108,10 @@ class PrayerStripPage extends StatelessWidget {
                 (StripLook.dark, s.theme_dark),
               ],
               selected: style.look,
-              onChanged: (look) =>
-                  cubit.updateStripStyle(style.copyWith(look: look)),
+              onChanged: on
+                  ? (StripLook look) =>
+                        cubit.updateStripStyle(style.copyWith(look: look))
+                  : null,
             ),
           ),
           Padding(

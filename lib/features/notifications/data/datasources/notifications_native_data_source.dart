@@ -37,7 +37,7 @@ abstract class NotificationsNativeDataSource {
   Future<bool> openSystemSettings(String target, {String? channel});
   Future<void> previewSound({required String sound, required String prayer});
   Future<void> stopPreview();
-  Stream<String> get previewEnded;
+  Stream<({String sound, bool failed})> get previewEnded;
   Stream<String> get testAdhan;
   Stream<String> get opened;
   Future<String?> takeOpened();
@@ -61,7 +61,14 @@ class NotificationsNativeDataSourceImpl
       });
 
   @override
-  Stream<String> get previewEnded => _texts('previewEnded', 'sound');
+  Stream<({String sound, bool failed})> get previewEnded => _calls.stream
+      .where((call) => call.method == 'previewEnded')
+      .expand(
+        (call) => [
+          if (call.arguments case {'sound': final String sound} && final end)
+            (sound: sound, failed: end['failed'] == true),
+        ],
+      );
 
   @override
   Stream<String> get testAdhan => _texts('testAdhan', 'event');

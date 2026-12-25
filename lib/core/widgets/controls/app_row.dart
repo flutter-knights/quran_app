@@ -182,6 +182,7 @@ class SwitchRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.live = false,
     required this.value,
     required this.onChanged,
   });
@@ -189,6 +190,7 @@ class SwitchRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final AppIconData? icon;
+  final bool live;
   final bool value;
   final ValueChanged<bool>? onChanged;
 
@@ -196,6 +198,7 @@ class SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => MergeSemantics(
     child: Semantics(
       toggled: value,
+      liveRegion: live,
       child: AppRow(
         title: title,
         subtitle: subtitle,

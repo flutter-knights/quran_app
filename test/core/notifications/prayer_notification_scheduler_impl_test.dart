@@ -36,7 +36,6 @@ PrayerTimes _day(int day) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const timezoneChannel = MethodChannel('flutter_timezone');
   late _MockPlugin plugin;
   late PrayerNotificationSchedulerImpl scheduler;
 
@@ -53,8 +52,6 @@ void main() {
   });
 
   setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(timezoneChannel, (_) async => 'Etc/UTC');
     plugin = _MockPlugin();
     scheduler = PrayerNotificationSchedulerImpl(plugin: plugin);
     when(
@@ -74,11 +71,6 @@ void main() {
     when(() => plugin.cancel(id: any(named: 'id'))).thenAnswer((_) async {});
   });
 
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(timezoneChannel, null),
-  );
-
   void stubSchedule({bool Function(int id)? failWhen}) =>
       when(
         () => plugin.zonedSchedule(
@@ -93,6 +85,45 @@ void main() {
         final id = invocation.namedArguments[#id] as int;
         if (failWhen?.call(id) ?? false) throw PlatformException(code: 'x');
       });
+
+  test('a test before init fails instead of reporting an arrival', () async {
+    await expectLater(
+      scheduler.scheduleTestNotification(
+        prayer: PrayerName.fajr,
+        alert: const PrayerAlert(),
+        localeCode: 'ar',
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('alerts keep their instant whatever the phone calls its zone', () async {
+    await scheduler.init();
+    stubSchedule();
+    await scheduler.scheduleAlerts(
+      days: [_day(15)],
+      alerts: ishaOnly,
+      localeCode: 'en',
+    );
+    final at = verify(
+      () => plugin.zonedSchedule(
+        id: any(named: 'id'),
+        scheduledDate: captureAny(named: 'scheduledDate'),
+        notificationDetails: any(named: 'notificationDetails'),
+        androidScheduleMode: any(named: 'androidScheduleMode'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+      ),
+    ).captured.cast<tz.TZDateTime>();
+    expect(at.every((moment) => moment.location == tz.UTC), isTrue);
+    expect(
+      at.map(
+        (moment) =>
+            DateTime.fromMillisecondsSinceEpoch(moment.millisecondsSinceEpoch),
+      ),
+      contains(DateTime(2099, 11, 15, 18, 16)),
+    );
+  });
 
   test('scheduleAlerts before init throws a StateError', () async {
     await expectLater(

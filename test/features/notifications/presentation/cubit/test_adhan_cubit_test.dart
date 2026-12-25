@@ -165,6 +165,15 @@ void main() {
     });
   });
 
+  test('leaving the page cancels a test that has not arrived yet', () {
+    run((async, cubit) {
+      start(async, cubit, PrayerName.asr);
+      async.elapse(const Duration(seconds: 5) + TestAdhanCubit.patience);
+      expect(cubit.state.phase, TestAdhanPhase.missing);
+    });
+    verify(() => cancel(any())).called(1);
+  });
+
   test('leaving the page cancels a running test', () {
     run((async, cubit) => start(async, cubit, PrayerName.asr));
     verify(() => cancel(any())).called(1);

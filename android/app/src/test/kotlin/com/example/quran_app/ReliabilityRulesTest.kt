@@ -156,7 +156,7 @@ class ReliabilityRulesTest {
         )
         assertEquals(
             setOf(
-                "notificationsEnabled", "channelBlocked", "blockedChannels", "exactAlarmsAllowed", "batteryUnrestricted", "isXiaomi",
+                "notificationsEnabled", "channelBlocked", "blockedChannels", "blockedStripChannel", "exactAlarmsAllowed", "batteryUnrestricted", "isXiaomi",
                 "usesAlarmClock", "scheduledUntil", "snapshotUntil", "missed", "late",
             ),
             map.keys,

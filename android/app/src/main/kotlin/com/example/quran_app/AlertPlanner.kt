@@ -240,12 +240,14 @@ object AlertPlanner {
     fun statusMap(
         os: OsState, usesAlarmClock: Boolean, scheduledUntil: Long?, snapshotUntil: String?,
         missed: List<Miss>, late: List<Miss>, blockedChannels: Map<String, String> = emptyMap(),
+        stripChannel: String? = null,
     ): Map<String, Any?> {
         fun entries(list: List<Miss>) = list.map { mapOf("prayer" to it.prayer, "at" to it.at, "lateMinutes" to it.lateMinutes) }
         return mapOf(
             "notificationsEnabled" to os.notificationsEnabled,
             "channelBlocked" to os.channelBlocked,
             "blockedChannels" to blockedChannels.map { (id, name) -> mapOf("id" to id, "name" to name) },
+            "blockedStripChannel" to stripChannel,
             "exactAlarmsAllowed" to os.exactAlarmsAllowed,
             "batteryUnrestricted" to os.batteryUnrestricted,
             "isXiaomi" to os.isXiaomi,

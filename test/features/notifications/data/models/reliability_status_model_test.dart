@@ -4,6 +4,15 @@ import 'package:quran_app/features/notifications/data/models/reliability_status_
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 
 void main() {
+  test('the strip category is reported apart from the alert categories', () {
+    final blocked = ReliabilityStatusModel.fromMap(const {
+      'blockedStripChannel': 'prayer_strip_channel',
+    });
+    expect(blocked.blockedStripChannel, 'prayer_strip_channel');
+    expect(blocked.channelBlocked, isFalse);
+    expect(ReliabilityStatusModel.fromMap(const {}).blockedStripChannel, null);
+  });
+
   test('ReliabilityStatusModel.fromMap parses every field', () {
     final s = ReliabilityStatusModel.fromMap({
       'notificationsEnabled': true,

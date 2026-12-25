@@ -93,6 +93,7 @@ class AppSegmented<T> extends StatelessWidget {
                 child: Semantics(
                   inMutuallyExclusiveGroup: true,
                   checked: value == selected,
+                  enabled: onChanged != null,
                   button: true,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -114,9 +115,11 @@ class AppSegmented<T> extends StatelessWidget {
                               : c.raised.withValues(alpha: 0),
                           borderRadius: BorderRadius.circular(AppRadius.r2),
                           border: Border.all(
-                            color: value == selected
-                                ? c.ink
-                                : c.ink.withValues(alpha: 0),
+                            color: value != selected
+                                ? c.ink.withValues(alpha: 0)
+                                : onChanged == null
+                                ? c.lineStrong
+                                : c.ink,
                             width: 1.5,
                           ),
                         ),
@@ -124,7 +127,11 @@ class AppSegmented<T> extends StatelessWidget {
                           text,
                           textAlign: TextAlign.center,
                           style: _style.copyWith(
-                            color: value == selected ? c.ink : c.ink2,
+                            color: onChanged == null
+                                ? c.ink3
+                                : value == selected
+                                ? c.ink
+                                : c.ink2,
                           ),
                         ),
                       ),

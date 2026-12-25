@@ -1969,4 +1969,7 @@ class PendingS {
       _ar ? 'المقطع داخل سورة واحدة' : 'The passage stays in one surah';
   String get pick_cancel => _ar ? 'إلغاء التحديد' : 'Cancel the choice';
   String get pick_inside => _ar ? 'داخل المقطع' : 'Inside the passage';
+  String get strip_blocked => _ar
+      ? 'الشريط مفعّل ولا يظهر لأن فئته محجوبة في إعدادات الهاتف'
+      : 'The strip is on but does not show because its category is blocked in the phone settings';
 }

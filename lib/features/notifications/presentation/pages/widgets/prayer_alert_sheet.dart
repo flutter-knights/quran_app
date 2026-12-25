@@ -175,6 +175,7 @@ class _PrayerAlertSheetState extends State<PrayerAlertSheet> {
                             ),
                           ),
                         ),
+                  live: alert.reminderEnabled,
                   value: alert.reminderEnabled,
                   onChanged: alert.enabled
                       ? (on) => _update(alert.copyWith(reminderEnabled: on))

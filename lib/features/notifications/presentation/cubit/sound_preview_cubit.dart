@@ -27,10 +27,11 @@ class SoundPreviewCubit extends Cubit<SoundPreviewState> {
 
   final PreviewAlertSound _preview;
   final StopAlertPreview _stop;
-  late final StreamSubscription<PreviewSound> _endedSub;
+  late final StreamSubscription<PreviewEnd> _endedSub;
 
-  void _onEnded(PreviewSound sound) {
-    if (!isClosed && state.playing == sound) emit(const SoundPreviewState());
+  void _onEnded(PreviewEnd end) {
+    if (isClosed || state.playing != end.sound) return;
+    emit(SoundPreviewState(failed: end.failed ? end.sound : null));
   }
 
   Future<void> play(PreviewSound sound, PrayerName prayer) async {

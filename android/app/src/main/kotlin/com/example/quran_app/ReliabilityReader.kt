@@ -45,6 +45,7 @@ object ReliabilityReader {
             missed = missed,
             late = AlertPlanner.lateSince(records, lastCheckedAt),
             blockedChannels = blocked,
+            stripChannel = AlertChannels.STRIP.takeIf { runCatching { AlertChannels.isBlocked(context, it) }.getOrDefault(false) },
         )
     }
 

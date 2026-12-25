@@ -30,6 +30,7 @@ class ReliabilityStatus extends Equatable {
   final List<MissedAlert> missed;
   final List<MissedAlert> late;
   final List<BlockedChannel> blockedChannels;
+  final String? blockedStripChannel;
 
   const ReliabilityStatus({
     required this.notificationsEnabled,
@@ -43,6 +44,7 @@ class ReliabilityStatus extends Equatable {
     this.missed = const [],
     this.late = const [],
     this.blockedChannels = const [],
+    this.blockedStripChannel,
   });
 
   const ReliabilityStatus.ios({
@@ -56,7 +58,8 @@ class ReliabilityStatus extends Equatable {
        snapshotUntil = null,
        missed = const [],
        late = const [],
-       blockedChannels = const [];
+       blockedChannels = const [],
+       blockedStripChannel = null;
 
   bool get batteryMatters => isXiaomi || !usesAlarmClock;
 
@@ -73,6 +76,7 @@ class ReliabilityStatus extends Equatable {
     List<MissedAlert>? missed,
     List<MissedAlert>? late,
     List<BlockedChannel>? blockedChannels,
+    String? blockedStripChannel,
   }) {
     return ReliabilityStatus(
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
@@ -88,6 +92,7 @@ class ReliabilityStatus extends Equatable {
       missed: missed ?? this.missed,
       late: late ?? this.late,
       blockedChannels: blockedChannels ?? this.blockedChannels,
+      blockedStripChannel: blockedStripChannel ?? this.blockedStripChannel,
     );
   }
 
@@ -104,5 +109,6 @@ class ReliabilityStatus extends Equatable {
     missed,
     late,
     blockedChannels,
+    blockedStripChannel,
   ];
 }

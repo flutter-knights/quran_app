@@ -254,8 +254,13 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       _runAndroidOnly(native.stopPreview);
 
   @override
-  Stream<PreviewSound> previewEnded() => _isAndroid
-      ? _named(native.previewEnded, PreviewSound.values)
+  Stream<PreviewEnd> previewEnded() => _isAndroid
+      ? native.previewEnded.expand(
+          (end) => [
+            if (PreviewSound.values.asNameMap()[end.sound] case final sound?)
+              (sound: sound, failed: end.failed),
+          ],
+        )
       : const Stream.empty();
 
   List<Map<String, dynamic>> _daysPayload(List<PrayerTimes> days) => [

@@ -271,7 +271,7 @@ void main() {
   test('the three native streams do not mix', () async {
     final heard = <String>[];
     final subs = [
-      ds.previewEnded.listen((v) => heard.add('preview $v')),
+      ds.previewEnded.listen((v) => heard.add('preview ${v.sound}')),
       ds.testAdhan.listen((v) => heard.add('test $v')),
       ds.opened.listen((v) => heard.add('opened $v')),
     ];
@@ -286,26 +286,22 @@ void main() {
     }
   });
 
-  test('previewEnded emits the sound the native side reports', () async {
-    final events = <String>[];
+  test('previewEnded says which sound ended and whether it failed', () async {
+    final events = <({String sound, bool failed})>[];
     final sub = ds.previewEnded.listen(events.add);
-    final replies = <ByteData?>[];
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          NotificationsNativeDataSourceImpl.channelName,
-          const StandardMethodCodec().encodeMethodCall(
-            const MethodCall('previewEnded', {'sound': 'adhan'}),
-          ),
-          replies.add,
-        );
+    await fromNative('previewEnded', {'sound': 'adhan', 'failed': false});
+    await fromNative('previewEnded', {'sound': 'tone', 'failed': true});
+    await fromNative('previewEnded', {'sound': 3});
     await pumpEventQueue();
-    expect(events, ['adhan']);
-    expect(replies, hasLength(1));
+    expect(events, [
+      (sound: 'adhan', failed: false),
+      (sound: 'tone', failed: true),
+    ]);
     await sub.cancel();
   });
 
   test('previewEnded ignores other native calls', () async {
-    final events = <String>[];
+    final events = <Object>[];
     final sub = ds.previewEnded.listen(events.add);
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(

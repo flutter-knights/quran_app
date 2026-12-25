@@ -748,12 +748,16 @@ void main() {
       'Android: previewEnded maps native names and drops unknown ones',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        when(
-          () => native.previewEnded,
-        ).thenAnswer((_) => Stream.fromIterable(['tone', 'bogus', 'adhan']));
+        when(() => native.previewEnded).thenAnswer(
+          (_) => Stream.fromIterable([
+            (sound: 'tone', failed: true),
+            (sound: 'bogus', failed: false),
+            (sound: 'adhan', failed: false),
+          ]),
+        );
         expect(await repo.previewEnded().toList(), [
-          PreviewSound.tone,
-          PreviewSound.adhan,
+          (sound: PreviewSound.tone, failed: true),
+          (sound: PreviewSound.adhan, failed: false),
         ]);
       },
     );

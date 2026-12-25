@@ -23,7 +23,7 @@ void main() {
   late _MockPreview preview;
   late _MockStop stop;
   late _MockWatchEnded watchEnded;
-  late StreamController<PreviewSound> ended;
+  late StreamController<PreviewEnd> ended;
 
   setUpAll(() {
     registerFallbackValue(NoParams());
@@ -104,7 +104,7 @@ void main() {
     build: () => SoundPreviewCubit(preview, stop, watchEnded),
     act: (c) async {
       await c.play(PreviewSound.adhan, PrayerName.fajr);
-      ended.add(PreviewSound.adhan);
+      ended.add((sound: PreviewSound.adhan, failed: false));
     },
     expect: () => const [
       SoundPreviewState(playing: PreviewSound.adhan),
@@ -117,9 +117,22 @@ void main() {
     build: () => SoundPreviewCubit(preview, stop, watchEnded),
     act: (c) async {
       await c.play(PreviewSound.tone, PrayerName.fajr);
-      ended.add(PreviewSound.adhan);
+      ended.add((sound: PreviewSound.adhan, failed: false));
     },
     expect: () => const [SoundPreviewState(playing: PreviewSound.tone)],
+  );
+
+  blocTest<SoundPreviewCubit, SoundPreviewState>(
+    'a sound that breaks after it was accepted says so too',
+    build: () => SoundPreviewCubit(preview, stop, watchEnded),
+    act: (c) async {
+      await c.play(PreviewSound.tone, PrayerName.fajr);
+      ended.add((sound: PreviewSound.tone, failed: true));
+    },
+    expect: () => const [
+      SoundPreviewState(playing: PreviewSound.tone),
+      SoundPreviewState(failed: PreviewSound.tone),
+    ],
   );
 
   test('close cancels the end subscription', () async {

@@ -184,6 +184,32 @@ void main() {
       expect(settings.stripStyle.look, StripLook.dark);
     });
 
+    testWidgets('an off strip cannot change its look', (tester) async {
+      final cubits = world();
+      await tester.pumpSettings(const PrayerStripPage(), cubits);
+      final before = cubits.settings.state.settingsModel.stripStyle;
+      await tester.tap(find.text('داكن'));
+      await tester.pump();
+      expect(cubits.settings.state.settingsModel.stripStyle, before);
+    });
+
+    testWidgets('a blocked strip category is named and can be opened', (
+      tester,
+    ) async {
+      final cubits = world(
+        okStatus().copyWith(blockedStripChannel: 'prayer_strip_channel'),
+      )..settings.updatePrayerStripPinned(true);
+      await tester.pumpSettings(const PrayerStripPage(), cubits);
+      expect(find.textContaining('محجوبة في إعدادات الهاتف'), findsOneWidget);
+      await tester.choose(find.text('فتح الإعداد'));
+      verify(
+        () => cubits.reliability.openSettings(
+          SystemSettingsTarget.channel,
+          channel: 'prayer_strip_channel',
+        ),
+      ).called(1);
+    });
+
     fitsEverywhere(
       'strip',
       PrayerStripPage.new,

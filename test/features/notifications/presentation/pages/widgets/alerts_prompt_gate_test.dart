@@ -144,6 +144,9 @@ void main() {
     expect(find.text('home-view'), findsOneWidget);
     expect(find.text(missedTitle), findsOneWidget);
     expect(find.text(missedBody), findsOneWidget);
+    verifyNever(() => reliability.ackMissed(any()));
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
     expect(settings.state.settingsModel.xiaomiAutostartConfirmed, isFalse);
     expect(settings.state.settingsModel.xiaomiBatteryConfirmed, isFalse);
@@ -156,6 +159,8 @@ void main() {
     await pump(tester, [ReliabilityLoaded(status)]);
     expect(find.text(missedTitle), findsOneWidget);
     expect(find.text(genericBody), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(status)).called(1);
     expect(settings.state.settingsModel.xiaomiAutostartConfirmed, isTrue);
     expect(settings.state.settingsModel.xiaomiBatteryConfirmed, isTrue);
@@ -183,6 +188,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(upgradeTitle), findsNothing);
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
   });
 
@@ -198,6 +205,8 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(status)).called(1);
   });
 
@@ -266,6 +275,9 @@ void main() {
       ReliabilityLoaded(xiaomiMiss),
     ]);
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
     verify(() => reliability.ackMissed(any())).called(1);
   });
 
@@ -277,6 +289,8 @@ void main() {
       ReliabilityLoaded(base.copyWith(late: [asrLate])),
     ]);
     expect(find.text('تأخّر تنبيه العصر ٤٠ دقيقة'), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(any())).called(1);
   });
 
@@ -307,6 +321,8 @@ void main() {
     states.add(ReliabilityLoaded(base.copyWith(missed: [ishaMiss2])));
     await tester.pumpAndSettle();
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(any())).called(2);
   });
 
@@ -326,6 +342,8 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
   });
 
@@ -344,12 +362,17 @@ void main() {
     verifyNever(() => reliability.ackMissed(any()));
   });
 
-  testWidgets('fix now opens the reliability page', (tester) async {
-    await pump(tester, [ReliabilityLoaded(xiaomiMiss)]);
+  testWidgets('fix now opens the reliability page, which can still name the '
+      'missed prayer until it is closed', (tester) async {
+    final router = await pump(tester, [ReliabilityLoaded(xiaomiMiss)]);
     await tester.tap(find.text('إصلاح الآن'));
     await tester.pumpAndSettle();
     expect(find.text('reliability-page'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
+    verifyNever(() => reliability.ackMissed(any()));
+    router.pop();
+    await tester.pumpAndSettle();
+    verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
   });
 
   testWidgets('later closes the missed sheet', (tester) async {

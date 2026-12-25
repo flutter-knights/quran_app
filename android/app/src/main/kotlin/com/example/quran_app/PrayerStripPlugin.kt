@@ -151,8 +151,8 @@ class PrayerStripPlugin(private val taps: OpenedTaps) : FlutterPlugin, MethodCha
             result.error("BAD_ARGS", "Expected {sound, prayer}", null)
             return
         }
-        SoundPreviewPlayer.play(ctx, sound, prayer) { ended ->
-            channel?.invokeMethod("previewEnded", mapOf("sound" to ended))
+        SoundPreviewPlayer.play(ctx, sound, prayer) { ended, failed ->
+            channel?.invokeMethod("previewEnded", mapOf("sound" to ended, "failed" to failed))
         }
         result.success(null)
     }

@@ -20,7 +20,11 @@ class AdhanBootReceiver : BroadcastReceiver() {
                     Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> AlertStore.setLong(ctx, AlertStore.LAST_CLOCK_CHANGE_AT, now)
                     Intent.ACTION_MY_PACKAGE_REPLACED -> AlertStore.setIfUnset(ctx, AlertStore.LAST_CHECKED_AT, now)
                 }
-                AdhanScheduler.rearmFromSnapshot(ctx)
+                try {
+                    AdhanScheduler.rearmFromSnapshot(ctx)
+                } finally {
+                    PrayerStripController.refresh(ctx)
+                }
             } finally {
                 pending.finish()
             }

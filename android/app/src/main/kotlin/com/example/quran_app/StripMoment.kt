@@ -37,7 +37,7 @@ data class StripMoment(
                 day = today,
                 current = past.last().index.takeIf { it != SUNRISE },
                 next = ahead.firstNotNullOfOrNull { stop -> stop.cell?.let { Next(it, millis(stop.at), stop in tomorrow) } },
-                changes = ahead.filter { it.at < DAY }.associate { it.index to millis(it.at) },
+                changes = ahead.filter { it.at < DAY }.reversed().associate { it.index to millis(it.at) },
                 midnight = millis(DAY + 1),
             )
         }

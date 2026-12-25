@@ -43,7 +43,6 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_svg: ^2.4.0
-  flutter_timezone: ^5.1.1
   geomag: ^0.3.0
   geolocator: ^14.1.2
   get_it: ^9.3.0

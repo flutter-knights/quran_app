@@ -57,6 +57,13 @@ class StripMomentTest {
         }
     }
 
+    @Test fun theNightIshaMovesBackBeforeMidnightKeepsBothOfItsMoments() {
+        val before = day("20-07-2026", listOf(150, 790, 1050, 1300, 15), sunrise = 280)
+        val after = day("21-07-2026", listOf(151, 790, 1050, 1299, 1438), sunrise = 281)
+        val moment = at("00:05", PrayerStripWindow(listOf(before, after)), date = "2026-07-21")!!
+        assertEquals(millis("2026-07-21T00:15"), moment.changes[4])
+    }
+
     @Test fun afterIshaTheDayStaysAndTheNextFajrIsTomorrows() {
         val next = at("20:00")!!.next!!
         assertTrue(next.isTomorrow)
