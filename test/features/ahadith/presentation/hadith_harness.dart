@@ -77,7 +77,12 @@ class HadithHarness {
     };
   }
 
-  GoRouter _router(String at, Object? extra, {required bool grades}) {
+  GoRouter _router(
+    String at,
+    Object? extra, {
+    required bool grades,
+    required double player,
+  }) {
     GoRoute page(String path, Widget Function(Object? extra) build) => GoRoute(
       path: path,
       pageBuilder: (context, state) {
@@ -127,7 +132,14 @@ class HadithHarness {
         ),
         page(
           AppRouter.hadithPath,
-          (extra) => HadithPage(args: HadithArgs.from(extra), grades: grades),
+          (extra) => Column(
+            children: [
+              Expanded(
+                child: HadithPage(args: HadithArgs.from(extra), grades: grades),
+              ),
+              SizedBox(height: player),
+            ],
+          ),
         ),
         elsewhere(AppRouter.searchPath),
       ],
@@ -144,8 +156,9 @@ class HadithHarness {
     Size size = phone,
     bool grades = false,
     bool settle = true,
+    double player = 0,
   }) async {
-    router = _router(path, extra, grades: grades);
+    router = _router(path, extra, grades: grades, player: player);
     addTearDown(router.dispose);
     await tester.pumpRouter(
       router,

@@ -36,6 +36,7 @@ void main() {
     Size size = phone,
     bool grades = false,
     bool settle = true,
+    double player = 0,
     void Function(HadithHarness h)? given,
   }) async {
     final h = HadithHarness();
@@ -49,6 +50,7 @@ void main() {
       size: size,
       grades: grades,
       settle: settle,
+      player: player,
     );
     return h;
   }
@@ -812,16 +814,23 @@ void main() {
     semantics.dispose();
   });
 
-  for (final locale in ['ar', 'en']) {
+  for (final (locale, player) in [
+    ('ar', 0.0),
+    ('en', 0.0),
+    ('ar', 88.0),
+    ('en', 88.0),
+  ]) {
     testWidgets('on its side a line of the hadith stays over the translation, '
-        '$locale', (tester) async {
-      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
-      tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+        '$locale, over a player of $player', (tester) async {
+      final padding = FakeViewPadding(top: 24, bottom: player == 0 ? 24 : 0);
+      tester.view.padding = padding;
+      tester.view.viewPadding = padding;
       addTearDown(tester.view.reset);
       await open(
         tester,
         locale: locale,
         size: const Size(800, 360),
+        player: player,
         given: (h) => h.source.texts['10'] = textOf(
           '10',
           arabic: longText(150),
@@ -837,6 +846,46 @@ void main() {
       );
     });
   }
+
+  testWidgets('turning the phone keeps the place in a long hadith', (
+    tester,
+  ) async {
+    const upright = Size(360, 800);
+    await open(
+      tester,
+      size: upright,
+      given: (h) => h.source.texts
+        ..['10'] = textOf('10', arabic: longText(400))
+        ..['11'] = textOf('11', arabic: longText(400)),
+    );
+    double read() {
+      final position = tester
+          .stateList<ScrollableState>(find.byType(Scrollable))
+          .firstWhere((it) => it.axisDirection == AxisDirection.down)
+          .position;
+      return position.pixels / position.maxScrollExtent;
+    }
+
+    Future<void> turnTo(Size size) async {
+      tester.view.physicalSize = size * tester.view.devicePixelRatio;
+      await tester.pumpAndSettle();
+    }
+
+    await tester.drag(find.byType(HadithLines), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    final before = read();
+    expect(before, inExclusiveRange(.2, .8));
+    await turnTo(const Size(800, 360));
+    expect(find.byType(HadithLines), findsNothing);
+    expect(read(), closeTo(before, .05));
+    await turnTo(upright);
+    expect(read(), closeTo(before, .05));
+    await tester.tap(find.byType(StepButton).last);
+    await tester.pumpAndSettle();
+    expect(read(), 0);
+    await turnTo(const Size(800, 360));
+    expect(read(), 0);
+  });
 
   testWidgets('a move closes the text size, and its failure is said', (
     tester,

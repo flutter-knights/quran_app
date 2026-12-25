@@ -369,11 +369,15 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (waits) return;
     final reciting = _mushaf.playingPage;
     if (reciting == state.currentPage) return _mushaf.resumeFollow();
-    if (_playback.state.error != null && !asked) return;
+    final heard = state.playingAyah;
     final target = nextFollowAction(
       followPlayback: state.followPlayback,
       currentPage: state.currentPage,
-      playingPage: reciting,
+      playingPage: _playback.state.error == null || asked
+          ? reciting
+          : heard == null
+          ? null
+          : _pageOf(heard),
     );
     if (target == null) return;
     _guided(target, animate: !returning);

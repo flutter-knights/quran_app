@@ -126,7 +126,8 @@ class ReliabilityRulesTest {
             setOf("prayer_alert_vibrate_v2", "prayer_alert_silent_v2"),
             AlertPlanner.statusChannels(alerts),
         )
-        assertEquals(setOf("prayer_adhan_channel", "prayer_alert_tone_v2"), AlertPlanner.statusChannels(mapOf("asr" to AdhanSpec("adhan", true))))
+        assertEquals(setOf("prayer_adhan_channel", "prayer_alert_tone_v2"), AlertPlanner.statusChannels(mapOf("asr" to AdhanSpec("adhan", false))))
+        assertEquals(setOf("prayer_adhan_channel"), AlertPlanner.statusChannels(mapOf("asr" to AdhanSpec("adhan", true))))
         assertEquals(emptySet<String>(), AlertPlanner.statusChannels(emptyMap()))
     }
 

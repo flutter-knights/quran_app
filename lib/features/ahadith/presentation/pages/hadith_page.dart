@@ -1,3 +1,5 @@
+import 'dart:ui' show clampDouble;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -76,6 +78,9 @@ class _HadithState extends State<_Hadith> {
   late final _cubit = context.read<HadithPageCubit>();
   var _sizing = false;
   var _translating = false;
+  (String, double)? _read;
+  bool? _isWhole;
+  var _returns = false;
 
   HadithBook? get book => _cubit.book;
 
@@ -102,6 +107,32 @@ class _HadithState extends State<_Hadith> {
     if (speed.abs() < _swipe) return;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     speed > 0 == rtl ? _cubit.goNext() : _cubit.goPrevious();
+  }
+
+  bool _onScroll(ScrollUpdateNotification it) {
+    final ScrollMetrics(:pixels, :maxScrollExtent, :axis) = it.metrics;
+    if (axis == Axis.vertical && maxScrollExtent > 0) {
+      _read = (
+        _cubit.state.number,
+        clampDouble(pixels / maxScrollExtent, 0, 1),
+      );
+    }
+    return false;
+  }
+
+  bool _onMetrics(ScrollMetricsNotification it) {
+    if (!_returns || it.metrics.axis != Axis.vertical) return false;
+    _returns = false;
+    Scrollable.of(
+      it.context,
+    ).position.jumpTo(it.metrics.maxScrollExtent * _read!.$2);
+    return false;
+  }
+
+  void _showWhole({required bool whole}) {
+    if (_isWhole == whole) return;
+    _returns = _isWhole != null && _read?.$1 == _cubit.state.number;
+    _isWhole = whole;
   }
 
   String _position(String book, int index, int count) {
@@ -159,30 +190,40 @@ class _HadithState extends State<_Hadith> {
               : book!.entriesOf(kitabId: kitab.id);
           final index = entry == null ? -1 : entries.indexOf(entry);
           final title = hadithBookTitle(context, _cubit.bookSlug);
-          return AppPage(
-            title: kitab == null ? title : kitabLabel(context, kitab),
-            subtitle: index < 0
-                ? null
-                : _position(title, index + 1, entries.length),
-            actions: [
-              AppIconButton(
-                AppIcons.list,
-                label: s.hadith_bookContents,
-                onPressed: () => openHadithContents(context, _cubit.bookSlug),
+          return LayoutBuilder(
+            builder: (context, box) => AppPage(
+              title: kitab == null ? title : kitabLabel(context, kitab),
+              subtitle: index < 0
+                  ? null
+                  : _position(title, index + 1, entries.length),
+              actions: [
+                AppIconButton(
+                  AppIcons.list,
+                  label: s.hadith_bookContents,
+                  onPressed: () => openHadithContents(context, _cubit.bookSlug),
+                ),
+                AppIconButton(
+                  AppIcons.textSize,
+                  label: s.hadith_textSize,
+                  onPressed: () => setState(() => _sizing = !_sizing),
+                ),
+              ],
+              bottom: _sizing
+                  ? TextSizePanel(
+                      onClose: () => setState(() => _sizing = false),
+                    )
+                  : _bottom(state, box.maxHeight),
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: _onSwipe,
+                child: NotificationListener<ScrollMetricsNotification>(
+                  onNotification: _onMetrics,
+                  child: NotificationListener<ScrollUpdateNotification>(
+                    onNotification: _onScroll,
+                    child: _body(state, kitab, entries, index),
+                  ),
+                ),
               ),
-              AppIconButton(
-                AppIcons.textSize,
-                label: s.hadith_textSize,
-                onPressed: () => setState(() => _sizing = !_sizing),
-              ),
-            ],
-            bottom: _sizing
-                ? TextSizePanel(onClose: () => setState(() => _sizing = false))
-                : _bottom(state),
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: _onSwipe,
-              child: _body(state, kitab, entries, index),
             ),
           );
         },
@@ -222,7 +263,9 @@ class _HadithState extends State<_Hadith> {
                   (context.largeText ? AppType.caption.fontSize! * 1.6 : 0),
             );
         final withLine = line != null && room - _lineHeight >= 2 * textLine;
-        if (tight || room < textLine) {
+        final whole = tight || room < textLine;
+        _showWhole(whole: whole);
+        if (whole) {
           return SingleChildScrollView(
             key: key,
             primary: false,
@@ -269,7 +312,7 @@ class _HadithState extends State<_Hadith> {
     );
   }
 
-  Widget _bottom(HadithPageState state) {
+  Widget _bottom(HadithPageState state, double height) {
     final s = PendingS.of(context);
     final hadith = state.hadith;
     final english = hadith?.englishHadith.trim() ?? '';
@@ -298,7 +341,7 @@ class _HadithState extends State<_Hadith> {
         ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight:
-                MediaQuery.sizeOf(context).height *
+                height *
                 (tight
                     ? .4
                     : _isEnlarged(context)

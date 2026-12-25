@@ -17,8 +17,9 @@ class AlertChannelsTest {
     }
 
     @Test fun routeChannelsForAdhanIncludePlaybackAndTone() {
-        assertEquals(setOf("prayer_adhan_channel", "prayer_alert_tone_v2"), AlertPlanner.routeChannels("adhan"))
-        assertEquals(setOf("prayer_alert_silent_v2"), AlertPlanner.routeChannels("silent"))
+        assertEquals(setOf("prayer_adhan_channel", "prayer_alert_tone_v2"), AlertPlanner.routeChannels("adhan", ringInSilent = false))
+        assertEquals(setOf("prayer_adhan_channel"), AlertPlanner.routeChannels("adhan", ringInSilent = true))
+        assertEquals(setOf("prayer_alert_silent_v2"), AlertPlanner.routeChannels("silent", ringInSilent = false))
     }
 
     @Test fun reminderChannelFollowsReminderSound() {

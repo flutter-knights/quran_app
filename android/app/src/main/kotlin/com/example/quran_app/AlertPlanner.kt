@@ -196,8 +196,11 @@ object AlertPlanner {
         else -> ALERT_TONE_CHANNEL
     }
 
-    fun routeChannels(sound: String) =
-        if (sound == "adhan") setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL) else setOf(deliveryChannel(sound, false))
+    fun routeChannels(sound: String, ringInSilent: Boolean) = when {
+        sound != "adhan" -> setOf(deliveryChannel(sound, false))
+        ringInSilent -> setOf(PLAYBACK_CHANNEL)
+        else -> setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL)
+    }
 
     fun reminderChannel(reminderSound: String) = when (reminderSound) {
         "tone" -> REMINDER_TONE_CHANNEL
@@ -229,7 +232,7 @@ object AlertPlanner {
         listOf(manufacturer, brand).any { it?.lowercase(Locale.ROOT) in XIAOMI_BRANDS }
 
     fun statusChannels(alerts: Map<String, AdhanSpec>) =
-        alerts.values.flatMap { routeChannels(it.sound) }.toSet()
+        alerts.values.flatMap { routeChannels(it.sound, it.ringInSilent) }.toSet()
 
     val ALERT_CHANNELS = setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL, ALERT_VIBRATE_CHANNEL, ALERT_SILENT_CHANNEL)
 

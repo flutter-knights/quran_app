@@ -853,6 +853,33 @@ void main() {
       await closeReader(tester);
     });
 
+    testWidgets(
+      'closing it follows to the last ayah heard, not to the one that '
+      'failed',
+      (tester) async {
+        final h = await pumpMushafPage(tester, kahf);
+        h.playback.recite(id(18, 9));
+        await tester.pumpAndSettle();
+        h.mushaf.select(id(18, 12));
+        await tester.pumpAndSettle();
+        h.playback.recite(id(18, 20));
+        await tester.pumpAndSettle();
+        h.playback.push(
+          PlaybackState(
+            currentAyah: id(18, 20),
+            requestedAyah: id(18, 21),
+            error: 'boom',
+            failure: PlaybackFailure.offline,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 294);
+        await tap(tester, key('head-close'));
+        expect(h.mushaf.state.currentPage, 295);
+        await closeReader(tester);
+      },
+    );
+
     testWidgets('a failure says which ayah and offers retry and an end', (
       tester,
     ) async {
