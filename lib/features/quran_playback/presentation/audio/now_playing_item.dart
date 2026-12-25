@@ -22,7 +22,7 @@ MediaItem? nowPlayingItem(
       surahName,
       ayah.ayah.toString().toIndicNumerals(langCode),
     ),
-    artist: state.reciter.arabicName,
+    artist: state.reciter.nameIn(langCode),
     album: strings.playback_mediaAlbum,
     artUri: artUri,
   );

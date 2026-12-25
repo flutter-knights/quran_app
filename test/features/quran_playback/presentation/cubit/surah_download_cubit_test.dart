@@ -5,6 +5,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/domain/repositories/quran_playback_repo.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
@@ -270,6 +271,58 @@ void main() {
     verify(
       () => repo.downloadSurah(surah: 2, reciter: Reciter.husary),
     ).called(1);
+    await cubit.close();
+  });
+
+  test('a failure keeps its kind, so each screen can word it', () async {
+    final cubit = build()..download(Reciter.husary, 2);
+    controller.add(const Left(NetworkFailure('x')));
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      cubit.state.of(Reciter.husary, 2),
+      const SurahDownloadFailed(PlaybackFailure.offline),
+    );
+    await cubit.close();
+  });
+
+  test('downloaded surahs are counted for each voice', () async {
+    when(
+      () => repo.isSurahDownloaded(
+        surah: any(named: 'surah', that: lessThan(4)),
+        reciter: Reciter.husary,
+      ),
+    ).thenReturn(true);
+    final cubit = build()
+      ..refresh(Reciter.husary)
+      ..refresh(Reciter.alafasy);
+    expect(cubit.state.downloadedCount(Reciter.husary), 3);
+    expect(cubit.state.downloadedCount(Reciter.alafasy), 0);
+    await cubit.close();
+  });
+
+  test('refreshing a surah looks at every voice', () async {
+    when(
+      () => repo.isSurahDownloaded(surah: 18, reciter: Reciter.husaryMujawwad),
+    ).thenReturn(true);
+    final cubit = build()..refreshSurah(18);
+    expect(
+      [
+        for (final reciter in Reciter.values)
+          if (cubit.state.of(reciter, 18) is SurahDownloaded) reciter,
+      ],
+      [Reciter.husaryMujawwad],
+    );
+    await cubit.close();
+  });
+
+  test('a surah is in view as long as one of its viewers is there', () async {
+    final cubit = build()
+      ..addViewer('sheet', (_, surah) => surah == 2)
+      ..addViewer('page', (reciter, _) => reciter == Reciter.husary);
+    expect(cubit.isInView(Reciter.alafasy, 2), isTrue);
+    expect(cubit.isInView(Reciter.husary, 9), isTrue);
+    cubit.removeViewer('page');
+    expect(cubit.isInView(Reciter.husary, 9), isFalse);
     await cubit.close();
   });
 }

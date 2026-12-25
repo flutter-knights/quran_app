@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
@@ -11,36 +12,38 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/helper functions/basmala_helpers.dart';
 import '../../../../core/utils/dio_error_handler.dart';
 import '../../domain/entities/ayah_identifier.dart';
+import '../../domain/entities/recitation_space.dart';
 import '../../domain/repositories/quran_playback_repo.dart';
 import '../datasources/local/quran_playback_local_data_source.dart';
 import '../datasources/remote/quran_playback_remote_data_source.dart';
 import '../../domain/entities/reciter.dart';
+import '../utils/recitation_files.dart';
+import '../utils/silent_wav.dart';
 
 class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
   final AudioPlayer player;
   final QuranPlaybackRemoteDataSource remote;
   final QuranPlaybackLocalDataSource local;
   final Directory dir;
+  final Directory _tempDir;
+  File? _silence;
 
   QuranPlaybackRepoImpl({
     required this.player,
     required this.remote,
     required this.local,
     required this.dir,
-  });
+    Directory? tempDir,
+  }) : _tempDir = tempDir ?? Directory.systemTemp;
 
   final _ayahController = StreamController<AyahIdentifier>.broadcast();
 
-  // =======================
-  // DOWNLOAD MANAGEMENT
-  // =======================
   final int _maxConcurrentDownloads = 2;
   int _activeDownloads = 0;
   final Queue<Future<void> Function()> _preloadQueue = Queue();
   final Queue<({String batch, Future<void> Function() run})> _batchQueue =
       Queue();
 
-  /// Prevent duplicate downloads
   final Map<String, Future<String>> _inFlightDownloads = {};
 
   @override
@@ -59,11 +62,9 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
     final url = reciter.getAyahUrl(ayah.surah, ayah.ayah);
 
     try {
-      // 1️⃣ Already cached
       final cachedPath = _cachedPath(url, ayah, reciter);
       if (cachedPath != null) return Right(cachedPath);
 
-      // 2️⃣ Download already running
       if (_inFlightDownloads.containsKey(url)) {
         final path = await _inFlightDownloads[url]!;
         return Right(path);
@@ -102,6 +103,27 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
       if (_held) return const Right(null);
       await player.play();
       return const Right(null);
+    } catch (e) {
+      return left(UnknownFailure(e.toString()));
+    }
+  }
+
+  @override
+  Duration? get trackDuration => player.duration;
+
+  @override
+  Future<Either<Failure, void>> playSilence(Duration length) async {
+    try {
+      final previous = _silence;
+      final file = File(
+        '${_tempDir.path}/repeat_pause_${length.inMilliseconds}.wav',
+      );
+      if (previous?.path != file.path && (previous?.existsSync() ?? false)) {
+        previous!.deleteSync();
+      }
+      if (!file.existsSync()) await file.writeAsBytes(silentWav(length));
+      _silence = file;
+      return await playPreparedAudio(file.path);
     } catch (e) {
       return left(UnknownFailure(e.toString()));
     }
@@ -184,7 +206,6 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
     for (final ayah in ayahs) {
       final url = reciter.getAyahUrl(ayah.surah, ayah.ayah);
 
-      // ✅ Skip if cached or downloading
       if (local.getCachedLocalPath(url) != null ||
           _inFlightDownloads.containsKey(url)) {
         continue;
@@ -326,19 +347,79 @@ class QuranPlaybackRepoImpl extends QuranPlaybackRepo {
     required Reciter reciter,
   }) async {
     try {
-      for (var a = surah == 1 ? 2 : 1; a <= quran.getVerseCount(surah); a++) {
-        final url = reciter.getAyahUrl(surah, a);
-        final paths = {
-          ?local.getCachedLocalPath(url),
-          _ayahFilePath(AyahIdentifier(surah: surah, ayah: a), reciter),
-        };
-        for (final path in paths) {
-          final file = File(path);
-          if (file.existsSync()) await file.delete();
-        }
-        await local.removeCachedPath(url);
-      }
+      await _deleteAyat(surah, reciter, from: surah == 1 ? 2 : 1);
       await local.clearSurahDownloaded(reciter.downloadKey(surah));
+      return const Right(null);
+    } catch (e) {
+      return left(Failure.fromException(e));
+    }
+  }
+
+  Future<void> _deleteAyat(
+    int surah,
+    Reciter reciter, {
+    required int from,
+  }) async {
+    for (var a = from; a <= quran.getVerseCount(surah); a++) {
+      final url = reciter.getAyahUrl(surah, a);
+      final paths = {
+        ?local.getCachedLocalPath(url),
+        _ayahFilePath(AyahIdentifier(surah: surah, ayah: a), reciter),
+      };
+      for (final path in paths) {
+        final file = File(path);
+        if (file.existsSync()) await file.delete();
+      }
+      await local.removeCachedPath(url);
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<RecitationSpace>>> recitationSpaces() async {
+    try {
+      final root = dir.path;
+      final measured = await Isolate.run(() => measureRecitations(root));
+      return Right([
+        for (final reciter in Reciter.values)
+          if (measured[reciter.folderName] case final surahs?)
+            if (_space(reciter, surahs) case final space when space.total > 0)
+              space,
+      ]);
+    } catch (e) {
+      return left(Failure.fromException(e));
+    }
+  }
+
+  static RecitationSpace _space(
+    Reciter reciter,
+    Map<int, Map<int, int>> surahs,
+  ) => RecitationSpace(
+    reciter: reciter,
+    basmala: surahs[1]?[1] ?? 0,
+    surahs: {
+      for (final MapEntry(key: surah, value: ayat) in surahs.entries)
+        if (ayat.entries
+                .where((ayah) => surah != 1 || ayah.key != 1)
+                .fold(0, (sum, ayah) => sum + ayah.value)
+            case final bytes when bytes > 0)
+          surah: bytes,
+    },
+  );
+
+  @override
+  Future<Either<Failure, void>> deleteCachedAyat({
+    required Reciter reciter,
+    required Set<int> kept,
+  }) async {
+    try {
+      for (var surah = 1; surah <= quran.totalSurahCount; surah++) {
+        if (kept.contains(surah)) continue;
+        await _deleteAyat(
+          surah,
+          reciter,
+          from: surah == 1 && kept.isNotEmpty ? 2 : 1,
+        );
+      }
       return const Right(null);
     } catch (e) {
       return left(Failure.fromException(e));

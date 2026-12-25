@@ -1,109 +1,101 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
+import 'package:quran_app/features/quran_playback/presentation/widgets/download_viewer.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/surah_download_listener.dart';
-import 'package:quran_app/generated/l10n.dart';
 
-class _FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
-  _FakePlayback() : super(const PlaybackState(reciter: Reciter.husary));
-
-  void push(Reciter reciter) => emit(state.copyWith(reciter: reciter));
-
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
-}
-
-class _FakeDownloads extends Cubit<SurahDownloadState>
-    implements SurahDownloadCubit {
-  _FakeDownloads() : super(const SurahDownloadState());
-
-  final refreshes = <Reciter>[];
-
-  void push(Map<String, SurahDownloadStatus> statuses) =>
-      emit(SurahDownloadState(statuses: statuses));
-
-  @override
-  void refresh(Reciter reciter) => refreshes.add(reciter);
-
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
-}
+import '../player_harness.dart';
 
 void main() {
-  const failedText = 'تعذّر التنزيل، أعِد المحاولة';
-  late _FakePlayback playback;
-  late _FakeDownloads downloads;
+  late FakePlayer playback;
+  late FakeDownloads downloads;
+  const failed = SurahDownloadFailed();
 
   setUp(() {
-    playback = _FakePlayback();
-    downloads = _FakeDownloads();
+    playback = FakePlayer(const PlaybackState(reciter: Reciter.husary));
+    downloads = FakeDownloads();
   });
 
-  Future<void> pump(WidgetTester tester) => tester.pumpWidget(
-    MultiBlocProvider(
-      providers: [
-        BlocProvider<PlaybackCubit>.value(value: playback),
-        BlocProvider<SurahDownloadCubit>.value(value: downloads),
-      ],
-      child: MaterialApp(
-        locale: const Locale('ar'),
-        localizationsDelegates: const [
-          S.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-        ],
-        supportedLocales: S.delegate.supportedLocales,
-        builder: (_, child) => SurahDownloadListener(child: child!),
-        home: const Scaffold(body: Text('home')),
-      ),
-    ),
-  );
+  Future<void> pump(WidgetTester tester, {Widget home = const Text('home')}) =>
+      tester.pumpApp(
+        SurahDownloadListener(child: Scaffold(body: home)),
+        above: (context, child) => MultiBlocProvider(
+          providers: [
+            BlocProvider<PlaybackCubit>.value(value: playback),
+            BlocProvider<SurahDownloadCubit>.value(value: downloads),
+          ],
+          child: child!,
+        ),
+      );
 
-  testWidgets('a failure shows one SnackBar with no tile mounted', (
+  testWidgets('a failure names the surah once and can be retried', (
     tester,
   ) async {
     await pump(tester);
-    downloads.push({'husary:2': const SurahDownloadFailed()});
-    await tester.pump();
-    expect(find.text(failedText), findsOneWidget);
-    downloads.push({
-      'husary:2': const SurahDownloadFailed(),
-      'husary:3': const SurahDownloaded(),
-    });
-    await tester.pump();
-    expect(find.text(failedText), findsOneWidget);
+    downloads.show({'husary:2': failed});
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر تنزيل سورة البقرة'), findsOneWidget);
+    downloads.show({'husary:3': const SurahDownloaded()});
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر تنزيل سورة البقرة'), findsOneWidget);
+    await tester.tap(find.text('إعادة المحاولة'));
+    expect(downloads.log, ['download husary:2']);
   });
 
-  testWidgets('a second surah failing shows its own SnackBar', (tester) async {
+  testWidgets('a second surah failing gets its own message', (tester) async {
     await pump(tester);
-    downloads.push({'husary:2': const SurahDownloadFailed()});
-    await tester.pump();
-    ScaffoldMessenger.of(
-      tester.element(find.text('home')),
-    ).removeCurrentSnackBar();
+    downloads.show({'husary:2': failed});
     await tester.pumpAndSettle();
-    downloads.push({
-      'husary:2': const SurahDownloadFailed(),
-      'husary:3': const SurahDownloadFailed(),
-    });
+    downloads.show({'husary:3': failed});
     await tester.pumpAndSettle();
-    expect(find.text(failedText), findsOneWidget);
+    expect(find.text('تعذّر تنزيل سورة آل عمران'), findsOneWidget);
+  });
+
+  testWidgets('nothing is said where the row itself is on the screen', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      home: DownloadViewer(
+        shows: (reciter, surah) => reciter == Reciter.husary && surah == 2,
+        child: const Text('rows'),
+      ),
+    );
+    downloads.show({'husary:2': failed});
+    await tester.pumpAndSettle();
+    expect(find.textContaining('تعذّر'), findsNothing);
+    downloads.show({'alafasy:2': failed});
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر تنزيل سورة البقرة'), findsOneWidget);
+  });
+
+  testWidgets('a page above the rows makes the message needed again', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      home: DownloadViewer(shows: (_, _) => true, child: const Text('rows')),
+    );
+    expect(downloads.isInView(Reciter.husary, 2), isTrue);
+    Navigator.of(
+      tester.element(find.text('rows')),
+    ).push(MaterialPageRoute<void>(builder: (context) => const Text('above')));
+    await tester.pumpAndSettle();
+    expect(downloads.isInView(Reciter.husary, 2), isFalse);
   });
 
   testWidgets('a reciter change refreshes the statuses for that reciter', (
     tester,
   ) async {
     await pump(tester);
-    expect(downloads.refreshes, isEmpty);
-    playback.push(Reciter.alafasy);
+    expect(downloads.log, isEmpty);
+    await playback.setReciter(Reciter.alafasy);
     await tester.pump();
-    expect(downloads.refreshes, [Reciter.alafasy]);
+    expect(downloads.log, ['refresh alafasy']);
   });
 }

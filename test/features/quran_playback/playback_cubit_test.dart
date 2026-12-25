@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/sleep_timer.dart';
 import 'package:quran_app/features/quran_playback/domain/repositories/quran_playback_repo.dart';
 import 'package:quran_app/features/quran_playback/domain/services/aya_sequence_service.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
@@ -383,7 +384,9 @@ void main() {
     test('skipNext steps from the requested ayah', () async {
       final c = await failedReplace();
       const ayah27 = AyahIdentifier(surah: 2, ayah: 7);
-      when(() => seq.getNextAyah(current: ayah26)).thenReturn(ayah27);
+      when(
+        () => seq.getNextAyah(current: ayah26, endSurah: 2, endAyah: 286),
+      ).thenReturn(ayah27);
       await c.skipNext();
       verify(() => repo.notifyAyahChanged(ayah27)).called(1);
       await c.close();
@@ -422,7 +425,7 @@ void main() {
     stubPrepareFails();
     final c = build();
     await c.playSelected(ayah25);
-    c.setEachAyahRepeat(2);
+    c.setSleepTimer(SleepTimer.hour);
     expect(c.state.error, isNotNull);
     await c.close();
   });
@@ -683,15 +686,15 @@ void main() {
 
     tearDown(() => ayahs.close());
 
-    test('a failed prepare of the next ayah feeds error naming it', () async {
+    test('a failed prepare of the next ayah only warns, naming it', () async {
       stubPrepareFails();
       final c = build();
       ayahs.add(ayah25);
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
       expect(c.state.currentAyah, ayah25);
-      expect(c.state.requestedAyah, ayah26);
-      expect(c.state.error, isNotNull);
+      expect(c.state.failedNext, ayah26);
+      expect(c.state.error, isNull);
       await c.close();
     });
 
