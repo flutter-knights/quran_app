@@ -19,6 +19,7 @@ import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/utils/screen_wake.dart';
+import 'package:quran_app/core/utils/uthmani_text.dart';
 import 'package:quran_app/features/ayah_share/presentation/utils/ayah_share_text.dart';
 import 'package:quran_app/features/ayah_share/presentation/widgets/ayah_share_sheet.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
@@ -30,6 +31,7 @@ import 'package:quran_app/features/bookmarks/presentation/utils/fasil_colors.dar
 import 'package:quran_app/features/bookmarks/presentation/utils/place_actions.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/quran_playback/domain/services/quran_meta_service.dart';
 import 'package:quran_app/features/quran_playback/domain/services/quran_page_service.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
@@ -51,6 +53,7 @@ import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reade
 import 'package:quran_app/features/surah/presentation/utils/follow_playback.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 import 'package:quran_app/features/surah/presentation/utils/page_bounds.dart';
+import 'package:quran_app/features/surah/presentation/utils/range_picking.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_frame.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
 import 'package:quran_app/features/surah/presentation/utils/slot_role.dart';
@@ -87,6 +90,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   late final ValueNotifier<bool> _controls;
   final _tafsirOpen = ValueNotifier(false);
   final _notice = ValueNotifier<SlotNotice?>(null);
+  final _picking = RangePicking();
   final _slotHeight = ValueNotifier(readerSlotHeight);
   final _turns = PageTurnTracker();
   final _held = <int>{};
@@ -101,6 +105,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   late final List<StreamSubscription<void>> _subs;
   Timer? _noticeTimer;
   int? _resumeOn;
+  bool _wasFollowing = false;
   int? _streamed;
 
   BuildContext get _inner => _ground.currentContext ?? context;
@@ -183,6 +188,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _controls.dispose();
     _tafsirOpen.dispose();
     _notice.dispose();
+    _picking.dispose();
     _slotHeight.dispose();
     PaintingBinding.instance.imageCache.maximumSizeBytes = _memoryBefore;
     widget.screenWake.hold(this, on: false);
@@ -454,7 +460,9 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   );
 
   void _back() {
-    if (_tafsirOpen.value) {
+    if (_picking.value != null) {
+      _endPick();
+    } else if (_tafsirOpen.value) {
       _tafsirOpen.value = false;
       _tafsir.cancel();
     } else {
@@ -463,7 +471,9 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   }
 
   void _leave() {
-    if (_tafsirOpen.value || _mushaf.state.selectedAyah != null) {
+    if (_picking.value != null ||
+        _tafsirOpen.value ||
+        _mushaf.state.selectedAyah != null) {
       _back();
     } else if (context.canPop()) {
       context.pop();
@@ -473,6 +483,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   }
 
   void _onTap() {
+    if (_picking.value != null) return;
     if (_mushaf.state.selectedAyah != null) {
       _mushaf.clearSelection();
     } else if (_notice.value != null) {
@@ -566,6 +577,38 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     next == null ? _mushaf.resumeFollow() : _mushaf.followFrom(next);
   }
 
+  void _openPlayer({RangeDraft? draft}) => showPlayerSheet(
+    _inner,
+    onNewPlay: _followNew,
+    from: draft?.start,
+    to: draft?.end,
+    onChooseOnPage: _beginPick,
+  );
+
+  void _beginPick(RangeDraft draft) {
+    _wasFollowing = _mushaf.state.followPlayback;
+    _hush();
+    _mushaf
+      ..clearSelection()
+      ..stopFollow();
+    _picking.begin(draft);
+  }
+
+  void _endPick() {
+    _picking.end();
+    if (_wasFollowing && _mushaf.playingPage == _mushaf.state.currentPage) {
+      _mushaf.resumeFollow();
+    }
+  }
+
+  void _applyPick() {
+    final draft = _picking.value!.draft;
+    _endPick();
+    final waiting = _playback.state.nowPlaying == null;
+    if (_playback.applyRange(draft)) _followNew();
+    if (waiting) _openPlayer(draft: draft);
+  }
+
   void _skip(int delta) {
     delta > 0 ? _playback.skipNext() : _playback.skipPrevious();
     _followNew();
@@ -651,7 +694,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   Future<void> _copy() async {
     final ayah = _mushaf.state.selectedAyah;
     if (ayah == null) return;
-    await Clipboard.setData(ClipboardData(text: ayahShareText(context, ayah)));
+    final text = await uthmaniText(ayah.surah, ayah.realAyah);
+    if (!mounted) return;
+    await Clipboard.setData(
+      ClipboardData(text: ayahShareText(context, ayah, text)),
+    );
   }
 
   late final _actions = SlotActions(
@@ -666,7 +713,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     onSave: _toggleSaved,
     onShare: _share,
     onCopy: _copy,
-    onPlayer: () => showPlayerSheet(_inner, onNewPlay: _followNew),
+    onPlayer: _openPlayer,
     onSkip: _skip,
     onFollow: _mushaf.resumeFollow,
     onReturn: _jump,
@@ -674,6 +721,8 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     onHintSeen: _settings.markHintSeen,
     onDownload: _download,
     onDownloadHintSeen: _settings.markDownloadHintSeen,
+    onPickApply: _applyPick,
+    onPickCancel: _endPick,
   );
 
   @override
@@ -696,6 +745,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           onReveal: _reveal,
           onKeepAwake: (on) => widget.screenWake.hold(this, on: on),
           child: _BackScope(
+            picking: _picking,
             onBack: _back,
             child: _Dimmed(
               child: Scaffold(
@@ -764,6 +814,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                 _controls,
                 _tafsirOpen,
                 _notice,
+                _picking,
                 _slotHeight,
               ]),
               builder: (context, _) => _chrome(context, frame, paper, head),
@@ -785,6 +836,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       pageNumber: number,
       frame: frame,
       paper: paper,
+      picking: _picking,
       onHold: _onHold,
       onListenFrom: _listenFrom,
       onOpenMarkers: _tapFlag,
@@ -888,6 +940,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final meta = sl<QuranMetaService>().getPageMeta(page);
     final playingPage = playing == null ? null : _pageOf(playing);
     final role = slotRole(
+      picking: _picking.value != null,
       notice: _notice.value != null,
       selected: selected,
       playing: playing,
@@ -1027,6 +1080,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                   actions: _actions,
                   frame: _mode == MushafReadingMode.page ? frame : null,
                   notice: _notice.value,
+                  pick: _picking.value,
                   saved: saved,
                   tafsirOpen: panelOpen,
                   onHeight: _onSlotHeight,
@@ -1129,8 +1183,13 @@ class _Listeners extends StatelessWidget {
 }
 
 class _BackScope extends StatelessWidget {
-  const _BackScope({required this.onBack, required this.child});
+  const _BackScope({
+    required this.picking,
+    required this.onBack,
+    required this.child,
+  });
 
+  final RangePicking picking;
   final VoidCallback onBack;
   final Widget child;
 
@@ -1139,11 +1198,15 @@ class _BackScope extends StatelessWidget {
     final selected = context.select(
       (MushafCubit c) => c.state.selectedAyah != null,
     );
-    return PopScope(
-      canPop: !selected,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) onBack();
-      },
+    return ListenableBuilder(
+      listenable: picking,
+      builder: (context, child) => PopScope(
+        canPop: !selected && picking.value == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) onBack();
+        },
+        child: child!,
+      ),
       child: child,
     );
   }

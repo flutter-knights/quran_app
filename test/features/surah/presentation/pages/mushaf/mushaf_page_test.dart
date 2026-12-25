@@ -5,6 +5,7 @@ import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
+import 'package:quran_app/core/utils/uthmani_text.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
@@ -356,9 +357,13 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, key('slot-more'));
       expect(find.text('مشاركة'), findsOneWidget);
+      final verse = await tester.runAsync(() => uthmaniText(18, 10));
       await tester.tap(key('slot-copy'));
-      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
       await tester.pump(const Duration(milliseconds: 300));
+      expect(h.copied.single, startsWith(verse!));
       expect(h.copied.single, contains('الكهف'));
       expect(find.text('نُسخت'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));

@@ -16,6 +16,7 @@ import 'package:quran_app/features/quran_playback/domain/entities/playback_failu
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
+import 'package:quran_app/features/surah/presentation/utils/range_picking.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_frame.dart';
 import 'package:quran_app/features/surah/presentation/utils/slot_role.dart';
 
@@ -50,6 +51,8 @@ class SlotActions {
     required this.onHintSeen,
     required this.onDownload,
     required this.onDownloadHintSeen,
+    required this.onPickApply,
+    required this.onPickCancel,
   });
 
   final VoidCallback? onListen;
@@ -71,6 +74,8 @@ class SlotActions {
   final VoidCallback onHintSeen;
   final ValueChanged<int> onDownload;
   final VoidCallback onDownloadHintSeen;
+  final VoidCallback onPickApply;
+  final VoidCallback onPickCancel;
 }
 
 class ReaderSlot extends StatelessWidget {
@@ -82,6 +87,7 @@ class ReaderSlot extends StatelessWidget {
     required this.actions,
     this.frame,
     this.notice,
+    this.pick,
     this.saved = false,
     this.tafsirOpen = false,
     this.onHeight,
@@ -93,6 +99,7 @@ class ReaderSlot extends StatelessWidget {
   final SlotActions actions;
   final ReaderFrame? frame;
   final SlotNotice? notice;
+  final RangePick? pick;
   final bool saved;
   final bool tafsirOpen;
   final ValueChanged<double>? onHeight;
@@ -163,6 +170,7 @@ class ReaderSlot extends StatelessWidget {
         action: notice!.actionLabel,
         onAction: notice!.onAction,
       ),
+      PickRole() => _Pick(pick: pick!, actions: actions),
       HintRole() => _Say(
         s.reader_hint,
         icon: AppIcons.touch,
@@ -369,6 +377,92 @@ class _Say extends StatelessWidget {
               ],
             ),
     );
+  }
+}
+
+class _Pick extends StatelessWidget {
+  const _Pick({required this.pick, required this.actions});
+
+  final RangePick pick;
+  final SlotActions actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    final (:draft, :outside) = pick;
+    String number(AyahIdentifier ayah) => ayah.realAyah.toLocalized(context);
+    final said = Semantics(
+      liveRegion: true,
+      container: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            draft.start == draft.end
+                ? s.reader_ayah(number(draft.start))
+                : s.player_fromAyahTo(number(draft.start), number(draft.end)),
+            role: TextRole.label,
+            maxLines: 2,
+          ),
+          AppText(
+            outside ? s.pick_oneSurah : s.pick_hint,
+            role: TextRole.caption,
+            color: context.furqan.ink2,
+            maxLines: 2,
+          ),
+        ],
+      ),
+    );
+    final cancel = AppIconButton(
+      AppIcons.close,
+      key: const ValueKey('pick-cancel'),
+      label: s.pick_cancel,
+      onPressed: actions.onPickCancel,
+    );
+    final transport = BlocSelector<PlaybackCubit, PlaybackState, bool?>(
+      selector: (p) => p.nowPlaying == null ? null : p.isPlaying,
+      builder: (context, playing) {
+        final cubit = context.read<PlaybackCubit>();
+        return playing == null
+            ? const SizedBox.shrink()
+            : AppIconButton(
+                playing ? AppIcons.pause : AppIcons.play,
+                key: const ValueKey('pick-toggle'),
+                filled: true,
+                label: playing ? s.reader_pause : s.reader_resume,
+                onPressed: playing ? cubit.pause : cubit.resume,
+              );
+      },
+    );
+    final apply = AppButton(
+      s.places_apply,
+      key: const ValueKey('pick-apply'),
+      small: true,
+      onPressed: actions.onPickApply,
+    );
+    return context.largeText
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: said,
+              ),
+              Row(children: [cancel, const Spacer(), transport, apply]),
+            ],
+          )
+        : Row(
+            spacing: 4,
+            children: [
+              cancel,
+              Expanded(child: said),
+              transport,
+              apply,
+            ],
+          );
   }
 }
 

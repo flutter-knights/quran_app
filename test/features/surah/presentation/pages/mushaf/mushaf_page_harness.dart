@@ -21,6 +21,7 @@ import 'package:quran_app/features/bookmarks/domain/usecases/save_place.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/domain/services/quran_meta_service.dart';
 import 'package:quran_app/features/quran_playback/domain/services/quran_page_service.dart';
@@ -28,8 +29,6 @@ import 'package:quran_app/features/quran_playback/presentation/cubit/playback/pl
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
-import 'package:quran_app/features/search/data/quran_browse_service_impl.dart';
-import 'package:quran_app/features/search/domain/services/quran_browse_service.dart';
 import 'package:quran_app/features/settings/data/models/settings_model.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
@@ -125,6 +124,7 @@ class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
 
   final current = ValueNotifier<AyahIdentifier?>(null);
   final playRanges = <(AyahIdentifier, AyahIdentifier)>[];
+  final applied = <RangeDraft>[];
   var stopCalls = 0;
   var pauseCalls = 0;
   var resumeCalls = 0;
@@ -155,6 +155,12 @@ class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
         clearError: true,
       ),
     );
+  }
+
+  @override
+  bool applyRange(RangeDraft draft) {
+    applied.add(draft);
+    return false;
   }
 
   @override
@@ -192,6 +198,18 @@ class FakeDownloads extends Cubit<SurahDownloadState>
 
   @override
   void download(Reciter reciter, int surah) => downloads.add((reciter, surah));
+
+  @override
+  void refreshSurah(int surah) {}
+
+  @override
+  void addViewer(
+    Object viewer,
+    bool Function(Reciter reciter, int surah) shows,
+  ) {}
+
+  @override
+  void removeViewer(Object viewer) {}
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -239,7 +257,6 @@ void setUpMushafHarness() {
   _replace<QuranPageService>(pages);
   _replace<QuranMetaService>(QuranMetaServiceImpl(pageService: pages));
   _replace<GetMushafPage>(GetMushafPage(mushafBounds));
-  _replace<QuranBrowseService>(QuranBrowseServiceImpl());
 }
 
 FasilCubit fasilCubitOver(InMemoryPlacesRepository repo) => FasilCubit(

@@ -20,15 +20,17 @@ import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_state
 import 'package:quran_app/features/bookmarks/presentation/utils/fasil_colors.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/surah/domain/entities/ayah_bound_entity.dart';
 import 'package:quran_app/features/surah/domain/entities/normalized_rect.dart';
 import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
-import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/ayah_highlight_painter.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/range_grips.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_grid.dart';
 import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
+import 'package:quran_app/features/surah/presentation/utils/range_picking.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_frame.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
 
@@ -38,6 +40,7 @@ class MushafPageView extends StatefulWidget {
     required this.pageNumber,
     required this.frame,
     required this.paper,
+    required this.picking,
     required this.onHold,
     required this.onListenFrom,
     required this.onOpenMarkers,
@@ -47,6 +50,7 @@ class MushafPageView extends StatefulWidget {
   final int pageNumber;
   final ReaderFrame frame;
   final PaperColors paper;
+  final RangePicking picking;
   final ValueChanged<AyahIdentifier> onHold;
   final ValueChanged<AyahIdentifier> onListenFrom;
   final VoidCallback onOpenMarkers;
@@ -103,6 +107,7 @@ class _MushafPageViewState extends State<MushafPageView> {
   }
 
   void _hold(AyahIdentifier ayah) {
+    if (widget.picking.value != null) return widget.picking.touch(ayah);
     context.read<MushafCubit>().select(ayah);
     widget.onHold(ayah);
   }
@@ -141,7 +146,11 @@ class _MushafPageViewState extends State<MushafPageView> {
                   if (ayahs != null)
                     Positioned.fromRect(
                       rect: art,
-                      child: _Washes(ayahs: ayahs, paper: widget.paper),
+                      child: _Washes(
+                        ayahs: ayahs,
+                        paper: widget.paper,
+                        picking: widget.picking,
+                      ),
                     ),
                   Positioned.fromRect(
                     rect: art,
@@ -154,12 +163,23 @@ class _MushafPageViewState extends State<MushafPageView> {
                   if (ayahs != null) ...[
                     Positioned.fromRect(
                       rect: art,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        excludeFromSemantics: true,
-                        onLongPressStart: (details) {
-                          final hit = _hit(details.localPosition, art.size);
-                          if (hit != null) _hold(hit);
+                      child: ValueListenableBuilder(
+                        valueListenable: widget.picking,
+                        builder: (context, pick, _) {
+                          void at(Offset place) {
+                            final hit = _hit(place, art.size);
+                            if (hit != null) _hold(hit);
+                          }
+
+                          return GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            excludeFromSemantics: true,
+                            onTapUp: pick == null
+                                ? null
+                                : (details) => at(details.localPosition),
+                            onLongPressStart: (details) =>
+                                at(details.localPosition),
+                          );
                         },
                       ),
                     ),
@@ -169,6 +189,7 @@ class _MushafPageViewState extends State<MushafPageView> {
                         page: widget.pageNumber,
                         ayahs: ayahs,
                         size: art.size,
+                        picking: widget.picking,
                         onHold: _hold,
                         onListenFrom: widget.onListenFrom,
                       ),
@@ -192,6 +213,19 @@ class _MushafPageViewState extends State<MushafPageView> {
               left: left,
               onTap: widget.onOpenMarkers,
             ),
+            Positioned.fill(
+              child: RangeGrips(
+                picking: widget.picking,
+                ayahs: ayahs,
+                page: page,
+                left: left,
+                ayahAt: (global) {
+                  final box = context.findRenderObject()! as RenderBox;
+                  final at = box.globalToLocal(global) - Offset(left, 0);
+                  return _hit(at - art.topLeft, art.size);
+                },
+              ),
+            ),
           ],
         ],
       ),
@@ -200,10 +234,15 @@ class _MushafPageViewState extends State<MushafPageView> {
 }
 
 class _Washes extends StatefulWidget {
-  const _Washes({required this.ayahs, required this.paper});
+  const _Washes({
+    required this.ayahs,
+    required this.paper,
+    required this.picking,
+  });
 
   final List<AyahBoundEntity> ayahs;
   final PaperColors paper;
+  final RangePicking picking;
 
   @override
   State<_Washes> createState() => _WashesState();
@@ -211,8 +250,8 @@ class _Washes extends StatefulWidget {
 
 class _WashesState extends State<_Washes> with SingleTickerProviderStateMixin {
   late final _change = AnimationController(vsync: this, value: 1);
-  AyahWash _shown = (recited: null, selected: null);
-  AyahWash _before = (recited: null, selected: null);
+  AyahWash _shown = (recited: null, selected: null, range: null);
+  AyahWash _before = (recited: null, selected: null, range: null);
 
   @override
   void dispose() {
@@ -221,32 +260,39 @@ class _WashesState extends State<_Washes> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocSelector<MushafCubit, MushafState, AyahWash>(
-        selector: (s) => (recited: s.playingAyah, selected: s.selectedAyah),
-        builder: (context, wash) {
-          if (wash != _shown) {
-            _before = _shown;
-            _shown = wash;
-            _change
-              ..duration = context.motion.change
-              ..forward(from: 0);
-          }
-          return AnimatedBuilder(
-            animation: _change,
-            builder: (_, _) => CustomPaint(
-              painter: AyahHighlightPainter(
-                ayahs: widget.ayahs,
-                wash: _shown,
-                previous: _before,
-                played: widget.paper.played,
-                selected: widget.paper.selected,
-                progress: _change.value,
-              ),
-            ),
-          );
-        },
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.picking,
+    builder: (context, _) {
+      final (recited, selected) = context.select(
+        (MushafCubit c) => (c.state.playingAyah, c.state.selectedAyah),
       );
+      final wash = (
+        recited: recited,
+        selected: selected,
+        range: widget.picking.value?.draft,
+      );
+      if (wash != _shown) {
+        _before = _shown;
+        _shown = wash;
+        _change
+          ..duration = context.motion.change
+          ..forward(from: 0);
+      }
+      return AnimatedBuilder(
+        animation: _change,
+        builder: (_, _) => CustomPaint(
+          painter: AyahHighlightPainter(
+            ayahs: widget.ayahs,
+            wash: _shown,
+            previous: _before,
+            played: widget.paper.played,
+            selected: widget.paper.selected,
+            progress: _change.value,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 double _centerOf(NormalizedRect line, ReaderFrame frame) =>
@@ -417,6 +463,7 @@ class _AyahNodes extends StatelessWidget {
     required this.page,
     required this.ayahs,
     required this.size,
+    required this.picking,
     required this.onHold,
     required this.onListenFrom,
   });
@@ -424,6 +471,7 @@ class _AyahNodes extends StatelessWidget {
   final int page;
   final List<AyahBoundEntity> ayahs;
   final Size size;
+  final RangePicking picking;
   final ValueChanged<AyahIdentifier> onHold;
   final ValueChanged<AyahIdentifier> onListenFrom;
 
@@ -445,6 +493,48 @@ class _AyahNodes extends StatelessWidget {
       (MushafCubit m) => (m.state.selectedAyah, m.state.playingAyah),
     );
     final saved = context.select((SavedAyatCubit m) => m.state.items);
+    return ValueListenableBuilder(
+      valueListenable: picking,
+      builder: (context, pick, _) => pick == null
+          ? _nodes(context, s, selected, playing, saved)
+          : _choices(context, s, pick.draft),
+    );
+  }
+
+  Widget _choices(BuildContext context, PendingS s, RangeDraft draft) => Stack(
+    children: [
+      for (final (i, bound) in ayahs.indexed)
+        if (bound.ayah.ayah > 0 && bound.lines.isNotEmpty)
+          Positioned.fromRect(
+            rect: _around(bound.lines),
+            child: Semantics(
+              container: true,
+              button: true,
+              selected: draft.contains(bound.ayah),
+              sortKey: OrdinalSortKey(i.toDouble()),
+              label: joined(context, [
+                s.reader_ayah(bound.ayah.ayah.toLocalized(context)),
+                if (bound.ayah == draft.start) s.player_passageStart,
+                if (bound.ayah == draft.end) s.player_passageEnd,
+                if (draft.contains(bound.ayah) &&
+                    bound.ayah != draft.start &&
+                    bound.ayah != draft.end)
+                  s.pick_inside,
+              ]),
+              onTap: () => onHold(bound.ayah),
+              child: const SizedBox.expand(),
+            ),
+          ),
+    ],
+  );
+
+  Widget _nodes(
+    BuildContext context,
+    PendingS s,
+    AyahIdentifier? selected,
+    AyahIdentifier? playing,
+    List<Place> saved,
+  ) {
     return Stack(
       children: [
         for (final title in surahTitles(page, ayahs))

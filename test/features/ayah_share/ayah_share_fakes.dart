@@ -9,6 +9,7 @@ import 'package:quran_app/config/theme/paper_colors.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/utils/screen_wake.dart';
 import 'package:quran_app/features/ayah_share/presentation/cubit/ayah_share_cubit.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/share_card_content.dart';
@@ -238,6 +239,15 @@ class FakeSaveShareCard implements SaveShareCard {
   }
 }
 
+Future<String> fakeVerse(int surah, int ayah) async => 'verse $surah:$ayah';
+
+class FakeWake extends ScreenWake {
+  final calls = <bool>[];
+
+  @override
+  Future<void> set(bool on) async => calls.add(on);
+}
+
 typedef FakeAyahShare = ({
   FakeGetShareCardContent content,
   FakeShareCardRenderer renderer,
@@ -256,6 +266,7 @@ FakeAyahShare registerFakeAyahShare({
   FakeReelFramePainter? framePainter,
   FakeComposeAyahReel? composeReel,
   FakeSaveShareCard? saveCard,
+  Future<String> Function(int surah, int ayah) loadVerse = fakeVerse,
 }) {
   final fakes = (
     content: content ?? FakeGetShareCardContent(),
@@ -277,6 +288,8 @@ FakeAyahShare registerFakeAyahShare({
       framePainter: fakes.framePainter,
       composeReel: fakes.composeReel,
       saveCard: fakes.saveCard,
+      loadVerse: loadVerse,
+      screenWake: FakeWake(),
     ),
   );
   return fakes;

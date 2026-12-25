@@ -10,6 +10,7 @@ import 'package:quran_app/config/theme/paper_colors.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/utils/screen_wake.dart';
+import 'package:quran_app/core/utils/uthmani_text.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_segment.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_stop.dart';
@@ -39,6 +40,7 @@ class AyahShareCubit extends Cubit<AyahShareState> {
     required ReelFramePainter framePainter,
     required ComposeAyahReel composeReel,
     required SaveShareCard saveCard,
+    Future<String> Function(int surah, int ayah) loadVerse = uthmaniText,
     ScreenWake screenWake = const ScreenWake(),
   }) : _getContent = getContent,
        _renderer = renderer,
@@ -47,6 +49,7 @@ class AyahShareCubit extends Cubit<AyahShareState> {
        _framePainter = framePainter,
        _composeReel = composeReel,
        _saveCard = saveCard,
+       _loadVerse = loadVerse,
        _wake = screenWake,
        super(AyahShareState(paper: paper));
 
@@ -58,6 +61,7 @@ class AyahShareCubit extends Cubit<AyahShareState> {
   final ReelFramePainter _framePainter;
   final ComposeAyahReel _composeReel;
   final SaveShareCard _saveCard;
+  final Future<String> Function(int surah, int ayah) _loadVerse;
   final ScreenWake _wake;
   final _segmentCrops = <AyahIdentifier, ShareCardCrops>{};
   ShareCardContent? _content;
@@ -73,7 +77,15 @@ class AyahShareCubit extends Cubit<AyahShareState> {
   String get _footer =>
       reelFooter(state.reciter!, ayah, math.max(1, state.reelCount));
 
-  Future<void> load() async {
+  Future<void> load() =>
+      Future.wait([_loadCard(), if (state.verse == null) _loadText()]);
+
+  Future<void> _loadText() async {
+    final verse = await _loadVerse(ayah.surah, ayah.ayah);
+    if (!isClosed) emit(state.copyWith(verse: verse));
+  }
+
+  Future<void> _loadCard() async {
     _renderGeneration++;
     _crops?.dispose();
     _crops = null;

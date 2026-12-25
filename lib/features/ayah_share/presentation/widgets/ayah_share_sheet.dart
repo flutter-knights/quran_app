@@ -7,6 +7,7 @@ import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/controls/app_segmented.dart';
+import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
 import 'package:quran_app/core/widgets/feedback/app_snack.dart';
 import 'package:quran_app/core/widgets/feedback/notice.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
@@ -59,6 +60,7 @@ class AyahShareSheet extends StatefulWidget {
 
 class _AyahShareSheetState extends State<AyahShareSheet> {
   final _shareKey = GlobalKey();
+  final _resultKey = GlobalKey();
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   late final _cubit = context.read<AyahShareCubit>();
   late final AppLifecycleListener _lifecycle;
@@ -96,8 +98,19 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
     }
   }
 
+  void _revealResult() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_resultKey.currentContext case final context?) {
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    }
+  });
+
   void _ask() {
-    if (!_asking) setState(() => _asking = true);
+    if (_asking) return;
+    setState(() => _asking = true);
+    _revealResult();
   }
 
   void _onPop(bool popped, Object? _) {
@@ -106,6 +119,7 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
   }
 
   void _onEncoding(BuildContext context, AyahShareState state) {
+    _revealResult();
     final s = PendingS.of(this.context);
     if (state.encoding) {
       _announce(s.share_preparing);
@@ -140,14 +154,14 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
     cubit.shareFinished(ok: ok);
   }
 
-  Future<void> _shareText() async {
+  Future<void> _shareText(String verse) async {
     if (_sharingText) return;
     _sharingText = true;
     final failed = PendingS.of(context).hadith_shareFailed;
     try {
       await SharePlus.instance.share(
         ShareParams(
-          text: ayahShareText(context, widget.ayah),
+          text: ayahShareText(context, widget.ayah, verse),
           sharePositionOrigin: _origin,
         ),
       );
@@ -223,8 +237,10 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
             footer: _footer(s, state),
             child: Stack(
               children: [
-                SingleChildScrollView(
-                  child: EaseSize(child: _content(context, s, state)),
+                EaseSize(
+                  child: SingleChildScrollView(
+                    child: _content(context, s, state),
+                  ),
                 ),
                 Positioned.fill(
                   child: IgnorePointer(
@@ -268,7 +284,11 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
             ),
           ),
         if (state.format == ShareFormat.text)
-          _TextPreview(ayahShareText(context, widget.ayah))
+          _TextPreview(
+            state.verse == null
+                ? null
+                : ayahShareText(context, widget.ayah, state.verse!),
+          )
         else ...[
           if (state.status == ShareCardStatus.failed)
             _RenderFailed(onRetry: _cubit.load)
@@ -277,10 +297,15 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
           else
             _CardPreview(ayah: widget.ayah, state: state),
           if (state.encoding)
-            SharePreparing(progress: state.encodeProgress, asking: _asking)
+            SharePreparing(
+              key: _resultKey,
+              progress: state.encodeProgress,
+              asking: _asking,
+            )
           else ...[
             if (failed)
               Padding(
+                key: _resultKey,
                 padding: const EdgeInsets.fromLTRB(
                   AppSpace.gutter,
                   14,
@@ -318,6 +343,7 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
   }
 
   Widget _footer(PendingS s, AyahShareState state) {
+    final verse = state.verse;
     if (state.encoding) {
       return _asking
           ? Column(
@@ -362,7 +388,9 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
       icon: retry ? AppIcons.refresh : AppIcons.share,
       expand: true,
       onPressed: text
-          ? _shareText
+          ? verse == null
+                ? null
+                : () => _shareText(verse)
           : state.canShare
           ? _cubit.requestShare
           : null,
@@ -399,7 +427,7 @@ class _CardPreview extends StatelessWidget {
 class _TextPreview extends StatelessWidget {
   const _TextPreview(this.message);
 
-  final String message;
+  final String? message;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -409,11 +437,19 @@ class _TextPreview extends StatelessWidget {
     decoration: BoxDecoration(
       border: Border.all(color: context.furqan.lineStrong),
     ),
-    child: AppText(
-      message,
-      role: TextRole.snippet,
-      direction: TextDirection.rtl,
-    ),
+    child: switch (message) {
+      final message? => AppText(
+        message,
+        role: TextRole.snippet,
+        direction: TextDirection.rtl,
+      ),
+      null => const AppSkeleton(
+        child: Column(
+          spacing: 12,
+          children: [Bone(height: 20), Bone(height: 20)],
+        ),
+      ),
+    },
   );
 }
 

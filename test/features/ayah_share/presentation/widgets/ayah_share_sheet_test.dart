@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/config/theme/paper_colors.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/errors/failure.dart';
@@ -19,17 +20,55 @@ import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
+import 'package:quran_app/features/settings/data/models/settings_model.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/tafsir/domain/entities/tafsir.dart';
 
 import '../../../../support/app_harness.dart';
-import '../../../surah/presentation/pages/mushaf/mushaf_page_harness.dart';
 import '../../ayah_share_fakes.dart';
 
 const _shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
 const _shareFailed = 'تعذّر فتح نافذة المشاركة';
 const _kahf10 = AyahIdentifier(surah: 18, ayah: 10);
 const _wide = Size(800, 360);
+
+class _Settings extends Cubit<SettingsState> implements SettingsCubit {
+  _Settings(MushafPaper paper)
+    : super(
+        SettingsState(
+          SettingsModel(
+            theme: AppThemeChoice.light,
+            mushafPaper: paper,
+            isFormat12Hours: true,
+            isArabic: true,
+          ),
+        ),
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Playback extends Cubit<PlaybackState> implements PlaybackCubit {
+  _Playback() : super(const PlaybackState(reciter: Reciter.husary));
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Downloads extends Cubit<SurahDownloadState>
+    implements SurahDownloadCubit {
+  _Downloads() : super(const SurahDownloadState());
+
+  final refreshed = <int>[];
+
+  @override
+  void refreshSurah(int surah) => refreshed.add(surah);
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 AyahIdentifier _kahf(int ayah) => AyahIdentifier(surah: 18, ayah: ayah);
 
@@ -39,7 +78,7 @@ void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   late FakeAyahShare fakes;
-  late FakeSettings settings;
+  late _Settings settings;
   late List<Map<Object?, Object?>> shared;
   var shareThrows = false;
 
@@ -49,7 +88,7 @@ void main() {
     shareThrows = false;
     shared = [];
     fakes = registerFakeAyahShare();
-    settings = FakeSettings();
+    settings = _Settings(MushafPaper.cream);
     messenger.setMockMethodCallHandler(_shareChannel, (call) async {
       if (shareThrows) throw PlatformException(code: 'unavailable');
       shared.add(call.arguments as Map<Object?, Object?>);
@@ -92,10 +131,8 @@ void main() {
       above: (_, app) => MultiBlocProvider(
         providers: [
           BlocProvider<SettingsCubit>.value(value: settings),
-          BlocProvider<PlaybackCubit>.value(
-            value: FakePlayback(const PlaybackState(reciter: Reciter.husary)),
-          ),
-          BlocProvider<SurahDownloadCubit>.value(value: FakeDownloads()),
+          BlocProvider<PlaybackCubit>.value(value: _Playback()),
+          BlocProvider<SurahDownloadCubit>.value(value: _Downloads()),
         ],
         child: app!,
       ),
@@ -266,8 +303,23 @@ void main() {
           .data;
 
       await tap(tester, find.text('مشاركة النص'));
+      expect(shown, 'verse 2:1 — سورة البقرة، الآية ١');
       expect(shared.single['text'], shown);
-      expect(shown, isNot(contains(quran.getVerse(2, 1).split(' ').first)));
+    });
+
+    testWidgets('the text waits for the words of the ayah', (tester) async {
+      final verse = Completer<String>();
+      await sl.reset();
+      fakes = registerFakeAyahShare(loadVerse: (_, _) => verse.future);
+      await openVideo(tester);
+      await tap(tester, find.text('نص'));
+      expect(find.byType(AppSkeleton), findsOneWidget);
+      expect(onPressed(tester, 'مشاركة النص'), isNull);
+
+      verse.complete('verse');
+      await settle(tester);
+      expect(find.byType(AppSkeleton), findsNothing);
+      expect(onPressed(tester, 'مشاركة النص'), isNotNull);
     });
 
     testWidgets('a text that cannot be shared says so', (tester) async {
@@ -318,13 +370,7 @@ void main() {
       testWidgets('the automatic paper opens as a real one in $look', (
         tester,
       ) async {
-        settings.emit(
-          SettingsState(
-            settings.state.settingsModel.copyWith(
-              mushafPaper: MushafPaper.automatic,
-            ),
-          ),
-        );
+        settings = _Settings(MushafPaper.automatic);
         await open(tester, look: look);
 
         final paper = MushafPaper.automatic.resolve(look);
@@ -640,6 +686,39 @@ void main() {
       expect(_key('reel-failed'), findsNothing);
     });
 
+    for (final (size, scale) in [(_wide, 1.0), (phone, 2.0)]) {
+      testWidgets(
+        'progress, question and failure are in view at $size, x$scale',
+        (tester) async {
+          void inView(Finder finder) {
+            final view = tester.getRect(
+              find.descendant(
+                of: sheet(),
+                matching: find.byType(SingleChildScrollView),
+              ),
+            );
+            final rect = tester.getRect(finder);
+            expect(rect.top, greaterThanOrEqualTo(view.top));
+            expect(rect.bottom, lessThanOrEqualTo(view.bottom));
+          }
+
+          await openVideo(tester, size: size, textScale: scale);
+          await prepare(tester);
+          inView(find.text('جارٍ تجهيز الفيديو'));
+
+          await tester.binding.handlePopRoute();
+          await settle(tester);
+          inView(find.text('إيقاف تجهيز الفيديو؟'));
+
+          fakes.composeReel.completer!.complete(
+            const Left(UnknownFailure('x')),
+          );
+          await settle(tester);
+          inView(find.text('الآيات والخيارات باقية كما هي.'));
+        },
+      );
+    }
+
     testWidgets('an unknown failure says what was kept', (tester) async {
       await openVideo(tester);
       fakes.composeReel.completer = Completer()
@@ -713,6 +792,8 @@ void main() {
           );
           await build(tester, locale);
           expect(tester.takeException(), isNull, reason: '$look $scale $size');
+          tester.useScreen(Size(size.width, 4000));
+          await settle(tester);
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await tester.pumpWidget(const SizedBox());

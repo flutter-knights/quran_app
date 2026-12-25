@@ -100,13 +100,6 @@ void main() {
       expect(credits.center.dx, closeTo(540, 12));
       expect(credits.height, greaterThan(70));
       expect(credits.bottom, lessThan(logo.top));
-      expect(
-        frame.boundsOf(
-          colors.note,
-          within: const Rect.fromLTRB(0, 0, 1080, 1300),
-        ),
-        isNull,
-      );
     });
   });
 

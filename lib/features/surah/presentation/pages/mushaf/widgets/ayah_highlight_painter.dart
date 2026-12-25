@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../quran_playback/domain/entities/ayah_identifier.dart';
+import '../../../../../quran_playback/domain/entities/range_draft.dart';
 import '../../../../domain/entities/ayah_bound_entity.dart';
 
-typedef AyahWash = ({AyahIdentifier? recited, AyahIdentifier? selected});
+typedef AyahWash = ({
+  AyahIdentifier? recited,
+  AyahIdentifier? selected,
+  RangeDraft? range,
+});
 
 class AyahHighlightPainter extends CustomPainter {
   const AyahHighlightPainter({
@@ -24,15 +29,16 @@ class AyahHighlightPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    Map<AyahIdentifier, Color> washes(AyahWash wash) => {
-      ?wash.selected: selected,
-      ?wash.recited: played,
-    };
-    final before = washes(previous);
-    final now = washes(wash);
+    Color? colorOf(AyahWash wash, AyahIdentifier ayah) {
+      if (ayah == wash.recited) return played;
+      final chosen =
+          ayah == wash.selected || (wash.range?.contains(ayah) ?? false);
+      return chosen ? selected : null;
+    }
+
     for (final bound in ayahs) {
-      final from = before[bound.ayah];
-      final to = now[bound.ayah];
+      final from = colorOf(previous, bound.ayah);
+      final to = colorOf(wash, bound.ayah);
       if (from == null && to == null) continue;
       final color = Color.lerp(
         from ?? to!.withValues(alpha: 0),

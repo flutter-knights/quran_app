@@ -37,6 +37,9 @@ class RangeDraft extends Equatable {
       endless == null &&
       pause == RepeatPause.none;
 
+  bool contains(AyahIdentifier ayah) =>
+      ayah.compareTo(start) >= 0 && ayah.compareTo(end) <= 0;
+
   int get ayahCount => countBetween(start, end);
 
   int? get total => endless == null ? ayahCount * eachAyah * passage : null;
@@ -65,8 +68,19 @@ class RangeDraft extends Equatable {
     ),
   );
 
-  RangeDraft wholeSurah() => copyWith(
-    start: AyahIdentifier(surah: start.surah, ayah: 1),
+  RangeDraft touch(AyahIdentifier ayah) {
+    if (crossesSurahs) return copyWith(start: ayah, end: ayah);
+    if (ayah.surah != start.surah) {
+      return ayah.surah < start.surah ? withStart(1) : wholeSurah(from: start);
+    }
+    final at = ayah.realAyah;
+    final nearStart =
+        at < start.realAyah || at - start.realAyah < end.ayah - at;
+    return nearStart ? withStart(at) : withEnd(at);
+  }
+
+  RangeDraft wholeSurah({AyahIdentifier? from}) => copyWith(
+    start: from ?? AyahIdentifier(surah: start.surah, ayah: 1),
     end: lastAyahOf(start.surah),
   );
 

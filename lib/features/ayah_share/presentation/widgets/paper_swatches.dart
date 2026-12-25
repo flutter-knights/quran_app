@@ -154,7 +154,7 @@ class _Disc extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: paper.colors.background,
-        border: Border.all(color: c.lineStrong, width: 1.5),
+        border: selected ? null : Border.all(color: c.lineStrong, width: 1.5),
         boxShadow: selected
             ? [
                 BoxShadow(color: c.ink, spreadRadius: 5),

@@ -15,6 +15,7 @@ enum ReelIssue { none, audioFailed, renderFailed, encodeFailed, interrupted }
 final class AyahShareState extends Equatable {
   const AyahShareState({
     required this.paper,
+    this.verse,
     this.status = ShareCardStatus.loading,
     this.includeTafsir = false,
     this.tafsirStatus = ShareTafsirStatus.idle,
@@ -36,6 +37,7 @@ final class AyahShareState extends Equatable {
   });
 
   final MushafPaper paper;
+  final String? verse;
   final ShareCardStatus status;
   final bool includeTafsir;
   final ShareTafsirStatus tafsirStatus;
@@ -107,6 +109,7 @@ final class AyahShareState extends Equatable {
 
   AyahShareState copyWith({
     MushafPaper? paper,
+    String? verse,
     ShareCardStatus? status,
     bool? includeTafsir,
     ShareTafsirStatus? tafsirStatus,
@@ -127,6 +130,7 @@ final class AyahShareState extends Equatable {
     String? Function()? sharePath,
   }) => AyahShareState(
     paper: paper ?? this.paper,
+    verse: verse ?? this.verse,
     status: status ?? this.status,
     includeTafsir: includeTafsir ?? this.includeTafsir,
     tafsirStatus: tafsirStatus ?? this.tafsirStatus,
@@ -150,6 +154,7 @@ final class AyahShareState extends Equatable {
   @override
   List<Object?> get props => [
     paper,
+    verse,
     status,
     includeTafsir,
     tafsirStatus,

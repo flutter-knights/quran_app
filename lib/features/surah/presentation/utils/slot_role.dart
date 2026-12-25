@@ -71,6 +71,10 @@ final class ReturnRole extends SlotRole {
   List<Object?> get props => [page];
 }
 
+final class PickRole extends SlotRole {
+  const PickRole();
+}
+
 final class DownloadHintRole extends SlotRole {
   const DownloadHintRole(this.surah);
 
@@ -81,6 +85,7 @@ final class DownloadHintRole extends SlotRole {
 }
 
 SlotRole slotRole({
+  bool picking = false,
   bool notice = false,
   AyahIdentifier? selected,
   AyahIdentifier? playing,
@@ -91,6 +96,7 @@ SlotRole slotRole({
   required bool hintSeen,
   required bool controls,
 }) {
+  if (picking) return const PickRole();
   if (notice) return const NoticeRole();
   if (selected != null) {
     return selected.ayah == 0

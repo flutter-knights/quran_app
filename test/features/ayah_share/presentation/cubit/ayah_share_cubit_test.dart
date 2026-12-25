@@ -13,7 +13,6 @@ import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifie
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/tafsir/domain/entities/tafsir.dart';
 
-import '../../../surah/presentation/pages/mushaf/mushaf_page_harness.dart';
 import '../../ayah_share_fakes.dart';
 import '../../share_card_fixture.dart';
 
@@ -34,7 +33,8 @@ void main() {
   late FakeReelFramePainter painter;
   late FakeComposeAyahReel compose;
   late FakeSaveShareCard saveCard;
-  late FakeScreenWake wake;
+  late FakeWake wake;
+  late Future<String> Function(int, int) loadVerse;
   late AyahShareCubit cubit;
   late List<AyahShareState> states;
 
@@ -46,7 +46,8 @@ void main() {
     painter = FakeReelFramePainter();
     compose = FakeComposeAyahReel();
     saveCard = FakeSaveShareCard();
-    wake = FakeScreenWake();
+    wake = FakeWake();
+    loadVerse = fakeVerse;
     cubit = AyahShareCubit(
       ayah: ayah,
       paper: MushafPaper.cream,
@@ -57,6 +58,7 @@ void main() {
       framePainter: painter,
       composeReel: compose,
       saveCard: saveCard,
+      loadVerse: loadVerse,
       screenWake: wake,
     );
     states = [];
@@ -312,6 +314,19 @@ void main() {
     expect(cubit.state.includeTafsir, isFalse);
   });
 
+  test('the text of the ayah comes before a slow card, and once', () async {
+    renderer.prepareCompleter = Completer();
+    final loading = cubit.load();
+    await pumpEventQueue();
+    expect(cubit.state.status, ShareCardStatus.loading);
+    expect(cubit.state.verse, 'verse 1:1');
+
+    renderer.prepareCompleter!.complete();
+    await loading;
+    await loaded();
+    expect(cubit.state.verse, 'verse 1:1');
+  });
+
   test('the text needs no card, even after a failure', () async {
     cubit.selectText();
     expect(cubit.state.format, ShareFormat.text);
@@ -526,6 +541,7 @@ void main() {
         framePainter: painter,
         composeReel: compose,
         saveCard: saveCard,
+        loadVerse: loadVerse,
         screenWake: wake,
       );
       states = [];
@@ -1049,6 +1065,7 @@ void main() {
         framePainter: painter,
         composeReel: compose,
         saveCard: saveCard,
+        loadVerse: loadVerse,
         screenWake: wake,
       );
       states = [];
