@@ -164,6 +164,24 @@ void main() {
   });
 
   group('getPosition', () {
+    test("ownOnly uses the phone's own location manager", () async {
+      when(
+        () => platform.getCurrentPosition(
+          locationSettings: any(named: 'locationSettings'),
+        ),
+      ).thenAnswer((_) async => _position(21.4, 39.8));
+
+      await ds.getPosition();
+      await ds.getPosition(ownOnly: true);
+
+      final settings = verify(
+        () => platform.getCurrentPosition(
+          locationSettings: captureAny(named: 'locationSettings'),
+        ),
+      ).captured.cast<geo.AndroidSettings>();
+      expect(settings.map((s) => s.forceLocationManager), [false, true]);
+    });
+
     test(
       "getPosition maps geolocator's LocationServiceDisabledException to the app's",
       () async {

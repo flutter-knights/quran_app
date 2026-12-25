@@ -37,19 +37,21 @@ class LocationRemoteDataSource {
     if (!serviceEnabled) throw LocationServiceDisabledException();
   }
 
-  Future<geo.Position> getPosition() => _mapFixErrors(() async {
-    try {
-      return await geolocator.getCurrentPosition(
-        locationSettings: const geo.LocationSettings(
-          timeLimit: Duration(seconds: 15),
-        ),
-      );
-    } on TimeoutException {
-      final lastKnown = await geolocator.getLastKnownPosition();
-      if (lastKnown != null) return lastKnown;
-      throw LocationTimeoutException();
-    }
-  });
+  Future<geo.Position> getPosition({bool ownOnly = false}) =>
+      _mapFixErrors(() async {
+        try {
+          return await geolocator.getCurrentPosition(
+            locationSettings: geo.AndroidSettings(
+              forceLocationManager: ownOnly,
+              timeLimit: const Duration(seconds: 15),
+            ),
+          );
+        } on TimeoutException {
+          final lastKnown = await geolocator.getLastKnownPosition();
+          if (lastKnown != null) return lastKnown;
+          throw LocationTimeoutException();
+        }
+      });
 
   Future<T> _mapFixErrors<T>(Future<T> Function() fix) async {
     try {

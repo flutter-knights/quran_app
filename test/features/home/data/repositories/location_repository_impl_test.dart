@@ -53,6 +53,58 @@ void main() {
       locationLocalDataSource: local,
     );
     when(() => local.cache(any())).thenAnswer((_) async {});
+    when(() => local.accuracyRefused).thenReturn(false);
+    when(local.markAccuracyRefused).thenAnswer((_) async {});
+  });
+
+  group("a refused Google location accuracy", () {
+    final saved = Location(
+      latitude: 21.4,
+      longitude: 39.8,
+      city: 'مكة',
+      enCity: 'Makkah',
+    );
+
+    setUp(() {
+      when(remote.checkAccess).thenAnswer((_) async {});
+      when(local.getCached).thenReturn(saved);
+      when(
+        () => remote.getPosition(ownOnly: true),
+      ).thenAnswer((_) async => _position(21.4, 39.8));
+    });
+
+    test("falls back to the phone's own location and is remembered", () async {
+      when(remote.getPosition).thenThrow(LocationServiceDisabledException());
+      final result = await repo.refresh();
+      expect(result.isRight(), isTrue);
+      verify(local.markAccuracyRefused).called(1);
+    });
+
+    test('is not asked for again by an automatic refresh', () async {
+      when(() => local.accuracyRefused).thenReturn(true);
+      final result = await repo.refresh();
+      expect(result.isRight(), isTrue);
+      verifyNever(remote.getPosition);
+    });
+
+    test('is asked for again when the person asks for an update', () async {
+      when(() => local.accuracyRefused).thenReturn(true);
+      when(remote.getPosition).thenAnswer((_) async => _position(21.4, 39.8));
+      await repo.refresh(replaceChosen: true);
+      verify(remote.getPosition).called(1);
+    });
+
+    test('is not confused with a location that is really off', () async {
+      when(remote.getPosition).thenThrow(LocationServiceDisabledException());
+      var checks = 0;
+      when(remote.checkAccess).thenAnswer((_) async {
+        if (++checks > 1) throw LocationServiceDisabledException();
+      });
+      final result = await repo.refresh();
+      expect(result.isLeft(), isTrue);
+      verifyNever(local.markAccuracyRefused);
+      verifyNever(() => remote.getPosition(ownOnly: true));
+    });
   });
 
   group('refresh', () {

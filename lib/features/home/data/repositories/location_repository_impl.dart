@@ -57,7 +57,7 @@ class LocationRepositoryImpl extends LocationRepository {
     final choices = _choices;
     try {
       await locationRemoteDataSource.checkAccess();
-      final position = await locationRemoteDataSource.getPosition();
+      final position = await _position(asked: replaceChosen);
       await _applySaveRule(
         position,
         allowNameFillIn,
@@ -79,6 +79,19 @@ class LocationRepositoryImpl extends LocationRepository {
       return Right(city);
     } on CacheException catch (e) {
       return Left(CacheFailure(e.message));
+    }
+  }
+
+  Future<geo.Position> _position({required bool asked}) async {
+    if (locationLocalDataSource.accuracyRefused && !asked) {
+      return locationRemoteDataSource.getPosition(ownOnly: true);
+    }
+    try {
+      return await locationRemoteDataSource.getPosition();
+    } on LocationServiceDisabledException {
+      await locationRemoteDataSource.checkAccess();
+      await locationLocalDataSource.markAccuracyRefused();
+      return locationRemoteDataSource.getPosition(ownOnly: true);
     }
   }
 

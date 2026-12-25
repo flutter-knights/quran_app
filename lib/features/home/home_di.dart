@@ -42,7 +42,10 @@ void initHome() {
     () => PrayerTimesLocalDataSource(prayerTimesBox: prayerTimesBox),
   );
   sl.registerLazySingleton(
-    () => LocationLocalDataSource(locationHiveBox: locationHiveBox),
+    () => LocationLocalDataSource(
+      locationHiveBox: locationHiveBox,
+      configBox: Hive.box('prayerConfig'),
+    ),
   );
   sl.registerLazySingleton(() => LocationRemoteDataSource(dio: sl()));
   sl.registerLazySingleton(() => PrayerTimeRemoteDataSource(dio: sl()));

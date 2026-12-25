@@ -6,7 +6,21 @@ import 'package:quran_app/features/home/domain/entities/location.dart';
 
 class LocationLocalDataSource {
   Box<LocationHiveModel> locationHiveBox;
-  LocationLocalDataSource({required this.locationHiveBox});
+  final Box configBox;
+  LocationLocalDataSource({
+    required this.locationHiveBox,
+    required this.configBox,
+  });
+
+  static const _accuracyRefusedKey = 'location_accuracy_refused';
+
+  bool get accuracyRefused => configBox.get(_accuracyRefusedKey) == true;
+
+  Future<void> markAccuracyRefused() async {
+    try {
+      await configBox.put(_accuracyRefusedKey, true);
+    } catch (_) {}
+  }
 
   Future<void> cache(Location location) async {
     try {
