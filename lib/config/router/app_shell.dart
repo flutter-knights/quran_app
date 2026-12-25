@@ -119,6 +119,7 @@ class Sections extends StatelessWidget {
                     width: 88,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: tabs,
                     ),
                   )

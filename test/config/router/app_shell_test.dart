@@ -197,6 +197,11 @@ void main() {
     expect(box.width, lessThan(100));
     expect(box.right, 900);
     expect(tester.getSize(find.byType(TopBar).first).width, greaterThan(700));
+    final width = tester.getSize(find.byType(Sections)).width;
+    for (var i = 0; i < 4; i++) {
+      final target = find.ancestor(of: tab(i), matching: find.byType(InkWell));
+      expect(tester.getSize(target).width, greaterThan(width - 4));
+    }
   });
 
   testWidgets('a recitation follows to every section', (tester) async {
