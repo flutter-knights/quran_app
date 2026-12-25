@@ -153,11 +153,13 @@ class OpenTimeRow extends StatelessWidget {
       container: true,
       button: true,
       label: [
-        if (moment.current == null) name else s.times_now(name),
-        wording.time(at),
-        '${alertWording(s, alert, delivered: delivered).$2}.',
+        [
+          if (moment.current == null) name else s.times_now(name),
+          wording.time(at),
+          alertWording(s, alert, delivered: delivered).$2,
+        ].join(wording.arabic ? '، ' : ', '),
         phrase,
-      ].join(wording.arabic ? '، ' : ', '),
+      ].join('. '),
       onTap: onTap,
       excludeSemantics: true,
       child: AppTap(

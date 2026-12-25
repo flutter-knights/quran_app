@@ -15,6 +15,7 @@ import 'package:quran_app/features/home/presentation/cubit/prayer_calendar_cubit
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/times/month_page.dart';
 import 'package:quran_app/features/home/presentation/pages/times/times_page.dart';
+import 'package:quran_app/features/home/presentation/pages/times/widgets/time_row.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 
 import '../../../../notifications/presentation/alerts_test_harness.dart'
@@ -168,6 +169,13 @@ void main() {
       }
     }
   }
+
+  testWidgets('the open row is read as two sentences', (tester) async {
+    await pump(tester, HomeCubits(day: dayAt(15, 10)), page: const TimesPage());
+    final label = tester.getSemantics(find.byType(OpenTimeRow)).label;
+    expect(label, contains('. '));
+    expect(label, isNot(matches(RegExp(r'\.[،,]'))));
+  });
 
   testWidgets('the month opens on yesterday, not on last month', (
     tester,
