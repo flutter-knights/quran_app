@@ -117,7 +117,7 @@ class _PrayerAlertSheetState extends State<PrayerAlertSheet> {
                   ),
                 if (context.watch<ReliabilityCubit>().state.blocked)
                   const _BlockedNotice(),
-                if (at != null)
+                if (at != null && alert.enabled)
                   _Moments(at: at, name: name, alert: alert, wording: wording),
                 SwitchRow(
                   title: s.alert_atTime,
@@ -125,7 +125,10 @@ class _PrayerAlertSheetState extends State<PrayerAlertSheet> {
                       ? s.alert_atTimeOn(name)
                       : s.alert_atTimeOff(name),
                   value: alert.enabled,
-                  onChanged: (on) => _update(alert.copyWith(enabled: on)),
+                  onChanged: (on) {
+                    _update(alert.copyWith(enabled: on));
+                    if (!on) context.read<SoundPreviewCubit>().stop();
+                  },
                 ),
                 if (!alert.enabled)
                   Padding(
@@ -161,7 +164,7 @@ class _PrayerAlertSheetState extends State<PrayerAlertSheet> {
                   title: s.alert_reminder,
                   subtitle: !alert.reminderEnabled
                       ? null
-                      : at == null
+                      : at == null || !alert.enabled
                       ? s.alert_reminderBefore(
                           name,
                           wording.before(alert.reminderMinutes),
@@ -197,35 +200,37 @@ class _PrayerAlertSheetState extends State<PrayerAlertSheet> {
                     onTap: () => setState(() => _pickingReminderSound = true),
                   ),
                 ],
-                const RowDivider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: _before == null
-                      ? Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: AppButton(
-                            s.alert_applyAll,
-                            kind: AppButtonKind.text,
-                            onPressed: () => _applyToAll(alert),
-                          ),
-                        )
-                      : Row(
-                          children: [
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Semantics(
-                                liveRegion: true,
-                                child: AppText(s.alert_appliedAll),
-                              ),
-                            ),
-                            AppButton(
-                              s.common_undo,
+                if (alert.enabled || _before != null) ...[
+                  const RowDivider(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: _before == null
+                        ? Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: AppButton(
+                              s.alert_applyAll,
                               kind: AppButtonKind.text,
-                              onPressed: _undo,
+                              onPressed: () => _applyToAll(alert),
                             ),
-                          ],
-                        ),
-                ),
+                          )
+                        : Row(
+                            children: [
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: AppText(s.alert_appliedAll),
+                                ),
+                              ),
+                              AppButton(
+                                s.common_undo,
+                                kind: AppButtonKind.text,
+                                onPressed: _undo,
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
               ],
             ),
     );
@@ -381,7 +386,7 @@ class _Sounds extends StatelessWidget {
             SoundChoice(
               title: title,
               subtitle: body,
-              preview: ios ? null : preview,
+              preview: ios || !alert.enabled ? null : preview,
               prayer: prayer,
               selected: sound == chosen,
               onTap: alert.enabled

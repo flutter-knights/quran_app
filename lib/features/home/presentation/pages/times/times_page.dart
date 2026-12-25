@@ -215,11 +215,8 @@ class _DayView extends StatelessWidget {
             ),
       if (moment != null && moment.nextIsTomorrow)
         TimeRow(
-          name: state.day?.tomorrow == null
-              ? PendingS.of(
-                  context,
-                ).times_fajrAbout(wording.clock(moment.nextAt))
-              : PendingS.of(context).prayer_fajrTomorrow,
+          name: PendingS.of(context).prayer_fajrTomorrow,
+          about: state.day?.tomorrow == null,
           prayer: PrayerName.fajr,
           at: moment.nextAt,
           wording: wording,

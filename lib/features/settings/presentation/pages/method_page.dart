@@ -7,7 +7,6 @@ import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/utils/calculation_method_for_country.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/controls/app_tap.dart';
-import 'package:quran_app/core/widgets/controls/setting_row.dart';
 import 'package:quran_app/core/widgets/feedback/notice.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
@@ -65,6 +64,16 @@ class MethodPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const _NotUpdated(),
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: s.method_group,
+              child: _Automatic(
+                selected: method == CalculationMethod.auto,
+                onTap: () =>
+                    cubit.updateCalculationMethod(CalculationMethod.auto),
+              ),
+            ),
             SectionHeading(s.method_asr, top: 18),
             Semantics(
               container: true,
@@ -89,35 +98,21 @@ class MethodPage extends StatelessWidget {
                 ],
               ),
             ),
-            const RowGap(),
+            SectionHeading(s.method_other, top: 18),
             Semantics(
               container: true,
               explicitChildNodes: true,
               label: s.method_group,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: RowGroup(
                 children: [
-                  _Automatic(
-                    selected: method == CalculationMethod.auto,
-                    onTap: () =>
-                        cubit.updateCalculationMethod(CalculationMethod.auto),
-                  ),
-                  SectionHeading(s.method_other, top: 18),
-                  RowGroup(
-                    children: [
-                      for (final value in _named)
-                        if (_wording(context, value) case (
-                          final name,
-                          final place,
-                        ))
-                          RadioRow(
-                            title: name,
-                            subtitle: place,
-                            selected: value == method,
-                            onTap: () => cubit.updateCalculationMethod(value),
-                          ),
-                    ],
-                  ),
+                  for (final value in _named)
+                    if (_wording(context, value) case (final name, final place))
+                      RadioRow(
+                        title: name,
+                        subtitle: place,
+                        selected: value == method,
+                        onTap: () => cubit.updateCalculationMethod(value),
+                      ),
                 ],
               ),
             ),

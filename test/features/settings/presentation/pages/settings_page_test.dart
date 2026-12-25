@@ -43,7 +43,7 @@ void main() {
         ('المظهر', AppRouter.appearancePath),
         ('الأذان والتذكيرات', AppRouter.notificationsPath),
         ('حساب المواقيت', AppRouter.methodPath),
-        ('القارئ', AppRouter.recitersPath),
+        ('القارئ', AppRouter.settingsRecitersPath),
         ('التنزيلات والمساحة', AppRouter.storagePath),
         ('عن التطبيق', AppRouter.aboutPath),
       ]) {
@@ -119,6 +119,11 @@ void main() {
       final cubits = arabic();
       await tester.pumpSettings(const MethodPage(), cubits);
       expect(find.text('الهيئة المصرية العامة للمساحة'), findsNWidgets(2));
+      final places = [
+        for (final text in ['تلقائي', 'الحنفي', 'رابطة العالم الإسلامي'])
+          tester.getTopLeft(find.text(text)).dy,
+      ];
+      expect(places, [...places]..sort());
       await tester.choose(find.text('أم القرى'));
       expect(
         cubits.settings.state.settingsModel.calculationMethod,

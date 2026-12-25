@@ -137,7 +137,7 @@ class _Voice extends StatelessWidget {
         _ => s.recitations_count(Counted.surah.of(context, count)),
       },
       chevron: true,
-      onTap: () => context.push(AppRouter.recitersPath),
+      onTap: () => context.push(AppRouter.recitationsRecitersPath),
     );
   }
 }

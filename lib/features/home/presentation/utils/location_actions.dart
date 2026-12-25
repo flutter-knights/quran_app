@@ -34,6 +34,3 @@ String? locationIssueTitle(PendingS s, LocationIssue? issue) => switch (issue) {
   LocationIssue.unavailable => s.place_notFound,
   null => null,
 };
-
-void showLocationUpdated(BuildContext context) =>
-    showAppSnack(context, PendingS.of(context).location_updated);

@@ -3,6 +3,7 @@ import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/feedback/notice.dart';
+import 'package:quran_app/core/widgets/feedback/read_first.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 
 class SetupRows extends StatelessWidget {
@@ -45,7 +46,9 @@ class SetupNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, 14),
-    child: Notice(title: title, message: message, tone: NoticeTone.warning),
+    child: ReadFirst(
+      child: Notice(title: title, message: message, tone: NoticeTone.warning),
+    ),
   );
 }
 

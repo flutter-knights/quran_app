@@ -6,6 +6,18 @@ import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 
+Future<T?> showAppDialog<T>(BuildContext context, {required Widget dialog}) =>
+    showDialog<T>(
+      context: context,
+      animationStyle: AnimationStyle(duration: context.motion.change),
+      builder: (context) => ScaleTransition(
+        scale: ModalRoute.of(context)!.animation!
+            .drive(CurveTween(curve: AppMotion.standard))
+            .drive(Tween(begin: .96, end: 1)),
+        child: dialog,
+      ),
+    );
+
 Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
@@ -14,25 +26,32 @@ Future<bool> confirmDialog(
   String? cancel,
   bool destructive = true,
 }) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AppDialog(
-        title: title,
-        content: message == null
-            ? null
-            : AppText(message, color: context.furqan.ink2),
-        actions: [
-          AppButton(
-            cancel ?? PendingS.of(context).common_cancel,
-            kind: AppButtonKind.outline,
-            onPressed: () => Navigator.pop(context, false),
-          ),
-          AppButton(
-            confirm,
-            kind: destructive ? AppButtonKind.dangerSolid : AppButtonKind.solid,
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
+    await showAppDialog<bool>(
+      context,
+      dialog: Builder(
+        builder: (context) => AppDialog(
+          title: title,
+          content: message == null
+              ? null
+              : AppText(message, color: context.furqan.ink2),
+          actions: [
+            AppButton(
+              cancel ?? PendingS.of(context).common_cancel,
+              kind: AppButtonKind.outline,
+              autofocus:
+                  FocusManager.instance.highlightMode ==
+                  FocusHighlightMode.traditional,
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            AppButton(
+              confirm,
+              kind: destructive
+                  ? AppButtonKind.dangerSolid
+                  : AppButtonKind.solid,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          ],
+        ),
       ),
     ) ??
     false;

@@ -132,7 +132,7 @@ void main() {
       });
     await world.pump(tester);
     await tap(tester, find.text('مشاري راشد العفاسي'));
-    expect(find.textContaining('٤٠٪'), findsOneWidget);
+    expect(find.text('جارٍ التنزيل، ٤٠٪'), findsOneWidget);
     await tap(tester, find.text('إلغاء'));
     await tap(tester, find.text('إعادة المحاولة'));
     expect(world.downloads.log, ['cancel alafasy:18', 'download alafasy:19']);
@@ -167,7 +167,7 @@ void main() {
     await world.pump(tester);
     expect(find.text('لا تنزيلات بعد'), findsNothing);
     await tap(tester, find.text('مشاري راشد العفاسي'));
-    expect(find.textContaining('٤٠٪'), findsOneWidget);
+    expect(find.text('جارٍ التنزيل، ٤٠٪'), findsOneWidget);
     expect(find.text('إلغاء'), findsOneWidget);
   });
 

@@ -91,7 +91,7 @@ class SettingsPage extends StatelessWidget {
               SettingRow(
                 title: s.set_reciter,
                 value: reciterName(context, settings.defaultReciter),
-                onTap: () => context.push(AppRouter.recitersPath),
+                onTap: () => context.push(AppRouter.settingsRecitersPath),
               ),
               SettingRow(
                 title: s.set_mushafDisplay,
@@ -114,9 +114,11 @@ class SettingsPage extends StatelessWidget {
               BlocBuilder<StorageCubit, StorageState>(
                 builder: (context, space) => SettingRow(
                   title: s.set_storage,
-                  value: space.measured && space.total > 0
-                      ? sizeLabel(context, space.total)
-                      : null,
+                  value: !space.measured
+                      ? null
+                      : space.total == 0
+                      ? s.storage_empty
+                      : sizeLabel(context, space.total),
                   onTap: () async {
                     final storage = context.read<StorageCubit>();
                     await context.push(AppRouter.storagePath);

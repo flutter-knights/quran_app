@@ -641,13 +641,13 @@
     "placeholders": { "numbers": { "type": "String" } }
   },
   "hadith_continue": "متابعة القراءة",
-  "hadith_lastPlace": "آخر موضع: الحديث {number}",
+  "hadith_lastPlace": "آخر موضع: {hadith}",
   "@hadith_lastPlace": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
-  "hadith_continueFrom": "متابعة القراءة من الحديث {number}",
+  "hadith_continueFrom": "متابعة القراءة من {hadith}",
   "@hadith_continueFrom": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
   "hadith_startFrom": "القراءة من الحديث {number}",
   "@hadith_startFrom": {
@@ -755,9 +755,9 @@
   "@hadith_nextKitab": {
     "placeholders": { "kitab": { "type": "String" }, "number": { "type": "String" } }
   },
-  "hadith_oneFailed": "تعذّر تحميل الحديث {number}",
+  "hadith_oneFailed": "تعذّر تحميل {hadith}",
   "@hadith_oneFailed": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
   "hadith_textUnavailable": "نص هذا الحديث غير متاح الآن",
   "hadith_downloadTitle": "تنزيل {book}",
@@ -783,9 +783,9 @@
   "@hadith_downloadDone": {
     "placeholders": { "book": { "type": "String" } }
   },
-  "hadith_removeSaved": "إزالة الحديث {number} من الأحاديث المحفوظة",
+  "hadith_removeSaved": "إزالة {hadith} من الأحاديث المحفوظة",
   "@hadith_removeSaved": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
   "hadith_removed": "أُزيل الحديث {number} من الأحاديث المحفوظة",
   "@hadith_removed": {
@@ -1962,14 +1962,33 @@
   "today_updating": "جارٍ التحديث",
   "qibla_noPermission": "البوصلة تحتاج إلى إذن الموقع",
   "places_notUndone": "تعذّر التراجع",
-  "times_otherClock": "ساعة {place} تختلف عن ساعة هاتفك",
+  "times_otherClock": "ساعة {place} تختلف عن ساعة الهاتف",
   "@times_otherClock": {
     "placeholders": { "place": { "type": "String" } }
   },
-  "times_otherClockBody": "هذه مواقيت {place} بساعتها، والتنبيه يأتي حين تبلغ ساعة هاتفك الوقت نفسه.",
+  "times_otherClockBody": "هذه مواقيت {place} بساعتها، والتنبيه يأتي حين تبلغ ساعة الهاتف الوقت نفسه.",
   "@times_otherClockBody": {
     "placeholders": { "place": { "type": "String" } }
   },
   "setup_timesWait": "الموقع محدَّد. تظهر المواقيت عند توفّر الاتصال.",
-  "city_timesWait": "تظهر المواقيت عند توفّر الاتصال."
+  "city_timesWait": "تظهر المواقيت عند توفّر الاتصال.",
+  "times_about": "نحو {time}",
+  "@times_about": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "today_leadPage": "صفحة {page}، الجزء {juz}",
+  "@today_leadPage": {
+    "placeholders": { "page": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "mushafTab_recitingAt": "التلاوة عند الآية {ayah}",
+  "@mushafTab_recitingAt": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "mushafTab_placePage": "موضع القراءة، صفحة {page}",
+  "@mushafTab_placePage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "places_howToSave": "ضغطة مطوّلة على آية، ثم «حفظ»",
+  "search_hintBook": "كلمات من حديث أو رقمه",
+  "hadith_introRemoved": "أُزيلت المقدمة من الأحاديث المحفوظة"
 }

@@ -614,18 +614,17 @@ class PendingS {
       _ar ? 'يبدأ التنزيل' : 'The download is starting';
   String get hadith_downloadFailed =>
       _ar ? 'لم يكتمل التنزيل' : 'Download did not finish';
-  String hadith_kitabNamed(String name) => _ar ? 'كتاب $name' : '$name';
+  String hadith_kitabNamed(String name) => _ar ? 'كتاب $name' : 'Book of $name';
   String hadith_one(String number) => _ar ? 'الحديث $number' : 'Hadith $number';
   String hadith_oneInline(String number) =>
       _ar ? 'الحديث $number' : 'hadith $number';
   String hadith_several(String numbers) =>
       _ar ? 'الأحاديث $numbers' : 'Hadith $numbers';
   String get hadith_continue => _ar ? 'متابعة القراءة' : 'Continue reading';
-  String hadith_lastPlace(String number) =>
-      _ar ? 'آخر موضع: الحديث $number' : 'Last place: hadith $number';
-  String hadith_continueFrom(String number) => _ar
-      ? 'متابعة القراءة من الحديث $number'
-      : 'Continue reading from hadith $number';
+  String hadith_lastPlace(String hadith) =>
+      _ar ? 'آخر موضع: $hadith' : 'Last place: $hadith';
+  String hadith_continueFrom(String hadith) =>
+      _ar ? 'متابعة القراءة من $hadith' : 'Continue reading from $hadith';
   String hadith_startFrom(String number) =>
       _ar ? 'القراءة من الحديث $number' : 'Read from hadith $number';
   String get hadith_jumpField =>
@@ -729,8 +728,8 @@ class PendingS {
       : 'Previous: $kitab, hadith $number';
   String hadith_nextKitab(String kitab, String number) =>
       _ar ? 'التالي: $kitab، الحديث $number' : 'Next: $kitab, hadith $number';
-  String hadith_oneFailed(String number) =>
-      _ar ? 'تعذّر تحميل الحديث $number' : 'Hadith $number could not be loaded';
+  String hadith_oneFailed(String hadith) =>
+      _ar ? 'تعذّر تحميل $hadith' : '$hadith could not be loaded';
   String get hadith_textUnavailable => _ar
       ? 'نص هذا الحديث غير متاح الآن'
       : 'The text of this hadith is not available now';
@@ -766,9 +765,9 @@ class PendingS {
   String get hadith_noSpace => _ar ? 'المساحة لا تكفي' : 'Not enough space';
   String hadith_downloadDone(String book) =>
       _ar ? 'اكتمل تنزيل $book' : '$book is downloaded';
-  String hadith_removeSaved(String number) => _ar
-      ? 'إزالة الحديث $number من الأحاديث المحفوظة'
-      : 'Remove hadith $number from saved hadith';
+  String hadith_removeSaved(String hadith) => _ar
+      ? 'إزالة $hadith من الأحاديث المحفوظة'
+      : 'Remove $hadith from saved hadith';
   String hadith_removed(String number) => _ar
       ? 'أُزيل الحديث $number من الأحاديث المحفوظة'
       : 'Hadith $number removed from saved hadith';
@@ -969,7 +968,7 @@ class PendingS {
       ? 'موضع القراءة، الآية $ayah من $count'
       : 'Reading place, ayah $ayah of $count';
   String mushafTab_reciting(String ayah) =>
-      _ar ? 'تُتلى الآن، الآية $ayah' : 'Being recited, ayah $ayah';
+      _ar ? 'تُتلى الآن، الآية $ayah' : 'Being recited now, ayah $ayah';
   String get mushafTab_failed =>
       _ar ? 'تعذّر عرض السور' : 'The surahs could not be shown';
   String get mushafTab_failedBody => _ar
@@ -1980,15 +1979,29 @@ class PendingS {
       : 'The compass needs the location permission';
   String get places_notUndone => _ar ? 'تعذّر التراجع' : 'Could not undo';
   String times_otherClock(String place) => _ar
-      ? 'ساعة $place تختلف عن ساعة هاتفك'
-      : '$place is on a different clock from your phone';
+      ? 'ساعة $place تختلف عن ساعة الهاتف'
+      : '$place is on a different clock from the phone';
   String times_otherClockBody(String place) => _ar
-      ? 'هذه مواقيت $place بساعتها، والتنبيه يأتي حين تبلغ ساعة هاتفك الوقت نفسه.'
-      : 'These are the times in $place by its own clock. An alert comes when your phone’s clock shows the same time.';
+      ? 'هذه مواقيت $place بساعتها، والتنبيه يأتي حين تبلغ ساعة الهاتف الوقت نفسه.'
+      : 'These are the times in $place by its own clock. An alert comes when the phone’s clock shows the same time.';
   String get setup_timesWait => _ar
       ? 'الموقع محدَّد. تظهر المواقيت عند توفّر الاتصال.'
       : 'The location is set. The times appear once there is a connection.';
   String get city_timesWait => _ar
       ? 'تظهر المواقيت عند توفّر الاتصال.'
       : 'The times appear once there is a connection.';
+  String times_about(String time) => _ar ? 'نحو $time' : 'about $time';
+  String today_leadPage(String page, String juz) =>
+      _ar ? 'صفحة $page، الجزء $juz' : 'Page $page, juz $juz';
+  String mushafTab_recitingAt(String ayah) =>
+      _ar ? 'التلاوة عند الآية $ayah' : 'Recitation at ayah $ayah';
+  String mushafTab_placePage(String page) =>
+      _ar ? 'موضع القراءة، صفحة $page' : 'Reading place, page $page';
+  String get places_howToSave =>
+      _ar ? 'ضغطة مطوّلة على آية، ثم «حفظ»' : 'Long press an ayah, then Save';
+  String get search_hintBook =>
+      _ar ? 'كلمات من حديث أو رقمه' : 'Words of a hadith or its number';
+  String get hadith_introRemoved => _ar
+      ? 'أُزيلت المقدمة من الأحاديث المحفوظة'
+      : 'Introduction removed from saved hadith';
 }

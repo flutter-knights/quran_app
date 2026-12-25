@@ -184,7 +184,7 @@ class _StoragePageState extends State<StoragePage> {
           return StorageLine(
             title: texts.title,
             detail: s.recitations_progress(
-              percent(context, (progress * 100).floor()),
+              (progress * 100).floor().toLocalized(context),
             ),
             action: AppButton(
               s.common_cancel,

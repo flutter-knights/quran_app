@@ -625,7 +625,7 @@
   },
   "hadith_downloadStarting": "The download is starting",
   "hadith_downloadFailed": "Download did not finish",
-  "hadith_kitabNamed": "{name}",
+  "hadith_kitabNamed": "Book of {name}",
   "@hadith_kitabNamed": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -642,13 +642,13 @@
     "placeholders": { "numbers": { "type": "String" } }
   },
   "hadith_continue": "Continue reading",
-  "hadith_lastPlace": "Last place: hadith {number}",
+  "hadith_lastPlace": "Last place: {hadith}",
   "@hadith_lastPlace": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
-  "hadith_continueFrom": "Continue reading from hadith {number}",
+  "hadith_continueFrom": "Continue reading from {hadith}",
   "@hadith_continueFrom": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
   "hadith_startFrom": "Read from hadith {number}",
   "@hadith_startFrom": {
@@ -756,9 +756,9 @@
   "@hadith_nextKitab": {
     "placeholders": { "kitab": { "type": "String" }, "number": { "type": "String" } }
   },
-  "hadith_oneFailed": "Hadith {number} could not be loaded",
+  "hadith_oneFailed": "{hadith} could not be loaded",
   "@hadith_oneFailed": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
   "hadith_textUnavailable": "The text of this hadith is not available now",
   "hadith_downloadTitle": "Download {book}",
@@ -784,9 +784,9 @@
   "@hadith_downloadDone": {
     "placeholders": { "book": { "type": "String" } }
   },
-  "hadith_removeSaved": "Remove hadith {number} from saved hadith",
+  "hadith_removeSaved": "Remove {hadith} from saved hadith",
   "@hadith_removeSaved": {
-    "placeholders": { "number": { "type": "String" } }
+    "placeholders": { "hadith": { "type": "String" } }
   },
   "hadith_removed": "Hadith {number} removed from saved hadith",
   "@hadith_removed": {
@@ -999,7 +999,7 @@
   "@mushafTab_place": {
     "placeholders": { "ayah": { "type": "String" }, "count": { "type": "String" } }
   },
-  "mushafTab_reciting": "Being recited, ayah {ayah}",
+  "mushafTab_reciting": "Being recited now, ayah {ayah}",
   "@mushafTab_reciting": {
     "placeholders": { "ayah": { "type": "String" } }
   },
@@ -1963,14 +1963,33 @@
   "today_updating": "Updating",
   "qibla_noPermission": "The compass needs the location permission",
   "places_notUndone": "Could not undo",
-  "times_otherClock": "{place} is on a different clock from your phone",
+  "times_otherClock": "{place} is on a different clock from the phone",
   "@times_otherClock": {
     "placeholders": { "place": { "type": "String" } }
   },
-  "times_otherClockBody": "These are the times in {place} by its own clock. An alert comes when your phone’s clock shows the same time.",
+  "times_otherClockBody": "These are the times in {place} by its own clock. An alert comes when the phone’s clock shows the same time.",
   "@times_otherClockBody": {
     "placeholders": { "place": { "type": "String" } }
   },
   "setup_timesWait": "The location is set. The times appear once there is a connection.",
-  "city_timesWait": "The times appear once there is a connection."
+  "city_timesWait": "The times appear once there is a connection.",
+  "times_about": "about {time}",
+  "@times_about": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "today_leadPage": "Page {page}, juz {juz}",
+  "@today_leadPage": {
+    "placeholders": { "page": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "mushafTab_recitingAt": "Recitation at ayah {ayah}",
+  "@mushafTab_recitingAt": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "mushafTab_placePage": "Reading place, page {page}",
+  "@mushafTab_placePage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "places_howToSave": "Long press an ayah, then Save",
+  "search_hintBook": "Words of a hadith or its number",
+  "hadith_introRemoved": "Introduction removed from saved hadith"
 }

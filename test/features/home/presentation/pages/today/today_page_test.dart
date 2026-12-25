@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
+import 'package:quran_app/features/home/presentation/cubit/location_request_result.dart';
 import 'package:quran_app/features/home/presentation/pages/today/widgets/reading_block.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
@@ -195,6 +196,37 @@ void main() {
     await tester.tap(find.text('تظهر بعد تحديد الموقع أو اختيار مدينة'));
     await tester.pumpAndSettle();
     expect(find.text('اختيار مدينة'), findsOneWidget);
+  });
+
+  testWidgets('leading without an ayah it names the page only', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(
+        saved: null,
+        last: const LastRead(page: 295),
+        day: const PrayerDayState(),
+      ),
+    );
+    expect(find.text('صفحة ٢٩٥، الجزء ١٥'), findsOneWidget);
+    expect(find.textContaining('الآية'), findsNothing);
+  });
+
+  testWidgets('the place sheet says the result of an update', (tester) async {
+    final handle = tester.ensureSemantics();
+    final cubits = await pump(tester, TodayCubits());
+    await tester.tapAt(tester.getCenter(find.textContaining('جمادى')));
+    await tester.pumpAndSettle();
+    when(
+      cubits.location.requestAndRefresh,
+    ).thenAnswer((_) async => LocationRequestResult.refreshed);
+    await tester.tap(find.text('تحديث الموقع'));
+    await tester.pumpAndSettle();
+    expect(find.text('تم تحديث الموقع').hitTestable(), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('تم تحديث الموقع')),
+      isSemantics(isLiveRegion: true),
+    );
+    handle.dispose();
   });
 
   testWidgets('while the location is found a city can be chosen', (
@@ -537,7 +569,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('ساعة مكة المكرمة تختلف عن ساعة هاتفك'), findsOneWidget);
+    expect(find.text('ساعة مكة المكرمة تختلف عن ساعة الهاتف'), findsOneWidget);
   });
 
   testWidgets('an alert that is off is said once', (tester) async {

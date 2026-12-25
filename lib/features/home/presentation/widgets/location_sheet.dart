@@ -41,22 +41,19 @@ class LocationSheet extends StatefulWidget {
 
 class _LocationSheetState extends State<LocationSheet> {
   bool _busy = false;
-  bool _notFound = false;
+  LocationRequestResult? _result;
 
   Future<void> _update() async {
     setState(() {
       _busy = true;
-      _notFound = false;
+      _result = null;
     });
     final result = await context.read<LocationCubit>().requestAndRefresh();
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _notFound = result == LocationRequestResult.failed;
+      _result = result;
     });
-    if (result == LocationRequestResult.refreshed) {
-      showLocationUpdated(context);
-    }
   }
 
   void _leave(VoidCallback then) {
@@ -110,7 +107,8 @@ class _LocationSheetState extends State<LocationSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 10,
               children: [
-                if (_notFound || issue == LocationIssue.unavailable)
+                if (_result == LocationRequestResult.failed ||
+                    issue == LocationIssue.unavailable)
                   Notice(
                     title: saved == null
                         ? s.place_notFound
@@ -118,7 +116,17 @@ class _LocationSheetState extends State<LocationSheet> {
                     tone: NoticeTone.warning,
                   )
                 else if (cause != null && saved?.byHand != true)
-                  Notice(title: cause, icon: AppIcons.location),
+                  Notice(
+                    title: cause,
+                    icon: AppIcons.location,
+                    live: _result == LocationRequestResult.notAllowed,
+                  )
+                else if (_result == LocationRequestResult.refreshed)
+                  Notice(
+                    title: s.location_updated,
+                    tone: NoticeTone.working,
+                    live: true,
+                  ),
                 AppButton(
                   _busy
                       ? s.place_finding

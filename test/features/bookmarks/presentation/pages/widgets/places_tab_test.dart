@@ -254,6 +254,16 @@ void main() {
     expect(find.byType(MushafLines), findsOneWidget);
   });
 
+  testWidgets('a marker without a saved ayah says how to save one', (
+    tester,
+  ) async {
+    await open(tester, places: [wird]);
+    expect(
+      find.text('لا آيات محفوظة بعد.\nضغطة مطوّلة على آية، ثم «حفظ»'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('places that cannot be read are never drawn as empty', (
     tester,
   ) async {

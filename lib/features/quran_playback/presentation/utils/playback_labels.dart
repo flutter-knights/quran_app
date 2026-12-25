@@ -21,10 +21,15 @@ typedef PlaybackStatus = ({String text, bool strong});
 String reciterName(BuildContext context, Reciter reciter) =>
     reciter.nameIn(context.langCode);
 
-String speedLabel(BuildContext context, double speed) {
+String speedNumber(BuildContext context, double speed) {
   final raw = speed == speed.truncateToDouble() ? '${speed.toInt()}' : '$speed';
-  return '${(context.isArabic ? raw.replaceAll('.', '٫') : raw).toLocalized(context)}×';
+  return (context.isArabic ? raw.replaceAll('.', '٫') : raw).toLocalized(
+    context,
+  );
 }
+
+String speedLabel(BuildContext context, double speed) =>
+    '${speedNumber(context, speed)}×';
 
 String ayahPlace(BuildContext context, AyahIdentifier ayah) =>
     '${surahDisplayName(context, ayah.surah)} '

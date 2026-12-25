@@ -40,6 +40,7 @@ void main() {
       initialState: const SoundPreviewState(),
     );
     when(() => preview.play(any(), any())).thenAnswer((_) async {});
+    when(() => preview.stop()).thenAnswer((_) async {});
     sl.registerFactory<SoundPreviewCubit>(() => preview);
   });
   tearDown(() => sl.unregister<SoundPreviewCubit>());
@@ -104,6 +105,9 @@ void main() {
     expect(choice(tester, 'نغمة').onTap, isNull);
     expect(switchTitled(tester, 'تذكير قبل الصلاة').value, isTrue);
     expect(switchTitled(tester, 'تذكير قبل الصلاة').onChanged, isNull);
+    expect(find.text('تطبيق على كل الصلوات'), findsNothing);
+    expect(find.byTooltip('معاينة: أذان'), findsNothing);
+    expect(find.textContaining(RegExp('[صم]\$')), findsNothing);
     await tester.tap(find.text('اهتزاز'));
     await tester.pumpAndSettle();
     expect(stored(cubits), alert);
@@ -114,6 +118,7 @@ void main() {
     await tester.tap(find.widgetWithText(SwitchRow, 'تنبيه وقت الصلاة'));
     await tester.pumpAndSettle();
     expect(stored(cubits).enabled, isFalse);
+    verify(() => preview.stop()).called(1);
   });
 
   testWidgets('ringing in silent mode belongs to the adhan only', (

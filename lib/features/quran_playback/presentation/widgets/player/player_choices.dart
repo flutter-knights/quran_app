@@ -32,7 +32,9 @@ class PlayerSpeed extends StatelessWidget {
             for (final speed in playbackSpeeds)
               _Choice(
                 speedLabel(context, speed),
-                semanticsLabel: s.player_speedValue(speedLabel(context, speed)),
+                semanticsLabel: s.player_speedValue(
+                  speedNumber(context, speed),
+                ),
                 selected: state.speed == speed,
                 onTap: () => context.read<PlaybackCubit>().setSpeed(speed),
               ),

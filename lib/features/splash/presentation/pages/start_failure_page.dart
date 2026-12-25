@@ -3,6 +3,7 @@ import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
+import 'package:quran_app/core/widgets/feedback/read_first.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/layout/bottom_anchored.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
@@ -44,10 +45,15 @@ class StartFailurePage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 10,
                     children: [
-                      AppText(
-                        s.boot_title,
-                        role: TextRole.title,
-                        heading: true,
+                      ReadFirst(
+                        child: Semantics(
+                          container: true,
+                          child: AppText(
+                            s.boot_title,
+                            role: TextRole.title,
+                            heading: true,
+                          ),
+                        ),
                       ),
                       AppText(storageFull ? s.boot_full : s.boot_body),
                       if (storageFull) AppText(s.boot_body),

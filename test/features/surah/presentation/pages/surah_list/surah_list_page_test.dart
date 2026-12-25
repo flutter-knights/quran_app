@@ -78,6 +78,7 @@ void main() {
         id(3, 195),
       );
       expect(find.text('صفحة ٧٦'), findsOneWidget);
+      expect(find.text('موضع القراءة، صفحة ٧٦'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(ContinueBlock),
@@ -153,6 +154,13 @@ void main() {
       );
       expect(red, findsOneWidget);
       expect(h.pushed, isEmpty);
+      h.playback.push(
+        h.playback.state.copyWith(isPlaying: false, isPaused: true),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('التلاوة عند الآية ١'), findsOneWidget);
+      expect(red, findsNothing);
     });
 
     testWidgets('scrolling by hand folds the place to one row', (tester) async {

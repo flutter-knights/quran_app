@@ -41,6 +41,12 @@ void main() {
     );
   });
 
+  test('the reciters opened from a tab keep the tabs', () {
+    final [_, today, mushaf, ...] = routes.split('StatefulShellBranch(');
+    expect(today, contains('path: AppRouter.settingsRecitersPath,'));
+    expect(mushaf, contains('path: AppRouter.recitationsRecitersPath,'));
+  });
+
   test('no player bar sits under the thumb in a counting session', () {
     final route = routes.substring(
       routes.indexOf('path: AppRouter.adhkarSessionPath,'),

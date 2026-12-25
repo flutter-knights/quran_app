@@ -206,7 +206,7 @@ void main() {
       enCity: 'Makkah',
       byHand: true,
     );
-    const said = 'ساعة مكة المكرمة تختلف عن ساعة هاتفك';
+    const said = 'ساعة مكة المكرمة تختلف عن ساعة الهاتف';
     for (final (location, offset, times) in [
       (makkah, phone + 60, 1),
       (makkah, phone, 0),
@@ -255,6 +255,29 @@ void main() {
       find.bySemanticsLabel(RegExp('العشاء.*الفجر غدًا ٥:١٦ ص')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('without the next day its Fajr is said once, as approximate', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, HomeCubits(day: dayAt(19, 11, tomorrow: false)));
+    final row = find.widgetWithText(TimeRow, 'الفجر غدًا');
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.textContaining(
+          RegExp(r'^نحو \S+ ص$'),
+          findRichText: true,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getSemantics(row).label,
+      matches(RegExp(r'^الفجر غدًا، نحو \S+ ص، ')),
+    );
+    handle.dispose();
   });
 
   testWidgets('today picked from its chip follows the next day', (

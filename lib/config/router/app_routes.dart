@@ -147,6 +147,12 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
               ),
             ),
             GoRoute(
+              path: AppRouter.settingsRecitersPath,
+              pageBuilder: _fadePage(
+                builder: (context, state) => const RecitersPage(),
+              ),
+            ),
+            GoRoute(
               path: AppRouter.methodPath,
               pageBuilder: _fadePage(
                 builder: (context, state) => const MethodPage(),
@@ -187,6 +193,12 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
               path: AppRouter.recitationsPath,
               pageBuilder: _fadePage(
                 builder: (context, state) => const RecitationsPage(),
+              ),
+            ),
+            GoRoute(
+              path: AppRouter.recitationsRecitersPath,
+              pageBuilder: _fadePage(
+                builder: (context, state) => const RecitersPage(),
               ),
             ),
           ],
@@ -245,7 +257,9 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
     ),
     GoRoute(
       path: AppRouter.recitersPath,
-      pageBuilder: _fadePage(builder: (context, state) => const RecitersPage()),
+      pageBuilder: _fadePage(
+        builder: (context, state) => const RecitersPage(docked: true),
+      ),
     ),
     GoRoute(
       path: AppRouter.mushafPath,

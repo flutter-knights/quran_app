@@ -17,6 +17,7 @@ class AppButton extends StatefulWidget {
     this.small = false,
     this.expand = false,
     this.loading = false,
+    this.autofocus = false,
     this.semanticsLabel,
   });
 
@@ -28,6 +29,7 @@ class AppButton extends StatefulWidget {
   final bool small;
   final bool expand;
   final bool loading;
+  final bool autofocus;
   final String? semanticsLabel;
 
   @override
@@ -77,6 +79,7 @@ class _AppButtonState extends State<AppButton> {
         : AppType.label;
     final button = TextButton(
       statesController: _states,
+      autofocus: widget.autofocus,
       onPressed: widget.loading ? () {} : widget.onPressed,
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(
@@ -156,9 +159,13 @@ class _AppButtonState extends State<AppButton> {
         scale: _pressed ? .97 : 1,
         duration: context.motion.press,
         curve: AppMotion.standard,
-        child: widget.expand
-            ? SizedBox(width: double.infinity, child: button)
-            : button,
+        child: AnimatedOpacity(
+          opacity: _pressed && filled ? .86 : 1,
+          duration: context.motion.press,
+          child: widget.expand
+              ? SizedBox(width: double.infinity, child: button)
+              : button,
+        ),
       ),
     );
   }

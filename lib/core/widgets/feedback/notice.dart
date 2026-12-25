@@ -15,6 +15,7 @@ class Notice extends StatelessWidget {
     this.icon,
     this.action,
     this.onClose,
+    this.live = false,
   });
 
   final String title;
@@ -23,6 +24,7 @@ class Notice extends StatelessWidget {
   final AppIconData? icon;
   final Widget? action;
   final VoidCallback? onClose;
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +37,8 @@ class Notice extends StatelessWidget {
     };
     return Semantics(
       container: true,
-      liveRegion: tone == NoticeTone.error || tone == NoticeTone.warning,
+      liveRegion:
+          live || tone == NoticeTone.error || tone == NoticeTone.warning,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: fill,

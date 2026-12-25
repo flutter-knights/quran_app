@@ -140,19 +140,18 @@ class ReadingBlock extends StatelessWidget {
     final s = PendingS.of(context);
     final AyahIdentifier(:surah, :ayah) = place.ayah;
     final page = place.page.toLocalized(context);
+    final juz = quran.getJuzNumber(surah, ayah).toLocalized(context);
     return [
       BigName(surahDisplayName(context, surah)),
       AppText(
-        place.started
-            ? s.today_leadPlace(
-                ayah.toLocalized(context),
-                page,
-                quran.getJuzNumber(surah, ayah).toLocalized(context),
-              )
-            : s.today_startPlace(
+        !place.started
+            ? s.today_startPlace(
                 Counted.ayah.of(context, quran.getVerseCount(surah)),
                 page,
-              ),
+              )
+            : place.named
+            ? s.today_leadPlace(ayah.toLocalized(context), page, juz)
+            : s.today_leadPage(page, juz),
         role: TextRole.caption,
         color: context.furqan.ink2,
       ),

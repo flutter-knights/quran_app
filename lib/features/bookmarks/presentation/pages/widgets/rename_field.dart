@@ -13,9 +13,9 @@ Future<String?> showRenameDialog(
   BuildContext context, {
   required FasilSlot slot,
   required String name,
-}) => showDialog<String>(
-  context: context,
-  builder: (_) => _RenameDialog(slot: slot, name: name),
+}) => showAppDialog(
+  context,
+  dialog: _RenameDialog(slot: slot, name: name),
 );
 
 class _RenameDialog extends StatefulWidget {

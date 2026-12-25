@@ -147,6 +147,7 @@ class _SessionState extends State<_Session> {
   void _buzz(AsyncCallback pulse) => buzz(context, pulse);
 
   void _tap() {
+    _wake.touched();
     final dhikr = _items[_page];
     if (_isComplete(dhikr)) {
       _afterTap = true;

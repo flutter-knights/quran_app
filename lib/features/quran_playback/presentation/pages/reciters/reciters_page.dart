@@ -17,7 +17,9 @@ import 'package:quran_app/features/quran_playback/presentation/widgets/docked_mi
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
 
 class RecitersPage extends StatefulWidget {
-  const RecitersPage({super.key});
+  const RecitersPage({super.key, this.docked = false});
+
+  final bool docked;
 
   @override
   State<RecitersPage> createState() => _RecitersPageState();
@@ -75,7 +77,7 @@ class _RecitersPageState extends State<RecitersPage> {
         ReciterPerson.values.length.toLocalized(context),
         Reciter.values.length.toLocalized(context),
       ),
-      bottom: const DockedMiniPlayer(),
+      bottom: widget.docked ? const DockedMiniPlayer() : null,
       child: SingleChildScrollView(
         primary: true,
         padding: const EdgeInsets.only(bottom: 24),

@@ -13,7 +13,7 @@ GoRouter, built once in `main.dart` by `createRouter(initialLocation:)` (`lib/co
 
 ## Tabs and root routes
 - `StatefulShellRoute.indexedStack` with `AppShell` (`app_shell.dart`) and four branches in this order: اليوم (`homePath`), المصحف (`surahListPath`), الأذكار (`adhkarPath`), الحديث (`booksPath`). The shell draws `Sections` (a bar at the bottom, or at the side from `AppSpace.wide`) and `MiniPlayer`.
-- A page that belongs to a tab is a route in that branch and keeps the bar. A page read or used at full height (mushaf, hadith, kitab, adhkar reading and session, city, reciters, search) is a root route outside the shell.
+- A page that belongs to a tab is a route in that branch and keeps the bar. A page read or used at full height (mushaf, hadith, kitab, adhkar reading and session, city, search) is a root route outside the shell. `RecitersPage` has three routes: `settingsRecitersPath` and `recitationsRecitersPath` in their tabs, and `recitersPath` at the root for the full player, with `docked: true` because it has no shell to show the mini player.
 - Back on the first page of a tab other than اليوم goes to اليوم: the `PopScope` around the shell in `app_shell.dart` does it, also for Android's predictive back. A second tap on the open tab scrolls it up, then returns to its first page.
 
 ## Transitions

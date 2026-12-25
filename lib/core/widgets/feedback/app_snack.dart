@@ -21,12 +21,14 @@ void showSnackOn(
 }) {
   final context = messenger.context;
   final c = context.furqan;
+  final stays = MediaQuery.accessibleNavigationOf(context);
   messenger
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 8),
-        persist: onAction != null && MediaQuery.accessibleNavigationOf(context),
+        persist: stays,
+        showCloseIcon: stays,
         padding: const EdgeInsetsDirectional.fromSTEB(18, 6, 6, 6),
         content: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),

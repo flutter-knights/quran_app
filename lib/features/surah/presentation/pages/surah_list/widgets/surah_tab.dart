@@ -19,6 +19,7 @@ import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
+import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/domain/entities/surah_entity.dart';
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/surah/surah_cubit.dart';
@@ -197,24 +198,29 @@ class _SurahRow extends StatelessWidget {
     final number = surah.number;
     final name = surahDisplayName(context, number);
     final playing = context.select((PlaybackCubit p) {
-      final at = p.state.nowPlaying;
+      final at = p.state.displayedAyah;
       return at?.surah == number ? at!.realAyah : null;
     });
-    final last = current
-        ? context.select((LastReadCubit c) => c.state?.ayah)
-        : null;
+    final sounding = context.select((PlaybackCubit p) => p.state.isSounding);
+    final last = current ? context.watch<LastReadCubit>().state : null;
     final count = quran.getVerseCount(number);
-    final caption = playing != null
-        ? s.mushafTab_reciting(playing.toLocalized(context))
-        : last != null
-        ? s.mushafTab_place(
-            last.realAyah.toLocalized(context),
-            count.toLocalized(context),
-          )
-        : s.places_pageOf(
-            surahCaption(context, number),
-            surah.pageNumber.toLocalized(context),
-          );
+    final caption = switch ((playing, last)) {
+      (final ayah?, _) when sounding => s.mushafTab_reciting(
+        ayah.toLocalized(context),
+      ),
+      (final ayah?, _) => s.mushafTab_recitingAt(ayah.toLocalized(context)),
+      (_, LastRead(:final ayah?)) => s.mushafTab_place(
+        ayah.realAyah.toLocalized(context),
+        count.toLocalized(context),
+      ),
+      (_, LastRead(:final page)) => s.mushafTab_placePage(
+        page.toLocalized(context),
+      ),
+      _ => s.places_pageOf(
+        surahCaption(context, number),
+        surah.pageNumber.toLocalized(context),
+      ),
+    };
     void open() => context.push(
       AppRouter.mushafPath,
       extra: MushafArgs(
@@ -279,7 +285,7 @@ class _SurahRow extends StatelessWidget {
                                           width: 9,
                                           height: 9,
                                           decoration: BoxDecoration(
-                                            color: c.now,
+                                            color: sounding ? c.now : c.ink,
                                             shape: BoxShape.circle,
                                           ),
                                         ),

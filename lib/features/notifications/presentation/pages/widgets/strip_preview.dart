@@ -243,7 +243,10 @@ class _Notification extends StatelessWidget {
           ),
           Text(
             PendingS.of(context).strip_nextLine(
-              wording.nameOn(moment.next, moment.nextAt),
+              [
+                wording.nameOn(moment.next, moment.nextAt),
+                if (moment.nextIsTomorrow) PendingS.of(context).strip_tomorrow,
+              ].join(' '),
               wording.time(moment.nextAt),
             ),
             style: style.copyWith(color: area.ink2),

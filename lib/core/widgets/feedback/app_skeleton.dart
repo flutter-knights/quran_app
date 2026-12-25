@@ -17,18 +17,23 @@ class AppSkeleton extends StatelessWidget {
     return Semantics(
       label: enabled ? PendingS.of(context).common_loading : null,
       excludeSemantics: enabled,
-      child: Skeletonizer(
-        enabled: enabled,
-        textBoneBorderRadius: const TextBoneBorderRadius(
-          BorderRadius.all(Radius.circular(AppRadius.r1)),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: enabled ? 1 : 0),
+        duration: const Duration(milliseconds: 300),
+        builder: (_, waited, child) => Skeletonizer(
+          enabled: enabled,
+          textBoneBorderRadius: const TextBoneBorderRadius(
+            BorderRadius.all(Radius.circular(AppRadius.r1)),
+          ),
+          effect: waited < 1 || context.motion.reduced
+              ? SolidColorEffect(color: c.skeleton)
+              : PulseEffect(
+                  from: c.skeleton,
+                  to: c.sunken,
+                  duration: const Duration(milliseconds: 1200),
+                ),
+          child: child!,
         ),
-        effect: context.motion.reduced
-            ? SolidColorEffect(color: c.skeleton)
-            : PulseEffect(
-                from: c.skeleton,
-                to: c.sunken,
-                duration: const Duration(milliseconds: 1200),
-              ),
         child: child,
       ),
     );

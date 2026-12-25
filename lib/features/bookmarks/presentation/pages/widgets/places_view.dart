@@ -92,7 +92,7 @@ class PlacesView extends StatelessWidget {
           ),
           SliverToBoxAdapter(child: _SavedHeading(count: saved.items.length)),
           if (saved.items.isEmpty)
-            const SliverToBoxAdapter(child: _NoneSaved())
+            SliverToBoxAdapter(child: _NoneSaved(explains: !empty))
           else
             SliverList.separated(
               itemCount: saved.items.length,
@@ -434,17 +434,22 @@ class _NonePlaced extends StatelessWidget {
 }
 
 class _NoneSaved extends StatelessWidget {
-  const _NoneSaved();
+  const _NoneSaved({required this.explains});
+
+  final bool explains;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
-    child: AppText(
-      PendingS.of(context).places_noneSaved,
-      role: TextRole.caption,
-      color: context.furqan.ink2,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+      child: AppText(
+        [s.places_noneSaved, if (explains) s.places_howToSave].join('\n'),
+        role: TextRole.caption,
+        color: context.furqan.ink2,
+      ),
+    );
+  }
 }
 
 class _Example extends StatelessWidget {

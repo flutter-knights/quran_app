@@ -220,6 +220,10 @@ class PlayerHarness {
       ),
       GoRoute(
         path: AppRouter.recitersPath,
+        builder: (context, state) => const RecitersPage(docked: true),
+      ),
+      GoRoute(
+        path: AppRouter.recitationsRecitersPath,
         builder: (context, state) => const RecitersPage(),
       ),
       GoRoute(

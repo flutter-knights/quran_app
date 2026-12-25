@@ -234,6 +234,13 @@ void main() {
       expect(settings.stripStyle.look, StripLook.dark);
     });
 
+    testWidgets('after Isha the preview names tomorrow', (tester) async {
+      final cubits = HomeCubits(day: dayAt(19, 11));
+      cubits.settings.updateSettings(isArabic: true);
+      await tester.pumpSettings(const PrayerStripPage(), cubits);
+      expect(find.text('التالية: الفجر غدًا ٥:١٦ ص'), findsOneWidget);
+    });
+
     testWidgets('an off strip cannot change its look', (tester) async {
       final cubits = world();
       await tester.pumpSettings(const PrayerStripPage(), cubits);

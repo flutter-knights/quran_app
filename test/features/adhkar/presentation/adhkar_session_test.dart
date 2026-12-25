@@ -924,6 +924,15 @@ void main() {
     expect(wake.calls.last, isFalse);
     await tapZone(tester);
     expect(wake.calls.last, isTrue);
+    await tester.pump(const Duration(minutes: 5));
+    expect(wake.calls.last, isFalse);
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    tester.semantics.increase(
+      find.semantics.byAction(SemanticsAction.increase),
+    );
+    expect(wake.calls.last, isTrue);
+    handle.dispose();
     await rest(tester);
     harness.router.go('/under');
     await tester.pumpAndSettle();

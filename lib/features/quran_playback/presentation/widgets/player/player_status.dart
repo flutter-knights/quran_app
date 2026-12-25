@@ -21,8 +21,7 @@ class PlayerStatus extends StatelessWidget {
       !state.isPaused &&
       !state.isRepeatPause &&
       !state.isPlayingBasmala &&
-      state.failedNext == null &&
-      state.sleepTimer == null;
+      state.failedNext == null;
 
   @override
   Widget build(BuildContext context) {

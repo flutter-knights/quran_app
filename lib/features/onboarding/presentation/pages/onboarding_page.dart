@@ -52,8 +52,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
       _askedAlerts = false;
       _showsExact = false;
     });
+    _readFrom(_nameKey);
+  }
+
+  void _readFrom(GlobalKey key) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _nameKey.currentContext?.findRenderObject()?.sendSemanticsEvent(
+      key.currentContext?.findRenderObject()?.sendSemanticsEvent(
         const FocusSemanticEvent(),
       );
     });

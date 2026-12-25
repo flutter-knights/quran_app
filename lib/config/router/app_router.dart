@@ -28,6 +28,8 @@ abstract final class AppRouter {
   static const aboutPath = "/about";
   static const recitationsPath = "/recitations";
   static const recitersPath = "/reciters";
+  static const settingsRecitersPath = "/settingsReciters";
+  static const recitationsRecitersPath = "/recitationsReciters";
   static const kitabPath = "/kitab";
   static const savedHadithPath = "/savedHadith";
   static const searchPath = "/search";

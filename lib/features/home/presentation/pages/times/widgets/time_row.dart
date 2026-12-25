@@ -49,7 +49,7 @@ class TimeRow extends StatelessWidget {
         fontWeight: past ? FontWeight.w500 : FontWeight.w700,
       ),
     );
-    final time = PrayerTimeText(at, wording: wording, past: past);
+    final time = PrayerTimeText(at, wording: wording, past: past, about: about);
     final mark = switch (alert) {
       final alert? => AlertMark(alert, delivered: delivered, dim: past),
       null when prayer == PrayerName.sunrise => AppText(
@@ -64,7 +64,7 @@ class TimeRow extends StatelessWidget {
       button: onTap != null,
       label: [
         name,
-        if (about) s.times_fajrAbout(wording.time(at)) else wording.time(at),
+        if (about) s.times_about(wording.time(at)) else wording.time(at),
         if (alert case final alert?)
           alertWording(s, alert, delivered: delivered).$2
         else if (prayer == PrayerName.sunrise)
@@ -100,7 +100,7 @@ class TimeRow extends StatelessWidget {
                 : Row(
                     children: [
                       Expanded(child: title),
-                      SizedBox(width: 88, child: time),
+                      SizedBox(width: about ? 128 : 88, child: time),
                       SizedBox(
                         width: 92,
                         child: Align(
