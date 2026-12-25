@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_icon_button.dart';
@@ -22,6 +23,8 @@ class SearchField extends StatelessWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
+  static const _longest = 300;
+
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
@@ -35,6 +38,7 @@ class SearchField extends StatelessWidget {
         onSubmitted: onSubmitted,
         textInputAction: TextInputAction.search,
         autocorrect: false,
+        inputFormatters: [LengthLimitingTextInputFormatter(_longest)],
         style: AppType.body.copyWith(color: context.furqan.ink),
         decoration: InputDecoration(
           hintText: hint,

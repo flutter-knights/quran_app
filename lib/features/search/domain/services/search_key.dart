@@ -26,10 +26,13 @@ final _loneParticle = RegExp(
 );
 final _lastAlef = RegExp('$softAlef\$');
 final _joinedCall = RegExp(r'^يا(?=\S)');
+final _smallAlef = RegExp('(?<!و)\u0670');
 
 bool hasLetters(String text) => _letter.hasMatch(text);
 
 bool hasArabic(String text) => _arabic.hasMatch(text);
+
+String asTyped(String query) => query.replaceAll(_smallAlef, '');
 
 String joinParticles(String text) =>
     text.replaceAllMapped(_loneParticle, (m) => m[1]!);

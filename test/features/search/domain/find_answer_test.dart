@@ -1,10 +1,55 @@
+import 'package:dartz/dartz.dart' hide id;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
+import 'package:quran_app/features/adhkar/domain/entities/dhikr.dart';
+import 'package:quran_app/features/adhkar/domain/repositories/adhkar_repository.dart';
+import 'package:quran_app/features/adhkar/domain/usecases/get_adhkar.dart';
 import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_book.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/domain/entities/place.dart';
 
+import '../../adhkar/adhkar_fixture.dart';
+import '../../ahadith/hadith_fixture.dart';
 import '../search_fakes.dart';
+import 'package:quran_app/features/search/domain/usecases/find_answer.dart';
+
+class _CountedDhikr extends Dhikr {
+  _CountedDhikr(Dhikr dhikr, this._read)
+    : super(
+        id: dhikr.id,
+        title: dhikr.title,
+        count: dhikr.count,
+        text: dhikr.text,
+        passages: dhikr.passages,
+        skip: dhikr.skip,
+      );
+
+  final Map<String, int> _read;
+
+  @override
+  String get words {
+    _read.update(id, (count) => count + 1, ifAbsent: () => 1);
+    return super.words;
+  }
+}
+
+class _Counted implements AdhkarRepository {
+  _Counted(this._read);
+
+  final Map<String, int> _read;
+
+  @override
+  Future<Either<Failure, List<AdhkarCategory>>> getAdhkar() async => Right([
+    for (final category in allAdhkar)
+      AdhkarCategory(
+        id: category.id,
+        title: category.title,
+        items: [for (final d in category.items) _CountedDhikr(d, _read)],
+      ),
+  ]);
+}
 
 void main() {
   late SearchWorld world;
@@ -158,5 +203,30 @@ void main() {
     expect(failed.ayat, hasLength(4));
     world.adhkar.failure = null;
     expect((await world.findAnswer('الكهف')).adhkar, hasLength(1));
+  });
+
+  test('a small alef that is typed changes nothing', () async {
+    final plain = await world.findAnswer('هذا');
+    final marked = await world.findAnswer('هَٰذَا');
+    expect(plain.adhkar, isNotEmpty);
+    expect(marked.adhkar, plain.adhkar);
+    expect(marked.ayat, plain.ayat);
+    expect(marked.query, 'هَٰذَا');
+  });
+
+  test('the words of a dhikr are read once for a query', () async {
+    final read = <String, int>{};
+    final find = FindAnswer(
+      ayat: Future.value(ayahIndex),
+      getAdhkar: GetAdhkar(_Counted(read)),
+      getBook: GetHadithBook(hadithCatalog),
+    );
+    await find('هذا يوم');
+    await find('من ما في لا');
+    await find('من ما في لا');
+    expect(read, isNotEmpty);
+    for (final MapEntry(:key, :value) in read.entries) {
+      expect(value, lessThanOrEqualTo(2), reason: key);
+    }
   });
 }

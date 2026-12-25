@@ -437,6 +437,19 @@ void main() {
     });
   });
 
+  test('a deletion waits for the copy that runs already', () async {
+    await box.putAll({
+      for (final slug in ['sahih-bukhari', 'ibn-e-majah'])
+        for (var number = 1; number <= 20; number++)
+          '${slug}_1_$number': storedByOldVersion(slug, '$number'),
+    });
+    final phone = CopyingPhone(box);
+    final busy = AhadithLocalDataSource(hadithBox: phone);
+    await busy.deleteBook('sahih-bukhari');
+    expect(phone.cleared, 0);
+    expect(box.keys, everyElement(startsWith('ibn-e-majah')));
+  });
+
   group('on a full phone', () {
     AhadithRepositoryImpl full({int errorCode = 28}) => AhadithRepositoryImpl(
       local: AhadithLocalDataSource(

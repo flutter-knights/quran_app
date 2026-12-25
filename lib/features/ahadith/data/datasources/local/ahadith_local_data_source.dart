@@ -170,6 +170,7 @@ class AhadithLocalDataSource {
       await (keys.length == hadithBox.length
           ? hadithBox.clear()
           : hadithBox.deleteAll(keys).then((_) => hadithBox.compact()));
+      await hadithBox.flush();
     } catch (e) {
       _dropHalfCopy();
       if (e is! FileSystemException || e.osError?.errorCode != noSpaceLeft) {

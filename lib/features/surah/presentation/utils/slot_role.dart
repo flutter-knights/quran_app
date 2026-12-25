@@ -97,8 +97,8 @@ SlotRole slotRole({
   required bool hintSeen,
   required bool controls,
 }) {
-  if (picking) return const PickRole();
   if (notice) return const NoticeRole();
+  if (picking) return const PickRole();
   if (selected != null) {
     if (selectedByJump && jumpFrom != null) return ReturnRole(jumpFrom);
     return selected.ayah == 0

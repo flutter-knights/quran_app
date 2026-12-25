@@ -115,7 +115,15 @@ void main() {
     AppLook look = AppLook.light,
     double textScale = 1,
     Size size = phone,
+    bool reader = false,
   }) async {
+    if (reader) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
     await tester.pumpApp(
       Builder(
         builder: (context) => Scaffold(
@@ -517,6 +525,16 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
       expect(onPressed(tester, 'مشاركة الصورة'), isNotNull);
       expect(_key('reel-plus'), findsNothing);
+    });
+
+    testWidgets('a message leaves with a screen reader too', (tester) async {
+      fakes.prepareAudio.failing.add(_kahf10);
+      await open(tester, reader: true);
+      await tap(tester, find.text('فيديو'));
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+      await settle(tester);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('audio of the next ayah that fails keeps the range', (

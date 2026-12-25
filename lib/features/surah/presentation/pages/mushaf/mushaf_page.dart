@@ -126,8 +126,13 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _controls = ValueNotifier(_playback.state.nowPlaying == null);
     if (widget.args.draft case final draft?) _picking.begin(draft);
     _onAsked();
-    final PlaybackState(:currentAyah, :requestedAyah) = _playback.state;
-    final reciting = [currentAyah, requestedAyah].nonNulls.map(_pageOf);
+    final PlaybackState(:currentAyah, :requestedAyah, :rangeStart, :isLoading) =
+        _playback.state;
+    final starting = isLoading && requestedAyah == rangeStart;
+    final reciting = [
+      if (!starting) currentAyah,
+      requestedAyah,
+    ].nonNulls.map(_pageOf);
     if (reciting.contains(_mushaf.state.currentPage)) {
       _mushaf.resumeFollow();
     } else if (reciting.isNotEmpty) {
@@ -390,11 +395,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (selected == state.playingAyah) _mushaf.resumeFollow();
   }
 
-  void _onPlayback(PlaybackState state) {
-    _controls.value = state.nowPlaying == null;
-    if (state.playedFromNetwork && state.error == null) {
-      _streamed = state.skipOrigin?.surah ?? _streamed;
-    }
+  void _onPlayback(PlaybackState state) =>
+      _controls.value = state.nowPlaying == null;
+
+  void _onStreamed(PlaybackState state) {
+    if (state.error == null) _streamed = state.skipOrigin?.surah ?? _streamed;
   }
 
   Future<void> _reveal() async {
@@ -560,11 +565,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       _mushaf.clearSelection();
     } else if (_notice.value != null) {
       _hush();
-    } else if (state.jumpFrom != null &&
-        !(state.followPlayback && _playback.state.isActive)) {
-      _mushaf.stay();
     } else {
-      _controls.value = !_controls.value;
+      _mushaf.stay();
+      if (state.jumpFrom == null || _playback.state.isActive) {
+        _controls.value = !_controls.value;
+      }
     }
   }
 
@@ -831,6 +836,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           onFollow: _follow,
           onSelection: _onSelection,
           onPlayback: _onPlayback,
+          onStreamed: _onStreamed,
           onNewRecitation: _onNewRecitation,
           onReveal: _reveal,
           onKeepAwake: (on) => widget.screenWake.hold(this, on: on),
@@ -1222,6 +1228,7 @@ class _Listeners extends StatelessWidget {
     required this.onFollow,
     required this.onSelection,
     required this.onPlayback,
+    required this.onStreamed,
     required this.onNewRecitation,
     required this.onReveal,
     required this.onKeepAwake,
@@ -1231,6 +1238,7 @@ class _Listeners extends StatelessWidget {
   final VoidCallback onFollow;
   final ValueChanged<MushafState> onSelection;
   final ValueChanged<PlaybackState> onPlayback;
+  final ValueChanged<PlaybackState> onStreamed;
   final VoidCallback onNewRecitation;
   final VoidCallback onReveal;
   final ValueChanged<bool> onKeepAwake;
@@ -1257,10 +1265,15 @@ class _Listeners extends StatelessWidget {
         listener: (_, _) => onReveal(),
       ),
       BlocListener<PlaybackCubit, PlaybackState>(
-        listenWhen: (a, b) =>
-            (a.nowPlaying == null) != (b.nowPlaying == null) ||
-            a.playedFromNetwork != b.playedFromNetwork,
+        listenWhen: (a, b) => (a.nowPlaying == null) != (b.nowPlaying == null),
         listener: (_, state) => onPlayback(state),
+      ),
+      BlocListener<PlaybackCubit, PlaybackState>(
+        listenWhen: (a, b) =>
+            b.playedFromNetwork &&
+            (!a.playedFromNetwork ||
+                (a.nowPlaying == null) != (b.nowPlaying == null)),
+        listener: (_, state) => onStreamed(state),
       ),
       BlocListener<PlaybackCubit, PlaybackState>(
         listenWhen: startsRecitation,

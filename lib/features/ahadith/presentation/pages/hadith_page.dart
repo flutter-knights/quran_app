@@ -103,6 +103,10 @@ class _HadithState extends State<_Hadith> {
     speed > 0 == rtl ? _cubit.goNext() : _cubit.goPrevious();
   }
 
+  bool _isTight(BuildContext context) =>
+      context.largeText &&
+      MediaQuery.sizeOf(context).height < (_stacksSteps(context) ? 1000 : 700);
+
   bool _showsTranslation(HadithPageState state) =>
       _translating && (state.hadith?.englishHadith.trim() ?? '').isNotEmpty;
 
@@ -182,12 +186,13 @@ class _HadithState extends State<_Hadith> {
     final text = _Text(state: state, onRetry: _cubit.load);
     final written = state.hadith?.arabicHadith.trim() ?? '';
     final key = ValueKey(state.number);
+    final tight = _isTight(context);
     return LayoutBuilder(
       builder: (context, box) {
         final scaler = MediaQuery.textScalerOf(context);
         final fixed =
             (line == null ? 0 : 58) + scaler.scale(AppType.title.fontSize!) * 2;
-        if (box.maxHeight - fixed < 4 * textLine) {
+        if (tight || box.maxHeight - fixed < 4 * textLine) {
           return SingleChildScrollView(
             key: key,
             primary: false,
@@ -202,6 +207,11 @@ class _HadithState extends State<_Hadith> {
                   ),
                   child: text,
                 ),
+                if (tight)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+                    child: _Steps(state),
+                  ),
               ],
             ),
           );
@@ -233,8 +243,10 @@ class _HadithState extends State<_Hadith> {
     final hadith = state.hadith;
     final english = hadith?.englishHadith.trim() ?? '';
     final showsTranslation = _showsTranslation(state);
+    final tight = _isTight(context);
     final dock = _Dock(
       state: state,
+      steps: !tight,
       actions: showsTranslation
           ? null
           : _Actions(
@@ -245,14 +257,19 @@ class _HadithState extends State<_Hadith> {
             ),
     );
     if (!showsTranslation) return dock;
-    final height = MediaQuery.sizeOf(context).height;
-    final alone = context.largeText && height < 700;
+    final alone = tight && state.missed == null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: height * (context.largeText && !alone ? .3 : .45),
+            maxHeight:
+                MediaQuery.sizeOf(context).height *
+                (!tight
+                    ? .45
+                    : alone
+                    ? .4
+                    : .2),
           ),
           child: LowerPanel(
             title: s.hadith_translationTitle,
@@ -503,13 +520,16 @@ class _Actions extends StatelessWidget {
   }
 }
 
-class _Dock extends StatelessWidget {
-  const _Dock({required this.state, required this.actions});
+bool _isWide(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= AppSpace.wide;
+
+bool _stacksSteps(BuildContext context) =>
+    !_isWide(context) && MediaQuery.textScalerOf(context).scale(1) >= 1.7;
+
+class _Steps extends StatelessWidget {
+  const _Steps(this.state);
 
   final HadithPageState state;
-  final Widget? actions;
-
-  static const _stackAt = 1.7;
 
   @override
   Widget build(BuildContext context) {
@@ -534,9 +554,39 @@ class _Dock extends StatelessWidget {
       loading: moving(cubit.next),
       onTap: cubit.goNext,
     );
-    final wide = MediaQuery.sizeOf(context).width >= AppSpace.wide;
-    final stacked =
-        !wide && MediaQuery.textScalerOf(context).scale(1) >= _stackAt;
+    return _stacksSteps(context)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [next, previous],
+          )
+        : IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Expanded(child: previous),
+                Expanded(child: next),
+              ],
+            ),
+          );
+  }
+}
+
+class _Dock extends StatelessWidget {
+  const _Dock({
+    required this.state,
+    required this.steps,
+    required this.actions,
+  });
+
+  final HadithPageState state;
+  final bool steps;
+  final Widget? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = this.steps ? _Steps(state) : null;
     return HadithDock(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
       child: Column(
@@ -546,35 +596,18 @@ class _Dock extends StatelessWidget {
         children: [
           if (state.missed case (:final entry, :final failure))
             _Missed(number: entry.number, failure: failure),
-          if (wide)
+          if (_isWide(context))
             Row(
               spacing: 8,
               children: [
                 if (actions case final actions?)
                   Expanded(flex: 3, child: actions),
-                Expanded(flex: 2, child: previous),
-                Expanded(flex: 2, child: next),
+                if (steps != null) Expanded(flex: 4, child: steps),
               ],
             )
           else ...[
             ?actions,
-            if (stacked)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 8,
-                children: [next, previous],
-              )
-            else
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
-                  children: [
-                    Expanded(child: previous),
-                    Expanded(child: next),
-                  ],
-                ),
-              ),
+            ?steps,
           ],
         ],
       ),

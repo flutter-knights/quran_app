@@ -47,10 +47,10 @@ class _AppButtonState extends State<AppButton> {
   }
 
   void _sync() {
-    final pressed = _states.value.contains(WidgetState.pressed);
-    if (pressed == _pressed) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _pressed = pressed);
+      if (!mounted) return;
+      final pressed = _states.value.contains(WidgetState.pressed);
+      if (pressed != _pressed) setState(() => _pressed = pressed);
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }

@@ -152,4 +152,18 @@ void main() {
     final answer = await find('sahih-muslim', '«نار ـ جنة».');
     expect(answer.reordered, isNotEmpty);
   });
+
+  for (final query in ['أمة', 'أمر', 'أمة نبي', 'هَٰذَا', 'هذا']) {
+    test('every hadith found for «$query» shows where', () async {
+      final answer = await find('sahih-muslim', query);
+      final found = [...answer.entries, ...answer.reordered];
+      expect(found, isNotEmpty);
+      final all = bundledTexts('sahih-muslim');
+      expect([
+        for (final entry in found)
+          if (KeyedWords(all[entry.number]!.split(' ')).matched(query).isEmpty)
+            entry.number,
+      ], isEmpty);
+    });
+  }
 }

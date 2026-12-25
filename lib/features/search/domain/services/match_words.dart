@@ -31,22 +31,24 @@ class KeyedWords {
   ];
 
   Set<int> matched(String query) {
-    if (searchKey(query).isEmpty) return const {};
-    final phrase = _owned(query);
+    final typed = asTyped(query);
+    if (searchKey(typed).isEmpty) return const {};
+    final phrase = _owned(typed);
     if (phrase.isNotEmpty) return phrase;
-    final words = wordsOf(query);
+    final words = wordsOf(typed);
     final places = words.map(_placesOf).toList();
     return places.length == 1 ? places.single : _closest(places);
   }
 
-  Set<int> _owned(String query) => keyForms(
-    query,
-  ).map(_ownedBy).firstWhere((found) => found.isNotEmpty, orElse: () => {});
+  Set<int> _owned(String query) => [
+    for (final inside in [false, true])
+      for (final key in keyForms(query)) _pattern(key, inside: inside),
+  ].map(_ownedBy).firstWhere((found) => found.isNotEmpty, orElse: () => {});
 
-  Set<int> _ownedBy(String key) => {
-    for (final match in _pattern(key).allMatches(_text))
+  Set<int> _ownedBy(RegExp pattern) => {
+    for (final match in pattern.allMatches(_text))
       ..._owners.sublist(
-        key.startsWith(' ') ? match.start + 1 : match.start,
+        match[0]!.startsWith(' ') ? match.start + 1 : match.start,
         match.end,
       ),
   };
@@ -60,13 +62,13 @@ class KeyedWords {
     };
   }
 
-  RegExp _pattern(String key) => RegExp(
+  RegExp _pattern(String key, {required bool inside}) => RegExp(
     [
       for (final (i, letter) in key.split('').indexed)
-        i == 0
-            ? letter
-            : letter == 'ا'
+        letter == 'ا' && (i > 0 || inside)
             ? '[ا$softAlef]'
+            : i == 0
+            ? letter
             : '$softAlef*$letter',
     ].join(),
   );

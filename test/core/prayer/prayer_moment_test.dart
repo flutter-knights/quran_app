@@ -135,6 +135,23 @@ void main() {
     }
   });
 
+  test('the dot of a night without sunrise stands before Asr at 12:50', () {
+    final moment = _at(
+      12,
+      50,
+      timings: const {
+        PrayerName.fajr: '07:24',
+        PrayerName.sunrise: '12:43',
+        PrayerName.dhuhr: '12:43',
+        PrayerName.asr: '13:10',
+        PrayerName.maghrib: '12:43',
+        PrayerName.isha: '17:49',
+      },
+    );
+    expect(moment.current, PrayerName.dhuhr);
+    expect(moment.dayFraction, inInclusiveRange(2.5 / 6, 3.5 / 6));
+  });
+
   test('a day whose sun rises and sets after midnight stays in order', () {
     const summer = {
       PrayerName.fajr: '02:10',

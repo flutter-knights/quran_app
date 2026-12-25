@@ -14,7 +14,7 @@ Before creating ANY widget, check this list. If a match exists, use it. A core w
 - **EaseSize** (`child`): eases a change of height. **TabReselect** / **TabReselectScope** (`maybeOf`, `isPageVisible(context)`): a second tap on a tab, and whether this page is the one on screen.
 
 ## Controls (`controls/`)
-- **AppButton(label)** (`onPressed, kind, icon, filledIcon, small, expand, loading, semanticsLabel`): `AppButtonKind` is `solid`, `tonal`, `outline`, `text`, `danger`, `dangerSolid`. One `solid` per screen or sheet.
+- **AppButton(label)** (`onPressed, kind, icon, filledIcon, small, expand, loading, autofocus, semanticsLabel`): `AppButtonKind` is `solid`, `tonal`, `outline`, `text`, `danger`, `dangerSolid`. One `solid` per screen or sheet.
 - **AppIconButton(icon)** (`label, onPressed, selected, tonal, filled, color, size`), **AppIconButton.play** (`large`). `label` is what screen readers say.
 - **AppRow** (`app_row.dart`: `title, subtitle, number, icon, lead, value, trailing, onTap, onLongPress, chevron, selected, kufic, enabled, color, semanticsLabel, padding`): the standard list row. With it: **RowGroup** (`children`, dividers between), **RowDivider** (`inset`), **SwitchRow** (`title, subtitle, icon, value, onChanged`), **RadioRow** (`title, subtitle, lead, trailing, selected, onTap`), **RadioMark** (`selected`), **SectionHeading(title)** (`actionLabel, onAction, top`).
 - **SettingRow** (`setting_row.dart`: `title, subtitle, value, mark, lead, expanded, enabled, minHeight, chevron, liveRegion, onTap`), **SettingSwitch** (`title, subtitle, value, onChanged`), **RowGap**: rows of a settings screen.
@@ -27,7 +27,7 @@ Before creating ANY widget, check this list. If a match exists, use it. A core w
 - **Notice** (`title, message, tone, icon, action, onClose, live`): inline message; `live: true` reads it out when it appears; `NoticeTone` is `neutral`, `warning`, `error`, `working`.
 - **StateView** (`icon, title, message, action, secondary`): the empty, failed or offline state of a page or list.
 - **AppSkeleton** (`enabled, child`), **SkeletonRows** (`count, height`): see `loading-states.md`.
-- **showAppSnack(context, message, actionLabel:, onAction:)**, **showSnackOn(messenger, …)** for a callback that outlives the page.
+- **showAppSnack(context, message, actionLabel:, onAction:)**, **showSnackOn(messenger, …)** for a callback that outlives the page. With a screen reader a message stays until it is closed; `mayStay: false` where the close button cannot be reached.
 - **confirmDialog(context, title:, message:, confirm:, cancel:, destructive:)** returns a `bool`; **AppDialog** (`title, content, actions`) through **showAppDialog** for anything else.
 - **ReadFirst(child:)**: moves a screen reader to this node when the page or part appears.
 

@@ -132,7 +132,7 @@ class PrayerMoment extends Equatable {
           (at: t.at, place: (t.prayer.index + .5) / PrayerName.values.length),
       (at: end, place: 1.0),
     ];
-    final i = stops.lastIndexWhere((s) => !s.at.isAfter(now));
+    final i = stops.indexWhere((s) => s.at.isAfter(now)) - 1;
     final (from, to) = (stops[i], stops[i + 1]);
     return from.place +
         (to.place - from.place) *

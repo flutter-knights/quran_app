@@ -85,6 +85,7 @@ class FullPhone extends Fake implements Box<HadithHiveModel> {
   final Box<HadithHiveModel> _box;
   final int errorCode;
   var _full = true;
+  var cleared = 0;
 
   void _write() {
     if (_full) _noSpace(errorCode);
@@ -101,12 +102,16 @@ class FullPhone extends Fake implements Box<HadithHiveModel> {
 
   @override
   Future<int> clear() {
+    cleared++;
     _full = _box.isEmpty;
     return _box.clear();
   }
 
   @override
   Future<void> compact() => _box.compact();
+
+  @override
+  Future<void> flush() => _box.flush();
 
   @override
   bool containsKey(dynamic key) => _box.containsKey(key);
@@ -129,6 +134,16 @@ class FullPhone extends Fake implements Box<HadithHiveModel> {
     _write();
     await _box.deleteAll(keys);
   }
+}
+
+class CopyingPhone extends FullPhone {
+  CopyingPhone(super.box);
+
+  @override
+  void _write() {}
+
+  @override
+  Future<void> compact() async => unawaited(_box.compact());
 }
 
 class _HalfCopy extends Fake implements File {

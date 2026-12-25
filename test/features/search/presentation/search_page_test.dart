@@ -127,7 +127,7 @@ void main() {
           for (final row in tester.widgetList<AppRow>(find.byType(AppRow)))
             row.title,
         ],
-        ['صحيح البخاري ٦٤١٢', '٦٤١١', 'الصحة والفراغ'],
+        ['صحيح البخاري ٦٤١٢', '٦٤١١', 'الصحة والفراغ', 'الكهف'],
       );
       await tester.tap(find.text('صحيح البخاري ٦٤١٢'));
       await h.answered(tester);
@@ -145,7 +145,7 @@ void main() {
       await h.open(tester, extra: const HadithSearchScope('sahih-bukhari'));
       await tester.tap(find.text('مسح'));
       await settle(tester);
-      expect(h.recentQueries, ['الكهف', '٢:٢٥٥']);
+      expect(h.recentQueries, ['٢:٢٥٥']);
       expect(find.text('عمليات البحث الأخيرة'), findsNothing);
       await tester.tap(find.text('تراجع'));
       await settle(tester);

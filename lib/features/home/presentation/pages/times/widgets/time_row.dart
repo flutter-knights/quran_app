@@ -42,6 +42,9 @@ class TimeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.furqan;
     final s = PendingS.of(context);
+    final stacked =
+        context.largeText ||
+        about && MediaQuery.textScalerOf(context).scale(10) > 10;
     final title = Text(
       name,
       style: AppType.heading.copyWith(
@@ -79,9 +82,9 @@ class TimeRow extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: AppSpace.gutter,
-              vertical: context.largeText ? 14 : 6,
+              vertical: stacked ? 14 : 6,
             ),
-            child: context.largeText
+            child: stacked
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,

@@ -7,11 +7,15 @@ import 'package:quran_app/core/widgets/app_version.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/controls/setting_row.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/utils/alerts_summary.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/utils/playback_labels.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/settings/presentation/cubit/storage_cubit.dart';
 import 'package:quran_app/features/settings/presentation/pages/widgets/choice_sheet.dart';
+import 'package:quran_app/features/settings/presentation/pages/widgets/storage_watch.dart';
 import 'package:quran_app/features/settings/presentation/utils/settings_labels.dart';
 import 'package:quran_app/features/settings/presentation/utils/storage_labels.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
@@ -111,21 +115,7 @@ class SettingsPage extends StatelessWidget {
             label: s.set_groupApp,
             last: true,
             children: [
-              BlocBuilder<StorageCubit, StorageState>(
-                builder: (context, space) => SettingRow(
-                  title: s.set_storage,
-                  value: !space.measured
-                      ? null
-                      : space.total == 0
-                      ? s.storage_empty
-                      : sizeLabel(context, space.total),
-                  onTap: () async {
-                    final storage = context.read<StorageCubit>();
-                    await context.push(AppRouter.storagePath);
-                    if (!storage.isClosed) await storage.measure();
-                  },
-                ),
-              ),
+              const StorageWatch(child: _StorageRow()),
               AppVersion(
                 builder: (context, version) => SettingRow(
                   title: s.set_about,
@@ -139,6 +129,36 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StorageRow extends StatelessWidget {
+  const _StorageRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    final space = context.watch<StorageCubit>().state;
+    final downloading =
+        context.select(
+          (SurahDownloadCubit c) => c.state.statuses.values.any(
+            (status) => status is SurahDownloading,
+          ),
+        ) ||
+        context.select((DownloadBookCubit c) => c.state.progress.isNotEmpty);
+    return SettingRow(
+      title: s.set_storage,
+      value: space.total > 0
+          ? sizeLabel(context, space.total)
+          : !space.measured || space.failed || downloading
+          ? null
+          : s.storage_empty,
+      onTap: () async {
+        final storage = context.read<StorageCubit>();
+        await context.push(AppRouter.storagePath);
+        if (!storage.isClosed) await storage.measure();
+      },
     );
   }
 }

@@ -23,6 +23,7 @@ import 'package:quran_app/features/quran_playback/presentation/cubit/surah_downl
 import 'package:quran_app/features/quran_playback/presentation/utils/playback_labels.dart';
 import 'package:quran_app/features/settings/presentation/cubit/storage_cubit.dart';
 import 'package:quran_app/features/settings/presentation/pages/widgets/storage_line.dart';
+import 'package:quran_app/features/settings/presentation/pages/widgets/storage_watch.dart';
 import 'package:quran_app/features/settings/presentation/utils/storage_labels.dart';
 
 enum _Group { books, tafsir }
@@ -276,19 +277,7 @@ class _StoragePageState extends State<StoragePage> {
     final s = PendingS.of(context);
     return AppPage(
       title: s.set_storage,
-      child: MultiBlocListener(
-        listeners: [
-          BlocListener<SurahDownloadCubit, SurahDownloadState>(
-            listenWhen: (before, now) =>
-                _settled(before.statuses) != _settled(now.statuses),
-            listener: (context, _) => context.read<StorageCubit>().measure(),
-          ),
-          BlocListener<DownloadBookCubit, DownloadBookState>(
-            listenWhen: (before, now) =>
-                before.progress.length != now.progress.length,
-            listener: (context, _) => context.read<StorageCubit>().measure(),
-          ),
-        ],
+      child: StorageWatch(
         child: BlocBuilder<StorageCubit, StorageState>(
           builder: (context, space) {
             final downloads = context.watch<SurahDownloadCubit>().state;
@@ -387,11 +376,6 @@ class _StoragePageState extends State<StoragePage> {
       ),
     );
   }
-
-  static (int, int) _settled(Map<String, SurahDownloadStatus> statuses) => (
-    statuses.values.whereType<SurahDownloaded>().length,
-    statuses.values.whereType<SurahDownloading>().length,
-  );
 }
 
 class _Total extends StatelessWidget {

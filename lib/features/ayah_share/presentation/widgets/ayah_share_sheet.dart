@@ -94,7 +94,7 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
 
   void _snack(String message) {
     if (_messenger.currentState case final messenger?) {
-      showSnackOn(messenger, message);
+      showSnackOn(messenger, message, mayStay: false);
     }
   }
 

@@ -250,4 +250,46 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.getRect(find.byType(MiniPlayer)).bottom, 1200);
   });
+
+  testWidgets('a quiet wide screen leaves the system bar to the page', (
+    tester,
+  ) async {
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.reset);
+    await tester.pumpShell(_router(), size: const Size(900, 1200));
+    await tester.pumpAndSettle();
+    final page = tester.element(find.text('row0-0'));
+    expect(
+      MediaQuery.viewPaddingOf(page).bottom,
+      48 / tester.view.devicePixelRatio,
+    );
+    expect(page.findAncestorWidgetOfExactType<ListView>(), isNotNull);
+    expect(
+      MediaQuery.paddingOf(tester.element(find.byType(AppPage).first)).bottom,
+      48 / tester.view.devicePixelRatio,
+    );
+  });
+
+  testWidgets('a low rail between system bars scrolls to every section', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+    addTearDown(tester.view.reset);
+    await tester.pumpShell(
+      _router(),
+      size: const Size(800, 320),
+      textScale: 1.3,
+      playing: listening(),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(tab(3));
+    await tester.pump();
+    await tester.tap(tab(3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('row3-0'), findsOneWidget);
+  });
 }

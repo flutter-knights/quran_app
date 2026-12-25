@@ -16,7 +16,9 @@ void main() {
     int? streamed,
     bool hintSeen = true,
     bool controls = false,
+    bool picking = false,
   }) => slotRole(
+    picking: picking,
     notice: notice,
     selected: selected,
     playing: playing,
@@ -41,6 +43,11 @@ void main() {
       role(notice: true, selected: ayah, playing: ayah, jumpFrom: 3),
       const NoticeRole(),
     );
+  });
+
+  test('a message stands over the choice of a passage', () {
+    expect(role(picking: true), const PickRole());
+    expect(role(picking: true, notice: true), const NoticeRole());
   });
 
   test('a chosen ayah comes before the recitation', () {

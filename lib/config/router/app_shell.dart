@@ -2,11 +2,13 @@ import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/layout/tab_reselect.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/docked_mini_player.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/mini_player.dart';
 
@@ -33,6 +35,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= AppSpace.wide;
+    final playing = context.select((PlaybackCubit c) => c.state.isActive);
     final sections = Sections(
       current: widget.shell.currentIndex,
       onSelect: _select,
@@ -56,7 +59,9 @@ class _AppShellState extends State<AppShell> {
                 )
               : widget.shell,
           bottomNavigationBar: wide
-              ? const DockedMiniPlayer()
+              ? playing
+                    ? const DockedMiniPlayer()
+                    : null
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [const MiniPlayer(), sections],
@@ -101,34 +106,47 @@ class Sections extends StatelessWidget {
           onTap: () => onSelect(index),
         ),
     ];
-    return Semantics(
+    Widget bar(Widget child) => Semantics(
       container: true,
       explicitChildNodes: true,
       label: s.tab_sections,
       role: SemanticsRole.tabBar,
-      child: Material(
-        color: c.page,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: vertical ? BorderDirectional(end: edge) : Border(top: edge),
-          ),
-          child: SafeArea(
-            left: vertical,
-            right: vertical,
-            top: vertical,
-            child: vertical
-                ? SizedBox(
-                    width: 88,
-                    child: LayoutBuilder(
-                      builder: (context, box) => Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: tabs(height: math.min(72, box.maxHeight / 4)),
+      child: child,
+    );
+    return Material(
+      color: c.page,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: vertical ? BorderDirectional(end: edge) : Border(top: edge),
+        ),
+        child: SafeArea(
+          left: vertical,
+          right: vertical,
+          top: vertical,
+          child: vertical
+              ? SizedBox(
+                  width: 88,
+                  child: LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      primary: false,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: box.maxHeight),
+                        child: bar(
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: tabs(
+                              height: math.min(72, box.maxHeight / 4),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  )
-                : Row(children: [for (final t in tabs()) Expanded(child: t)]),
-          ),
+                  ),
+                )
+              : bar(
+                  Row(children: [for (final t in tabs()) Expanded(child: t)]),
+                ),
         ),
       ),
     );

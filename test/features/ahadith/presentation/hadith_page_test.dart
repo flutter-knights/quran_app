@@ -7,16 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/controls/app_chip.dart';
+import 'package:quran_app/core/widgets/layout/app_page.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_bookmark.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/hadith_dock.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/hadith_lines.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/hadith_text.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/step_button.dart';
 
 import '../hadith_fixture.dart';
 import 'hadith_harness.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/text_size_panel.dart';
 
 void main() {
   setUpAll(loadAppFonts);
@@ -570,12 +573,104 @@ void main() {
     await tester.tap(find.text('Translation'));
     await tester.pumpAndSettle();
     await expectUsable(tester);
-    expect(find.byType(StepButton), findsNothing);
+    expect(find.byType(HadithDock), findsNothing);
     await tester.tap(find.byTooltip('Hide the translation'));
     await tester.pumpAndSettle();
     expect(find.byType(StepButton), findsNWidgets(2));
     semantics.dispose();
   });
+
+  for (final (locale, translate, hide) in [
+    ('ar', 'الترجمة', 'إخفاء الترجمة'),
+    ('en', 'Translation', 'Hide the translation'),
+  ]) {
+    for (final size in [const Size(360, 740), const Size(360, 640)]) {
+      testWidgets('the translation at 2.0 leaves two lines of the hadith, '
+          '$locale on $size', (tester) async {
+        tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+        tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+        addTearDown(tester.view.reset);
+        await open(
+          tester,
+          args: const HadithArgs(bookSlug: 'sahih-bukhari', number: '8'),
+          locale: locale,
+          textScale: 2,
+          size: size,
+          given: (h) => h.source.texts['8'] = textOf(
+            '8',
+            arabic: longText(150),
+            english: List.filled(200, 'word').join(' '),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        double room(double bottom) =>
+            bottom - tester.getRect(find.byType(TopBar)).bottom;
+        final text = tester.widget<RichText>(
+          find
+              .descendant(
+                of: find.byType(HadithText),
+                matching: find.byType(RichText),
+              )
+              .first,
+        );
+        final style = text.text.style!;
+        final line = text.textScaler.scale(style.fontSize!) * style.height!;
+        expect(
+          room(tester.getRect(find.byType(HadithDock)).top),
+          greaterThanOrEqualTo(2 * line),
+        );
+        await tester.tap(find.text(translate));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          room(tester.getRect(find.byType(LowerPanel)).top),
+          greaterThanOrEqualTo(2 * line),
+        );
+        await tester.tap(find.byTooltip(hide));
+        await tester.pumpAndSettle();
+        expect(find.byType(HadithDock), findsOneWidget);
+      });
+    }
+  }
+
+  for (final (locale, translate, retry, step) in [
+    ('ar', 'الترجمة', 'إعادة المحاولة', 200.0),
+    ('en', 'Translation', 'Try again', -200.0),
+  ]) {
+    for (final size in [const Size(360, 740), const Size(360, 640)]) {
+      testWidgets('a swipe that fails beside the translation says so, '
+          '$locale on $size', (tester) async {
+        final h = await open(
+          tester,
+          locale: locale,
+          textScale: 2,
+          size: size,
+          given: (h) => h.source.texts['10'] = textOf(
+            '10',
+            english: List.filled(200, 'word').join(' '),
+          ),
+        );
+        await tester.tap(find.text(translate));
+        await tester.pumpAndSettle();
+        h.source.failure = const NetworkFailure('لا اتصال بالإنترنت');
+        final top = tester.getRect(find.byType(TopBar)).bottom;
+        final bottom = tester.getRect(find.byType(LowerPanel)).top;
+        await tester.flingFrom(
+          Offset(180, (top + bottom) / 2),
+          Offset(step, 0),
+          1000,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('لا اتصال بالإنترنت'), findsOneWidget);
+        h.source.failure = null;
+        await tester.tap(find.text(retry));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('لا اتصال بالإنترنت'), findsNothing);
+        expect(find.byType(HadithDock), findsNothing);
+      });
+    }
+  }
 
   for (final locale in ['ar', 'en']) {
     for (final (scale, size) in [

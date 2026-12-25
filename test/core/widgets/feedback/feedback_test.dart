@@ -104,6 +104,107 @@ void main() {
     );
   }
 
+  testWidgets('a message that may not stay leaves with a screen reader', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(accessibleNavigation: true),
+          child: ScaffoldMessenger(
+            child: opener(
+              (context) => showSnackOn(
+                ScaffoldMessenger.of(context),
+                'تم',
+                mayStay: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('تم'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.text('تم'), findsNothing);
+  });
+
+  testWidgets('in large text the action stands under the message', (
+    tester,
+  ) async {
+    const message = 'حُذفت العلامة من الصفحة';
+    await tester.pumpApp(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(accessibleNavigation: true),
+          child: ScaffoldMessenger(
+            child: opener(
+              (context) => showAppSnack(
+                context,
+                message,
+                actionLabel: 'تراجع',
+                onAction: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+      textScale: 2,
+      size: const Size(360, 640),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.text('تراجع')).top,
+      greaterThanOrEqualTo(tester.getRect(find.text(message)).bottom),
+    );
+    expect(tester.getSize(find.text(message)).width, greaterThan(200));
+  });
+
+  testWidgets('a quick tap in a list leaves no button pressed', (tester) async {
+    var taps = 0;
+    await tester.pumpApp(
+      Scaffold(
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              AppButton('متابعة', onPressed: () => taps++),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      ),
+    );
+    final button = find.byType(AppButton);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(taps, i + 1);
+      expect(
+        tester
+            .widget<AnimatedOpacity>(
+              find.descendant(
+                of: button,
+                matching: find.byType(AnimatedOpacity),
+              ),
+            )
+            .opacity,
+        1,
+      );
+      expect(
+        tester
+            .widget<AnimatedScale>(
+              find.descendant(of: button, matching: find.byType(AnimatedScale)),
+            )
+            .scale,
+        1,
+      );
+    }
+  });
+
   testWidgets('a filled button dims while it is pressed', (tester) async {
     await tester.pumpApp(
       Scaffold(

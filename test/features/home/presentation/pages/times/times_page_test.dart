@@ -280,6 +280,33 @@ void main() {
     handle.dispose();
   });
 
+  for (final scale in [1.15, 1.3]) {
+    testWidgets('the approximate Fajr keeps its line in English at $scale', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        HomeCubits(day: dayAt(19, 11, tomorrow: false)),
+        locale: 'en',
+        textScale: scale,
+        size: const Size(360, 780),
+      );
+      expect(tester.takeException(), isNull);
+      final row = find.ancestor(
+        of: find.textContaining(RegExp('^about'), findRichText: true),
+        matching: find.byType(TimeRow),
+      );
+      final name = find.descendant(
+        of: row,
+        matching: find.textContaining('Fajr'),
+      );
+      expect(
+        tester.getSize(name.first).height,
+        lessThan(tester.getSize(find.text('Asr').first).height * 1.6),
+      );
+    });
+  }
+
   testWidgets('today picked from its chip follows the next day', (
     tester,
   ) async {

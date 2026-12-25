@@ -1,3 +1,4 @@
+import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
 import 'package:quran_app/features/adhkar/domain/usecases/get_adhkar.dart';
 import 'package:quran_app/features/adhkar/domain/usecases/search_adhkar.dart';
 import 'package:quran_app/features/ahadith/domain/services/typed_words.dart';
@@ -23,20 +24,23 @@ class FindAnswer {
   final GetAdhkar _getAdhkar;
   final GetHadithBook _getBook;
   SearchAdhkar? _adhkar;
+  final _dhikrKeys = <(AdhkarCategoryId, String), String>{};
 
   Future<SearchAnswer> call(String query, {String? bookSlug}) async {
     final place = _existing(parsePlace(query, bookSlug: bookSlug));
-    final key = searchKey(query);
-    if (place != null && !place.named || key.length < 2 || isArticle(query)) {
+    final typed = asTyped(query);
+    if (place != null && !place.named ||
+        searchKey(typed).length < 2 ||
+        isArticle(typed)) {
       return SearchAnswer(query: query, place: place);
     }
     if (bookSlug != null) return SearchAnswer(query: query, searched: true);
     final index = await _ayat;
     final adhkar = await _readAdhkar();
-    final ayat = hasArabic(query)
-        ? index.phrase(query)
+    final ayat = hasArabic(typed)
+        ? index.phrase(typed)
         : const <AyahIdentifier>[];
-    final hits = _withPhrase(adhkar, query);
+    final hits = _withPhrase(adhkar, typed);
     if (place != null || ayat.isNotEmpty || hits.isNotEmpty) {
       return SearchAnswer(
         query: query,
@@ -47,7 +51,7 @@ class FindAnswer {
         adhkarFailed: adhkar == null,
       );
     }
-    final words = wordsOf(query);
+    final words = wordsOf(typed);
     final otherAyat = index.allOf(words);
     final otherAdhkar = _everyWord(adhkar, words);
     return SearchAnswer(
@@ -58,7 +62,7 @@ class FindAnswer {
       adhkarFailed: adhkar == null,
       reordered: otherAyat.isNotEmpty || otherAdhkar.isNotEmpty,
       words: {
-        for (final word in longWords(query))
+        for (final word in longWords(typed))
           word: (
             ayat: index.phrase(word).length,
             adhkar: _withPhrase(adhkar, word).length,
@@ -87,19 +91,18 @@ class FindAnswer {
         .toList();
   }
 
-  bool _holds(DhikrHit hit, String word) {
+  bool _holds(DhikrHit hit, String word) =>
+      !isShortWord(searchKey(word)) || holdsWord(_keyOf(hit), wordKey(word));
+
+  String _keyOf(DhikrHit hit) {
     final (:category, :dhikr) = hit;
-    final titles = [dhikr.title, category.title];
-    return !isShortWord(searchKey(word)) ||
-        holdsWord(
-          wordKey(
-            [
-              for (final title in titles) '${title.ar} ${title.en}',
-              dhikr.words,
-            ].join(' '),
-          ),
-          wordKey(word),
-        );
+    return _dhikrKeys[(category.id, dhikr.id)] ??= wordKey(
+      [
+        for (final title in [dhikr.title, category.title])
+          '${title.ar} ${title.en}',
+        dhikr.words,
+      ].join(' '),
+    );
   }
 
   Future<SearchAdhkar?> _readAdhkar() async =>

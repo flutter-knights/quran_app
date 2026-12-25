@@ -205,4 +205,16 @@ void main() {
       );
     }
   });
+
+  testWidgets('a long paste is cut to what a search can read', (tester) async {
+    final query = TextEditingController();
+    addTearDown(query.dispose);
+    await tester.pumpApp(
+      Scaffold(
+        body: SearchField(controller: query, hint: 'ابحث'),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'ب' * 6000);
+    expect(query.text, hasLength(300));
+  });
 }

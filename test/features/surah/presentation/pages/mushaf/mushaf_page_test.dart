@@ -984,6 +984,45 @@ void main() {
       }
     });
 
+    testWidgets('a new one started elsewhere leaves a reader opened where the '
+        'old one was', (tester) async {
+      final playback = FakePlayback()
+        ..recite(id(18, 15))
+        ..slow = true;
+      await playback.playRange(start: id(67, 1), end: id(67, 30));
+      final h = await pumpMushafPage(tester, kahf, playback: playback);
+      h.playback.sound();
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 294);
+      expect(key('slot-follow'), findsOneWidget);
+      await closeReader(tester);
+    });
+
+    testWidgets('the controls stay when a streamed ayah gives way to a kept '
+        'one', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      void at(int ayah, {required bool streamed}) => h.playback.push(
+        PlaybackState(
+          currentAyah: id(18, ayah),
+          requestedAyah: id(18, ayah),
+          isPlaying: true,
+          playedFromNetwork: streamed,
+        ),
+      );
+      at(9, streamed: true);
+      await tester.pumpAndSettle();
+      await tester.tapAt(middle);
+      await tester.pumpAndSettle();
+      expect(find.text('أماكني').hitTestable(), findsOneWidget);
+      at(10, streamed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('أماكني').hitTestable(), findsOneWidget);
+      at(11, streamed: true);
+      await tester.pumpAndSettle();
+      expect(find.text('أماكني').hitTestable(), findsOneWidget);
+      await closeReader(tester);
+    });
+
     for (final page in [294, 295]) {
       final args = MushafArgs(page: page);
       PlaybackState between({bool failed = false}) => PlaybackState(
@@ -1246,6 +1285,24 @@ void main() {
       await turn(tester);
       expect(h.mushaf.state.currentPage, 51);
       expect(key('slot-return'), findsNothing);
+      await closeReader(tester);
+    });
+
+    testWidgets('in a recitation one tap leaves it and shows the controls', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await tester.tapAt(middle);
+      await tester.pumpAndSettle();
+      await jumpTo(tester, '٥٠');
+      expect(h.mushaf.state.jumpFrom, 294);
+      expect(find.text('أماكني').hitTestable(), findsNothing);
+      await tester.tapAt(middle);
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.jumpFrom, isNull);
+      expect(find.text('أماكني').hitTestable(), findsOneWidget);
       await closeReader(tester);
     });
 

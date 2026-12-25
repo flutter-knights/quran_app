@@ -1,5 +1,7 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
@@ -7,12 +9,16 @@ import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/recitation_space.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
 import 'package:quran_app/features/settings/presentation/pages/about_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/appearance_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/method_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/settings_page.dart';
 
 import '../settings_harness.dart';
+import '../storage_harness.dart' show StorageWorld, mb;
 
 void main() {
   setUpAll(prepareSettings);
@@ -35,6 +41,38 @@ void main() {
       ]) {
         expect(find.text(value), findsOneWidget, reason: value);
       }
+    });
+
+    testWidgets('storage says nothing it does not know', (tester) async {
+      final failed = StorageWorld(recitations: [], books: [], tafsir: 0);
+      when(
+        () => failed.tafsirSpace(),
+      ).thenAnswer((_) async => const Left(CacheFailure('x')));
+      await tester.pumpSettings(
+        const SettingsPage(),
+        arabic(),
+        storage: failed,
+      );
+      expect(find.text('لا تنزيلات بعد'), findsNothing);
+    });
+
+    testWidgets('storage is measured again when a download ends', (
+      tester,
+    ) async {
+      final world = StorageWorld(recitations: [], books: [], tafsir: 0);
+      await tester.pumpSettings(const SettingsPage(), arabic(), storage: world);
+      expect(find.text('لا تنزيلات بعد'), findsOneWidget);
+      world.downloads.show({'alafasy:18': const SurahDownloading(.4)});
+      await tester.pumpAndSettle();
+      expect(find.text('لا تنزيلات بعد'), findsNothing);
+      when(() => world.playback.recitationSpaces()).thenAnswer(
+        (_) async => const Right([
+          RecitationSpace(reciter: Reciter.alafasy, surahs: {18: 40 * mb}),
+        ]),
+      );
+      world.downloads.show({'alafasy:18': const SurahDownloaded()});
+      await tester.pumpAndSettle();
+      expect(find.text('٤٠ ميغابايت'), findsOneWidget);
     });
 
     testWidgets('each row opens its page', (tester) async {

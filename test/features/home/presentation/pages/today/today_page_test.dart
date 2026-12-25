@@ -5,11 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_request_result.dart';
 import 'package:quran_app/features/home/presentation/pages/today/widgets/reading_block.dart';
+import 'package:quran_app/features/home/presentation/utils/location_actions.dart';
+import 'package:quran_app/features/home/presentation/widgets/location_sheet.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
@@ -639,5 +643,36 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('حفظ مع الأبن…'), findsOneWidget);
+  });
+
+  testWidgets('a refusal is said for a city picked by hand too', (
+    tester,
+  ) async {
+    final cubits = TodayCubits(
+      issue: LocationIssue.denied,
+      saved: const Location(
+        latitude: 21.42,
+        longitude: 39.83,
+        city: 'مكة المكرمة',
+        byHand: true,
+      ),
+    );
+    when(
+      () => cubits.location.requestAndRefresh(),
+    ).thenAnswer((_) async => LocationRequestResult.notAllowed);
+    await tester.pumpHome(
+      Scaffold(
+        body: LocationSheet(onChooseCity: () {}, onMethod: () {}),
+      ),
+      cubits,
+    );
+    final title = locationIssueTitle(
+      PendingS.of(tester.element(find.byType(LocationSheet))),
+      LocationIssue.denied,
+    )!;
+    expect(find.text(title), findsNothing);
+    await tester.tap(find.byType(AppButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsOneWidget);
   });
 }

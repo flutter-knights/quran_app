@@ -43,7 +43,7 @@ class SearchStart extends StatelessWidget {
     if (parsePlace(query, bookSlug: bookSlug) case HadithPlace(:final number)) {
       return sl<GetHadithBook>()(bookSlug)?.entryOf(number) != null;
     }
-    return parsePlace(query) is SurahsPlace? &&
+    return (parsePlace(query)?.named ?? true) &&
         _dhikrOf(context, query) == null;
   }
 
@@ -105,6 +105,7 @@ class SearchStart extends StatelessWidget {
         _RecentRow(
           key: ValueKey(search.query),
           search: search,
+          inBook: bookSlug != null,
           onTap: () => onRun(search.query),
         ),
       ],
@@ -150,9 +151,15 @@ String? _dhikrOf(BuildContext context, String title) {
 }
 
 class _RecentRow extends StatelessWidget {
-  const _RecentRow({super.key, required this.search, required this.onTap});
+  const _RecentRow({
+    super.key,
+    required this.search,
+    required this.inBook,
+    required this.onTap,
+  });
 
   final RecentSearch search;
+  final bool inBook;
   final VoidCallback onTap;
 
   @override
@@ -184,6 +191,7 @@ class _RecentRow extends StatelessWidget {
       return (s.search_kindDhikr, category);
     }
     return switch (parsePlace(search.query)) {
+      SurahPlace(named: true) when inBook => (s.search_kindPhrase, results),
       SurahPlace(:final surah) => (
         s.search_kindSurah,
         results ?? pageLabel(context, quran.getPageNumber(surah, 1)),

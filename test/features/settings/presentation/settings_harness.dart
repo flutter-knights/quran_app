@@ -10,6 +10,8 @@ import '../../home/presentation/home_harness.dart';
 import '../../notifications/presentation/alerts_test_harness.dart'
     show MemStorage;
 import 'storage_harness.dart' show StorageWorld;
+import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubit.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 
 export '../../home/presentation/home_harness.dart';
 
@@ -34,8 +36,10 @@ extension SettingsHarness on WidgetTester {
     AppLook look = AppLook.light,
     double textScale = 1,
     Size size = phone,
+    StorageWorld? storage,
   }) async {
     final opened = <String>[];
+    final world = storage ?? StorageWorld();
     final router = GoRouter(
       initialLocation: '/',
       routes: [
@@ -57,9 +61,13 @@ extension SettingsHarness on WidgetTester {
       textScale: textScale,
       size: size,
       above: (_, app) => cubits.provide(
-        BlocProvider(
-          create: (_) => StorageWorld().cubit()..measure(),
-          child: app,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => world.cubit()..measure()),
+            BlocProvider<SurahDownloadCubit>.value(value: world.downloadCubit),
+            BlocProvider<DownloadBookCubit>.value(value: world.books),
+          ],
+          child: app!,
         ),
       ),
     );

@@ -115,7 +115,9 @@ class _LocationSheetState extends State<LocationSheet> {
                         : s.place_notFoundKept,
                     tone: NoticeTone.warning,
                   )
-                else if (cause != null && saved?.byHand != true)
+                else if (cause != null &&
+                    (saved?.byHand != true ||
+                        _result == LocationRequestResult.notAllowed))
                   Notice(
                     title: cause,
                     icon: AppIcons.location,
