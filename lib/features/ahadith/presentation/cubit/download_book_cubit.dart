@@ -62,7 +62,9 @@ class DownloadBookCubit extends HydratedCubit<DownloadBookState> {
     cancel(bookSlug);
     final result = await deleteHadithBooks.one(bookSlug);
     if (isClosed) return result.isRight();
-    if (result.isRight()) _show(bookSlug, done: false);
+    if (result.isRight() || !localTexts.anyOf(bookSlug)) {
+      _show(bookSlug, done: false);
+    }
     return result.isRight();
   }
 

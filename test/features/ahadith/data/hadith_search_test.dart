@@ -126,6 +126,41 @@ void main() {
     }
   });
 
+  test('one sign between English words does not make them Arabic', () async {
+    source.found = const HadithPage(
+      ahadithList: [],
+      currentPage: 1,
+      lastPage: true,
+    );
+    await found('the Prophet ﷺ', slug: 'al-tirmidhi');
+    expect(source.asked, ['al-tirmidhi search the Prophet null null 1']);
+
+    final entries = bookOf('al-tirmidhi').entries;
+    for (var page = 1; page * 100 < entries.length + 100; page++) {
+      await local.cachePage(
+        HadithPage(
+          ahadithList: [
+            for (final entry in entries)
+              if (entry.page == page)
+                textOf(entry.number, english: 'the Prophet (ﷺ) spoke'),
+          ],
+          currentPage: page,
+          lastPage: page * 100 >= entries.length,
+        ),
+        page,
+        bookOf('al-tirmidhi'),
+        deletions: local.deletionsOf('al-tirmidhi'),
+      );
+    }
+    source.asked.clear();
+    for (final query in ['the Prophet ﷺ', 'Prophet (ﷺ) spoke']) {
+      final matches = await found(query, slug: 'al-tirmidhi');
+      expect(matches.total, entries.length, reason: query);
+    }
+    expect((await found('ﷺ')).total, greaterThan(1000));
+    expect(source.asked, isEmpty);
+  });
+
   test('a letter of another keyboard in the text is found', () async {
     expect(bundledTexts('sahih-muslim')['5358'], contains('بالوحی'));
     final matches = await found('بالوحي', slug: 'sahih-muslim');

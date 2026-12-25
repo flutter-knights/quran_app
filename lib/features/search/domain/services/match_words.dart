@@ -1,14 +1,20 @@
-import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
+import 'package:quran_app/features/ahadith/domain/services/typed_words.dart';
 import 'package:quran_app/features/search/domain/services/search_key.dart';
+
+final _word = RegExp('[^ ]+');
 
 class KeyedWords {
   KeyedWords(this.words) {
     final text = StringBuffer(' ');
-    for (final (i, word) in words.indexed) {
-      final key = textKey(word);
-      if (key.isEmpty) continue;
-      text.write('$key ');
-      _owners.addAll(List.filled(key.length + 1, i));
+    final keyed = [
+      for (final (i, word) in words.indexed)
+        if (textKey(word) case final key when key.isNotEmpty) (i, key),
+    ];
+    for (final (at, (i, key)) in keyed.indexed) {
+      final (_, next) = keyed.elementAtOrNull(at + 1) ?? (i, '');
+      final written = isParticle(key) && next.length > 1 ? key : '$key ';
+      text.write(written);
+      _owners.addAll(List.filled(written.length, i));
     }
     _text = '$text';
   }
@@ -16,12 +22,21 @@ class KeyedWords {
   final List<String> words;
   final _owners = <int>[0];
   late final String _text;
+  late final _written = [
+    for (final match in _word.allMatches(_text))
+      (
+        written: match[0]!.replaceAll(softAlef, 'ا'),
+        shown: _owners[match.end - 1],
+      ),
+  ];
 
   Set<int> matched(String query) {
-    final key = searchKey(query);
-    if (key.isEmpty) return const {};
+    if (searchKey(query).isEmpty) return const {};
     final phrase = _owned(query);
-    return phrase.isNotEmpty ? phrase : _closest(wordsOf(query));
+    if (phrase.isNotEmpty) return phrase;
+    final words = wordsOf(query);
+    final places = words.map(_placesOf).toList();
+    return places.length == 1 ? places.single : _closest(places);
   }
 
   Set<int> _owned(String query) => keyForms(
@@ -37,11 +52,12 @@ class KeyedWords {
   };
 
   Set<int> _placesOf(String word) {
-    if (!isShortWord(searchKey(word))) return _owned(word);
-    final whole = {
-      for (final form in wholeForms(textKey(word))) ..._ownedBy(form),
+    final key = wordKey(word);
+    if (!isShortWord(key)) return _owned(word);
+    return {
+      for (final (:written, :shown) in _written)
+        if (isWholeWord(written, key)) shown,
     };
-    return whole.isEmpty ? _owned(word) : whole;
   }
 
   RegExp _pattern(String key) => RegExp(
@@ -55,9 +71,8 @@ class KeyedWords {
     ].join(),
   );
 
-  Set<int> _closest(List<String> words) {
-    final places = [for (final word in words) _placesOf(word).toList()];
-    if (words.length < 2 || places.any((p) => p.isEmpty)) return const {};
+  Set<int> _closest(List<Set<int>> places) {
+    if (places.any((p) => p.isEmpty)) return const {};
     Set<int>? best;
     for (final start in {for (final place in places) ...place}) {
       final chosen = <int>{};

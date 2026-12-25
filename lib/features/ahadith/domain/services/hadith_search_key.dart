@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:quran_app/features/ahadith/domain/services/typed_words.dart';
+
 const _dropped = 0;
 const _quote = 1;
 const _space = 0x20;
@@ -23,17 +25,21 @@ String hadithSearchKey(String text) {
     if (letter == _space && (length == 0 || key[length - 1] == _space)) {
       continue;
     }
+    if (letter != _space && _endsWithLoneParticle(key, length - 1)) {
+      length--;
+      key[length - 1] = key[length];
+    }
     key[length++] = letter;
   }
   if (length > 0 && key[length - 1] == _space) length--;
   return String.fromCharCodes(key, 0, length);
 }
 
-Set<String> wholeForms(String key) => {
-  for (final before in const ['', 'و', 'ف', 'ب', 'ك', 'ل']) ' $before$key ',
-  'ال$key ',
-  'لل$key ',
-};
+bool _endsWithLoneParticle(Uint16List key, int length) =>
+    length > 1 &&
+    key[length - 1] == _space &&
+    particles.contains(key[length - 2]) &&
+    (length == 2 || key[length - 3] == _space);
 
 bool _isArabic(int letter) => letter >= 0x621 && letter <= 0x64A;
 

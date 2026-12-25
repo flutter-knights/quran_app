@@ -379,11 +379,61 @@ void main() {
       expect(File('${box.path}c').existsSync(), isFalse);
     });
 
-    test('gives its space back when it is the last one', () async {
+    int size() => File(box.path!).lengthSync();
+
+    Future<void> expectOtherWhole() async {
+      for (var i = 0; i < 2; i++) {
+        expect(right(await repository.booksSpace()).single.texts, 100);
+        expect(
+          repository.localTexts('ibn-e-majah', ['8'])['8']!.arabicHadith,
+          'نص 8',
+        );
+        await box.close();
+        box = await Hive.openBox('ahadithCache');
+        repository = open();
+      }
+    }
+
+    test('gives its space back, and the other book stays', () async {
+      final before = size();
       await delete('sahih-bukhari');
-      expect(File(box.path!).lengthSync(), greaterThan(0));
+      expect(size(), lessThan(before * 0.6));
+      expect(File('${box.path}c').existsSync(), isFalse);
+      await expectOtherWhole();
       await delete('ibn-e-majah');
-      expect(File(box.path!).lengthSync(), 0);
+      expect(size(), 0);
+    });
+
+    test('gives its space back when an earlier copy had failed', () async {
+      await box.put(box.keys.first, box.values.first);
+      await expectLater(
+        withoutSpaceForACopy(box.compact),
+        throwsA(isA<FileSystemException>()),
+      );
+      final before = size();
+      right(await repository.deleteBook('sahih-bukhari'));
+      expect(size(), lessThan(before * 0.6));
+      await expectOtherWhole();
+    });
+
+    test('is not said to be freed when the copy fails for another '
+        'reason', () async {
+      final before = size();
+      final result = await withoutSpaceForACopy(
+        () => repository.deleteBook('sahih-bukhari'),
+        errorCode: 5,
+      );
+      expect(result.fold((f) => f, (_) => null), isA<CacheFailure>());
+      expect(size(), greaterThanOrEqualTo(before));
+      expect(repository.hasTexts('sahih-bukhari'), isFalse);
+      expect(File('${box.path}c').existsSync(), isFalse);
+      await expectOtherWhole();
+    });
+
+    test('that has no texts writes nothing', () async {
+      final before = File(box.path!).readAsBytesSync();
+      await delete('mishkat');
+      expect(File(box.path!).readAsBytesSync(), before);
     });
   });
 

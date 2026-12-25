@@ -116,16 +116,22 @@ void main() {
       ahadith.download = const Stream.empty();
       cubit.downloadBook(bookSlug: 'mishkat');
       await pumpEventQueue();
+      ahadith.cached['mishkat'] = {'1': textOf('1')};
       ahadith.failure = offline;
       expect(await cubit.delete('mishkat'), isFalse);
       expect(cubit.state.of('mishkat'), BookDownload.done);
+      ahadith.cached.clear();
+      expect(await cubit.delete('mishkat'), isFalse);
+      expect(cubit.state.of('mishkat'), BookDownload.none);
     });
 
     test('is not deleted while saved texts could not be copied', () async {
       ahadith.download = const Stream.empty();
       cubit.downloadBook(bookSlug: 'mishkat');
       await pumpEventQueue();
-      ahadith.uncopied = true;
+      ahadith
+        ..cached['mishkat'] = {'1': textOf('1')}
+        ..uncopied = true;
       expect(await cubit.delete('mishkat'), isFalse);
       expect(await cubit.deleteAll(), isFalse);
       expect(ahadith.deleted, isEmpty);

@@ -132,14 +132,15 @@ class FullPhone extends Fake implements Box<HadithHiveModel> {
 }
 
 class _HalfCopy extends Fake implements File {
-  _HalfCopy(this._file);
+  _HalfCopy(this._file, this._errorCode);
 
   final File _file;
+  final int _errorCode;
 
   @override
   Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async {
     _file.writeAsBytesSync([0]);
-    return _noSpace();
+    return _noSpace(_errorCode);
   }
 
   @override
@@ -149,14 +150,16 @@ class _HalfCopy extends Fake implements File {
   void deleteSync({bool recursive = false}) => _file.deleteSync();
 }
 
-Future<T> withoutSpaceForACopy<T>(Future<T> Function() run) =>
-    IOOverrides.runZoned(
-      run,
-      createFile: (path) {
-        final file = Zone.root.run(() => File(path));
-        return path.endsWith('.hivec') ? _HalfCopy(file) : file;
-      },
-    );
+Future<T> withoutSpaceForACopy<T>(
+  Future<T> Function() run, {
+  int errorCode = 28,
+}) => IOOverrides.runZoned(
+  run,
+  createFile: (path) {
+    final file = Zone.root.run(() => File(path));
+    return path.endsWith('.hivec') ? _HalfCopy(file, errorCode) : file;
+  },
+);
 
 Future<Directory> openHive() async {
   final folder = Directory.systemTemp.createTempSync('hadith_test');

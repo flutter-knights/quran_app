@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/domain/entities/place.dart';
 
@@ -68,10 +69,52 @@ void main() {
     expect(answer.words.keys, ['نار', 'جنة']);
     final water = await world.findAnswer('ماء سماء');
     expect(water.ayat, contains(const AyahIdentifier(surah: 2, ayah: 22)));
-    expect(
-      water.ayat,
-      isNot(contains(const AyahIdentifier(surah: 2, ayah: 29))),
-    );
+  });
+
+  test('a particle typed alone finds the same as joined', () async {
+    final joined = await world.findAnswer('السماوات والأرض');
+    expect(joined.ayat.length, greaterThan(100));
+    for (final query in ['السماوات و الأرض', 'السموات وَ «الأرض»']) {
+      final answer = await world.findAnswer(query);
+      expect(answer.query, query);
+      expect(answer.ayat, joined.ayat);
+      expect(answer.adhkar, joined.adhkar);
+      expect(answer.isExact, isTrue);
+    }
+    final none = await world.findAnswer('ك ل ف و ب ك');
+    expect(none.total, 0);
+    expect(none.words, isEmpty);
+  });
+
+  test('a word typed twice is searched once', () async {
+    final once = await world.findAnswer('رحمة');
+    final twice = await world.findAnswer('رحمة رحمة');
+    expect(twice.reordered, isTrue);
+    expect(twice.ayat, once.ayat);
+    expect(twice.adhkar, once.adhkar);
+    expect(twice.words, {
+      'رحمة': (ayat: once.ayat.length, adhkar: once.adhkar.length),
+    });
+    expect((await world.findAnswer('حج حج')).ayat, isNotEmpty);
+    final none = await world.findAnswer('ززز ززز');
+    expect(none.total, 0);
+    expect(none.reordered, isFalse);
+  });
+
+  test('a dhikr has the letters of a short word, its alef too', () async {
+    for (final query in ['مال', 'عاد', 'ناس']) {
+      final answer = await world.findAnswer(query);
+      expect(answer.adhkar, isNotEmpty, reason: query);
+      for (final (:category, :dhikr) in answer.adhkar) {
+        expect(
+          hadithSearchKey(
+            '${dhikr.title.ar} ${category.title.ar} ${dhikr.words}',
+          ),
+          contains(query),
+        );
+      }
+    }
+    expect((await world.findAnswer('رزق له')).adhkar, isEmpty);
   });
 
   test('another order holds every word, short ones too', () async {

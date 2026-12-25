@@ -99,6 +99,28 @@ void main() {
       expect(words('الكهف قوقل'), isEmpty);
     });
 
+    test('reads a particle that stands alone with the next word', () {
+      final joined = phrase('السماوات والأرض');
+      expect(joined.length, greaterThan(100));
+      expect(phrase('السماوات و الأرض'), joined);
+    });
+
+    test('finds a word of three letters with all of them', () {
+      for (final word in ['ماء', 'مال', 'عاد', 'ناس', 'نار', 'جاء']) {
+        final found = index.phrase(word);
+        expect(found, isNotEmpty);
+        for (final ayah in found) {
+          expect(
+            wordKey(ayahWords(ayah).join(' ')),
+            contains(wordKey(word)),
+            reason: '$word ${ayah.surah}:${ayah.ayah}',
+          );
+        }
+      }
+      expect(places(index.phrase('زنا')), contains('17:32'));
+      expect(places(index.phrase('هذا')), contains('2:25'));
+    });
+
     test('gives them in the order of the mushaf', () {
       for (final query in ['كافر مؤمن', 'وارث الأرض', 'ساجد قائم']) {
         final found = index.allOf(searchKey(query).split(' '));
@@ -190,7 +212,6 @@ void main() {
       expect(matched(18, 10, 'رحمة من لدنك'), searchKey('من لدنك رحمة'));
       expect(matched(3, 8, 'رحمة من لدنك'), searchKey('من لدنك رحمة'));
       expect(matched(59, 20, 'جنة نار'), searchKey('النار الجنة'));
-      expect(matched(2, 22, 'ماء سماء'), searchKey('السماء ماء'));
     });
 
     test('are the word behind an article or a particle', () {
@@ -202,6 +223,49 @@ void main() {
 
     test('are the call with its name', () {
       expect(matched(5, 20, 'ياقوم'), searchKey('يا قوم'));
+    });
+
+    test('are marked in every ayah that is found, and in no other', () {
+      final ayat = [
+        for (var surah = 1; surah <= 114; surah++)
+          for (var ayah = 1; ayah <= quran.getVerseCount(surah); ayah++)
+            AyahIdentifier(surah: surah, ayah: ayah),
+      ];
+      final written = [for (final ayah in ayat) KeyedWords(ayahWords(ayah))];
+      for (final query in [
+        ...['رزق له', 'خير شر', 'بيت حج', 'ماء سماء', 'نار جنة', 'ثمود عاد'],
+        ...['حق باطل', 'يد كتب', 'قربى ذي', 'كل نفس عمل', 'رب غفور', 'أم أب'],
+        ...['رزق رزق', 'حج حج', 'الأرض و السماء', 'موسى و هارون', 'هم حزن'],
+        ...['مؤمن مؤمنات', 'جن إنس', 'إن مع العسر', 'سلوى من', 'يا موسى'],
+      ]) {
+        final phrase = index.phrase(query);
+        final found = phrase.isEmpty ? index.allOf(wordsOf(query)) : phrase;
+        expect(found, isNotEmpty, reason: query);
+        final marked = [
+          for (final (i, words) in written.indexed)
+            if (words.matched(query).isNotEmpty) ayat[i],
+        ];
+        expect(
+          phrase.isEmpty ? marked : marked.toSet().intersection({...phrase}),
+          phrase.isEmpty ? found : phrase.toSet(),
+          reason: query,
+        );
+      }
+    });
+
+    test('have the word of two letters, not a name of Allah', () {
+      final alone = RegExp('(?<![^ ])[وف]?له(?![^ ])');
+      final found = index.allOf(['رزق', 'له']);
+      expect(found, isNotEmpty);
+      for (final ayah in found) {
+        final words = [for (final word in ayahWords(ayah)) wordKey(word)];
+        expect(words.join(' '), matches(alone));
+        for (final at in KeyedWords(ayahWords(ayah)).matched('رزق له')) {
+          expect(words[at], anyOf(matches('را?زق'), matches(alone)));
+        }
+      }
+      expect(places(found), isNot(contains('2:60')));
+      expect(places(index.allOf(['رزق', 'الله'])), contains('2:60'));
     });
 
     test('are none when a word is missing', () {

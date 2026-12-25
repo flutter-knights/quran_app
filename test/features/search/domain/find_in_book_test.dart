@@ -5,6 +5,7 @@ import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_
 import 'package:quran_app/features/ahadith/data/repositories/ahadith_search_repository_impl.dart';
 import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/search_hadith_book.dart';
+import 'package:quran_app/features/search/domain/services/match_words.dart';
 import 'package:quran_app/features/search/domain/usecases/find_in_book.dart';
 
 import '../../ahadith/fake_source.dart';
@@ -71,6 +72,67 @@ void main() {
       expect(answer.words.keys, ['بيت']);
     },
   );
+
+  test('a particle typed alone finds the same as joined', () async {
+    for (final (alone, joined) in [
+      ('الحسن و الحسين', 'الحسن والحسين'),
+      ('الحج و العمرة', 'الحج والعمرة'),
+      ('الليل وَ «النهار»', 'الليل والنهار'),
+    ]) {
+      final expected = await find('sahih-muslim', joined);
+      final answer = await find('sahih-muslim', alone);
+      expect(expected.total, isPositive);
+      expect(answer.total, expected.total, reason: alone);
+      expect(answer.entries, expected.entries, reason: alone);
+    }
+    final apart = await find('sahih-muslim', 'الصلاة و رمضان');
+    expect(apart.reordered, isNotEmpty);
+    expect(apart.words.keys, ['الصلاة', 'رمضان']);
+  });
+
+  group('a hadith found in another order has the short word', () {
+    for (final (long, short, forms) in [
+      ('رزق', 'له', '[وف]?له'),
+      ('قبر', 'شر', '(?:[وف]?|[وفبك]?ال|[وف]?لل)شر'),
+      ('ذنب', 'رب', '(?:[وف]?|[وفبك]?ال|[وف]?لل)رب'),
+      ('لسان', 'يد', '(?:[وف]?|[وفبك]?ال|[وف]?لل)يد'),
+    ]) {
+      test('«$long $short»', () async {
+        final whole = RegExp('(?<![^ ])$forms(?![^ ])');
+        final answer = await find('sahih-muslim', '$long $short');
+        expect(answer.total, 0);
+        expect(answer.reordered, isNotEmpty);
+        expect(
+          {for (final entry in answer.reordered) entry.number},
+          {
+            for (final MapEntry(key: number, :value) in texts.entries)
+              if (value.contains(long) && whole.hasMatch(value)) number,
+          },
+        );
+        final bundled = bundledTexts('sahih-muslim');
+        for (final entry in answer.reordered) {
+          final words = bundled[entry.number]!.split(' ');
+          final marked = KeyedWords(words).matched('$long $short');
+          expect(marked, isNotEmpty, reason: entry.number);
+          for (final at in marked) {
+            expect(
+              hadithSearchKey(words[at]),
+              anyOf(contains(long), matches(whole)),
+            );
+          }
+        }
+      });
+    }
+  });
+
+  test('a word typed twice is searched once', () async {
+    final once = await find('sahih-muslim', 'رحمة');
+    final twice = await find('sahih-muslim', 'رحمة رحمة');
+    expect(twice.total, 0);
+    expect(twice.reordered, once.entries);
+    expect(twice.words, {'رحمة': once.total});
+    expect((await find('sahih-muslim', 'ززز ززز')).reordered, isEmpty);
+  });
 
   test('words of three letters are counted alone, particles are not', () async {
     final answer = await find('sahih-muslim', 'نار من جنة');

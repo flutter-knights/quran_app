@@ -5,9 +5,13 @@ class HadithMatches {
     required this.total,
     required this.entries,
     this.hasMore = false,
+    this.reordered = const [],
+    this.words = const {},
   });
 
   final int total;
   final List<HadithEntry> entries;
   final bool hasMore;
+  final List<HadithEntry> reordered;
+  final Map<String, int> words;
 }

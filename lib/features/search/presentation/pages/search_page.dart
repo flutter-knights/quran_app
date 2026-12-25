@@ -148,6 +148,9 @@ class _SearchPageState extends State<SearchPage> {
   void _announce(SearchState state) {
     final answer = state.answer!;
     final s = PendingS.of(context);
+    final hadith = state.hadithTotal > 0 || answer.place != null
+        ? state.hadithTotal
+        : state.reordered.length;
     setState(() {
       _spoken = state.isNothing
           ? s.adhkar_searchEmpty
@@ -157,8 +160,8 @@ class _SearchPageState extends State<SearchPage> {
                 Counted.ayah.of(context, answer.ayat.length),
               if (answer.adhkar.isNotEmpty)
                 Counted.dhikr.of(context, answer.adhkar.length),
-              if (!state.isCounting && state.hadithTotal > 0)
-                Counted.hadith.of(context, state.hadithTotal),
+              if (!state.isCounting && hadith > 0)
+                Counted.hadith.of(context, hadith),
             ]);
     });
   }
@@ -289,32 +292,43 @@ class _BookResults extends StatelessWidget {
         ],
       );
     }
-    if (found.total == 0) {
+    final inOrder = found.total > 0;
+    final entries = inOrder ? found.entries : found.reordered;
+    if (entries.isEmpty) {
       return StateView(icon: AppIcons.search, title: s.search_noHadith);
     }
-    final total = Counted.hadith.of(context, found.total);
+    final total = Counted.hadith.of(
+      context,
+      inOrder ? found.total : entries.length,
+    );
     return MatchingHadithList(
-      entries: [for (final entry in found.entries) (bookSlug, entry)],
+      entries: [for (final entry in entries) (bookSlug, entry)],
       query: state.answer!.query,
       onOpened: onOpened,
-      lead: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.gutter,
-          8,
-          AppSpace.gutter,
-          4,
-        ),
-        child: AppText(
-          found.entries.length < found.total
-              ? s.search_shownOf(
-                  found.entries.length.toLocalized(context),
-                  total,
-                )
-              : total,
-          role: TextRole.heading,
-          heading: true,
-        ),
-      ),
+      lead: !inOrder
+          ? SearchSaid(
+              title: s.search_otherOrder,
+              line: s.search_otherOrderNote,
+              more: total,
+            )
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.gutter,
+                8,
+                AppSpace.gutter,
+                4,
+              ),
+              child: AppText(
+                entries.length < found.total
+                    ? s.search_shownOf(
+                        entries.length.toLocalized(context),
+                        total,
+                      )
+                    : total,
+                role: TextRole.heading,
+                heading: true,
+              ),
+            ),
     );
   }
 }

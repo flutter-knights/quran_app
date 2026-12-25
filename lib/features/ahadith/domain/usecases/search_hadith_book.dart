@@ -14,14 +14,14 @@ class SearchHadithBook {
     HadithStatus? grade,
     int? kitabId,
     int page = 1,
-    bool wholeWord = false,
+    List<String> words = const [],
   }) => _repository.searchBook(
     bookSlug: bookSlug,
     query: query,
     grade: grade,
     kitabId: kitabId,
     page: page,
-    wholeWord: wholeWord,
+    words: words,
   );
 
   void dispose() => _repository.dispose();

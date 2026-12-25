@@ -566,6 +566,33 @@ void main() {
       expect(find.text('بلا نت'), findsOneWidget);
     });
 
+    testWidgets('inside a book: the same words in another order', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final book = bookOf('sahih-muslim').entries;
+      final h = SearchHarness()
+        ..hadith('نار', {
+          'sahih-muslim': [for (final entry in book.take(4)) entry.number],
+        })
+        ..hadith('جنة', {
+          'sahih-muslim': [book[1].number, book[2].number, book[6].number],
+        });
+      await h.open(tester, extra: const HadithSearchScope('sahih-muslim'));
+      await h.type(tester, 'نار جنة');
+      expect(find.text('لا توجد أحاديث مطابقة'), findsNothing);
+      expect(find.text('لا نتائج بهذا الترتيب'), findsOneWidget);
+      expect(find.text('الكلمات نفسها وردت بترتيب آخر.'), findsOneWidget);
+      expect(find.text('حديثان'), findsOneWidget);
+      expect(find.byType(HadithMatchRow), findsNWidgets(2));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('حديثان').first),
+        isSemantics(label: 'حديثان', isLiveRegion: true),
+      );
+      await expectUsable(tester);
+      handle.dispose();
+    });
+
     testWidgets('from the adhkar their group comes first, whole', (
       tester,
     ) async {
@@ -790,6 +817,22 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^آيتان، ذكران')), findsNothing);
     await h.answered(tester);
     expect(find.bySemanticsLabel('آيتان، ذكران، حديثان'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('hadith in another order are spoken too', (tester) async {
+    final handle = tester.ensureSemantics();
+    final h = SearchHarness()
+      ..hadithCounts('جار', {'abu-dawood': 3})
+      ..hadithCounts('مؤمن', {'abu-dawood': 2, 'mishkat': 1})
+      ..hadithCounts('طعام', {'abu-dawood': 4});
+    await h.open(tester);
+    await h.type(tester, 'جار مؤمن طعام');
+    expect(find.text('لا نتائج بهذا الترتيب'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('حديثان').first),
+      isSemantics(label: 'حديثان', isLiveRegion: true),
+    );
     handle.dispose();
   });
 

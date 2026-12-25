@@ -1,5 +1,4 @@
 import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/search_hadith_book.dart';
 import 'package:quran_app/features/search/domain/entities/book_answer.dart';
 import 'package:quran_app/features/search/domain/services/search_key.dart';
@@ -40,36 +39,22 @@ class FindInBook {
   }
 
   Future<BookAnswer> _find(String bookSlug, String query) async {
-    final found = await _search(bookSlug: bookSlug, query: query);
-    return found.fold((failure) async => BookAnswer(failure: failure), (
-      matches,
-    ) async {
-      if (matches.total > 0) {
-        return BookAnswer(
-          total: matches.total,
-          entries: matches.entries,
-          hasMore: matches.hasMore,
-        );
-      }
-      final words = wordsOf(query);
-      if (words.length < 2 || !words.every(AhadithHelpers.isArabic)) {
-        return const BookAnswer();
-      }
-      final long = longWords(query);
-      final counts = <String, int>{};
-      Set<HadithEntry>? common;
-      for (final word in words) {
-        await Future<void>.delayed(Duration.zero);
-        final entries = (await _search(
-          bookSlug: bookSlug,
-          query: word,
-          wholeWord: !long.contains(word),
-        )).fold((_) => const <HadithEntry>[], (found) => found.entries);
-        if (long.contains(word)) counts[word] = entries.length;
-        common = common?.intersection(entries.toSet()) ?? entries.toSet();
-      }
-      return BookAnswer(reordered: common!.toList(), words: counts);
-    });
+    final words = wordsOf(query);
+    final found = await _search(
+      bookSlug: bookSlug,
+      query: query,
+      words: words.every(AhadithHelpers.isArabic) ? words : const [],
+    );
+    return found.fold(
+      (failure) => BookAnswer(failure: failure),
+      (found) => BookAnswer(
+        total: found.total,
+        entries: found.entries,
+        hasMore: found.hasMore,
+        reordered: found.reordered,
+        words: found.words,
+      ),
+    );
   }
 
   void dispose() => _search.dispose();

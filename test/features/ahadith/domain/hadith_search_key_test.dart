@@ -30,4 +30,19 @@ void main() {
     expect(hadithSearchKey('كتبَ‘وكتب’ ‘كتب'), 'كتب وكتب كتب');
     expect(hadithSearchKey('Qur‘an'), 'quran');
   });
+
+  test('a particle that stands alone belongs to the next word', () {
+    for (final (written, joined) in [
+      ('الحسن و الحسين', 'الحسن والحسين'),
+      ('الحسنِ وَ «الحسينِ»', 'الحسن والحسين'),
+      ('و حدثنا', 'وحدثنا'),
+      ('يقرأ ب الحمد', 'يقرأ بالحمد'),
+      ('يقرأ بـ الحمد', 'يقرأ بالحمد'),
+    ]) {
+      expect(hadithSearchKey(written), hadithSearchKey(joined));
+    }
+    for (final kept in ['ك ف ر', 'الحسن و', 'و', 'ا لحسن', 'ابو الحسن']) {
+      expect(hadithSearchKey(kept), kept);
+    }
+  });
 }

@@ -69,6 +69,34 @@ void main() {
     });
   });
 
+  test('a new query stops the words of the older one', () {
+    run((time, cubit) {
+      final gate = world.hadith.gates['sahih-bukhari'] = Completer();
+      cubit.search('نص طويل من كلمات كثيرة بترتيب آخر', now: true);
+      time.elapse(Duration.zero);
+      cubit.search('الكهف', now: true);
+      time.elapse(Duration.zero);
+      expect(world.hadith.asked, hasLength(2));
+      gate.complete();
+      time.elapse(const Duration(seconds: 1));
+      expect(world.hadith.asked.skip(1), [
+        for (final slug in hadithBookSlugs) '$slug الكهف',
+      ]);
+    });
+  });
+
+  test('leaving asks for no further word', () {
+    run((time, cubit) {
+      final gate = world.hadith.gates['sahih-bukhari'] = Completer();
+      cubit.search('نص طويل من كلمات كثيرة', now: true);
+      time.elapse(Duration.zero);
+      cubit.close();
+      gate.complete();
+      time.elapse(const Duration(seconds: 1));
+      expect(world.hadith.asked, hasLength(1));
+    });
+  });
+
   test('clearing the field forgets everything at once', () {
     run((time, cubit) {
       cubit.search('الكهف', now: true);

@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:collection/collection.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/core/helper%20functions/basmala_helpers.dart';
+import 'package:quran_app/features/ahadith/domain/services/typed_words.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/domain/services/search_key.dart';
 
@@ -10,8 +12,6 @@ final _spaces = RegExp(r'\s+');
 final _soft = softAlef.codeUnitAt(0);
 final _space = ' '.codeUnitAt(0);
 final _alef = 'ا'.codeUnitAt(0);
-final _lam = 'ل'.codeUnitAt(0);
-final _particles = 'وفبكل'.codeUnits;
 
 List<String> ayahWords(AyahIdentifier ayah) {
   final words = <String>[];
@@ -54,46 +54,57 @@ class AyahIndex {
     for (final (:surah, :ayah) in _places)
       AyahIdentifier(surah: surah, ayah: ayah),
   ];
+  static final _all = List.generate(_ayat.length, (at) => at);
 
   final Uint16List _text;
   final Uint32List _starts;
 
-  List<AyahIdentifier> phrase(String query) => [
-    for (final at in _withAny(keyForms(query)).toList()..sort()) _ayat[at],
-  ];
+  List<AyahIdentifier> phrase(String query) =>
+      _inOrder(_withAny(keyForms(query), _all));
 
   List<AyahIdentifier> allOf(List<String> words) {
     if (words.isEmpty) return const [];
-    var common = _withWord(words.first);
-    for (final word in words.skip(1)) {
-      if (common.isEmpty) return const [];
-      common = common.intersection(_withWord(word));
+    var common = _all;
+    for (final word in words.sortedBy((word) => -word.length)) {
+      common = _withWord(word, common);
     }
-    return [for (final at in common.toList()..sort()) _ayat[at]];
+    return _inOrder(common);
   }
 
-  Set<int> _withWord(String word) => isShortWord(searchKey(word))
-      ? {..._with('${textKey(word)} ', startsWord: true)}
-      : _withAny(keyForms(word));
+  List<AyahIdentifier> _inOrder(List<int> found) => [
+    for (final at in found..sort()) _ayat[at],
+  ];
 
-  bool _startsWord(int at) {
-    final before = _text[at - 1];
-    if (before == _space) return true;
-    final second = _text[at - 2];
-    return second == _space && _particles.contains(before) ||
-        before == _lam && (second == _alef || second == _lam);
+  List<int> _withWord(String word, List<int> ayat) {
+    final key = wordKey(word);
+    return isShortWord(key)
+        ? _with(
+            '${textKey(word)} ',
+            ayat,
+            (at) => isWholeWord(_wordAt(at), key),
+          )
+        : _withAny(keyForms(word), ayat);
   }
 
-  Set<int> _withAny(Set<String> keys) => {
-    for (final key in keys) ..._with(key),
-  };
+  String _wordAt(int at) => String.fromCharCodes(
+    _text,
+    _text.lastIndexOf(_space, at) + 1,
+    _text.indexOf(_space, at + 1),
+  ).replaceAll(softAlef, 'ا');
 
-  List<int> _with(String key, {bool startsWord = false}) {
+  List<int> _withAny(Set<String> keys, List<int> ayat) =>
+      {for (final key in keys) ..._with(key, ayat)}.toList();
+
+  List<int> _with(
+    String key,
+    List<int> ayat, [
+    bool Function(int at)? isRight,
+  ]) {
     if (key.isEmpty) return const [];
     final wanted = Uint16List.fromList(key.codeUnits);
     final first = wanted.first;
     final found = <int>[];
-    for (var ayah = 0; ayah < _ayat.length; ayah++) {
+    for (final ayah in ayat) {
       final end = _starts[ayah + 1];
       for (var at = _starts[ayah]; at <= end - wanted.length; at++) {
         if (_text[at] != first) continue;
@@ -107,7 +118,7 @@ class AyahIndex {
             break;
           }
         }
-        if (same < wanted.length || startsWord && !_startsWord(at)) continue;
+        if (same < wanted.length || !(isRight?.call(at) ?? true)) continue;
         found.add(ayah);
         break;
       }

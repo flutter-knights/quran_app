@@ -48,7 +48,7 @@ class FakeHadithSearch implements AhadithSearchRepository {
     HadithStatus? grade,
     int? kitabId,
     int page = 1,
-    bool wholeWord = false,
+    List<String> words = const [],
   }) async {
     asked.add('$bookSlug $query${page == 1 ? '' : ' $page'}');
     await gates[bookSlug]?.future;
@@ -63,7 +63,27 @@ class FakeHadithSearch implements AhadithSearchRepository {
     ];
     final total = totals[bookSlug];
     if (total == null) {
-      return Right(HadithMatches(total: all.length, entries: all));
+      final each = {
+        if (all.isEmpty)
+          for (final word in words)
+            word: {
+              for (final number in matches[word]?[bookSlug] ?? const <String>[])
+                book.entryOf(number)!,
+            },
+      };
+      return Right(
+        HadithMatches(
+          total: all.length,
+          entries: all,
+          reordered: each.isEmpty
+              ? const []
+              : each.values.reduce((a, b) => a.intersection(b)).toList(),
+          words: {
+            for (final MapEntry(:key, :value) in each.entries)
+              if (key.length > 2) key: value.length,
+          },
+        ),
+      );
     }
     const size = 3;
     final shown = all.skip((page - 1) * size).take(size).toList();

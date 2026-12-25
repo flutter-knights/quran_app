@@ -64,6 +64,25 @@ void main() {
     );
   });
 
+  test('a word of two letters is marked as a word', () {
+    expect(
+      excerpt('قال الله له رزق ولله الحمد', 'رزق له'),
+      'قال الله [له] [رزق] ولله الحمد',
+    );
+    expect(excerpt('الله رزق', 'رزق له'), 'الله رزق');
+  });
+
+  test('a particle that stands alone is marked with its word', () {
+    for (final (text, marked) in [
+      ('قال أول و ثان', 'قال [أول] [و] [ثان]'),
+      ('قال أول وثان', 'قال [أول] [وثان]'),
+    ]) {
+      for (final query in ['أول و ثان', 'أول وثان']) {
+        expect(excerpt(text, query), marked);
+      }
+    }
+  });
+
   test('without a match it is the quoted words', () {
     expect(
       excerpt('$narrators قال «أول الكلام» ثم سكت', 'لا شيء'),

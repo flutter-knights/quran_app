@@ -99,9 +99,9 @@ class SearchResults extends StatelessWidget {
     final other = _answer.reordered || state.reordered.isNotEmpty;
     return [
       if (_answer.adhkarFailed)
-        _Said(title: null, line: s.adhkar_unreadable)
+        SearchSaid(title: null, line: s.adhkar_unreadable)
       else if (!_answer.isExact)
-        _Said(
+        SearchSaid(
           title: other && settled ? s.search_otherOrder : null,
           line: other && settled
               ? s.search_otherOrderNote
@@ -332,8 +332,8 @@ class AyahMatchRow extends StatelessWidget {
   );
 }
 
-class _Said extends StatelessWidget {
-  const _Said({this.title, required this.line, this.more});
+class SearchSaid extends StatelessWidget {
+  const SearchSaid({super.key, this.title, required this.line, this.more});
 
   final String? title;
   final String line;
@@ -394,7 +394,7 @@ class _Nothing extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
     final answer = state.answer!;
-    final said = _Said(
+    final said = SearchSaid(
       title: answer.query.contains(' ')
           ? s.search_noPhrase
           : s.search_noWord(answer.query),

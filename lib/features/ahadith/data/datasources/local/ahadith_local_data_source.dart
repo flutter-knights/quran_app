@@ -164,16 +164,23 @@ class AhadithLocalDataSource {
       for (final key in hadithBox.keys)
         if (key.toString().startsWith('${bookSlug}_')) key,
     };
+    final file = File(hadithBox.path!);
+    final size = file.lengthSync();
     try {
       await (keys.length == hadithBox.length
           ? hadithBox.clear()
-          : _delete(keys));
-    } on FileSystemException catch (e) {
-      if (e.osError?.errorCode != noSpaceLeft) rethrow;
+          : hadithBox.deleteAll(keys).then((_) => hadithBox.compact()));
+    } catch (e) {
+      _dropHalfCopy();
+      if (e is! FileSystemException || e.osError?.errorCode != noSpaceLeft) {
+        rethrow;
+      }
+    } finally {
+      if (!keys.any(hadithBox.containsKey)) _books.remove(bookSlug);
+    }
+    if (keys.isNotEmpty && file.lengthSync() >= size) {
       await _rewriteWithout(keys);
     }
-    _books.remove(bookSlug);
-    await _write(hadithBox.compact, isDone: () => true);
   }
 
   Future<void> _rewriteWithout(Set<Object?> keys) async {
@@ -211,9 +218,13 @@ class AhadithLocalDataSource {
       await write();
     } catch (_) {
       if (!isDone()) rethrow;
-      final halfCopy = File('${hadithBox.path}c');
-      if (halfCopy.existsSync()) halfCopy.deleteSync();
+      _dropHalfCopy();
     }
+  }
+
+  void _dropHalfCopy() {
+    final halfCopy = File('${hadithBox.path}c');
+    if (halfCopy.existsSync()) halfCopy.deleteSync();
   }
 
   static int _sizeOf(HadithHiveModel model) =>

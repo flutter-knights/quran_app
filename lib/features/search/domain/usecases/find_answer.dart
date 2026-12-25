@@ -1,5 +1,6 @@
 import 'package:quran_app/features/adhkar/domain/usecases/get_adhkar.dart';
 import 'package:quran_app/features/adhkar/domain/usecases/search_adhkar.dart';
+import 'package:quran_app/features/ahadith/domain/services/typed_words.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_book.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/domain/entities/place.dart';
@@ -35,12 +36,8 @@ class FindAnswer {
     final ayat = hasArabic(query)
         ? index.phrase(query)
         : const <AyahIdentifier>[];
-    final hits = adhkar?.call(query) ?? const [];
-    final words = wordsOf(query);
-    if (place != null ||
-        ayat.isNotEmpty ||
-        hits.isNotEmpty ||
-        words.length < 2) {
+    final hits = _withPhrase(adhkar, query);
+    if (place != null || ayat.isNotEmpty || hits.isNotEmpty) {
       return SearchAnswer(
         query: query,
         place: place,
@@ -48,11 +45,9 @@ class FindAnswer {
         ayat: ayat,
         adhkar: hits,
         adhkarFailed: adhkar == null,
-        closest: ayat.isEmpty && hits.isEmpty && place == null
-            ? closestSurah(query)
-            : null,
       );
     }
+    final words = wordsOf(query);
     final otherAyat = index.allOf(words);
     final otherAdhkar = _everyWord(adhkar, words);
     return SearchAnswer(
@@ -66,7 +61,7 @@ class FindAnswer {
         for (final word in longWords(query))
           word: (
             ayat: index.phrase(word).length,
-            adhkar: adhkar?.call(word).length ?? 0,
+            adhkar: _withPhrase(adhkar, word).length,
           ),
       },
       closest: closestSurah(query),
@@ -79,14 +74,32 @@ class FindAnswer {
     return entry == null ? null : HadithPlace(place.bookSlug, entry.number);
   }
 
+  List<DhikrHit> _withPhrase(SearchAdhkar? adhkar, String query) => [
+    for (final hit in adhkar?.call(joinParticles(query)) ?? const <DhikrHit>[])
+      if (isShortWord(wordKey(query)) || _holds(hit, query)) hit,
+  ];
+
   List<DhikrHit> _everyWord(SearchAdhkar? adhkar, List<String> words) {
-    if (adhkar == null || words.every((word) => isShortWord(textKey(word)))) {
-      return const [];
-    }
+    if (adhkar == null || words.isEmpty) return const [];
     return words
-        .map((word) => adhkar(word).toSet())
+        .map((word) => adhkar(word).where((hit) => _holds(hit, word)).toSet())
         .reduce((all, hits) => all.intersection(hits))
         .toList();
+  }
+
+  bool _holds(DhikrHit hit, String word) {
+    final (:category, :dhikr) = hit;
+    final titles = [dhikr.title, category.title];
+    return !isShortWord(searchKey(word)) ||
+        holdsWord(
+          wordKey(
+            [
+              for (final title in titles) '${title.ar} ${title.en}',
+              dhikr.words,
+            ].join(' '),
+          ),
+          wordKey(word),
+        );
   }
 
   Future<SearchAdhkar?> _readAdhkar() async =>
