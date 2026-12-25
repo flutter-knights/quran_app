@@ -70,8 +70,7 @@ const String _headerFontPath = 'assets/QCF2BSMLfonts/QCF2BSML.ttf';
 const String _basmalaText = '!"#\n';
 const String _headerPlaceholder = '​\n';
 const double _frameHeightFraction = 0.70;
-// Downward nudge so the surah name sits vertically centred in the frame.
-const double _nameDyOffset = 12 * _frameHeightFraction / 0.885;
+const double _nameHeightFraction = 0.72;
 const double _basmalaScale = 0.75;
 const double _basmalaAlpha = 0.6;
 
@@ -302,31 +301,28 @@ Future<void> _renderPage(int pageNumber) async {
     textAlign: TextAlign.center,
   )..layout(minWidth: _renderWidth, maxWidth: _renderWidth);
 
+  final names = [
+    for (final h in headerPlaceholders)
+      await _surahName(h.name, fontSize * 1.12),
+  ];
+
   // ---- BODY layer: painter + surah name + basmala ----
   final bodyImage = await _toImage(pageHeight, (canvas) {
     bodyPainter.paint(canvas, Offset(0, topMargin));
-    for (final h in headerPlaceholders) {
-      final headerY = topMargin + h.lineIndex * lineHeight;
-      final namePainter = TextPainter(
-        text: TextSpan(
-          text: h.name,
-          style: TextStyle(
-            fontFamily: _headerFontFamily,
-            fontSize: fontSize * 1.12,
-            color: _opaque,
-            locale: const Locale('ar'),
-          ),
-        ),
-        textDirection: TextDirection.rtl,
-        textAlign: TextAlign.center,
-      )..layout(minWidth: _renderWidth, maxWidth: _renderWidth);
-      namePainter.paint(
-        canvas,
-        Offset(
-          0,
-          headerY + (lineHeight - namePainter.height) / 2 + _nameDyOffset,
-        ),
+    for (final (i, h) in headerPlaceholders.indexed) {
+      final (:painter, :ink) = names[i];
+      final frame = frameRect(h.lineIndex);
+      final scale = math.min(
+        1.0,
+        frame.height * _nameHeightFraction / ink.height,
       );
+      canvas
+        ..save()
+        ..translate(frame.center.dx, frame.center.dy)
+        ..scale(scale)
+        ..translate(-ink.center.dx, -ink.center.dy);
+      painter.paint(canvas, Offset.zero);
+      canvas.restore();
     }
     for (final line in basmalaLines) {
       final top = topMargin + line * lineHeight;
@@ -451,6 +447,43 @@ Future<void> _renderPage(int pageNumber) async {
         ],
     }),
   );
+}
+
+Future<({TextPainter painter, Rect ink})> _surahName(
+  String name,
+  double fontSize,
+) async {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: name,
+      style: TextStyle(
+        fontFamily: _headerFontFamily,
+        fontSize: fontSize,
+        color: _opaque,
+        locale: const Locale('ar'),
+      ),
+    ),
+    textDirection: TextDirection.rtl,
+    textAlign: TextAlign.center,
+  )..layout(minWidth: _renderWidth, maxWidth: _renderWidth);
+  final image = await _toImage(
+    painter.height,
+    (canvas) => painter.paint(canvas, Offset.zero),
+  );
+  final bytes = (await image.toByteData())!.buffer.asUint8List();
+  var ink = Rect.fromLTRB(_renderWidth, painter.height, 0, 0);
+  for (var i = 3; i < bytes.length; i += 4) {
+    if (bytes[i] < 128) continue;
+    final x = (i ~/ 4 % image.width).toDouble();
+    final y = (i ~/ 4 ~/ image.width).toDouble();
+    ink = Rect.fromLTRB(
+      math.min(ink.left, x),
+      math.min(ink.top, y),
+      math.max(ink.right, x + 1),
+      math.max(ink.bottom, y + 1),
+    );
+  }
+  return (painter: painter, ink: ink);
 }
 
 Future<ui.Image> _toImage(double pageHeight, void Function(Canvas) draw) async {
