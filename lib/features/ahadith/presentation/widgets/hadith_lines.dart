@@ -33,10 +33,9 @@ List<String> linesOf(
 }
 
 class HadithLines extends StatefulWidget {
-  const HadithLines(this.text, {super.key, required this.read});
+  const HadithLines(this.text, {super.key});
 
   final String text;
-  final double? Function() read;
 
   @override
   State<HadithLines> createState() => _HadithLinesState();
@@ -48,7 +47,6 @@ class _HadithLinesState extends State<HadithLines> {
   final _scroll = ScrollController();
   (String, TextStyle, TextScaler, double)? _measured;
   var _lines = const <String>[];
-  var _line = 1.0;
 
   @override
   void dispose() {
@@ -71,14 +69,13 @@ class _HadithLinesState extends State<HadithLines> {
     if (MediaQuery.accessibleNavigationOf(context)) {
       return SingleChildScrollView(
         controller: _scroll,
-        physics: ReflowScrollPhysics(widget.read),
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
         child: HadithText(widget.text),
       );
     }
     final style = hadithStyle(context);
     final scaler = hadithScaler(context);
-    final line = _line = hadithLine(context);
+    final line = hadithLine(context);
     final room = line * _marksRoom;
     return LayoutBuilder(
       builder: (context, box) {
@@ -97,7 +94,7 @@ class _HadithLinesState extends State<HadithLines> {
               thumbColor: context.furqan.lineStrong,
               child: ListView.builder(
                 controller: _scroll,
-                physics: LineScrollPhysics(widget.read, () => _line),
+                physics: LineScrollPhysics(line),
                 padding: EdgeInsets.symmetric(
                   horizontal: AppSpace.gutter,
                   vertical: room,
@@ -137,59 +134,20 @@ class _HadithLinesState extends State<HadithLines> {
   }
 }
 
-class ReflowScrollPhysics extends ScrollPhysics {
-  const ReflowScrollPhysics(this.read, {super.parent});
+class LineScrollPhysics extends ScrollPhysics {
+  const LineScrollPhysics(this.line, {super.parent});
 
-  final double? Function() read;
-
-  @override
-  ReflowScrollPhysics applyTo(ScrollPhysics? ancestor) =>
-      ReflowScrollPhysics(read, parent: buildParent(ancestor));
-
-  @override
-  double adjustPositionForNewDimensions({
-    required ScrollMetrics oldPosition,
-    required ScrollMetrics newPosition,
-    required bool isScrolling,
-    required double velocity,
-  }) {
-    final read = this.read();
-    return isScrolling || read == null
-        ? super.adjustPositionForNewDimensions(
-            oldPosition: oldPosition,
-            newPosition: newPosition,
-            isScrolling: isScrolling,
-            velocity: velocity,
-          )
-        : clampDouble(
-            read * newPosition.contentExtent,
-            newPosition.minScrollExtent,
-            newPosition.maxScrollExtent,
-          );
-  }
-}
-
-extension ContentExtent on ScrollMetrics {
-  double get contentExtent => maxScrollExtent + viewportDimension;
-}
-
-class LineScrollPhysics extends ReflowScrollPhysics {
-  const LineScrollPhysics(super.read, this.lineOf, {super.parent});
-
-  final double Function() lineOf;
+  final double line;
 
   @override
   LineScrollPhysics applyTo(ScrollPhysics? ancestor) =>
-      LineScrollPhysics(read, lineOf, parent: buildParent(ancestor));
+      LineScrollPhysics(line, parent: buildParent(ancestor));
 
-  double _nearest(ScrollMetrics position, double pixels) {
-    final line = lineOf();
-    return clampDouble(
-      (pixels / line).roundToDouble() * line,
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-  }
+  double _nearest(ScrollMetrics position, double pixels) => clampDouble(
+    (pixels / line).roundToDouble() * line,
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
 
   @override
   double adjustPositionForNewDimensions({

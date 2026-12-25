@@ -71,6 +71,14 @@ class _Hadith extends StatefulWidget {
   State<_Hadith> createState() => _HadithState();
 }
 
+typedef _Shape = ({
+  String number,
+  bool written,
+  bool whole,
+  double width,
+  double line,
+});
+
 class _HadithState extends State<_Hadith> {
   static const _swipe = 300.0;
   static const _lineHeight = 58.0;
@@ -79,7 +87,7 @@ class _HadithState extends State<_Hadith> {
   var _sizing = false;
   var _translating = false;
   double? _read;
-  (String, bool)? _shape;
+  _Shape? _shape;
   var _returns = false;
 
   HadithBook? get book => _cubit.book;
@@ -109,10 +117,13 @@ class _HadithState extends State<_Hadith> {
     speed > 0 == rtl ? _cubit.goNext() : _cubit.goPrevious();
   }
 
+  double _extentOf(ScrollMetrics it) =>
+      it.maxScrollExtent + it.viewportDimension;
+
   bool _onScroll(ScrollUpdateNotification it) {
     final metrics = it.metrics;
     if (metrics.axis == Axis.vertical) {
-      _read = math.max(0, metrics.pixels) / metrics.contentExtent;
+      _read = math.max(0, metrics.pixels) / _extentOf(metrics);
     }
     return false;
   }
@@ -122,17 +133,20 @@ class _HadithState extends State<_Hadith> {
     if (!_returns || metrics.axis != Axis.vertical) return false;
     _returns = false;
     Scrollable.of(it.context).position.jumpTo(
-      math.min(_read! * metrics.contentExtent, metrics.maxScrollExtent),
+      math.min(_read! * _extentOf(metrics), metrics.maxScrollExtent),
     );
     return false;
   }
 
-  void _showAs(String number, {required bool whole}) {
-    final shape = (number, whole);
-    if (shape == _shape) return;
-    if (number != _shape?.$1) _read = null;
-    _returns = _read != null;
-    _shape = shape;
+  Key _keyOf(_Shape shape) {
+    if (shape != _shape) {
+      final isSameText =
+          shape.number == _shape?.number && shape.written == _shape?.written;
+      if (!isSameText) _read = null;
+      _returns = _read != null;
+      _shape = shape;
+    }
+    return ValueKey(shape);
   }
 
   String _position(String book, int index, int count) {
@@ -258,7 +272,6 @@ class _HadithState extends State<_Hadith> {
     final textLine = hadithLine(context);
     final text = _Text(state: state, onRetry: _cubit.load);
     final written = state.hadith?.arabicHadith.trim() ?? '';
-    final key = ValueKey(state.number);
     final tight = _isTight(context);
     return LayoutBuilder(
       builder: (context, box) {
@@ -271,12 +284,17 @@ class _HadithState extends State<_Hadith> {
             );
         final withLine = line != null && room - _lineHeight >= 2 * textLine;
         final whole = tight || room < textLine;
-        _showAs(state.number, whole: whole);
+        final key = _keyOf((
+          number: state.number,
+          written: written.isNotEmpty,
+          whole: whole,
+          width: box.maxWidth,
+          line: textLine,
+        ));
         if (whole) {
           return SingleChildScrollView(
             key: key,
             primary: false,
-            physics: ReflowScrollPhysics(() => _read),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -306,13 +324,14 @@ class _HadithState extends State<_Hadith> {
               key: const ValueKey('text'),
               child: written.isEmpty
                   ? SingleChildScrollView(
+                      key: key,
                       primary: false,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpace.gutter,
                       ),
                       child: text,
                     )
-                  : HadithLines(written, key: key, read: () => _read),
+                  : HadithLines(written, key: key),
             ),
           ],
         );

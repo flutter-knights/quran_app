@@ -490,6 +490,8 @@ void main() {
         final passed = position().pixels / line(tester);
         expect(passed, greaterThan(1));
         expect(passed, closeTo(passed.roundToDouble(), .01));
+        final whole = (tester.getSize(view()).height / line(tester)).floor();
+        expect(shown(tester).length, greaterThanOrEqualTo(whole - 1));
       }
       await tester.fling(view(), const Offset(0, -900), 4000);
       await tester.pumpAndSettle();
@@ -926,6 +928,63 @@ void main() {
       expect(top(), 0);
     });
   }
+
+  testWidgets('a short hadith on its side scrolls each time the translation '
+      'opens', (tester) async {
+    await open(
+      tester,
+      size: const Size(800, 412),
+      given: (h) => h.source.texts['10'] = textOf(
+        '10',
+        arabic: longText(22),
+        english: List.filled(200, 'word').join(' '),
+      ),
+    );
+    ScrollPosition position() => tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .firstWhere((it) => it.axisDirection == AxisDirection.down)
+        .position;
+    for (var time = 0; time < 2; time++) {
+      expect(position().maxScrollExtent, 0);
+      await tester.tap(find.text('الترجمة'));
+      await tester.pumpAndSettle();
+      expect(position().maxScrollExtent, greaterThan(30));
+      await tester.drag(find.byType(HadithText), const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(position().pixels, 0);
+      await tester.drag(find.byType(HadithText), const Offset(0, -60));
+      await tester.pumpAndSettle();
+      expect(position().pixels, greaterThan(20));
+      await tester.tap(find.byTooltip('إخفاء الترجمة'));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('a text that arrives after a retry opens at its top', (
+    tester,
+  ) async {
+    final h = await open(
+      tester,
+      size: const Size(360, 640),
+      textScale: 2,
+      given: (h) => h.source.failure = const NetworkFailure('بلا نت'),
+    );
+    ScrollPosition position() => tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .firstWhere((it) => it.axisDirection == AxisDirection.down)
+        .position;
+    position().jumpTo(position().maxScrollExtent);
+    await tester.pumpAndSettle();
+    h.source
+      ..failure = null
+      ..texts['10'] = textOf('10', arabic: longText(150));
+    await tester
+        .element(find.byType(HadithDock).first)
+        .read<HadithPageCubit>()
+        .load();
+    await tester.pumpAndSettle();
+    expect(position().pixels, 0);
+  });
 
   for (final scale in [1.0, 2.0]) {
     testWidgets('on its side over the player the text size leaves the hadith '
