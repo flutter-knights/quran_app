@@ -8,6 +8,10 @@ import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_book.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/daily_hadith_cubit.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
@@ -37,6 +41,39 @@ class MockFasilCubit extends MockCubit<FasilState> implements FasilCubit {}
 
 class MockPlaybackCubit extends MockCubit<PlaybackState>
     implements PlaybackCubit {}
+
+class MockDailyHadithCubit extends MockCubit<DailyHadithState>
+    implements DailyHadithCubit {}
+
+class _NoBook extends Fake implements GetHadithBook {
+  @override
+  HadithBook? call(String slug) => null;
+}
+
+final placeholderHadith = Hadith(
+  hadithNumber: '10',
+  arabicHadith: List.filled(12, 'نص').join(' '),
+  englishHadith: '',
+  englishNarrator: '',
+  englishHeader: '',
+  arabicHeader: '',
+  chapterId: 2,
+);
+
+void _showHadith(DailyHadithState state) {
+  sl.allowReassignment = true;
+  sl.registerSingleton<GetHadithBook>(_NoBook());
+  sl.registerFactory<DailyHadithCubit>(() {
+    final cubit = MockDailyHadithCubit();
+    whenListen(
+      cubit,
+      const Stream<DailyHadithState>.empty(),
+      initialState: state,
+    );
+    when(cubit.load).thenAnswer((_) async {});
+    return cubit;
+  });
+}
 
 void registerTodayFallbacks() {
   registerHomeFallbacks();
@@ -81,7 +118,9 @@ class TodayCubits extends HomeCubits {
     LastRead? last = kahf10,
     Place? hifz,
     AyahIdentifier? playing,
+    DailyHadithState hadith = const DailyHadithUnavailable(),
   }) {
+    _showHadith(hadith);
     whenListen(
       catalog,
       const Stream<AdhkarCatalogState>.empty(),

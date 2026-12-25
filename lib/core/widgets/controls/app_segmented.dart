@@ -21,25 +21,58 @@ class AppSegmented<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.furqan;
-    void pick(T value) => value == selected ? null : onChanged?.call(value);
-    if (context.largeText) {
-      return Semantics(
-        label: label,
-        container: label != null,
-        explicitChildNodes: true,
-        child: RowGroup(
-          children: [
-            for (final (value, text) in options)
-              RadioRow(
-                title: text,
-                selected: value == selected,
-                onTap: onChanged == null ? null : () => pick(value),
-              ),
-          ],
+    if (!context.largeText) return _row(context);
+    return LayoutBuilder(
+      builder: (context, box) =>
+          _fits(context, box.maxWidth) ? _row(context) : _list(),
+    );
+  }
+
+  static final _style = AppType.label.copyWith(
+    fontSize: 15,
+    height: 1.3,
+    fontWeight: FontWeight.w600,
+  );
+
+  void _pick(T value) {
+    if (value != selected) onChanged?.call(value);
+  }
+
+  bool _fits(BuildContext context, double width) {
+    final room = (width - 10) / options.length - 17;
+    return options.every((option) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: option.$2,
+          style: DefaultTextStyle.of(context).style.merge(_style),
         ),
-      );
-    }
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final fits = painter.width <= room;
+      painter.dispose();
+      return fits;
+    });
+  }
+
+  Widget _list() => Semantics(
+    label: label,
+    container: label != null,
+    explicitChildNodes: true,
+    child: RowGroup(
+      children: [
+        for (final (value, text) in options)
+          RadioRow(
+            title: text,
+            selected: value == selected,
+            onTap: onChanged == null ? null : () => _pick(value),
+          ),
+      ],
+    ),
+  );
+
+  Widget _row(BuildContext context) {
+    final c = context.furqan;
     return Semantics(
       label: label,
       container: label != null,
@@ -63,7 +96,7 @@ class AppSegmented<T> extends StatelessWidget {
                   button: true,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: onChanged == null ? null : () => pick(value),
+                    onTap: onChanged == null ? null : () => _pick(value),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: AnimatedContainer(
@@ -90,10 +123,7 @@ class AppSegmented<T> extends StatelessWidget {
                         child: Text(
                           text,
                           textAlign: TextAlign.center,
-                          style: AppType.label.copyWith(
-                            fontSize: 15,
-                            height: 1.3,
-                            fontWeight: FontWeight.w600,
+                          style: _style.copyWith(
                             color: value == selected ? c.ink : c.ink2,
                           ),
                         ),

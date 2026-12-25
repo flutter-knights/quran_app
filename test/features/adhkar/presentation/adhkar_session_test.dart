@@ -325,7 +325,7 @@ void main() {
       final harness = await open(tester, evening, at: threes);
       await tapZone(tester);
       expect(pulses, hasLength(1));
-      harness.prefs.setVibration(false);
+      harness.settings.updateHaptics(false);
       await tapZone(tester, 2);
       await rest(tester);
       expect(pulses, hasLength(1));

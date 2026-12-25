@@ -482,7 +482,7 @@
   "@surahDownload_progress": {
     "placeholders": { "percent": { "type": "String" } }
   },
-  "head_juz": "Juzʼ {juz}",
+  "head_juz": "Juz {juz}",
   "@head_juz": {
     "placeholders": { "juz": { "type": "String" } }
   },
@@ -1621,5 +1621,519 @@
   "boot_repeat": "If this repeats",
   "boot_repeatBody": "Restart the phone, then check that there is free space.",
   "boot_delete": "Deleting the app erases the saved items",
-  "boot_deleteBody": "It is not needed to solve the problem."
+  "boot_deleteBody": "It is not needed to solve the problem.",
+  "player_open": "Open the player",
+  "player_minimize": "Minimise the player",
+  "player_place": "{surah}, ayah {ayah} of {count}",
+  "@player_place": {
+    "placeholders": { "surah": { "type": "String" }, "ayah": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "player_openPage": "Open page {page} at the ayah",
+  "@player_openPage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "player_fromAyahToEnd": "From ayah {ayah} to the end of the surah",
+  "@player_fromAyahToEnd": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "player_fromAyahTo": "From ayah {from} to ayah {to}",
+  "@player_fromAyahTo": {
+    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "player_fromPlaceTo": "From {from} to {to}",
+  "@player_fromPlaceTo": {
+    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "player_toSurahEnd": "To the end of the surah",
+  "player_toPageEnd": "To the end of the page",
+  "player_toAyah": "To ayah {ayah}",
+  "@player_toAyah": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "player_toPlace": "To {place}",
+  "@player_toPlace": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "player_start": "Start listening",
+  "player_fetching": "Fetching ayah {ayah}",
+  "@player_fetching": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "player_slow": "The connection is slow, and fetching goes on",
+  "player_failed": "Ayah {ayah} could not be played",
+  "@player_failed": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "player_offline": "There is no internet connection.",
+  "player_offlineHint": "Downloaded ayat work without a connection.",
+  "player_nextFailed": "Ayah {ayah} could not be fetched so far",
+  "@player_nextFailed": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "player_stoppedAdhan": "Recitation stopped for the {prayer} adhan and continues from the same point",
+  "@player_stoppedAdhan": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "player_stoppedCall": "Recitation stopped for a call and continues from the same point",
+  "player_stoppedSound": "Recitation stopped because another sound started",
+  "player_stoppedHeadphones": "Recitation stopped because the headphones were removed",
+  "player_stoppedTimer": "Recitation stopped because the timer ended",
+  "player_continue": "Continue the recitation",
+  "player_ayahTime": "Time {count} of {total}",
+  "@player_ayahTime": {
+    "placeholders": { "count": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "player_ayahTimeEndless": "Time {count}, endless",
+  "@player_ayahTimeEndless": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "player_passageTime": "Passage: time {count} of {total}",
+  "@player_passageTime": {
+    "placeholders": { "count": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "player_passageTimeEndless": "Passage: time {count}, endless",
+  "@player_passageTimeEndless": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "player_repeatWait": "Pause to repeat",
+  "player_sleepAt": "Recitation stops at {time}, after the ayah is complete",
+  "@player_sleepAt": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "player_sleepAtSurahEnd": "Recitation stops at the end of the surah",
+  "player_basmala": "Basmala, then ayah {ayah}",
+  "@player_basmala": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "player_sleepTimer": "Sleep timer",
+  "player_noTimer": "No timer",
+  "player_oneHour": "One hour",
+  "player_surahEnd": "End of the surah",
+  "player_reciter": "Reciter",
+  "player_speed": "Speed",
+  "player_speedValue": "Speed {speed}",
+  "@player_speedValue": {
+    "placeholders": { "speed": { "type": "String" } }
+  },
+  "player_speedNote": "The chosen speed stays for later recitations.",
+  "player_once": "Once",
+  "player_endless": "Endless",
+  "player_repeatAyah": "Ayah {times}",
+  "@player_repeatAyah": {
+    "placeholders": { "times": { "type": "String" } }
+  },
+  "player_repeatPassage": "Passage {times}",
+  "@player_repeatPassage": {
+    "placeholders": { "times": { "type": "String" } }
+  },
+  "player_repeatBoth": "Ayah {ayah}, passage {passage}",
+  "@player_repeatBoth": {
+    "placeholders": { "ayah": { "type": "String" }, "passage": { "type": "String" } }
+  },
+  "player_backToOptions": "Back to the player options",
+  "player_chooseOnPage": "Choose on the page",
+  "player_from": "From ayah",
+  "player_to": "To ayah",
+  "player_wholeSurah": "Whole surah",
+  "player_wholePage": "Whole page",
+  "player_passageStart": "Start of the passage",
+  "player_passageEnd": "End of the passage",
+  "player_less": "{what}, decrease",
+  "@player_less": {
+    "placeholders": { "what": { "type": "String" } }
+  },
+  "player_more": "{what}, increase",
+  "@player_more": {
+    "placeholders": { "what": { "type": "String" } }
+  },
+  "player_type": "{what}, {value}, type a number",
+  "@player_type": {
+    "placeholders": { "what": { "type": "String" }, "value": { "type": "String" } }
+  },
+  "player_endlessNone": "No",
+  "player_endlessAyah": "Ayah",
+  "player_endlessPassage": "Passage",
+  "player_gapTitle": "Pause to repeat after each time",
+  "player_gapNone": "No pause",
+  "player_gapAyah": "As long as the ayah",
+  "player_total": "{ayat}, {recitations} in total",
+  "@player_total": {
+    "placeholders": { "ayat": { "type": "String" }, "recitations": { "type": "String" } }
+  },
+  "player_totalEndlessPassage": "{ayat}, and the passage repeats until the recitation is ended",
+  "@player_totalEndlessPassage": {
+    "placeholders": { "ayat": { "type": "String" } }
+  },
+  "player_totalEndlessAyah": "{ayat}, and the ayah repeats until the recitation is ended",
+  "@player_totalEndlessAyah": {
+    "placeholders": { "ayat": { "type": "String" } }
+  },
+  "player_crossing": "A passage across surahs: its ends are fixed, and the counts can change.",
+  "player_passageAt": "Passage from {from} to {to}, reciting ayah {ayah}",
+  "@player_passageAt": {
+    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" }, "ayah": { "type": "String" } }
+  },
+  "player_ayahText": "Text of ayah {ayah} of Surah {surah}",
+  "@player_ayahText": {
+    "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }
+  },
+  "player_downloaded": "Downloaded for listening offline",
+  "player_downloadFailed": "The surah could not be downloaded",
+  "player_deleteTitle": "Delete the download of {surah}?",
+  "@player_deleteTitle": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "player_deleteBody": "The recitation by {reciter} is deleted from the phone. Listening to it afterwards needs the internet.",
+  "@player_deleteBody": {
+    "placeholders": { "reciter": { "type": "String" } }
+  },
+  "player_downloadFailedNamed": "Surah {surah} could not be downloaded",
+  "@player_downloadFailedNamed": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "recitations_note": "Downloads continue while the app is open, and what is complete stays.",
+  "recitations_download": "Download",
+  "recitations_delete": "Delete",
+  "recitations_progress": "Downloading, {percent}%",
+  "@recitations_progress": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "recitations_downloaded": "Downloaded, plays without a connection",
+  "recitations_failedOffline": "Failed: no internet connection",
+  "recitations_failed": "Download failed. {cause}",
+  "@recitations_failed": {
+    "placeholders": { "cause": { "type": "String" } }
+  },
+  "recitations_downloadSurah": "Download surah {surah}",
+  "@recitations_downloadSurah": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "recitations_cancelSurah": "Cancel the download of surah {surah}",
+  "@recitations_cancelSurah": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "recitations_deleteSurah": "Delete the download of surah {surah}",
+  "@recitations_deleteSurah": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "recitations_retrySurah": "Try again, download surah {surah}",
+  "@recitations_retrySurah": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "recitations_none": "No surahs downloaded in this voice",
+  "recitations_two": "2 surahs downloaded in this voice",
+  "recitations_count": "{surahs} downloaded in this voice",
+  "@recitations_count": {
+    "placeholders": { "surahs": { "type": "String" } }
+  },
+  "recitations_noMatch": "No surah has this name",
+  "reciters_subtitle": "{people} reciters, {voices} recitations",
+  "@reciters_subtitle": {
+    "placeholders": { "people": { "type": "String" }, "voices": { "type": "String" } }
+  },
+  "reciters_current": "Current reciter",
+  "reciters_several": "More than one style",
+  "reciters_single": "One style",
+  "reciters_restart": "Choosing another reciter starts ayah {ayah} again from its beginning.",
+  "@reciters_restart": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "reciters_downloaded": "Surah {surah} is downloaded",
+  "@reciters_downloaded": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "reciters_notDownloaded": "Surah {surah} is not downloaded in this voice",
+  "@reciters_notDownloaded": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "reciters_offline": "Work without a connection",
+  "set_title": "Settings",
+  "set_groupView": "View",
+  "set_groupPrayer": "Prayer",
+  "set_groupReading": "Reading and listening",
+  "set_groupApp": "App",
+  "set_appearance": "Appearance",
+  "set_timeFormat": "Time format",
+  "set_hours12": "12 hours",
+  "set_hours24": "24 hours",
+  "set_arabic": "العربية",
+  "set_english": "English",
+  "set_alerts": "Adhan and reminders",
+  "set_alertsWorking": "{prayers}, alerts working",
+  "@set_alertsWorking": {
+    "placeholders": { "prayers": { "type": "String" } }
+  },
+  "set_method": "Prayer time calculation",
+  "set_methodAuto": "{method}, automatic",
+  "@set_methodAuto": {
+    "placeholders": { "method": { "type": "String" } }
+  },
+  "set_methodWaits": "Automatic, once the location is set",
+  "set_reciter": "Reciter",
+  "set_mushafDisplay": "Mushaf display",
+  "set_paperValue": "{paper} paper",
+  "@set_paperValue": {
+    "placeholders": { "paper": { "type": "String" } }
+  },
+  "set_haptics": "Haptics",
+  "set_storage": "Downloads and storage",
+  "set_about": "About",
+  "set_version": "Version {version}",
+  "@set_version": {
+    "placeholders": { "version": { "type": "String" } }
+  },
+  "look_autoSub": "Follows the phone",
+  "look_lightSub": "Ink on white paper",
+  "look_darkSub": "For reading at night",
+  "look_paper": "Paper",
+  "look_paperSub": "Warm paper",
+  "look_mushafPaper": "Mushaf paper",
+  "look_mushafPaperSub": "Follows the theme; another colour can be chosen",
+  "alerts_statusUnknown": "The state of the alerts could not be read",
+  "alerts_statusNoTimes": "No saved times, so no alerts are scheduled",
+  "alerts_syncFailed": "The alerts could not be updated",
+  "alerts_withJumuah": "And Jumu’ah",
+  "alerts_reminderBefore": "Reminder {minutes} before",
+  "@alerts_reminderBefore": {
+    "placeholders": { "minutes": { "type": "String" } }
+  },
+  "alerts_followsSilent": "Sound follows silent mode.",
+  "alerts_followsSilentOne": "Sound follows silent mode, except {prayers}, which rings even in silent mode.",
+  "@alerts_followsSilentOne": {
+    "placeholders": { "prayers": { "type": "String" } }
+  },
+  "alerts_followsSilentMany": "Sound follows silent mode, except {prayers}, which ring even in silent mode.",
+  "@alerts_followsSilentMany": {
+    "placeholders": { "prayers": { "type": "String" } }
+  },
+  "alerts_ringsAll": "Every prayer rings even in silent mode.",
+  "alerts_strip": "Prayer strip",
+  "state_ok": "Alerts are working",
+  "state_mayBeLate": "The adhan may be late",
+  "state_wontArrive": "The adhan will not arrive",
+  "state_stopped": "Alerts have stopped",
+  "state_needsFix": "A setting needs action",
+  "state_okBody": "Scheduled even if the app is not opened, and each opening extends them.",
+  "state_okBodyIos": "On iPhone they renew only when the app is opened, and each opening renews them for {days}.",
+  "@state_okBodyIos": {
+    "placeholders": { "days": { "type": "String" } }
+  },
+  "state_fixOne": "One setting on the phone needs a change. The alerts are still scheduled and nothing is lost.",
+  "state_fixTwo": "Two settings on the phone need a change. The alerts are still scheduled and nothing is lost.",
+  "state_fixMany": "Settings on the phone need a change. The alerts are still scheduled and nothing is lost.",
+  "state_offBody": "The alert choices are saved, and work once notifications are allowed.",
+  "state_step": "Step {step} of {count}",
+  "@state_step": {
+    "placeholders": { "step": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "state_exactWhy": "Not allowed, so the adhan may come minutes after the prayer time.",
+  "state_exactHow": "On the phone’s screen: turn on the permission beside “Al-Furqan”, then come back.",
+  "state_batteryWhy": "Restricted, so the phone may stop the alert after the app is closed.",
+  "state_batteryHow": "“Unrestricted” has to be chosen.",
+  "state_notificationsWhy": "Notifications are not allowed, so the adhan will not arrive.",
+  "state_blockedTitle": "The “{name}” alert is blocked",
+  "@state_blockedTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "state_blockedWhy": "The “{name}” alert is blocked in the phone’s settings.",
+  "@state_blockedWhy": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "state_blockedHow": "On the phone’s screen: turn on “{name}” in the notification categories, then come back.",
+  "@state_blockedHow": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "state_categoryAdhan": "Adhan",
+  "state_categoryTone": "Prayer tone",
+  "state_categoryVibrate": "Prayer vibration",
+  "state_categorySilent": "Silent alert",
+  "state_noTimesTitle": "No saved times",
+  "state_noTimesWhy": "No saved times. The location has to be set.",
+  "state_ended": "The scheduled alerts have ended",
+  "state_endedWhy": "Opening the app renews them. If this message stays, the times have to be updated.",
+  "state_updateTimes": "Update the times",
+  "state_next": "Next alert",
+  "state_nextTomorrow": "{prayer} tomorrow {time}",
+  "@state_nextTomorrow": {
+    "placeholders": { "prayer": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "state_works": "Works",
+  "state_battery": "Battery",
+  "state_silentRow": "Silent mode and Do Not Disturb",
+  "state_silentRowSub": "The app does not check these; the sound follows them",
+  "state_silentRowExcept": "The app does not check these; the sound follows them except for {prayers}",
+  "@state_silentRowExcept": {
+    "placeholders": { "prayers": { "type": "String" } }
+  },
+  "state_iosClip": "A short clip of 26 seconds, within iPhone’s limit",
+  "state_iosSilent": "Mute switch and Focus",
+  "state_iosSilentSub": "The app does not check these; they may stop the sound or the alert",
+  "state_byHand": "The app cannot read these settings; confirming them by hand once is enough.",
+  "state_autostart": "Autostart",
+  "state_powerSaving": "Battery saver",
+  "state_powerSavingSub": "Choose “No restrictions” so the adhan is not delayed.",
+  "state_lockSub": "Pull its card down until the lock appears.",
+  "state_confirmed": "Confirmed by hand",
+  "state_notConfirmed": "Not confirmed yet",
+  "state_open": "Open",
+  "state_openNamed": "Open the {name} setting",
+  "@state_openNamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "state_openFailed": "The setting could not be opened. It is in the phone’s settings, Apps, Al-Furqan.",
+  "state_test": "Test the adhan",
+  "test_soundOf": "Sound of",
+  "test_group": "The prayer whose sound is tested",
+  "test_arrives": "{sound}, arrives {time}",
+  "@test_arrives": {
+    "placeholders": { "sound": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "test_playing": "The adhan is playing now",
+  "test_arrived": "The alert arrived",
+  "test_again": "Test again",
+  "test_cancel": "Cancel the test",
+  "test_cancelled": "The test was cancelled",
+  "test_stop": "Stop",
+  "test_blocked": "The adhan will not sound: notifications are not allowed.",
+  "test_exact": "Exact alarms are not allowed, so the adhan may be late.",
+  "test_failed": "The test adhan could not be scheduled",
+  "test_clip": "A clip of the adhan",
+  "test_noSound": "If no sound is heard",
+  "test_tipSilent": "The phone is on silent, and the sound follows it unless “Rings in silent mode” is on.",
+  "test_tipVolume": "The notification volume is low.",
+  "test_tipDnd": "“Do Not Disturb” is on.",
+  "method_asr": "Asr school",
+  "method_asrShafi": "Shafi’i, Maliki and Hanbali",
+  "method_asrDefault": "Default",
+  "method_asrHanafi": "Hanafi",
+  "method_asrHanafiSub": "Asr begins later than the default",
+  "method_group": "Calculation method",
+  "method_auto": "Automatic",
+  "method_autoWhy": "Chosen because the location is in {country}; it changes with the country.",
+  "@method_autoWhy": {
+    "placeholders": { "country": { "type": "String" } }
+  },
+  "method_autoFallback": "Because the country has no method of its own",
+  "method_autoWaits": "Chosen once the location is set",
+  "method_other": "Another method",
+  "method_note": "A change needs a connection to load the new times; the current ones stay until it finishes.",
+  "method_pending": "Not updated yet",
+  "method_offline": "The method is applied when there is a connection",
+  "method_makkah": "Makkah",
+  "method_karachi": "Karachi",
+  "method_tehran": "Tehran",
+  "method_diyanet": "Diyanet",
+  "method_ummAlQura": "Umm al-Qura",
+  "method_karachiName": "University of Islamic Sciences",
+  "method_tehranName": "Institute of Geophysics",
+  "method_turkeyName": "Turkey",
+  "strip_showSub": "A fixed notification with today’s prayers",
+  "strip_wide": "Expanded view",
+  "strip_wideSub": "Adds the date and the next prayer",
+  "strip_timer": "Countdown",
+  "strip_timerSub": "Its digits follow the phone language",
+  "strip_look": "Colour of the times area",
+  "strip_lookSystem": "Automatic with the system",
+  "strip_lookNote": "The notification’s header keeps the system colour. If the strip is swiped away, it returns at the next prayer.",
+  "strip_preview": "Preview of the strip in the notification shade",
+  "strip_off": "The strip is off",
+  "strip_notShown": "The strip is on but does not show because notifications are not allowed",
+  "strip_sample": "An example; the times show once the location is set",
+  "strip_nextLine": "Next: {prayer} {time}",
+  "@strip_nextLine": {
+    "placeholders": { "prayer": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "strip_appName": "Al-Furqan",
+  "storage_used": "Space used",
+  "storage_note": "The mushaf and adhkar are inside the app and need no download.",
+  "storage_recitations": "Recitations",
+  "storage_books": "Hadith books",
+  "storage_tafsir": "Tafsir al-Muyassar",
+  "storage_tafsirSub": "What was opened while reading",
+  "storage_surah": "Surah {name}",
+  "@storage_surah": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_deleteSurah": "Delete the recitation of Surah {name}",
+  "@storage_deleteSurah": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_askSurah": "Delete the recitation of Surah {name}?",
+  "@storage_askSurah": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_askAgain": "{size}. It can be downloaded again.",
+  "@storage_askAgain": {
+    "placeholders": { "size": { "type": "String" } }
+  },
+  "storage_deletedSurah": "The recitation of Surah {name} was deleted",
+  "@storage_deletedSurah": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_deleteFailed": "The deletion failed",
+  "storage_cached": "Ayat kept while listening",
+  "storage_empty": "No downloads yet",
+  "storage_deleteBook": "Delete {name}",
+  "@storage_deleteBook": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_askBook": "Delete {name}?",
+  "@storage_askBook": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_deletedBook": "{name} was deleted",
+  "@storage_deletedBook": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_bookWhole": "Complete",
+  "storage_bookPart": "Part of it",
+  "storage_askTafsir": "Delete the saved tafsir text?",
+  "storage_deletedTafsir": "The saved tafsir text was deleted",
+  "storage_askCached": "Delete the ayat kept while listening?",
+  "storage_deletedCached": "The ayat kept while listening were deleted",
+  "storage_kb": "{size} KB",
+  "@storage_kb": {
+    "placeholders": { "size": { "type": "String" } }
+  },
+  "storage_mb": "{size} MB",
+  "@storage_mb": {
+    "placeholders": { "size": { "type": "String" } }
+  },
+  "storage_mbOne": "1 MB",
+  "storage_mbTwo": "2 MB",
+  "storage_gb": "{size} GB",
+  "@storage_gb": {
+    "placeholders": { "size": { "type": "String" } }
+  },
+  "about_sources": "Sources",
+  "about_pages": "Mushaf pages",
+  "about_pagesFrom": "Madinah Mushaf, King Fahd Complex",
+  "about_tafsirFrom": "King Fahd Complex, through alquran.cloud",
+  "about_recitationsFrom": "everyayah, through quranicaudio.com",
+  "about_times": "Prayer times",
+  "about_cities": "City names",
+  "about_cityList": "City list",
+  "about_cityListFrom": "GeoNames, CC BY 4.0",
+  "about_privacy": "Privacy",
+  "about_privacyBody": "No account and no ads. To get prayer times and the city name, a location rounded to about one kilometre is sent to aladhan.com and OpenStreetMap. The exact location stays on the device.",
+  "about_privacyFetch": "Recitations, hadith books and tafsir are fetched from the sources listed above.",
+  "about_licences": "Licences",
+  "about_licencesSub": "The packages and fonts used",
+  "player_fromShort": "From",
+  "player_toShort": "To",
+  "player_recitationsMany": "{count} recitations",
+  "@player_recitationsMany": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "player_recitationsFew": "{count} recitations",
+  "@player_recitationsFew": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "player_recitationsOne": "1 recitation",
+  "player_recitationsTwo": "2 recitations",
+  "recitations_downloading": "Downloading",
+  "recitations_percent": "{percent}%",
+  "@recitations_percent": {
+    "placeholders": { "percent": { "type": "String" } }
+  }
 }

@@ -1,31 +1,615 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/di/service_locator.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/widgets/controls/app_button.dart';
+import 'package:quran_app/core/widgets/controls/app_chip.dart';
+import 'package:quran_app/core/widgets/controls/app_icon_button.dart';
+import 'package:quran_app/core/widgets/feedback/app_snack.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
+import 'package:quran_app/core/widgets/layout/app_page.dart';
+import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_bookmark.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_place.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/get_hadith_book.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/hadith_bookmark_cubit.dart';
-import 'package:quran_app/features/ahadith/presentation/cubit/hadith_nav_cubit.dart';
-import 'package:quran_app/features/ahadith/presentation/pages/widgets/hadith_view.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/hadith_page_cubit.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/hadith_places_cubit.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/hadith_text_size_cubit.dart';
+import 'package:quran_app/features/ahadith/presentation/utils/hadith_grades.dart';
+import 'package:quran_app/features/ahadith/presentation/utils/hadith_names.dart';
+import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/hadith_dock.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/hadith_scope.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/hadith_text.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/kitab_line.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/hadith_lines.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/step_button.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/text_size_panel.dart';
+import 'package:share_plus/share_plus.dart';
 
 class HadithPage extends StatelessWidget {
-  const HadithPage({super.key, required this.hadith, required this.bookSlug});
-  final Hadith hadith;
-  final String bookSlug;
+  const HadithPage({
+    super.key,
+    required this.args,
+    this.grades = showHadithGrades,
+  });
+
+  final HadithArgs args;
+  final bool grades;
+
+  @override
+  Widget build(BuildContext context) => HadithScope(
+    child: BlocProvider(
+      create: (_) => HadithPageCubit(
+        bookSlug: args.bookSlug,
+        book: sl<GetHadithBook>()(args.bookSlug),
+        getHadith: sl(),
+        number: args.number,
+        hadith: args.hadith,
+        grade: grades ? args.grade : null,
+      )..load(),
+      child: _Hadith(reading: args.reading, grades: grades),
+    ),
+  );
+}
+
+class _Hadith extends StatefulWidget {
+  const _Hadith({required this.reading, required this.grades});
+
+  final bool reading;
+  final bool grades;
+
+  @override
+  State<_Hadith> createState() => _HadithState();
+}
+
+class _HadithState extends State<_Hadith> {
+  static const _swipe = 300.0;
+
+  late final _cubit = context.read<HadithPageCubit>();
+  var _sizing = false;
+  var _translating = false;
+
+  HadithBook? get book => _cubit.book;
+
+  @override
+  void initState() {
+    super.initState();
+    _keepPlace(_cubit.state);
+  }
+
+  void _keepPlace(HadithPageState state) {
+    final entry = state.entry;
+    if (!widget.reading || entry == null) return;
+    context.read<HadithPlacesCubit>().keep(
+      HadithPlace(
+        bookSlug: _cubit.bookSlug,
+        kitabId: entry.kitabId,
+        number: entry.number,
+      ),
+    );
+  }
+
+  void _onSwipe(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    if (speed.abs() < _swipe) return;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    speed > 0 == rtl ? _cubit.goNext() : _cubit.goPrevious();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider.value(value: sl<HadithBookmarkCubit>()),
-        BlocProvider(
-          create: (_) => HadithNavCubit(
-            getNextHadith: sl(),
-            getPreviousHadith: sl(),
-            initial: hadith,
-            bookSlug: bookSlug,
+    final s = PendingS.of(context);
+    return PopScope(
+      canPop: !_sizing && !_translating,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) return;
+        setState(() => _sizing ? _sizing = false : _translating = false);
+      },
+      child: BlocConsumer<HadithPageCubit, HadithPageState>(
+        listenWhen: (before, now) => before.number != now.number,
+        listener: (_, state) => _keepPlace(state),
+        builder: (context, state) {
+          final entry = state.entry;
+          final kitab = entry == null ? null : book?.kitabOf(entry);
+          final entries = kitab == null
+              ? const <HadithEntry>[]
+              : book!.entriesOf(kitabId: kitab.id);
+          final index = entry == null ? -1 : entries.indexOf(entry);
+          final title = hadithBookTitle(context, _cubit.bookSlug);
+          return AppPage(
+            title: kitab == null ? title : kitabLabel(context, kitab),
+            subtitle: index < 0
+                ? null
+                : s.hadith_positionLine(
+                    title,
+                    digits(context, index + 1),
+                    digits(context, entries.length),
+                  ),
+            actions: [
+              AppIconButton(
+                AppIcons.list,
+                label: s.hadith_bookContents,
+                onPressed: () => openHadithContents(context, _cubit.bookSlug),
+              ),
+              AppIconButton(
+                AppIcons.textSize,
+                label: s.hadith_textSize,
+                onPressed: () => setState(() => _sizing = !_sizing),
+              ),
+            ],
+            bottom: _sizing
+                ? TextSizePanel(onClose: () => setState(() => _sizing = false))
+                : _bottom(state),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: _onSwipe,
+              child: _body(state, kitab, entries, index),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _body(
+    HadithPageState state,
+    Kitab? kitab,
+    List<HadithEntry> entries,
+    int index,
+  ) {
+    final grade = widget.grades ? state.entry?.grade : null;
+    final heading = _Heading(
+      number: state.entry?.number ?? state.number,
+      grade: grade == null ? null : gradeName(context, grade),
+    );
+    final line = index < 0 || kitab == null
+        ? null
+        : KitabLine(kitab: kitab, entries: entries, index: index);
+    final textLine = hadithLine(context);
+    final text = _Text(state: state, onRetry: _cubit.load);
+    final written = state.hadith?.arabicHadith.trim() ?? '';
+    final key = ValueKey(state.number);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final fixed =
+            (line == null ? 0 : 58) + scaler.scale(AppType.title.fontSize!) * 2;
+        if (box.maxHeight - fixed < 4 * textLine) {
+          return SingleChildScrollView(
+            key: key,
+            primary: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?line,
+                heading,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.gutter,
+                  ),
+                  child: text,
+                ),
+              ],
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?line,
+            heading,
+            Expanded(
+              child: written.isEmpty
+                  ? SingleChildScrollView(
+                      primary: false,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.gutter,
+                      ),
+                      child: text,
+                    )
+                  : HadithLines(written, key: key),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _bottom(HadithPageState state) {
+    final s = PendingS.of(context);
+    final hadith = state.hadith;
+    final english = hadith?.englishHadith.trim() ?? '';
+    final showsTranslation = _translating && english.isNotEmpty;
+    final dock = _Dock(
+      state: state,
+      actions: showsTranslation
+          ? null
+          : _Actions(
+              state: state,
+              onTranslate: english.isEmpty
+                  ? null
+                  : () => setState(() => _translating = true),
+            ),
+    );
+    if (!showsTranslation) return dock;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .45,
+          ),
+          child: LowerPanel(
+            title: s.hadith_translationTitle,
+            quietTitle: true,
+            last: false,
+            closeLabel: s.hadith_hideTranslation,
+            onClose: () => setState(() => _translating = false),
+            child: _Translation(
+              key: ValueKey(state.number),
+              narrator: hadith!.englishNarrator.trim(),
+              text: english,
+            ),
           ),
         ),
+        dock,
       ],
-      child: const HadithView(),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading({required this.number, required this.grade});
+
+  final String number;
+  final String? grade;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, 2),
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: AppText(
+              hadithLabel(context, number),
+              role: TextRole.title,
+              heading: true,
+            ),
+          ),
+        ),
+        if (grade case final grade?) AppTag(grade, outlined: true),
+      ],
+    ),
+  );
+}
+
+class _Text extends StatelessWidget {
+  const _Text({required this.state, required this.onRetry});
+
+  final HadithPageState state;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    if (state.hadith case final hadith?) {
+      return hadith.arabicHadith.trim().isEmpty
+          ? _Note(s.hadith_textMissing)
+          : HadithText(hadith.arabicHadith);
+    }
+    if (state.failure case final failure?) {
+      return Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Note(s.hadith_textUnavailable, cause: failure.message),
+            AppButton(
+              s.common_retry,
+              kind: AppButtonKind.outline,
+              onPressed: onRetry,
+            ),
+          ],
+        ),
+      );
+    }
+    return const HadithTextSkeleton(lines: 6);
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.title, {this.cause});
+
+  final String title;
+  final String? cause;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        AppText(title, role: TextRole.row),
+        if (cause case final cause?) AppText(cause, color: context.furqan.ink2),
+      ],
+    ),
+  );
+}
+
+class _Translation extends StatelessWidget {
+  const _Translation({super.key, required this.narrator, required this.text});
+
+  final String narrator;
+  final String text;
+
+  static final _arabic = RegExp('[\u0600-\u06FF]');
+
+  @override
+  Widget build(BuildContext context) {
+    final factor = context.select((HadithTextSizeCubit c) => c.state.factor);
+    final style = AppType.body
+        .scaled(17 / 16 * factor)
+        .copyWith(
+          color: context.furqan.ink,
+          fontFamilyFallback: [?AppType.hadith.fontFamily],
+        );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+      child: SizedBox(
+        width: double.infinity,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              if (narrator.isNotEmpty && !_arabic.hasMatch(narrator))
+                TextSpan(
+                  text: '$narrator\n',
+                  style: style.weight(FontWeight.w600),
+                ),
+              TextSpan(text: text),
+            ],
+          ),
+          locale: const Locale('en'),
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.left,
+          style: style,
+        ),
+      ),
+    );
+  }
+}
+
+class _Actions extends StatelessWidget {
+  const _Actions({required this.state, required this.onTranslate});
+
+  final HadithPageState state;
+  final VoidCallback? onTranslate;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    final hadith = state.hadith;
+    final written = hadith != null && hadith.arabicHadith.trim().isNotEmpty;
+    final bookmark = HadithBookmark(
+      bookSlug: context.read<HadithPageCubit>().bookSlug,
+      hadithNumber: state.entry?.number ?? hadith?.hadithNumber ?? state.number,
+    );
+    final saved = context.select(
+      (HadithBookmarkCubit cubit) => cubit.state.contains(bookmark),
+    );
+    return DockActions(
+      children: [
+        DockAction(
+          icon: AppIcons.language,
+          label: s.hadith_translation,
+          semanticsLabel: hadith != null && onTranslate == null
+              ? s.hadith_noTranslation
+              : null,
+          dimmed: onTranslate == null,
+          onTap: hadith == null
+              ? null
+              : onTranslate ??
+                    () => showAppSnack(context, s.hadith_noTranslation),
+        ),
+        DockAction(
+          icon: AppIcons.save,
+          label: saved ? s.hadith_savedWord : s.hadith_save,
+          semanticsLabel: s.hadith_save,
+          selected: saved,
+          onTap: () => _toggle(context, bookmark, saved: saved),
+        ),
+        DockAction(
+          icon: AppIcons.copy,
+          label: s.hadith_copy,
+          onTap: written ? () => _copy(context, hadith) : null,
+        ),
+        DockAction(
+          icon: AppIcons.share,
+          label: s.hadith_share,
+          onTap: written ? () => _share(context, hadith) : null,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _toggle(
+    BuildContext context,
+    HadithBookmark bookmark, {
+    required bool saved,
+  }) async {
+    final done = await context.read<HadithBookmarkCubit>().toggle(
+      bookmark,
+      hadith: state.hadith,
+    );
+    if (done || !context.mounted) return;
+    final s = PendingS.of(context);
+    showAppSnack(context, saved ? s.hadith_removeFailed : s.hadith_saveFailed);
+  }
+
+  String _words(BuildContext context, Hadith hadith) {
+    final cubit = context.read<HadithPageCubit>();
+    final entry = state.entry;
+    final grade = context.findAncestorWidgetOfExactType<HadithPage>()!.grades
+        ? entry?.grade
+        : null;
+    return sharedHadith(
+      context,
+      bookSlug: cubit.bookSlug,
+      hadith: hadith,
+      kitab: entry == null ? null : cubit.book?.kitabOf(entry),
+      grade: grade == null ? null : gradeName(context, grade),
+    );
+  }
+
+  Future<void> _copy(BuildContext context, Hadith hadith) async {
+    await Clipboard.setData(ClipboardData(text: _words(context, hadith)));
+    if (!context.mounted) return;
+    showAppSnack(context, PendingS.of(context).hadith_copied);
+  }
+
+  Future<void> _share(BuildContext context, Hadith hadith) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: _words(context, hadith), sharePositionOrigin: origin),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      showAppSnack(context, PendingS.of(context).hadith_shareFailed);
+    }
+  }
+}
+
+class _Dock extends StatelessWidget {
+  const _Dock({required this.state, required this.actions});
+
+  final HadithPageState state;
+  final Widget? actions;
+
+  static const _stackAt = 1.7;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<HadithPageCubit>();
+    Kitab? kitabAhead(HadithEntry? target) =>
+        target == null || target.kitabId == state.entry?.kitabId
+        ? null
+        : cubit.book?.kitabOf(target);
+    bool moving(HadithEntry? target) =>
+        target != null && state.movingTo == target;
+    final previous = StepButton(
+      isNext: false,
+      target: cubit.previous,
+      newKitab: kitabAhead(cubit.previous),
+      loading: moving(cubit.previous),
+      onTap: cubit.goPrevious,
+    );
+    final next = StepButton(
+      isNext: true,
+      target: cubit.next,
+      newKitab: kitabAhead(cubit.next),
+      loading: moving(cubit.next),
+      onTap: cubit.goNext,
+    );
+    final wide = MediaQuery.sizeOf(context).width >= AppSpace.wide;
+    final stacked =
+        !wide && MediaQuery.textScalerOf(context).scale(1) >= _stackAt;
+    return HadithDock(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          if (state.missed case (:final entry, :final failure))
+            _Missed(number: entry.number, failure: failure),
+          if (wide)
+            Row(
+              spacing: 8,
+              children: [
+                if (actions case final actions?)
+                  Expanded(flex: 3, child: actions),
+                Expanded(flex: 2, child: previous),
+                Expanded(flex: 2, child: next),
+              ],
+            )
+          else ...[
+            ?actions,
+            if (stacked)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [next, previous],
+              )
+            else
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    Expanded(child: previous),
+                    Expanded(child: next),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Missed extends StatelessWidget {
+  const _Missed({required this.number, required this.failure});
+
+  final String number;
+  final Failure failure;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
+                    s.hadith_oneFailed(firstNumber(context, number)),
+                    weight: FontWeight.w700,
+                  ),
+                  AppText(failure.message, role: TextRole.caption),
+                ],
+              ),
+            ),
+          ),
+          AppButton(
+            s.common_retry,
+            kind: AppButtonKind.text,
+            small: true,
+            onPressed: context.read<HadithPageCubit>().retryMove,
+          ),
+        ],
+      ),
     );
   }
 }

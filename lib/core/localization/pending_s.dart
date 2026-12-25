@@ -254,7 +254,7 @@ class PendingS {
   String surahDownload_progress(String percent) =>
       _ar ? 'جارٍ التنزيل $percent٪' : 'Downloading $percent%';
 
-  String head_juz(String juz) => _ar ? 'الجزء $juz' : 'Juzʼ $juz';
+  String head_juz(String juz) => _ar ? 'الجزء $juz' : 'Juz $juz';
   String foot_pageHizb(String page, String hizb) =>
       _ar ? 'صفحة $page · الحزب $hizb' : 'Page $page · hizb $hizb';
   String get foot_listen => _ar ? 'استماع' : 'Listen';
@@ -1437,4 +1437,537 @@ class PendingS {
   String get boot_deleteBody => _ar
       ? 'لا حاجة إليه لحل المشكلة.'
       : 'It is not needed to solve the problem.';
+  String get player_open => _ar ? 'فتح المشغّل' : 'Open the player';
+  String get player_minimize => _ar ? 'تصغير المشغّل' : 'Minimise the player';
+  String player_place(String surah, String ayah, String count) =>
+      _ar ? '$surah، الآية $ayah من $count' : '$surah, ayah $ayah of $count';
+  String player_openPage(String page) =>
+      _ar ? 'فتح صفحة $page عند الآية' : 'Open page $page at the ayah';
+  String player_fromAyahToEnd(String ayah) => _ar
+      ? 'من الآية $ayah إلى نهاية السورة'
+      : 'From ayah $ayah to the end of the surah';
+  String player_fromAyahTo(String from, String to) =>
+      _ar ? 'من الآية $from إلى الآية $to' : 'From ayah $from to ayah $to';
+  String player_fromPlaceTo(String from, String to) =>
+      _ar ? 'من $from إلى $to' : 'From $from to $to';
+  String get player_toSurahEnd =>
+      _ar ? 'حتى نهاية السورة' : 'To the end of the surah';
+  String get player_toPageEnd =>
+      _ar ? 'حتى نهاية الصفحة' : 'To the end of the page';
+  String player_toAyah(String ayah) =>
+      _ar ? 'حتى الآية $ayah' : 'To ayah $ayah';
+  String player_toPlace(String place) => _ar ? 'حتى $place' : 'To $place';
+  String get player_start => _ar ? 'بدء الاستماع' : 'Start listening';
+  String player_fetching(String ayah) =>
+      _ar ? 'جارٍ تحميل الآية $ayah' : 'Fetching ayah $ayah';
+  String get player_slow => _ar
+      ? 'الاتصال بطيء، والتحميل مستمر'
+      : 'The connection is slow, and fetching goes on';
+  String player_failed(String ayah) =>
+      _ar ? 'تعذّر تشغيل الآية $ayah' : 'Ayah $ayah could not be played';
+  String get player_offline =>
+      _ar ? 'لا يوجد اتصال بالإنترنت.' : 'There is no internet connection.';
+  String get player_offlineHint => _ar
+      ? 'الآيات المنزّلة تعمل دون اتصال.'
+      : 'Downloaded ayat work without a connection.';
+  String player_nextFailed(String ayah) => _ar
+      ? 'تعذّر تحميل الآية $ayah حتى الآن'
+      : 'Ayah $ayah could not be fetched so far';
+  String player_stoppedAdhan(String prayer) => _ar
+      ? 'توقّفت التلاوة لأذان $prayer، والمتابعة من الموضع نفسه'
+      : 'Recitation stopped for the $prayer adhan and continues from the same point';
+  String get player_stoppedCall => _ar
+      ? 'توقّفت التلاوة لورود مكالمة، والمتابعة من الموضع نفسه'
+      : 'Recitation stopped for a call and continues from the same point';
+  String get player_stoppedSound => _ar
+      ? 'توقّفت التلاوة لبدء صوت آخر'
+      : 'Recitation stopped because another sound started';
+  String get player_stoppedHeadphones => _ar
+      ? 'توقّفت التلاوة لفصل السمّاعة'
+      : 'Recitation stopped because the headphones were removed';
+  String get player_stoppedTimer => _ar
+      ? 'توقّفت التلاوة لانتهاء المؤقّت'
+      : 'Recitation stopped because the timer ended';
+  String get player_continue =>
+      _ar ? 'متابعة التلاوة' : 'Continue the recitation';
+  String player_ayahTime(String count, String total) =>
+      _ar ? 'المرة $count من $total' : 'Time $count of $total';
+  String player_ayahTimeEndless(String count) =>
+      _ar ? 'المرة $count، بلا توقف' : 'Time $count, endless';
+  String player_passageTime(String count, String total) =>
+      _ar ? 'المقطع: المرة $count من $total' : 'Passage: time $count of $total';
+  String player_passageTimeEndless(String count) =>
+      _ar ? 'المقطع: المرة $count، بلا توقف' : 'Passage: time $count, endless';
+  String get player_repeatWait => _ar ? 'مهلة للترديد' : 'Pause to repeat';
+  String player_sleepAt(String time) => _ar
+      ? 'تتوقف التلاوة عند $time، بعد اكتمال الآية'
+      : 'Recitation stops at $time, after the ayah is complete';
+  String get player_sleepAtSurahEnd => _ar
+      ? 'تتوقف التلاوة عند نهاية السورة'
+      : 'Recitation stops at the end of the surah';
+  String player_basmala(String ayah) =>
+      _ar ? 'البسملة، ثم الآية $ayah' : 'Basmala, then ayah $ayah';
+  String get player_sleepTimer => _ar ? 'مؤقّت النوم' : 'Sleep timer';
+  String get player_noTimer => _ar ? 'بلا مؤقّت' : 'No timer';
+  String get player_oneHour => _ar ? 'ساعة واحدة' : 'One hour';
+  String get player_surahEnd => _ar ? 'نهاية السورة' : 'End of the surah';
+  String get player_reciter => _ar ? 'القارئ' : 'Reciter';
+  String get player_speed => _ar ? 'السرعة' : 'Speed';
+  String player_speedValue(String speed) =>
+      _ar ? 'السرعة $speed' : 'Speed $speed';
+  String get player_speedNote => _ar
+      ? 'تبقى السرعة المختارة للتلاوات التالية.'
+      : 'The chosen speed stays for later recitations.';
+  String get player_once => _ar ? 'مرة واحدة' : 'Once';
+  String get player_endless => _ar ? 'بلا توقف' : 'Endless';
+  String player_repeatAyah(String times) =>
+      _ar ? 'الآية $times' : 'Ayah $times';
+  String player_repeatPassage(String times) =>
+      _ar ? 'المقطع $times' : 'Passage $times';
+  String player_repeatBoth(String ayah, String passage) =>
+      _ar ? 'الآية $ayah، المقطع $passage' : 'Ayah $ayah, passage $passage';
+  String get player_backToOptions =>
+      _ar ? 'رجوع إلى خيارات المشغّل' : 'Back to the player options';
+  String get player_chooseOnPage =>
+      _ar ? 'التحديد على الصفحة' : 'Choose on the page';
+  String get player_from => _ar ? 'من الآية' : 'From ayah';
+  String get player_to => _ar ? 'إلى الآية' : 'To ayah';
+  String get player_wholeSurah => _ar ? 'السورة كلها' : 'Whole surah';
+  String get player_wholePage => _ar ? 'الصفحة كلها' : 'Whole page';
+  String get player_passageStart =>
+      _ar ? 'بداية المقطع' : 'Start of the passage';
+  String get player_passageEnd => _ar ? 'نهاية المقطع' : 'End of the passage';
+  String player_less(String what) => _ar ? '$what، إنقاص' : '$what, decrease';
+  String player_more(String what) => _ar ? '$what، زيادة' : '$what, increase';
+  String player_type(String what, String value) =>
+      _ar ? '$what، $value، إدخال رقم' : '$what, $value, type a number';
+  String get player_endlessNone => _ar ? 'لا' : 'No';
+  String get player_endlessAyah => _ar ? 'الآية' : 'Ayah';
+  String get player_endlessPassage => _ar ? 'المقطع' : 'Passage';
+  String get player_gapTitle =>
+      _ar ? 'مهلة للترديد بعد كل مرة' : 'Pause to repeat after each time';
+  String get player_gapNone => _ar ? 'بلا مهلة' : 'No pause';
+  String get player_gapAyah => _ar ? 'بقدر الآية' : 'As long as the ayah';
+  String player_total(String ayat, String recitations) =>
+      _ar ? '$ayat، $recitations في المجموع' : '$ayat, $recitations in total';
+  String player_totalEndlessPassage(String ayat) => _ar
+      ? '$ayat، والمقطع يتكرر حتى إنهاء التلاوة'
+      : '$ayat, and the passage repeats until the recitation is ended';
+  String player_totalEndlessAyah(String ayat) => _ar
+      ? '$ayat، والآية تتكرر حتى إنهاء التلاوة'
+      : '$ayat, and the ayah repeats until the recitation is ended';
+  String get player_crossing => _ar
+      ? 'مقطع من سورتين: طرفاه ثابتان، ويمكن تغيير عدد المرات.'
+      : 'A passage across surahs: its ends are fixed, and the counts can change.';
+  String player_passageAt(String from, String to, String ayah) => _ar
+      ? 'المقطع من $from إلى $to، والتلاوة عند الآية $ayah'
+      : 'Passage from $from to $to, reciting ayah $ayah';
+  String player_ayahText(String ayah, String surah) => _ar
+      ? 'نص الآية $ayah من سورة $surah'
+      : 'Text of ayah $ayah of Surah $surah';
+  String get player_downloaded =>
+      _ar ? 'منزّلة للاستماع دون اتصال' : 'Downloaded for listening offline';
+  String get player_downloadFailed =>
+      _ar ? 'تعذّر تنزيل السورة' : 'The surah could not be downloaded';
+  String player_deleteTitle(String surah) =>
+      _ar ? 'حذف تنزيل سورة $surah؟' : 'Delete the download of $surah?';
+  String player_deleteBody(String reciter) => _ar
+      ? 'تُحذف تلاوة $reciter من الهاتف. الاستماع إليها بعد ذلك يحتاج إلى الإنترنت.'
+      : 'The recitation by $reciter is deleted from the phone. Listening to it afterwards needs the internet.';
+  String player_downloadFailedNamed(String surah) =>
+      _ar ? 'تعذّر تنزيل سورة $surah' : 'Surah $surah could not be downloaded';
+  String get recitations_note => _ar
+      ? 'يستمر التنزيل ما دام التطبيق مفتوحًا، وما اكتمل منه يبقى.'
+      : 'Downloads continue while the app is open, and what is complete stays.';
+  String get recitations_download => _ar ? 'تنزيل' : 'Download';
+  String get recitations_delete => _ar ? 'حذف' : 'Delete';
+  String recitations_progress(String percent) =>
+      _ar ? 'جارٍ التنزيل، $percent٪' : 'Downloading, $percent%';
+  String get recitations_downloaded => _ar
+      ? 'منزّلة، تُسمع دون اتصال'
+      : 'Downloaded, plays without a connection';
+  String get recitations_failedOffline =>
+      _ar ? 'تعذّر لعدم الاتصال بالإنترنت' : 'Failed: no internet connection';
+  String recitations_failed(String cause) =>
+      _ar ? 'تعذّر التنزيل. $cause' : 'Download failed. $cause';
+  String recitations_downloadSurah(String surah) =>
+      _ar ? 'تنزيل سورة $surah' : 'Download surah $surah';
+  String recitations_cancelSurah(String surah) =>
+      _ar ? 'إلغاء تنزيل سورة $surah' : 'Cancel the download of surah $surah';
+  String recitations_deleteSurah(String surah) =>
+      _ar ? 'حذف تنزيل سورة $surah' : 'Delete the download of surah $surah';
+  String recitations_retrySurah(String surah) => _ar
+      ? 'إعادة المحاولة، تنزيل سورة $surah'
+      : 'Try again, download surah $surah';
+  String get recitations_none =>
+      _ar ? 'لا سور منزّلة بصوته' : 'No surahs downloaded in this voice';
+  String get recitations_two =>
+      _ar ? 'سورتان منزّلتان بصوته' : '2 surahs downloaded in this voice';
+  String recitations_count(String surahs) =>
+      _ar ? '$surahs منزّلة بصوته' : '$surahs downloaded in this voice';
+  String get recitations_noMatch =>
+      _ar ? 'لا توجد سورة بهذا الاسم' : 'No surah has this name';
+  String reciters_subtitle(String people, String voices) => _ar
+      ? '$people قارئًا، $voices تلاوة'
+      : '$people reciters, $voices recitations';
+  String get reciters_current => _ar ? 'القارئ الحالي' : 'Current reciter';
+  String get reciters_several => _ar ? 'أكثر من أسلوب' : 'More than one style';
+  String get reciters_single => _ar ? 'أسلوب واحد' : 'One style';
+  String reciters_restart(String ayah) => _ar
+      ? 'عند اختيار قارئ آخر تُعاد الآية $ayah من أولها بصوته.'
+      : 'Choosing another reciter starts ayah $ayah again from its beginning.';
+  String reciters_downloaded(String surah) =>
+      _ar ? 'سورة $surah منزّلة' : 'Surah $surah is downloaded';
+  String reciters_notDownloaded(String surah) => _ar
+      ? 'سورة $surah غير منزّلة بصوته'
+      : 'Surah $surah is not downloaded in this voice';
+  String get reciters_offline =>
+      _ar ? 'تعمل دون اتصال' : 'Work without a connection';
+  String get set_title => _ar ? 'الإعدادات' : 'Settings';
+  String get set_groupView => _ar ? 'العرض' : 'View';
+  String get set_groupPrayer => _ar ? 'الصلاة' : 'Prayer';
+  String get set_groupReading =>
+      _ar ? 'القراءة والاستماع' : 'Reading and listening';
+  String get set_groupApp => _ar ? 'التطبيق' : 'App';
+  String get set_appearance => _ar ? 'المظهر' : 'Appearance';
+  String get set_timeFormat => _ar ? 'صيغة الوقت' : 'Time format';
+  String get set_hours12 => _ar ? '١٢ ساعة' : '12 hours';
+  String get set_hours24 => _ar ? '٢٤ ساعة' : '24 hours';
+  String get set_arabic => _ar ? 'العربية' : 'العربية';
+  String get set_english => _ar ? 'English' : 'English';
+  String get set_alerts => _ar ? 'الأذان والتذكيرات' : 'Adhan and reminders';
+  String set_alertsWorking(String prayers) =>
+      _ar ? '$prayers، التنبيهات تعمل' : '$prayers, alerts working';
+  String get set_method => _ar ? 'حساب المواقيت' : 'Prayer time calculation';
+  String set_methodAuto(String method) =>
+      _ar ? '$method، تلقائي' : '$method, automatic';
+  String get set_methodWaits =>
+      _ar ? 'تلقائي، بعد تحديد الموقع' : 'Automatic, once the location is set';
+  String get set_reciter => _ar ? 'القارئ' : 'Reciter';
+  String get set_mushafDisplay => _ar ? 'عرض المصحف' : 'Mushaf display';
+  String set_paperValue(String paper) => _ar ? 'ورق $paper' : '$paper paper';
+  String get set_haptics => _ar ? 'الاهتزاز' : 'Haptics';
+  String get set_storage =>
+      _ar ? 'التنزيلات والمساحة' : 'Downloads and storage';
+  String get set_about => _ar ? 'عن التطبيق' : 'About';
+  String set_version(String version) =>
+      _ar ? 'الإصدار $version' : 'Version $version';
+  String get look_autoSub => _ar ? 'يتبع الهاتف' : 'Follows the phone';
+  String get look_lightSub => _ar ? 'حبر على ورق أبيض' : 'Ink on white paper';
+  String get look_darkSub => _ar ? 'للقراءة ليلًا' : 'For reading at night';
+  String get look_paper => _ar ? 'ورقي' : 'Paper';
+  String get look_paperSub => _ar ? 'ورق دافئ' : 'Warm paper';
+  String get look_mushafPaper => _ar ? 'ورق المصحف' : 'Mushaf paper';
+  String get look_mushafPaperSub => _ar
+      ? 'يتبع المظهر، ويمكن اختيار لون آخر'
+      : 'Follows the theme; another colour can be chosen';
+  String get alerts_statusUnknown => _ar
+      ? 'تعذّرت قراءة حالة التنبيهات'
+      : 'The state of the alerts could not be read';
+  String get alerts_statusNoTimes => _ar
+      ? 'لا مواقيت محفوظة، فلا تنبيهات مجدولة'
+      : 'No saved times, so no alerts are scheduled';
+  String get alerts_syncFailed =>
+      _ar ? 'تعذّر تحديث التنبيهات' : 'The alerts could not be updated';
+  String get alerts_withJumuah => _ar ? 'والجمعة' : 'And Jumu’ah';
+  String alerts_reminderBefore(String minutes) =>
+      _ar ? 'تذكير قبل الصلاة $minutes' : 'Reminder $minutes before';
+  String get alerts_followsSilent =>
+      _ar ? 'يتبع الصوت وضع الهاتف الصامت.' : 'Sound follows silent mode.';
+  String alerts_followsSilentOne(String prayers) => _ar
+      ? 'يتبع الصوت وضع الهاتف الصامت، إلا $prayers: يرن حتى في الوضع الصامت.'
+      : 'Sound follows silent mode, except $prayers, which rings even in silent mode.';
+  String alerts_followsSilentMany(String prayers) => _ar
+      ? 'يتبع الصوت وضع الهاتف الصامت، إلا $prayers: ترن حتى في الوضع الصامت.'
+      : 'Sound follows silent mode, except $prayers, which ring even in silent mode.';
+  String get alerts_ringsAll => _ar
+      ? 'ترن الصلوات كلها حتى في الوضع الصامت.'
+      : 'Every prayer rings even in silent mode.';
+  String get alerts_strip => _ar ? 'شريط المواقيت' : 'Prayer strip';
+  String get state_ok => _ar ? 'التنبيهات تعمل' : 'Alerts are working';
+  String get state_mayBeLate =>
+      _ar ? 'قد يتأخر الأذان' : 'The adhan may be late';
+  String get state_wontArrive =>
+      _ar ? 'لن يصل الأذان' : 'The adhan will not arrive';
+  String get state_stopped => _ar ? 'توقّفت التنبيهات' : 'Alerts have stopped';
+  String get state_needsFix =>
+      _ar ? 'إعداد يحتاج إلى إجراء' : 'A setting needs action';
+  String get state_okBody => _ar
+      ? 'مجدولة ولو لم يُفتح التطبيق، وكل فتح يمدّدها.'
+      : 'Scheduled even if the app is not opened, and each opening extends them.';
+  String state_okBodyIos(String days) => _ar
+      ? 'على iPhone لا تتجدّد إلا بفتح التطبيق، وكل فتح يجدّدها $days.'
+      : 'On iPhone they renew only when the app is opened, and each opening renews them for $days.';
+  String get state_fixOne => _ar
+      ? 'إعداد في الهاتف يحتاج إلى تغيير. التنبيهات ما زالت مجدولة، ولم يُفقد شيء.'
+      : 'One setting on the phone needs a change. The alerts are still scheduled and nothing is lost.';
+  String get state_fixTwo => _ar
+      ? 'إعدادان في الهاتف يحتاجان إلى تغيير. التنبيهات ما زالت مجدولة، ولم يُفقد شيء.'
+      : 'Two settings on the phone need a change. The alerts are still scheduled and nothing is lost.';
+  String get state_fixMany => _ar
+      ? 'إعدادات في الهاتف تحتاج إلى تغيير. التنبيهات ما زالت مجدولة، ولم يُفقد شيء.'
+      : 'Settings on the phone need a change. The alerts are still scheduled and nothing is lost.';
+  String get state_offBody => _ar
+      ? 'اختيارات التنبيه محفوظة، وتعمل بعد السماح بالإشعارات.'
+      : 'The alert choices are saved, and work once notifications are allowed.';
+  String state_step(String step, String count) =>
+      _ar ? 'الخطوة $step من $count' : 'Step $step of $count';
+  String get state_exactWhy => _ar
+      ? 'غير مسموحة، فقد يصل الأذان بعد دخول الوقت بدقائق.'
+      : 'Not allowed, so the adhan may come minutes after the prayer time.';
+  String get state_exactHow => _ar
+      ? 'في شاشة الهاتف: تفعيل السماح أمام «الفرقان»، ثم الرجوع.'
+      : 'On the phone’s screen: turn on the permission beside “Al-Furqan”, then come back.';
+  String get state_batteryWhy => _ar
+      ? 'مقيّد، فقد يوقف الهاتف التنبيه بعد إغلاق التطبيق.'
+      : 'Restricted, so the phone may stop the alert after the app is closed.';
+  String get state_batteryHow =>
+      _ar ? 'يلزم اختيار «بدون قيود».' : '“Unrestricted” has to be chosen.';
+  String get state_notificationsWhy => _ar
+      ? 'الإشعارات غير مسموحة، فلن يصل الأذان.'
+      : 'Notifications are not allowed, so the adhan will not arrive.';
+  String state_blockedTitle(String name) =>
+      _ar ? 'تنبيه «$name» محجوب' : 'The “$name” alert is blocked';
+  String state_blockedWhy(String name) => _ar
+      ? 'تنبيه «$name» محجوب في إعدادات الهاتف.'
+      : 'The “$name” alert is blocked in the phone’s settings.';
+  String state_blockedHow(String name) => _ar
+      ? 'في شاشة الهاتف: تفعيل «$name» من فئات الإشعارات، ثم الرجوع.'
+      : 'On the phone’s screen: turn on “$name” in the notification categories, then come back.';
+  String get state_categoryAdhan => _ar ? 'الأذان' : 'Adhan';
+  String get state_categoryTone => _ar ? 'نغمة الصلاة' : 'Prayer tone';
+  String get state_categoryVibrate =>
+      _ar ? 'اهتزاز وقت الصلاة' : 'Prayer vibration';
+  String get state_categorySilent => _ar ? 'تنبيه بلا صوت' : 'Silent alert';
+  String get state_noTimesTitle => _ar ? 'لا مواقيت محفوظة' : 'No saved times';
+  String get state_noTimesWhy => _ar
+      ? 'لا مواقيت محفوظة. يلزم تحديد الموقع.'
+      : 'No saved times. The location has to be set.';
+  String get state_ended =>
+      _ar ? 'انتهت التنبيهات المجدولة' : 'The scheduled alerts have ended';
+  String get state_endedWhy => _ar
+      ? 'فتح التطبيق يجدّدها. إذا بقيت هذه الرسالة، يلزم تحديث المواقيت.'
+      : 'Opening the app renews them. If this message stays, the times have to be updated.';
+  String get state_updateTimes => _ar ? 'تحديث المواقيت' : 'Update the times';
+  String get state_next => _ar ? 'التنبيه التالي' : 'Next alert';
+  String state_nextTomorrow(String prayer, String time) =>
+      _ar ? '$prayer غدًا $time' : '$prayer tomorrow $time';
+  String get state_works => _ar ? 'يعمل' : 'Works';
+  String get state_battery => _ar ? 'البطارية' : 'Battery';
+  String get state_silentRow =>
+      _ar ? 'الوضع الصامت وعدم الإزعاج' : 'Silent mode and Do Not Disturb';
+  String get state_silentRowSub => _ar
+      ? 'لا يفحصهما التطبيق، ويتبعهما الصوت'
+      : 'The app does not check these; the sound follows them';
+  String state_silentRowExcept(String prayers) => _ar
+      ? 'لا يفحصهما التطبيق، ويتبعهما الصوت إلا في $prayers'
+      : 'The app does not check these; the sound follows them except for $prayers';
+  String get state_iosClip => _ar
+      ? 'مقطع قصير، ٢٦ ثانية، حسب حدود iPhone'
+      : 'A short clip of 26 seconds, within iPhone’s limit';
+  String get state_iosSilent =>
+      _ar ? 'زر الصامت والتركيز' : 'Mute switch and Focus';
+  String get state_iosSilentSub => _ar
+      ? 'لا يفحصهما التطبيق، وقد يمنعان الصوت أو الإشعار'
+      : 'The app does not check these; they may stop the sound or the alert';
+  String get state_byHand => _ar
+      ? 'لا يستطيع التطبيق قراءة هذه الإعدادات، فيكفي تأكيدها باليد مرة واحدة.'
+      : 'The app cannot read these settings; confirming them by hand once is enough.';
+  String get state_autostart => _ar ? 'التشغيل التلقائي' : 'Autostart';
+  String get state_powerSaving => _ar ? 'توفير البطارية' : 'Battery saver';
+  String get state_powerSavingSub => _ar
+      ? 'اختيار «بدون قيود» لمنع تأخير الأذان.'
+      : 'Choose “No restrictions” so the adhan is not delayed.';
+  String get state_lockSub => _ar
+      ? 'بسحب بطاقته إلى الأسفل حتى يظهر القفل.'
+      : 'Pull its card down until the lock appears.';
+  String get state_confirmed => _ar ? 'مؤكَّد باليد' : 'Confirmed by hand';
+  String get state_notConfirmed => _ar ? 'لم يُؤكَّد بعد' : 'Not confirmed yet';
+  String get state_open => _ar ? 'فتح' : 'Open';
+  String state_openNamed(String name) =>
+      _ar ? 'فتح إعداد $name' : 'Open the $name setting';
+  String get state_openFailed => _ar
+      ? 'تعذّر فتح الإعداد. مكانه: إعدادات الهاتف، التطبيقات، الفرقان.'
+      : 'The setting could not be opened. It is in the phone’s settings, Apps, Al-Furqan.';
+  String get state_test => _ar ? 'تجربة الأذان' : 'Test the adhan';
+  String get test_soundOf => _ar ? 'صوت صلاة' : 'Sound of';
+  String get test_group =>
+      _ar ? 'الصلاة التي يُجرَّب صوتها' : 'The prayer whose sound is tested';
+  String test_arrives(String sound, String time) =>
+      _ar ? '$sound، يصل $time' : '$sound, arrives $time';
+  String get test_playing =>
+      _ar ? 'الأذان يعمل الآن' : 'The adhan is playing now';
+  String get test_arrived => _ar ? 'وصل التنبيه' : 'The alert arrived';
+  String get test_again => _ar ? 'إعادة التجربة' : 'Test again';
+  String get test_cancel => _ar ? 'إلغاء التجربة' : 'Cancel the test';
+  String get test_cancelled =>
+      _ar ? 'أُلغيت التجربة' : 'The test was cancelled';
+  String get test_stop => _ar ? 'إيقاف' : 'Stop';
+  String get test_blocked => _ar
+      ? 'لن يعمل الأذان: الإشعارات غير مسموحة.'
+      : 'The adhan will not sound: notifications are not allowed.';
+  String get test_exact => _ar
+      ? 'المنبهات الدقيقة غير مسموحة، فقد يتأخر الأذان.'
+      : 'Exact alarms are not allowed, so the adhan may be late.';
+  String get test_failed => _ar
+      ? 'تعذّر جدولة الأذان التجريبي'
+      : 'The test adhan could not be scheduled';
+  String get test_clip => _ar ? 'مقطع من الأذان' : 'A clip of the adhan';
+  String get test_noSound =>
+      _ar ? 'إذا لم يُسمع الصوت' : 'If no sound is heard';
+  String get test_tipSilent => _ar
+      ? 'الهاتف على الوضع الصامت، والصوت يتبعه ما لم يُفعَّل «يرن حتى في الوضع الصامت».'
+      : 'The phone is on silent, and the sound follows it unless “Rings in silent mode” is on.';
+  String get test_tipVolume =>
+      _ar ? 'مستوى صوت الإشعارات منخفض.' : 'The notification volume is low.';
+  String get test_tipDnd =>
+      _ar ? '«عدم الإزعاج» مفعّل في الهاتف.' : '“Do Not Disturb” is on.';
+  String get method_asr => _ar ? 'مذهب العصر' : 'Asr school';
+  String get method_asrShafi =>
+      _ar ? 'الشافعي والمالكي والحنبلي' : 'Shafi’i, Maliki and Hanbali';
+  String get method_asrDefault => _ar ? 'الافتراضي' : 'Default';
+  String get method_asrHanafi => _ar ? 'الحنفي' : 'Hanafi';
+  String get method_asrHanafiSub => _ar
+      ? 'يدخل العصر في وقت متأخر عن الافتراضي'
+      : 'Asr begins later than the default';
+  String get method_group => _ar ? 'طريقة الحساب' : 'Calculation method';
+  String get method_auto => _ar ? 'تلقائي' : 'Automatic';
+  String method_autoWhy(String country) => _ar
+      ? 'اختيرت لأن الموقع في $country، وتتغيّر بتغيّر البلد.'
+      : 'Chosen because the location is in $country; it changes with the country.';
+  String get method_autoFallback => _ar
+      ? 'لعدم وجود طريقة خاصة بالبلد'
+      : 'Because the country has no method of its own';
+  String get method_autoWaits =>
+      _ar ? 'تُختار بعد تحديد الموقع' : 'Chosen once the location is set';
+  String get method_other => _ar ? 'طريقة أخرى' : 'Another method';
+  String get method_note => _ar
+      ? 'يحتاج التغيير إلى الاتصال بالإنترنت لتحميل المواقيت الجديدة، وتبقى المواقيت الحالية حتى يكتمل.'
+      : 'A change needs a connection to load the new times; the current ones stay until it finishes.';
+  String get method_pending => _ar ? 'لم تُحدَّث بعد' : 'Not updated yet';
+  String get method_offline => _ar
+      ? 'تُطبَّق الطريقة عند الاتصال بالإنترنت'
+      : 'The method is applied when there is a connection';
+  String get method_makkah => _ar ? 'مكة المكرمة' : 'Makkah';
+  String get method_karachi => _ar ? 'كراتشي' : 'Karachi';
+  String get method_tehran => _ar ? 'طهران' : 'Tehran';
+  String get method_diyanet => _ar ? 'ديانت' : 'Diyanet';
+  String get method_ummAlQura => _ar ? 'أم القرى' : 'Umm al-Qura';
+  String get method_karachiName =>
+      _ar ? 'جامعة العلوم الإسلامية' : 'University of Islamic Sciences';
+  String get method_tehranName =>
+      _ar ? 'معهد الجيوفيزياء' : 'Institute of Geophysics';
+  String get method_turkeyName => _ar ? 'تركيا' : 'Turkey';
+  String get strip_showSub => _ar
+      ? 'إشعار ثابت بصلوات اليوم'
+      : 'A fixed notification with today’s prayers';
+  String get strip_wide => _ar ? 'عرض موسّع' : 'Expanded view';
+  String get strip_wideSub => _ar
+      ? 'يضيف التاريخ والصلاة التالية'
+      : 'Adds the date and the next prayer';
+  String get strip_timer => _ar ? 'العدّاد' : 'Countdown';
+  String get strip_timerSub =>
+      _ar ? 'أرقامه بلغة الهاتف' : 'Its digits follow the phone language';
+  String get strip_look =>
+      _ar ? 'لون مساحة الأوقات' : 'Colour of the times area';
+  String get strip_lookSystem =>
+      _ar ? 'تلقائي مع النظام' : 'Automatic with the system';
+  String get strip_lookNote => _ar
+      ? 'يبقى رأس الإشعار بلون النظام. إذا أُزيل الشريط بالسحب، يعود عند الصلاة التالية.'
+      : 'The notification’s header keeps the system colour. If the strip is swiped away, it returns at the next prayer.';
+  String get strip_preview => _ar
+      ? 'معاينة الشريط في لوحة الإشعارات'
+      : 'Preview of the strip in the notification shade';
+  String get strip_off => _ar ? 'الشريط متوقف' : 'The strip is off';
+  String get strip_notShown => _ar
+      ? 'الشريط مفعّل ولا يظهر لأن الإشعارات غير مسموحة'
+      : 'The strip is on but does not show because notifications are not allowed';
+  String get strip_sample => _ar
+      ? 'مثال، تظهر المواقيت بعد تحديد الموقع'
+      : 'An example; the times show once the location is set';
+  String strip_nextLine(String prayer, String time) =>
+      _ar ? 'التالية: $prayer $time' : 'Next: $prayer $time';
+  String get strip_appName => _ar ? 'الفرقان' : 'Al-Furqan';
+  String get storage_used => _ar ? 'المساحة المستخدمة' : 'Space used';
+  String get storage_note => _ar
+      ? 'المصحف والأذكار داخل التطبيق، ولا يحتاجان إلى تنزيل.'
+      : 'The mushaf and adhkar are inside the app and need no download.';
+  String get storage_recitations => _ar ? 'التلاوات' : 'Recitations';
+  String get storage_books => _ar ? 'كتب الحديث' : 'Hadith books';
+  String get storage_tafsir => _ar ? 'التفسير الميسر' : 'Tafsir al-Muyassar';
+  String get storage_tafsirSub =>
+      _ar ? 'ما فُتح أثناء القراءة' : 'What was opened while reading';
+  String storage_surah(String name) => _ar ? 'سورة $name' : 'Surah $name';
+  String storage_deleteSurah(String name) =>
+      _ar ? 'حذف تلاوة سورة $name' : 'Delete the recitation of Surah $name';
+  String storage_askSurah(String name) =>
+      _ar ? 'حذف تلاوة سورة $name؟' : 'Delete the recitation of Surah $name?';
+  String storage_askAgain(String size) => _ar
+      ? '$size، ويمكن تنزيلها من جديد.'
+      : '$size. It can be downloaded again.';
+  String storage_deletedSurah(String name) => _ar
+      ? 'حُذفت تلاوة سورة $name'
+      : 'The recitation of Surah $name was deleted';
+  String get storage_deleteFailed =>
+      _ar ? 'تعذّر الحذف' : 'The deletion failed';
+  String get storage_cached =>
+      _ar ? 'آيات محفوظة أثناء الاستماع' : 'Ayat kept while listening';
+  String get storage_empty => _ar ? 'لا تنزيلات بعد' : 'No downloads yet';
+  String storage_deleteBook(String name) => _ar ? 'حذف $name' : 'Delete $name';
+  String storage_askBook(String name) => _ar ? 'حذف $name؟' : 'Delete $name?';
+  String storage_deletedBook(String name) =>
+      _ar ? 'حُذف $name' : '$name was deleted';
+  String get storage_bookWhole => _ar ? 'كامل' : 'Complete';
+  String get storage_bookPart => _ar ? 'جزء منه' : 'Part of it';
+  String get storage_askTafsir =>
+      _ar ? 'حذف نص التفسير المحفوظ؟' : 'Delete the saved tafsir text?';
+  String get storage_deletedTafsir =>
+      _ar ? 'حُذف نص التفسير المحفوظ' : 'The saved tafsir text was deleted';
+  String get storage_askCached => _ar
+      ? 'حذف الآيات المحفوظة أثناء الاستماع؟'
+      : 'Delete the ayat kept while listening?';
+  String get storage_deletedCached => _ar
+      ? 'حُذفت الآيات المحفوظة أثناء الاستماع'
+      : 'The ayat kept while listening were deleted';
+  String storage_kb(String size) => _ar ? '$size كيلوبايت' : '$size KB';
+  String storage_mb(String size) => _ar ? '$size ميغابايت' : '$size MB';
+  String get storage_mbOne => _ar ? 'ميغابايت واحد' : '1 MB';
+  String get storage_mbTwo => _ar ? 'ميغابايتان' : '2 MB';
+  String storage_gb(String size) => _ar ? '$size غيغابايت' : '$size GB';
+  String get about_sources => _ar ? 'المصادر' : 'Sources';
+  String get about_pages => _ar ? 'صفحات المصحف' : 'Mushaf pages';
+  String get about_pagesFrom => _ar
+      ? 'مصحف المدينة، مجمع الملك فهد'
+      : 'Madinah Mushaf, King Fahd Complex';
+  String get about_tafsirFrom => _ar
+      ? 'مجمع الملك فهد، عبر alquran.cloud'
+      : 'King Fahd Complex, through alquran.cloud';
+  String get about_recitationsFrom => _ar
+      ? 'everyayah، عبر quranicaudio.com'
+      : 'everyayah, through quranicaudio.com';
+  String get about_times => _ar ? 'المواقيت' : 'Prayer times';
+  String get about_cities => _ar ? 'أسماء المدن' : 'City names';
+  String get about_cityList => _ar ? 'قائمة المدن' : 'City list';
+  String get about_cityListFrom =>
+      _ar ? 'GeoNames، رخصة CC BY 4.0' : 'GeoNames, CC BY 4.0';
+  String get about_privacy => _ar ? 'الخصوصية' : 'Privacy';
+  String get about_privacyBody => _ar
+      ? 'لا حساب ولا إعلانات. لجلب المواقيت واسم المدينة يُرسل موقع مقرّب إلى نحو كيلومتر إلى aladhan.com وOpenStreetMap. ويبقى الموقع الدقيق على الهاتف.'
+      : 'No account and no ads. To get prayer times and the city name, a location rounded to about one kilometre is sent to aladhan.com and OpenStreetMap. The exact location stays on the device.';
+  String get about_privacyFetch => _ar
+      ? 'تُجلب التلاوات وكتب الحديث والتفسير من المصادر المذكورة أعلاه.'
+      : 'Recitations, hadith books and tafsir are fetched from the sources listed above.';
+  String get about_licences => _ar ? 'التراخيص' : 'Licences';
+  String get about_licencesSub =>
+      _ar ? 'المكتبات والخطوط المستخدمة' : 'The packages and fonts used';
+  String get player_fromShort => _ar ? 'من' : 'From';
+  String get player_toShort => _ar ? 'إلى' : 'To';
+  String player_recitationsMany(String count) =>
+      _ar ? '$count تلاوة' : '$count recitations';
+  String player_recitationsFew(String count) =>
+      _ar ? '$count تلاوات' : '$count recitations';
+  String get player_recitationsOne => _ar ? 'تلاوة واحدة' : '1 recitation';
+  String get player_recitationsTwo => _ar ? 'تلاوتان' : '2 recitations';
+  String get recitations_downloading => _ar ? 'جارٍ التنزيل' : 'Downloading';
+  String recitations_percent(String percent) => _ar ? '$percent٪' : '$percent%';
 }

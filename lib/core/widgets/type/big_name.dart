@@ -26,6 +26,8 @@ class BigName extends StatelessWidget {
     'الجمعة': 'الجمـــعة',
     'اللغة': 'اللغـــة',
     'الموقع': 'الموقـــع',
+    'الإيمان': 'الإيمـــان',
+    'الجنائز': 'الجنائـــز',
   };
 
   static String stretch(String name) => _stretched[name] ?? name;

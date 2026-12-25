@@ -13,6 +13,8 @@ import '../../../domain/entities/dhikr.dart';
 import '../../cubit/adhkar_prefs_cubit.dart';
 import 'dhikr_view.dart';
 import 'restart_question.dart';
+import 'package:quran_app/core/widgets/layout/ease_size.dart';
+import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 class ReadingOptionsSheet extends StatefulWidget {
   const ReadingOptionsSheet({
@@ -86,16 +88,15 @@ class _ReadingOptionsSheetState extends State<ReadingOptionsSheet> {
             SwitchRow(
               title: s.adhkar_vibration,
               subtitle: s.adhkar_vibrationBody,
-              value: prefs.state.vibration,
-              onChanged: prefs.setVibration,
+              value: context.select(
+                (SettingsCubit c) => c.state.settingsModel.haptics,
+              ),
+              onChanged: context.read<SettingsCubit>().updateHaptics,
             ),
           ],
           if (widget.canRestart) ...[
             const RowDivider(),
-            AnimatedSize(
-              duration: context.motion.change,
-              curve: AppMotion.standard,
-              alignment: Alignment.topCenter,
+            EaseSize(
               child: _asking
                   ? Padding(
                       padding: const EdgeInsets.symmetric(

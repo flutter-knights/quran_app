@@ -40,6 +40,7 @@ import 'widgets/session_tools.dart';
 import 'widgets/set_bars.dart';
 import 'widgets/set_list_sheet.dart';
 import 'widgets/source_sheet.dart';
+import 'package:quran_app/features/settings/presentation/utils/haptics.dart';
 
 class AdhkarSessionPage extends StatelessWidget {
   const AdhkarSessionPage({
@@ -142,9 +143,7 @@ class _SessionState extends State<_Session> {
     super.dispose();
   }
 
-  void _buzz(AsyncCallback pulse) {
-    if (context.read<AdhkarPrefsCubit>().state.vibration) pulse();
-  }
+  void _buzz(AsyncCallback pulse) => buzz(context, pulse);
 
   void _tap() {
     final dhikr = _items[_page];

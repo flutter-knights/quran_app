@@ -19,6 +19,9 @@ extension ContextLocaleExtension on BuildContext {
   String get langCode => Localizations.localeOf(this).languageCode;
 }
 
+String joined(BuildContext context, Iterable<String?> parts) =>
+    parts.nonNulls.join(context.isArabic ? '، ' : ', ');
+
 String surahDisplayName(BuildContext context, int surah) => context.isArabic
     ? quran.getSurahNameArabic(surah)
     : quran.getSurahName(surah);

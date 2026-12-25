@@ -1,0 +1,144 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_arabic_search_local_data_source.dart';
+import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_data_source.dart';
+import 'package:quran_app/features/ahadith/data/repositories/ahadith_repository_impl.dart';
+import 'package:quran_app/features/ahadith/data/repositories/ahadith_search_repository_impl.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_matches.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_page.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/search_hadith_book.dart';
+
+import '../fake_source.dart';
+import '../hadith_fixture.dart';
+
+class _NoAssets extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) => throw StateError('no $key');
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late FakeSource source;
+  late AhadithLocalDataSource local;
+  late SearchHadithBook search;
+
+  SearchHadithBook open({AssetBundle? bundle}) => SearchHadithBook(
+    AhadithSearchRepositoryImpl(
+      index: AhadithArabicSearchLocalDataSource(bundle: bundle),
+      local: local,
+      remote: source,
+      catalog: hadithCatalog,
+    ),
+  );
+
+  setUp(() async {
+    await openHive();
+    source = FakeSource();
+    local = AhadithLocalDataSource(
+      hadithBox: await Hive.openBox('ahadithCache'),
+    );
+    search = open();
+  });
+
+  Future<HadithMatches> found(
+    String query, {
+    String slug = 'sahih-bukhari',
+    HadithStatus? grade,
+    int? kitabId,
+  }) async => (await search(
+    bookSlug: slug,
+    query: query,
+    grade: grade,
+    kitabId: kitabId,
+  )).getOrElse(() => fail('no result'));
+
+  test(
+    'Arabic words give every match of one book, without a network',
+    () async {
+      final all = await found('الصلاة');
+      expect(all.total, greaterThan(300));
+      expect(all.entries, hasLength(all.total));
+      expect(
+        await found('الصّلاة'),
+        isA<HadithMatches>().having((m) => m.total, 'total', all.total),
+      );
+      expect(source.asked, isEmpty);
+      final inKitab = await found('الصلاة', kitabId: bukhari.kutub[7].id);
+      expect(
+        inKitab.entries.every((e) => e.kitabId == bukhari.kutub[7].id),
+        isTrue,
+      );
+      expect(
+        inKitab.total,
+        all.entries.where((e) => e.kitabId == bukhari.kutub[7].id).length,
+      );
+    },
+  );
+
+  test('a grade narrows the matches', () async {
+    final weak = await found(
+      'الصلاة',
+      slug: 'ibn-e-majah',
+      grade: HadithStatus.daeef,
+    );
+    expect(weak.total, greaterThan(0));
+    expect(weak.entries.every((e) => e.grade == HadithStatus.daeef), isTrue);
+  });
+
+  test('words that match nothing and no words at all give zero', () async {
+    expect((await found('قسطنطينوس')).total, 0);
+    expect((await found('   ')).total, 0);
+    expect((await found('ً')).total, 0);
+  });
+
+  test('an index that cannot be read is a failure, not zero', () async {
+    search = open(bundle: _NoAssets());
+    final result = await search(bookSlug: 'mishkat', query: 'الصلاة');
+    expect(result.fold((f) => f, (_) => null), isA<HadithIndexFailure>());
+  });
+
+  test('English words ask the source and keep its real total', () async {
+    source.found = HadithPage(
+      ahadithList: [
+        textOf('8', english: 'prayer'),
+        textOf('300'),
+      ],
+      currentPage: 1,
+      lastPage: false,
+      total: 812,
+    );
+    final matches = await found('prayer', kitabId: bukhari.kutub[1].id);
+    expect(matches.total, 812);
+    expect(matches.hasMore, isTrue);
+    expect([for (final e in matches.entries) e.number], ['8', '299, 300, 301']);
+    expect(source.asked, ['sahih-bukhari search prayer null 2 1']);
+    expect(local.text('sahih-bukhari', '8'), isNotNull);
+  });
+
+  test(
+    'English words are searched on the phone in a downloaded book',
+    () async {
+      await AhadithRepositoryImpl(
+        local: local,
+        remote: source,
+        catalog: hadithCatalog,
+      ).downloadBook('al-tirmidhi').drain<void>();
+      source
+        ..asked.clear()
+        ..error = offline;
+      final matches = await found('WORDS', slug: 'al-tirmidhi');
+      expect(matches.total, 3956);
+      expect(source.asked, isEmpty);
+    },
+  );
+
+  test('English words without a connection say why', () async {
+    source.error = offline;
+    final result = await search(bookSlug: 'mishkat', query: 'prayer');
+    expect(result.fold((f) => f, (_) => null), isA<NetworkFailure>());
+  });
+}

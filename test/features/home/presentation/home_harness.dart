@@ -15,6 +15,7 @@ import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_calendar_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_state.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
@@ -39,7 +40,7 @@ class MockPrayerCalendarCubit extends MockCubit<PrayerCalendarState>
 class MockReliabilityCubit extends MockCubit<ReliabilityState>
     implements ReliabilityCubit {}
 
-class MockAlertsSyncCubit extends MockCubit<DateTime?>
+class MockAlertsSyncCubit extends MockCubit<AlertsSyncState>
     implements AlertsSyncCubit {}
 
 PrayerDayState dayAt(
@@ -116,7 +117,11 @@ class HomeCubits {
       const Stream<ReliabilityState>.empty(),
       initialState: reliability ?? ReliabilityLoaded(okStatus()),
     );
-    whenListen(alerts, const Stream<DateTime?>.empty());
+    whenListen(
+      alerts,
+      const Stream<AlertsSyncState>.empty(),
+      initialState: const AlertsSyncState(),
+    );
     when(() => this.reliability.load()).thenAnswer((_) async {});
     when(
       () => this.calendar.loadNextMonth(

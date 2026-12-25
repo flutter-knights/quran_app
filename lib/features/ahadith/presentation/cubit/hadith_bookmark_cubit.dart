@@ -1,42 +1,130 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/hadith.dart';
 import '../../domain/entities/hadith_bookmark.dart';
 import '../../domain/usecases/get_hadith_bookmarks.dart';
-import '../../domain/usecases/toggle_hadith_bookmark.dart';
+import '../../domain/usecases/get_hadith_by_number.dart';
+import '../../domain/usecases/remove_saved_hadith.dart';
+import '../../domain/usecases/save_hadith.dart';
 import 'hadith_bookmark_state.dart';
+
+typedef RemovedHadith = ({HadithBookmark bookmark, int at, Hadith? hadith});
 
 class HadithBookmarkCubit extends Cubit<HadithBookmarkState> {
   HadithBookmarkCubit({
     required this.getBookmarks,
-    required this.toggleBookmark,
+    required this.saveHadith,
+    required this.removeSaved,
+    required this.getHadith,
   }) : super(const HadithBookmarkState()) {
     _load();
   }
 
   final GetHadithBookmarks getBookmarks;
-  final ToggleHadithBookmark toggleBookmark;
+  final SaveHadith saveHadith;
+  final RemoveSavedHadith removeSaved;
+  final GetHadithByNumber getHadith;
+
+  var _loadingTexts = false;
 
   Future<void> _load() async {
     final result = await getBookmarks();
     if (isClosed) return;
     result.fold(
-      (f) => emit(state.copyWith(loaded: true, error: f.message)),
-      (set) => emit(state.copyWith(loaded: true, bookmarks: set, error: null)),
+      (failure) => emit(state.copyWith(loaded: true, error: failure.message)),
+      (saved) => emit(
+        HadithBookmarkState(
+          loaded: true,
+          bookmarks: {for (final item in saved) item.bookmark},
+          texts: {for (final item in saved) item.bookmark: ?item.hadith},
+        ),
+      ),
     );
   }
 
-  Future<void> toggle(HadithBookmark bookmark) async {
-    if (!state.loaded) return;
-    final result = await toggleBookmark(bookmark);
-    if (isClosed) return;
-    result.fold((f) => emit(state.copyWith(error: f.message)), (nowBookmarked) {
-      final next = Set<HadithBookmark>.from(state.bookmarks);
-      if (nowBookmarked) {
-        next.add(bookmark);
-      } else {
-        next.remove(bookmark);
+  Future<bool> toggle(HadithBookmark bookmark, {Hadith? hadith}) async {
+    if (!state.loaded) return false;
+    return state.contains(bookmark)
+        ? await remove(bookmark) != null
+        : await save(bookmark, hadith: hadith);
+  }
+
+  Future<bool> save(HadithBookmark bookmark, {Hadith? hadith, int? at}) async {
+    final result = await saveHadith(bookmark, hadith: hadith, at: at);
+    if (isClosed) return result.isRight();
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(error: failure.message));
+        return false;
+      },
+      (_) {
+        final others = [
+          for (final other in state.bookmarks)
+            if (other != bookmark) other,
+        ];
+        emit(
+          state.copyWith(
+            bookmarks: {
+              ...others.take(at ?? others.length),
+              bookmark,
+              ...others.skip(at ?? others.length),
+            },
+            texts: {...state.texts, bookmark: ?hadith},
+          ),
+        );
+        return true;
+      },
+    );
+  }
+
+  Future<RemovedHadith?> remove(HadithBookmark bookmark) async {
+    final hadith = state.texts[bookmark];
+    final result = await removeSaved(bookmark);
+    if (isClosed) return null;
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(error: failure.message));
+        return null;
+      },
+      (at) {
+        emit(
+          state.copyWith(
+            bookmarks: {...state.bookmarks}..remove(bookmark),
+            texts: {...state.texts}..remove(bookmark),
+            withoutText: {...state.withoutText}..remove(bookmark),
+          ),
+        );
+        return (bookmark: bookmark, at: at, hadith: hadith);
+      },
+    );
+  }
+
+  Future<bool> restore(RemovedHadith removed) =>
+      save(removed.bookmark, hadith: removed.hadith, at: removed.at);
+
+  Future<void> loadTexts() async {
+    if (_loadingTexts) return;
+    _loadingTexts = true;
+    if (state.withoutText.isNotEmpty) {
+      emit(state.copyWith(withoutText: const {}));
+    }
+    for (final bookmark in [...state.bookmarks]) {
+      if (state.texts.containsKey(bookmark)) continue;
+      final result = await getHadith(
+        bookSlug: bookmark.bookSlug,
+        hadithNumber: bookmark.hadithNumber,
+      );
+      if (isClosed) return;
+      final hadith = result.fold((_) => null, (hadith) => hadith);
+      if (!state.contains(bookmark)) continue;
+      if (hadith == null) {
+        emit(state.copyWith(withoutText: {...state.withoutText, bookmark}));
+        continue;
       }
-      emit(state.copyWith(bookmarks: next, error: null));
-    });
+      emit(state.copyWith(texts: {...state.texts, bookmark: hadith}));
+      await saveHadith.text(bookmark, hadith);
+      if (isClosed) return;
+    }
+    _loadingTexts = false;
   }
 }

@@ -26,6 +26,7 @@ class SettingsModel extends Settings {
     super.alertsIntroSeen,
     super.xiaomiAutostartConfirmed,
     super.xiaomiBatteryConfirmed,
+    super.xiaomiLockConfirmed,
     super.hasCompletedOnboarding,
     super.setupStep,
     super.notificationHintDismissed,
@@ -33,6 +34,7 @@ class SettingsModel extends Settings {
     super.tapAction,
     super.hintSeen,
     super.keepScreenOn,
+    super.haptics,
     super.calculationMethod,
     super.asrSchool,
   });
@@ -53,6 +55,7 @@ class SettingsModel extends Settings {
     bool? alertsIntroSeen,
     bool? xiaomiAutostartConfirmed,
     bool? xiaomiBatteryConfirmed,
+    bool? xiaomiLockConfirmed,
     bool? hasCompletedOnboarding,
     int? setupStep,
     bool? notificationHintDismissed,
@@ -60,6 +63,7 @@ class SettingsModel extends Settings {
     LeafTapAction? tapAction,
     bool? hintSeen,
     bool? keepScreenOn,
+    bool? haptics,
     CalculationMethod? calculationMethod,
     AsrSchool? asrSchool,
   }) {
@@ -80,6 +84,7 @@ class SettingsModel extends Settings {
           xiaomiAutostartConfirmed ?? this.xiaomiAutostartConfirmed,
       xiaomiBatteryConfirmed:
           xiaomiBatteryConfirmed ?? this.xiaomiBatteryConfirmed,
+      xiaomiLockConfirmed: xiaomiLockConfirmed ?? this.xiaomiLockConfirmed,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       setupStep: setupStep ?? this.setupStep,
@@ -89,6 +94,7 @@ class SettingsModel extends Settings {
       tapAction: tapAction ?? this.tapAction,
       hintSeen: hintSeen ?? this.hintSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+      haptics: haptics ?? this.haptics,
       calculationMethod: calculationMethod ?? this.calculationMethod,
       asrSchool: asrSchool ?? this.asrSchool,
     );
@@ -121,6 +127,7 @@ class SettingsModel extends Settings {
       alertsIntroSeen: _readBool(map['alertsIntroSeen']),
       xiaomiAutostartConfirmed: _readBool(map['xiaomiAutostartConfirmed']),
       xiaomiBatteryConfirmed: _readBool(map['xiaomiBatteryConfirmed']),
+      xiaomiLockConfirmed: _readBool(map['xiaomiLockConfirmed']),
       // Diverges from the constructor default (false): a persisted entry that
       // predates this key belongs to an existing user who must NOT be sent
       // back through onboarding, so absence reads as "already onboarded".
@@ -135,6 +142,7 @@ class SettingsModel extends Settings {
       ),
       hintSeen: _readBool(map['holdHintSeen']),
       keepScreenOn: _readBool(map['keepScreenOn'], true),
+      haptics: _readBool(map['haptics'], true),
       calculationMethod: CalculationMethod.values.firstWhere(
         (m) => m.name == (map['calculationMethod'] as String?),
         orElse: () => CalculationMethod.auto,
@@ -174,10 +182,12 @@ class SettingsModel extends Settings {
         'highlight': stripStyle.highlight.name,
         'background': stripStyle.background.name,
         'shape': stripStyle.shape.name,
+        'look': stripStyle.look.name,
       },
       'alertsIntroSeen': alertsIntroSeen,
       'xiaomiAutostartConfirmed': xiaomiAutostartConfirmed,
       'xiaomiBatteryConfirmed': xiaomiBatteryConfirmed,
+      'xiaomiLockConfirmed': xiaomiLockConfirmed,
       'hasCompletedOnboarding': hasCompletedOnboarding,
       'setupStep': setupStep,
       'notificationHintDismissed': notificationHintDismissed,
@@ -185,6 +195,7 @@ class SettingsModel extends Settings {
       'tapAction': tapAction.name,
       'holdHintSeen': hintSeen,
       'keepScreenOn': keepScreenOn,
+      'haptics': haptics,
       'calculationMethod': calculationMethod.name,
       'asrSchool': asrSchool.name,
     };
@@ -274,6 +285,7 @@ class SettingsModel extends Settings {
         d.background,
       ),
       shape: _readEnum(StripShape.values, raw['shape'], d.shape),
+      look: _readEnum(StripLook.values, raw['look'], d.look),
     );
   }
 }

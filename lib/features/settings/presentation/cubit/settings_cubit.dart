@@ -112,6 +112,9 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     emit(SettingsState(state.settingsModel.copyWith(keepScreenOn: value)));
   }
 
+  void updateHaptics(bool value) =>
+      emit(SettingsState(state.settingsModel.copyWith(haptics: value)));
+
   void updateSetupStep(int step) {
     if (state.settingsModel.setupStep == step) return;
     emit(SettingsState(state.settingsModel.copyWith(setupStep: step)));
@@ -176,32 +179,18 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     emit(SettingsState(state.settingsModel.copyWith(alertsIntroSeen: true)));
   }
 
-  void setXiaomiAutostartConfirmed(bool value) {
-    emit(
-      SettingsState(
-        state.settingsModel.copyWith(xiaomiAutostartConfirmed: value),
+  void confirmXiaomi({bool? autostart, bool? battery, bool? lock}) => emit(
+    SettingsState(
+      state.settingsModel.copyWith(
+        xiaomiAutostartConfirmed: autostart,
+        xiaomiBatteryConfirmed: battery,
+        xiaomiLockConfirmed: lock,
       ),
-    );
-  }
+    ),
+  );
 
-  void setXiaomiBatteryConfirmed(bool value) {
-    emit(
-      SettingsState(
-        state.settingsModel.copyWith(xiaomiBatteryConfirmed: value),
-      ),
-    );
-  }
-
-  void clearXiaomiConfirmations() {
-    emit(
-      SettingsState(
-        state.settingsModel.copyWith(
-          xiaomiAutostartConfirmed: false,
-          xiaomiBatteryConfirmed: false,
-        ),
-      ),
-    );
-  }
+  void clearXiaomiConfirmations() =>
+      confirmXiaomi(autostart: false, battery: false);
 
   static PrayerAlert _clamped(PrayerAlert alert) => alert.copyWith(
     reminderMinutes: PrayerAlert.clampMinutes(alert.reminderMinutes),

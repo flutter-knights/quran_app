@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:quran_app/core/constants/hadith_constants.dart';
 import 'package:quran_app/features/ahadith/data/models/hadith_model.dart';
@@ -6,99 +8,78 @@ import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_page.dart';
 
 class AhadithRemoteDataSource {
-  final Dio dio;
-  final hadithApiKey =
-      r'$2y$10$Vfjv5y14E1j5pqPcyvvGYm9UXBIFXvQ5xQKgCI7hVcVBRSQ6WZ1C';
   AhadithRemoteDataSource({required this.dio});
+  final Dio dio;
 
-  Future<HadithPage> getAhadithPage(int pageNumber, String bookSlug) async {
-    Response ahadithResponse = await dio.get(
-      'https://hadithapi.com/api/hadiths/?apiKey=$hadithApiKey',
-      queryParameters: {
-        'paginate': kPageLimit,
-        'page': pageNumber,
-        'book': bookSlug,
-      },
-    );
+  static const _host = 'hadithapi.com';
+  static const _apiKey =
+      r'$2y$10$Vfjv5y14E1j5pqPcyvvGYm9UXBIFXvQ5xQKgCI7hVcVBRSQ6WZ1C';
 
-    HadithPage hadithPage = HadithPageModel.fromJson(ahadithResponse.data);
-    return hadithPage;
+  Future<bool> isReachable() async {
+    try {
+      final addresses = await InternetAddress.lookup(
+        _host,
+      ).timeout(const Duration(seconds: 4));
+      return addresses.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
   }
 
-  /// A book page filtered server-side by [status] (API value, e.g. `Da`eef`)
-  /// and/or [chapterNumber], so the client doesn't page through the whole book
-  /// hunting for matches.
-  Future<HadithPage> getFilteredAhadithPage(
-    int pageNumber,
-    String bookSlug, {
-    String? status,
-    int? chapterNumber,
-  }) async {
-    Response ahadithResponse = await dio.get(
-      'https://hadithapi.com/api/hadiths/?apiKey=$hadithApiKey',
-      queryParameters: {
-        'paginate': kPageLimit,
-        'page': pageNumber,
-        'book': bookSlug,
-        if (status != null) 'status': status,
-        if (chapterNumber != null) 'chapter': chapterNumber,
-      },
-    );
+  Future<HadithPage> getAhadithPage(int page, String bookSlug) async =>
+      HadithPageModel.fromJson(
+        await _get({'paginate': kPageLimit, 'page': page, 'book': bookSlug}),
+      );
 
-    return HadithPageModel.fromJson(ahadithResponse.data);
-  }
-
-  Future<List<Hadith>> getSearchedHadiths(
+  Future<HadithPage> searchEnglish(
     String query,
     String bookSlug, {
     String? status,
     int? chapterNumber,
+    int page = 1,
   }) async {
-    final Response ahadithResponse;
     try {
-      ahadithResponse = await dio.get(
-        'https://hadithapi.com/api/hadiths/?apiKey=$hadithApiKey',
-        queryParameters: {
+      return HadithPageModel.fromJson(
+        await _get({
           'paginate': kPageLimit,
+          'page': page,
           'book': bookSlug,
           'hadithEnglish': query,
-          if (status != null) 'status': status,
-          if (chapterNumber != null) 'chapter': chapterNumber,
-        },
+          'status': ?status,
+          'chapter': ?chapterNumber,
+        }),
       );
     } on DioException catch (e) {
-      // No matches comes back as 404 — that's an empty result, not an error.
-      if (e.response?.statusCode == 404) return [];
-      rethrow;
+      if (e.response?.statusCode != 404) rethrow;
+      return HadithPage(
+        ahadithList: const [],
+        currentPage: page,
+        lastPage: true,
+      );
     }
-    final List<dynamic>? dataList = ahadithResponse.data['hadiths']?['data'];
-
-    if (dataList == null || dataList.isEmpty) return [];
-    return dataList.map((e) => HadithModel.fromJson(e)).toList();
   }
 
-  Future<List<Hadith>> getAhadithByNumbers(
-    List<String> ahadithNumbers,
-    String bookSlug,
-  ) async {
-    final futures = ahadithNumbers.map((number) async {
-      final firstNumber = number.split(',').first;
-      try {
-        final res = await dio.get(
-          'https://hadithapi.com/api/hadiths/?apiKey=$hadithApiKey',
-          queryParameters: {'book': bookSlug, 'hadithNumber': firstNumber},
-        );
-        final List<dynamic>? dataList = res.data['hadiths']?['data'];
-        if (dataList == null || dataList.isEmpty) return null;
-        return HadithModel.fromJson(dataList.first);
-      } on DioException catch (e) {
-        // A missing hadith number returns 404 — skip it, don't fail the batch.
-        if (e.response?.statusCode == 404) return null;
-        rethrow;
-      }
-    });
+  Future<Hadith?> getHadith(String number, String bookSlug) async {
+    try {
+      final json = await _get({
+        'book': bookSlug,
+        'hadithNumber': number.split(',').first.trim(),
+      });
+      final List<dynamic>? found = json['hadiths']?['data'];
+      return found == null || found.isEmpty
+          ? null
+          : HadithModel.fromJson(found.first);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
 
-    final results = await Future.wait(futures);
-    return results.whereType<Hadith>().toList();
+  Future<Map<String, dynamic>> _get(Map<String, Object> parameters) async {
+    final response = await dio.get<Map<String, dynamic>>(
+      'https://$_host/api/hadiths',
+      queryParameters: {'apiKey': _apiKey, ...parameters},
+    );
+    return response.data!;
   }
 }

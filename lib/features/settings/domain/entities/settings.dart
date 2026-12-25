@@ -24,6 +24,7 @@ class Settings extends Equatable {
   final bool alertsIntroSeen;
   final bool xiaomiAutostartConfirmed;
   final bool xiaomiBatteryConfirmed;
+  final bool xiaomiLockConfirmed;
 
   /// Whether the first-run onboarding (landing page) has been completed.
   /// Defaults to `false` for brand-new installs so they see the landing; the
@@ -40,6 +41,7 @@ class Settings extends Equatable {
   final LeafTapAction tapAction;
   final bool hintSeen;
   final bool keepScreenOn;
+  final bool haptics;
 
   /// The prayer-times calculation method. Defaults to [CalculationMethod.auto]
   /// which resolves the method from the user's country at runtime.
@@ -83,6 +85,7 @@ class Settings extends Equatable {
     this.alertsIntroSeen = false,
     this.xiaomiAutostartConfirmed = false,
     this.xiaomiBatteryConfirmed = false,
+    this.xiaomiLockConfirmed = false,
     this.hasCompletedOnboarding = false,
     this.setupStep = 0,
     this.notificationHintDismissed = false,
@@ -90,6 +93,7 @@ class Settings extends Equatable {
     this.tapAction = LeafTapAction.meaning,
     this.hintSeen = false,
     this.keepScreenOn = true,
+    this.haptics = true,
     this.calculationMethod = CalculationMethod.auto,
     this.asrSchool = AsrSchool.shafi,
   });
@@ -109,6 +113,7 @@ class Settings extends Equatable {
     bool? alertsIntroSeen,
     bool? xiaomiAutostartConfirmed,
     bool? xiaomiBatteryConfirmed,
+    bool? xiaomiLockConfirmed,
     bool? hasCompletedOnboarding,
     int? setupStep,
     bool? notificationHintDismissed,
@@ -116,6 +121,7 @@ class Settings extends Equatable {
     LeafTapAction? tapAction,
     bool? hintSeen,
     bool? keepScreenOn,
+    bool? haptics,
     CalculationMethod? calculationMethod,
     AsrSchool? asrSchool,
   }) {
@@ -136,6 +142,7 @@ class Settings extends Equatable {
           xiaomiAutostartConfirmed ?? this.xiaomiAutostartConfirmed,
       xiaomiBatteryConfirmed:
           xiaomiBatteryConfirmed ?? this.xiaomiBatteryConfirmed,
+      xiaomiLockConfirmed: xiaomiLockConfirmed ?? this.xiaomiLockConfirmed,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       setupStep: setupStep ?? this.setupStep,
@@ -145,6 +152,7 @@ class Settings extends Equatable {
       tapAction: tapAction ?? this.tapAction,
       hintSeen: hintSeen ?? this.hintSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+      haptics: haptics ?? this.haptics,
       calculationMethod: calculationMethod ?? this.calculationMethod,
       asrSchool: asrSchool ?? this.asrSchool,
     );
@@ -166,6 +174,7 @@ class Settings extends Equatable {
     alertsIntroSeen,
     xiaomiAutostartConfirmed,
     xiaomiBatteryConfirmed,
+    xiaomiLockConfirmed,
     hasCompletedOnboarding,
     setupStep,
     notificationHintDismissed,
@@ -173,6 +182,7 @@ class Settings extends Equatable {
     tapAction,
     hintSeen,
     keepScreenOn,
+    haptics,
     calculationMethod,
     asrSchool,
   ];

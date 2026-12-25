@@ -13,10 +13,10 @@ class DailyHadithCubit extends Cubit<DailyHadithState> {
 
   Future<void> load() async {
     emit(const DailyHadithLoading());
-    final result = await getDailyHadith.call(DateTime.now().toUtc());
+    final result = await getDailyHadith(DateTime.now().toUtc());
     if (isClosed) return;
     result.fold(
-      (failure) => emit(const DailyHadithUnavailable()),
+      (_) => emit(const DailyHadithUnavailable()),
       (data) =>
           emit(DailyHadithLoaded(hadith: data.hadith, bookSlug: data.bookSlug)),
     );

@@ -12,10 +12,12 @@ import 'package:quran_app/features/adhkar/presentation/pages/adhkar_reading_page
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_search_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_session_page.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
-import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/ahadith_list_page.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/books_list_page.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/hadith_page.dart';
+import 'package:quran_app/features/ahadith/presentation/pages/kitab_page.dart';
+import 'package:quran_app/features/ahadith/presentation/pages/saved_hadith_page.dart';
+import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
 import 'package:quran_app/features/bookmarks/presentation/pages/bookmarks_page.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/qibla/presentation/cubit/qibla_cubit.dart';
@@ -32,7 +34,6 @@ import 'package:quran_app/features/notifications/presentation/pages/prayer_strip
 import 'package:quran_app/features/notifications/presentation/pages/reliability_page.dart';
 import 'package:quran_app/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/settings_page.dart';
-import 'package:quran_app/features/search/presentation/cubit/search_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/surah/surah_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
 import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
@@ -137,14 +138,9 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
               path: AppRouter.surahListPath,
               pageBuilder: _fadePage(
                 tabRoot: true,
-                builder: (context, state) => MultiBlocProvider(
-                  providers: [
-                    BlocProvider(
-                      create: (_) => sl<SurahCubit>()..fetchSurahs(),
-                    ),
-                    BlocProvider(create: (_) => sl<SearchCubit>()),
-                  ],
-                  child: SurahListPage(),
+                builder: (context, state) => BlocProvider(
+                  create: (_) => sl<SurahCubit>()..fetchSurahs(),
+                  child: const SurahListPage(),
                 ),
               ),
             ),
@@ -191,13 +187,15 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
             ),
             GoRoute(
               path: AppRouter.ahadithPath,
-
               pageBuilder: _fadePage(
-                builder: (context, state) {
-                  final bookSlug = state.extra as String;
-
-                  return AhadithListPage(bookSlug: bookSlug);
-                },
+                builder: (context, state) =>
+                    AhadithListPage(bookSlug: state.extra as String),
+              ),
+            ),
+            GoRoute(
+              path: AppRouter.savedHadithPath,
+              pageBuilder: _fadePage(
+                builder: (context, state) => const SavedHadithPage(),
               ),
             ),
           ],
@@ -215,10 +213,14 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
     GoRoute(
       path: AppRouter.hadithPath,
       pageBuilder: _fadePage(
-        builder: (context, state) {
-          final extra = state.extra as ({Hadith hadith, String bookSlug});
-          return HadithPage(hadith: extra.hadith, bookSlug: extra.bookSlug);
-        },
+        builder: (context, state) =>
+            HadithPage(args: HadithArgs.from(state.extra)),
+      ),
+    ),
+    GoRoute(
+      path: AppRouter.kitabPath,
+      pageBuilder: _fadePage(
+        builder: (context, state) => KitabPage(args: state.extra as KitabArgs),
       ),
     ),
     GoRoute(

@@ -8,6 +8,8 @@ import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/daily_hadith_cubit.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/daily_hadith_block.dart';
 import 'package:quran_app/features/home/domain/entities/location_issue.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
@@ -59,6 +61,7 @@ void main() {
           AppRouter.searchPath,
           AppRouter.settingsPath,
           AppRouter.cityPath,
+          AppRouter.hadithPath,
         ])
           GoRoute(
             path: path,
@@ -290,6 +293,30 @@ void main() {
       }
     }
   }
+
+  testWidgets('ends with the hadith of the day and opens it', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(
+        hadith: DailyHadithLoaded(
+          hadith: placeholderHadith,
+          bookSlug: 'sahih-bukhari',
+        ),
+      ),
+    );
+    final block = find.byType(DailyHadithBlock);
+    await tester.ensureVisible(block);
+    await tester.pump();
+    expect(find.text('حديث اليوم'), findsOneWidget);
+    await tester.tap(find.textContaining('صحيح البخاري ١٠'));
+    await tester.pump();
+    expect(opened.single.path, AppRouter.hadithPath);
+  });
+
+  testWidgets('shows no heading when there is no hadith today', (tester) async {
+    await pump(tester, TodayCubits());
+    expect(find.text('حديث اليوم'), findsNothing);
+  });
 
   group('FoldStretch.gapFor', () {
     test('stretches so the fold ends on a block edge', () {

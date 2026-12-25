@@ -1,110 +1,132 @@
 import 'package:dartz/dartz.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_arabic_search_local_data_source.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_data_source.dart';
 import 'package:quran_app/features/ahadith/data/datasources/remote/ahadith_remote_data_source.dart';
-import 'package:quran_app/features/ahadith/data/repositories/hadith_lookups.dart';
-import 'package:quran_app/features/ahadith/domain/entities/chapter.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_matches.dart';
 import 'package:quran_app/features/ahadith/domain/repositories/ahadith_search_repository.dart';
+import 'package:quran_app/features/ahadith/domain/repositories/hadith_catalog_repository.dart';
 
-class AhadithSearchRepositoryImpl extends AhadithSearchRepository {
-  final AhadithArabicSearchLocalDataSource arabicSearchDataSource;
-  final AhadithLocalDataSource ahadithLocalDataSource;
-  final AhadithRemoteDataSource ahadithRemoteDataSource;
-  final Map<String, Map<int, Chapter>> _bookLookupMaps;
+const _gradeInTheSource = {
+  HadithStatus.sahih: 'Sahih',
+  HadithStatus.hasan: 'Hasan',
+  HadithStatus.daeef: 'Da`eef',
+};
 
+class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
   AhadithSearchRepositoryImpl({
-    required this.arabicSearchDataSource,
-    required this.ahadithLocalDataSource,
-    required this.ahadithRemoteDataSource,
-    required Map<String, dynamic> allChapters,
-  }) : _bookLookupMaps = generateChapterLookups(allChapters);
+    required this.index,
+    required this.local,
+    required this.remote,
+    required this.catalog,
+  });
+
+  final AhadithArabicSearchLocalDataSource index;
+  final AhadithLocalDataSource local;
+  final AhadithRemoteDataSource remote;
+  final HadithCatalogRepository catalog;
 
   @override
-  void initializeArabicBookSearch(String bookSlug) {
-    arabicSearchDataSource.initBook(bookSlug);
+  Future<Either<Failure, HadithMatches>> searchBook({
+    required String bookSlug,
+    required String query,
+    HadithStatus? grade,
+    int? kitabId,
+    int page = 1,
+  }) async {
+    final book = catalog.book(bookSlug);
+    final words = query.trim();
+    if (book == null || words.isEmpty) {
+      return const Right(HadithMatches(total: 0, entries: []));
+    }
+    if (AhadithHelpers.isArabic(words)) {
+      return _inIndex(book, AhadithHelpers.cleanArabicQuery(words), (
+        grade: grade,
+        kitabId: kitabId,
+      ));
+    }
+    if (local.textsOf(bookSlug) >= book.count) {
+      return Right(_inTexts(book, words.toLowerCase(), grade, kitabId));
+    }
+    return _atTheSource(book, words, grade, kitabId, page);
   }
 
-  @override
-  Future<Either<Failure, List<Hadith>>> searchHadiths({
-    required String query,
-    required String bookSlug,
-    required bool isDownloaded,
-    HadithStatus? status,
-    int? chapterId,
-  }) async {
-    if (AhadithHelpers.isArabic(query)) {
-      final bookNumbers = await arabicSearchDataSource
-          .getSearchedHadithsNumbers(
-            query: query,
-            status: status,
-            chapterId: chapterId,
-          );
+  Future<Either<Failure, HadithMatches>> _inIndex(
+    HadithBook book,
+    String words,
+    ({HadithStatus? grade, int? kitabId}) filter,
+  ) async {
+    if (words.isEmpty) return const Right(HadithMatches(total: 0, entries: []));
+    final texts = await index.open(book.slug);
+    if (texts == null) {
+      return Left(HadithIndexFailure(PendingS.current.failure_unexpected));
+    }
+    return Right(
+      _all([
+        for (final entry in book.entriesOf(
+          kitabId: filter.kitabId,
+          grade: filter.grade,
+        ))
+          if (texts[entry.number]?.text.contains(words) ?? false) entry,
+      ]),
+    );
+  }
 
-      if (bookNumbers.isEmpty) return Right([]);
+  HadithMatches _inTexts(
+    HadithBook book,
+    String words,
+    HadithStatus? grade,
+    int? kitabId,
+  ) => _all([
+    for (final entry in book.entriesOf(kitabId: kitabId, grade: grade))
+      if (local
+              .text(book.slug, entry.number)
+              ?.englishHadith
+              .toLowerCase()
+              .contains(words) ??
+          false)
+        entry,
+  ]);
 
-      final localResult = ahadithLocalDataSource.getAhadithByNumbers(
-        bookNumbers,
-        bookSlug,
+  Future<Either<Failure, HadithMatches>> _atTheSource(
+    HadithBook book,
+    String words,
+    HadithStatus? grade,
+    int? kitabId,
+    int page,
+  ) async {
+    try {
+      final found = await remote.searchEnglish(
+        words,
+        book.slug,
+        status: _gradeInTheSource[grade],
+        chapterNumber: book.kitab(kitabId)?.number,
+        page: page,
       );
-
-      final List<Hadith> combinedResults = localResult.found;
-
-      if (!isDownloaded && localResult.missing.isNotEmpty) {
-        try {
-          final remoteResults = await ahadithRemoteDataSource
-              .getAhadithByNumbers(localResult.missing, bookSlug);
-          combinedResults.addAll(remoteResults);
-        } catch (e) {
-          // Surface the failure only when we have nothing to show; otherwise
-          // return the local matches we already have.
-          if (combinedResults.isEmpty) return left(Failure.fromException(e));
-        }
-      }
-
-      // Apply the chapter/status filter in-memory as a safety net: the
-      // index already filters by chapter/grade, but online-fetched "missing"
-      // hadiths bypass the index, so their chapter/status are enforced here.
-      final filtered = combinedResults
-          .where((h) => status == null || h.status == status)
-          .where((h) => chapterId == null || h.chapterId == chapterId)
-          .toList();
-
-      return Right(AhadithHelpers.sortHadiths(filtered));
-    } else {
-      if (isDownloaded) {
-        final ahadith = ahadithLocalDataSource.getSearchedHadiths(
-          query,
-          bookSlug,
-          status: status,
-          chapterId: chapterId,
-        );
-        return right(ahadith);
-      } else {
-        try {
-          // Unknown book/chapter id resolves to null, so the request simply
-          // omits the chapter filter rather than erroring (fail-soft).
-          final chapterNumber = chapterId == null
-              ? null
-              : _bookLookupMaps[bookSlug]?[chapterId]?.chapterNumber;
-          final ahadith = await ahadithRemoteDataSource.getSearchedHadiths(
-            query,
-            bookSlug,
-            status: status == null ? null : hadithStatusApiValue[status],
-            chapterNumber: chapterNumber,
-          );
-          return Right(ahadith);
-        } catch (e) {
-          return left(Failure.fromException(e));
-        }
-      }
+      await local.cacheTexts(book.slug, found.ahadithList);
+      return Right(
+        HadithMatches(
+          total: found.total,
+          hasMore: !found.lastPage,
+          entries: [
+            for (final hadith in found.ahadithList)
+              ?book.entryOf(hadith.hadithNumber),
+          ],
+        ),
+      );
+    } catch (e) {
+      return Left(Failure.fromException(e));
     }
   }
 
+  HadithMatches _all(List<HadithEntry> entries) =>
+      HadithMatches(total: entries.length, entries: entries);
+
   @override
-  void dispose() {
-    arabicSearchDataSource.clearCurrentBook();
-  }
+  void dispose() => index.close();
 }

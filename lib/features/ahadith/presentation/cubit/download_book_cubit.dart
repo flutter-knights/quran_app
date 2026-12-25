@@ -1,84 +1,114 @@
 import 'dart:async';
 
+import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/ahadith/domain/entities/download_progress.dart';
+import 'package:quran_app/features/ahadith/domain/usecases/delete_hadith_books.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/download_ahadith_book_use_case.dart';
 
 part 'download_book_state.dart';
 
 class DownloadBookCubit extends HydratedCubit<DownloadBookState> {
-  final DownloadAhadithBookUseCase downloadAhadithBookUseCase;
-  final Map<String, StreamSubscription> _subscriptions = {};
-  DownloadBookCubit({required this.downloadAhadithBookUseCase})
-    : super(DownloadBookInitial(downloadedBooks: []));
+  DownloadBookCubit({
+    required this.downloadAhadithBookUseCase,
+    required this.deleteHadithBooks,
+  }) : super(const DownloadBookState());
 
-  Future<void> downloadBook({required String bookSlug}) async {
+  final DownloadAhadithBookUseCase downloadAhadithBookUseCase;
+  final DeleteHadithBooks deleteHadithBooks;
+  final _running =
+      <String, StreamSubscription<Either<Failure, DownloadProgress>>>{};
+
+  void downloadBook({required String bookSlug}) {
     if (state.downloadedBooks.contains(bookSlug)) return;
-    if (_subscriptions.containsKey(bookSlug)) return;
-    final result = downloadAhadithBookUseCase.call(bookSlug);
-    emit(
-      DownloadingBook(
-        downloadedBooks: state.downloadedBooks,
-        downloadingProgress: {},
+    if (_running.containsKey(bookSlug)) return;
+    _show(bookSlug, percent: 0);
+    _running[bookSlug] = downloadAhadithBookUseCase(bookSlug).listen(
+      (step) => step.fold(
+        (failure) => _fail(bookSlug, failure),
+        (step) => _show(bookSlug, percent: step.progress),
       ),
-    );
-    _subscriptions[bookSlug] = result.listen(
-      (downloadProgress) {
-        final Map<String, int> currentProgress = state is DownloadingBook
-            ? Map<String, int>.from(
-                (state as DownloadingBook).downloadingProgress,
-              )
-            : {};
-        currentProgress[bookSlug] = downloadProgress.progress;
-        emit(
-          DownloadingBook(
-            downloadedBooks: state.downloadedBooks,
-            downloadingProgress: currentProgress,
-          ),
-        );
-      },
-      onError: (e) {
-        _subscriptions.remove(bookSlug);
-        emit(
-          DownloadFailure(e.toString(), downloadedBooks: state.downloadedBooks),
-        );
-      },
+      onError: (Object error) => _fail(bookSlug, Failure.fromException(error)),
       onDone: () {
-        _subscriptions.remove(bookSlug);
-        emit(
-          DownloadSuccess(
-            downloadedBooks: [...state.downloadedBooks, bookSlug],
-          ),
-        );
+        if (_running.remove(bookSlug) == null || isClosed) return;
+        _show(bookSlug, done: true);
       },
       cancelOnError: true,
     );
   }
 
-  @override
-  DownloadBookState? fromJson(Map<String, dynamic> json) {
-    // Never throw here — a bad persisted entry would otherwise crash the app on
-    // launch (this cubit rehydrates at startup). Fall back to "nothing
-    // downloaded".
-    try {
-      final raw = json['downloadedBooks'];
-      final downloadedBooks = raw is List
-          ? raw.whereType<String>().toList()
-          : <String>[];
-      return DownloadBookInitial(downloadedBooks: downloadedBooks);
-    } catch (_) {
-      return DownloadBookInitial(downloadedBooks: const []);
-    }
+  void cancel(String bookSlug) {
+    unawaited(_running.remove(bookSlug)?.cancel());
+    _show(bookSlug);
+  }
+
+  Future<bool> delete(String bookSlug) async {
+    cancel(bookSlug);
+    final result = await deleteHadithBooks.one(bookSlug);
+    if (isClosed) return result.isRight();
+    if (result.isRight()) _show(bookSlug, done: false);
+    return result.isRight();
+  }
+
+  Future<bool> deleteAll() async {
+    [..._running.keys].forEach(cancel);
+    final result = await deleteHadithBooks.all();
+    if (!isClosed && result.isRight()) emit(const DownloadBookState());
+    return result.isRight();
+  }
+
+  void _fail(String bookSlug, Failure failure) {
+    unawaited(_running.remove(bookSlug)?.cancel());
+    if (isClosed) return;
+    _show(bookSlug, failure: failure);
+  }
+
+  void _show(String bookSlug, {int? percent, Failure? failure, bool? done}) {
+    final wasDone = state.downloadedBooks.contains(bookSlug);
+    emit(
+      DownloadBookState(
+        downloadedBooks: [
+          for (final slug in state.downloadedBooks)
+            if (slug != bookSlug) slug,
+          if (done ?? wasDone) bookSlug,
+        ],
+        progress: {
+          for (final MapEntry(:key, :value) in state.progress.entries)
+            if (key != bookSlug) key: value,
+          bookSlug: ?percent,
+        },
+        failed: {
+          for (final MapEntry(:key, :value) in state.failed.entries)
+            if (key != bookSlug) key: value,
+          bookSlug: ?failure,
+        },
+      ),
+    );
   }
 
   @override
-  Map<String, dynamic>? toJson(DownloadBookState state) {
-    return {'downloadedBooks': state.downloadedBooks};
-  }
+  DownloadBookState fromJson(Map<String, dynamic> json) => DownloadBookState(
+    downloadedBooks: _slugs(json['downloadedBooks']),
+    failed: {for (final slug in _slugs(json['unfinishedBooks'])) slug: null},
+  );
+
+  static List<String> _slugs(Object? raw) =>
+      raw is List ? raw.whereType<String>().toSet().toList() : const [];
+
+  @override
+  Map<String, dynamic> toJson(DownloadBookState state) => {
+    'downloadedBooks': state.downloadedBooks,
+    'unfinishedBooks': [...state.progress.keys, ...state.failed.keys],
+  };
 
   @override
   Future<void> close() {
-    _subscriptions.forEach((key, value) => value.cancel());
+    for (final download in _running.values) {
+      unawaited(download.cancel());
+    }
+    _running.clear();
     return super.close();
   }
 }

@@ -166,7 +166,7 @@ void main() {
       expect(cubit.state.favourites, ['c', 'b', 'a']);
     });
 
-    test('what 1.4.0 wrote loads as it was, with vibration on', () {
+    test('what 1.4.0 wrote loads as it was', () {
       storage.write(AdhkarPrefsCubit().storageToken, {
         'favourites': ['morning-tasbih', 'travel-dua'],
         'textStep': 3,
@@ -180,12 +180,6 @@ void main() {
           autoAdvance: false,
         ),
       );
-      expect(AdhkarPrefsCubit().state.vibration, isTrue);
-    });
-
-    test('vibration off survives a restart', () {
-      AdhkarPrefsCubit().setVibration(false);
-      expect(AdhkarPrefsCubit().state.vibration, isFalse);
     });
 
     test('a bad value falls back alone', () {
@@ -197,13 +191,11 @@ void main() {
         'favourites': ['kept', 4],
         'textStep': 99,
         'autoAdvance': 'yes',
-        'vibration': 1,
       });
       final state = AdhkarPrefsCubit().state;
       expect(state.favourites, ['kept']);
       expect(state.textStep, AdhkarPrefs.defaultTextStep);
       expect(state.autoAdvance, isTrue);
-      expect(state.vibration, isTrue);
     });
   });
 

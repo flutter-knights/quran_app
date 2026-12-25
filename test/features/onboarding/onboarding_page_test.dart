@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show Locale;
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -81,7 +80,9 @@ void main() {
     when(
       () => cubits.location.requestAndRefresh(),
     ).thenAnswer((_) async => LocationRequestResult.notAllowed);
-    when(() => cubits.reliability.openSettings(any())).thenAnswer((_) async {});
+    when(
+      () => cubits.reliability.openSettings(any()),
+    ).thenAnswer((_) async => true);
     final router = GoRouter(
       routes: [
         GoRoute(path: '/', builder: (_, _) => const OnboardingPage()),

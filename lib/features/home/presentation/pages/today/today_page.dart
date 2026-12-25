@@ -10,6 +10,7 @@ import 'package:quran_app/core/widgets/controls/app_icon_button.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
+import 'package:quran_app/features/ahadith/presentation/widgets/daily_hadith_block.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/today/widgets/due_adhkar.dart';
@@ -159,6 +160,7 @@ class _TodayBodyState extends State<_TodayBody> {
                   (gaps: 1, child: const DueAdhkar()),
                   (gaps: 3, child: ReadingBlock(leads: placeless || failed)),
                   (gaps: 0, child: const HifzRow()),
+                  (gaps: 1, child: const DailyHadithBlock()),
                 ],
               ),
             ),
