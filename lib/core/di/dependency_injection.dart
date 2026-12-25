@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:quran_app/core/di/service_locator.dart';
 import 'package:dio/dio.dart';
 import 'package:just_audio/just_audio.dart';
@@ -31,7 +33,9 @@ Future<void> initGetIt() async {
       ),
     ),
   );
-  sl.registerSingleton<SettingsCubit>(SettingsCubit());
+  sl.registerSingleton<SettingsCubit>(
+    SettingsCubit(device: PlatformDispatcher.instance.locale),
+  );
   initHome();
   initQibla();
   initNotifications();

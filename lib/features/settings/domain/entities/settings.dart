@@ -31,8 +31,7 @@ class Settings extends Equatable {
   /// users upgrading into this feature are not re-onboarded.
   final bool hasCompletedOnboarding;
 
-  /// Whether the splash screen plays on launch. User-toggleable in settings.
-  final bool showSplashOnLaunch;
+  final int setupStep;
 
   /// Whether the user dismissed the Home "turn on notifications" hint. Once
   /// dismissed it stays hidden (no re-nag); the Settings banner remains.
@@ -85,7 +84,7 @@ class Settings extends Equatable {
     this.xiaomiAutostartConfirmed = false,
     this.xiaomiBatteryConfirmed = false,
     this.hasCompletedOnboarding = false,
-    this.showSplashOnLaunch = true,
+    this.setupStep = 0,
     this.notificationHintDismissed = false,
     this.downloadHintSeen = false,
     this.tapAction = LeafTapAction.meaning,
@@ -111,7 +110,7 @@ class Settings extends Equatable {
     bool? xiaomiAutostartConfirmed,
     bool? xiaomiBatteryConfirmed,
     bool? hasCompletedOnboarding,
-    bool? showSplashOnLaunch,
+    int? setupStep,
     bool? notificationHintDismissed,
     bool? downloadHintSeen,
     LeafTapAction? tapAction,
@@ -139,7 +138,7 @@ class Settings extends Equatable {
           xiaomiBatteryConfirmed ?? this.xiaomiBatteryConfirmed,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
-      showSplashOnLaunch: showSplashOnLaunch ?? this.showSplashOnLaunch,
+      setupStep: setupStep ?? this.setupStep,
       notificationHintDismissed:
           notificationHintDismissed ?? this.notificationHintDismissed,
       downloadHintSeen: downloadHintSeen ?? this.downloadHintSeen,
@@ -168,7 +167,7 @@ class Settings extends Equatable {
     xiaomiAutostartConfirmed,
     xiaomiBatteryConfirmed,
     hasCompletedOnboarding,
-    showSplashOnLaunch,
+    setupStep,
     notificationHintDismissed,
     downloadHintSeen,
     tapAction,

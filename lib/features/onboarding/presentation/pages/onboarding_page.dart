@@ -1,31 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
 import 'package:quran_app/config/router/app_router.dart';
-import 'package:quran_app/config/theme/color_scheme.dart';
-import 'package:quran_app/config/theme/typography_styles.dart';
+import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
-import 'package:quran_app/core/widgets/design/splash_backdrop.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
+import 'package:quran_app/features/home/presentation/utils/place_wording.dart';
+import 'package:quran_app/features/home/domain/entities/location_issue.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
-import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
-import 'package:quran_app/features/onboarding/presentation/pages/widgets/alerts_step.dart';
-import 'package:quran_app/features/onboarding/presentation/pages/widgets/appearance_step.dart';
-import 'package:quran_app/features/onboarding/presentation/pages/widgets/exact_alarm_row.dart';
+import 'package:quran_app/features/onboarding/presentation/pages/widgets/adhan_step.dart';
 import 'package:quran_app/features/onboarding/presentation/pages/widgets/language_step.dart';
-import 'package:quran_app/features/onboarding/presentation/pages/widgets/permission_step.dart';
-import 'package:quran_app/features/onboarding/presentation/pages/widgets/welcome_step.dart';
-import 'package:quran_app/features/onboarding/presentation/utils/apply_alerts_choice.dart';
+import 'package:quran_app/features/onboarding/presentation/pages/widgets/place_step.dart';
+import 'package:quran_app/features/onboarding/presentation/pages/widgets/setup_frame.dart';
+import 'package:quran_app/features/onboarding/presentation/pages/widgets/setup_step.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
-import 'package:quran_app/generated/l10n.dart';
 
-/// First-run onboarding wizard. Five steps over the shared [SplashBackdrop]
-/// (so the splash animates into it). Preferences apply live via [SettingsCubit];
-/// the two permission steps prompt the OS but always proceed (never trap the
-/// user). Finishing marks onboarding complete and replaces with home.
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
 
@@ -34,224 +27,192 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  static const _locationStep = 3;
-  static const _notificationsStep = 4;
-  static const _alertsStep = 5;
-  static const _stepCount = 6;
-  static const _lastStep = _stepCount - 1;
+  static const _place = 1;
+  static const _adhan = 2;
 
-  final _controller = PageController();
-  int _index = 0;
+  final _nameKey = GlobalKey();
+  late int _step = _settings.state.settingsModel.setupStep;
+  bool _askedPlace = false;
+  bool _askedAlerts = false;
+  bool _showsExact = false;
+  bool _asking = false;
   bool _leaving = false;
-  bool? _exactAlarmsAllowed;
-  bool _exactAlarmsAsked = false;
-  AlertsChoice? _alertsChoice;
-  bool _alertsDeferred = false;
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  SettingsCubit get _settings => context.read<SettingsCubit>();
+  LocationCubit get _location => context.read<LocationCubit>();
+  ReliabilityCubit get _alerts => context.read<ReliabilityCubit>();
 
-  void _goTo(int i) {
-    _controller.animateToPage(
-      i,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeInOutCubic,
-    );
-  }
-
-  void _next() => _index >= _lastStep ? _finish() : _goTo(_index + 1);
-
-  void _onSecondary() {
-    if (_index == _alertsStep) _alertsDeferred = true;
-    _next();
-  }
-
-  Future<void> _onPrimary() async {
-    switch (_index) {
-      case _locationStep:
-        await context.read<LocationCubit>().requestAccess();
-        if (mounted) _goTo(_notificationsStep);
-      case _notificationsStep:
-        try {
-          await sl<PrayerNotificationScheduler>()
-              .requestNotificationsPermission();
-        } catch (_) {}
-        if (mounted) _goTo(_alertsStep);
-      case _alertsStep:
-        _alertsDeferred = false;
-        _next();
-      default:
-        _next();
-    }
+  void _go(int step) {
+    if (step == _step) return;
+    _settings.updateSetupStep(step);
+    setState(() {
+      _step = step;
+      _askedPlace = false;
+      _askedAlerts = false;
+      _showsExact = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _nameKey.currentContext?.findRenderObject()?.sendSemanticsEvent(
+        const FocusSemanticEvent(),
+      );
+    });
   }
 
   void _finish() {
-    if (_leaving || !mounted) return;
+    if (_leaving) return;
     _leaving = true;
-    final settings = context.read<SettingsCubit>();
-    if (_alertsChoice case final choice? when !_alertsDeferred) {
-      applyAlertsChoice(settings, choice);
+    _settings.completeOnboarding();
+    context.go(AppRouter.homePath);
+  }
+
+  void _finishWithoutAlerts() {
+    _settings.applyAlertToAll(enabled: false);
+    _finish();
+  }
+
+  Future<void> _findPlace() async {
+    final issue = _location.state.issue;
+    if (!_askedPlace &&
+        (issue == LocationIssue.serviceOff || issue == LocationIssue.blocked)) {
+      return setState(() => _askedPlace = true);
     }
-    settings.completeOnboarding();
-    GoRouter.of(context).pushReplacement(AppRouter.homePath);
+    await _location.requestAndRefresh();
+    if (mounted && _step == _place) setState(() => _askedPlace = true);
+  }
+
+  Future<void> _chooseCity() async {
+    final chosen = await context.push(AppRouter.cityPath);
+    if (chosen == true && mounted && _step == _place) _go(_adhan);
+  }
+
+  void _onPlaceFound(LocationState state) {
+    if (_step != _place) return;
+    final s = PendingS.of(context);
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      state.saved!.cityIn(context) ?? s.setup_isSet,
+      Directionality.of(context),
+    );
+    if (ModalRoute.of(context)?.isCurrent ?? true) _go(_adhan);
+  }
+
+  Future<void> _turnOnAlerts() async {
+    setState(() => _asking = true);
+    try {
+      await sl<PrayerNotificationScheduler>().requestNotificationsPermission();
+    } catch (error) {
+      debugPrint('Notification permission failed: $error');
+    }
+    if (!mounted) return;
+    await _alerts.load();
+    if (!mounted) return;
+    final status = _alerts.state;
+    final needsExact = status.known?.exactAlarmsAllowed == false;
+    if (!status.blocked && !needsExact) return _finish();
+    setState(() {
+      _asking = false;
+      _askedAlerts = true;
+      _showsExact = !status.blocked;
+    });
+  }
+
+  PrayerSound? _soundOf(SettingsState state) {
+    final alert = state.settingsModel.prayerAlerts[PrayerName.fajr];
+    return alert != null && alert.enabled ? alert.sound : null;
+  }
+
+  String? _placeAnswer(PendingS s, LocationState place) {
+    if (place.finding) return s.setup_isFinding;
+    if (place.saved case final saved?) {
+      return saved.cityIn(context) ?? s.setup_isSet;
+    }
+    if (_step == _place && !_askedPlace) return null;
+    return switch (place.issue) {
+      _ when _step == 0 => null,
+      LocationIssue.denied ||
+      LocationIssue.blocked when _askedPlace => s.setup_isDenied,
+      _ => s.setup_isNotSet,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
-    final exactAllowed = context.select(
-      (ReliabilityCubit c) => switch (c.state) {
-        ReliabilityLoaded(:final status) => status.exactAlarmsAllowed,
-        _ => null,
-      },
-    );
-    _exactAlarmsAllowed = exactAllowed ?? _exactAlarmsAllowed;
-    _exactAlarmsAsked = _exactAlarmsAsked || exactAllowed == false;
-    final storedAlerts = context.select(
-      (SettingsCubit c) => c.state.settingsModel.prayerAlerts,
-    );
-    final stripPinned = context.select(
-      (SettingsCubit c) => c.state.settingsModel.isPrayerStripPinned,
-    );
-    return Scaffold(
-      body: SplashBackdrop(
-        child: SafeArea(
-          child: Column(
-            children: [
-              SizedBox(
-                height: 44,
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: _index == 0
-                      ? null
-                      : IconButton(
-                          onPressed: () => _goTo(_index - 1),
-                          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                          color: Colors.white.withValues(alpha: 0.8),
-                        ),
-                ),
-              ),
-              Expanded(
-                child: PageView(
-                  controller: _controller,
-                  onPageChanged: (i) => setState(() => _index = i),
-                  children: [
-                    const WelcomeStep(),
-                    const LanguageStep(),
-                    const AppearanceStep(),
-                    PermissionStep(
-                      icon: HugeIcons.strokeRoundedLocation01,
-                      title: s.onb_location_title,
-                      why: s.onb_location_why,
-                    ),
-                    PermissionStep(
-                      icon: HugeIcons.strokeRoundedNotification01,
-                      title: s.onb_notifications_title,
-                      why: s.onb_notifications_why,
-                      footer: _exactAlarmsAsked
-                          ? ExactAlarmRow(allowed: _exactAlarmsAllowed ?? false)
-                          : null,
-                    ),
-                    AlertsStep(
-                      choice:
-                          _alertsChoice ??
-                          alertsChoiceFrom(
-                            storedAlerts,
-                            stripPinned: stripPinned,
-                          ),
-                      onChanged: (c) => setState(() {
-                        _alertsChoice = c;
-                        _alertsDeferred = false;
-                      }),
-                    ),
-                  ],
-                ),
-              ),
-              _ProgressDots(count: _stepCount, index: _index),
-              const SizedBox(height: 16),
-              _actions(s),
-              const SizedBox(height: 16),
-            ],
-          ),
+    final s = PendingS.of(context);
+    final settings = context.watch<SettingsCubit>().state;
+    final place = context.watch<LocationCubit>().state;
+    final alerts = context.watch<ReliabilityCubit>().state;
+    final sound = _soundOf(settings);
+    final blocked = _askedAlerts && sound != null && alerts.blocked;
+    final exactAllowed = alerts.known?.exactAlarmsAllowed != false;
+    _showsExact =
+        _showsExact ||
+        (_askedAlerts && sound != null && !blocked && !exactAllowed);
+    final SetupStep step = switch (_step) {
+      _place => PlaceStep(
+        state: place,
+        asked: _askedPlace,
+        onFind: _findPlace,
+        onChooseCity: _chooseCity,
+        onContinue: () => _go(_adhan),
+        onSkip: () {
+          _location.stopFinding();
+          _go(_adhan);
+        },
+      ),
+      _adhan => AdhanStep(
+        sound: sound,
+        hasPlace: place.saved != null || place.finding,
+        asking: _asking,
+        stage: _showsExact && !blocked && sound != null
+            ? AdhanStage.exact
+            : blocked
+            ? AdhanStage.blocked
+            : _askedAlerts
+            ? AdhanStage.allowed
+            : AdhanStage.choice,
+        exactAllowed: exactAllowed,
+        onChoose: (sound) =>
+            _settings.applyAlertToAll(enabled: sound != null, sound: sound),
+        onTurnOn: _turnOnAlerts,
+        onFinish: _finish,
+        onSkip: _finishWithoutAlerts,
+        onOpenSettings: _alerts.openSettings,
+      ),
+      _ => LanguageStep(
+        arabic: settings.settingsModel.isArabic,
+        onChoose: (arabic) => _settings.updateSettings(isArabic: arabic),
+        onContinue: () => _go(_place),
+        onSkip: () {
+          _location.stopFinding();
+          _finishWithoutAlerts();
+        },
+      ),
+    };
+    return BlocListener<LocationCubit, LocationState>(
+      listenWhen: (prev, curr) => prev.saved == null && curr.saved != null,
+      listener: (_, state) => _onPlaceFound(state),
+      child: PopScope(
+        canPop: _step == 0,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _go(_step - 1);
+        },
+        child: SetupFrame(
+          index: _step,
+          step: step,
+          nameKey: _nameKey,
+          onBack: _step == 0 ? null : () => _go(_step - 1),
+          answers: [
+            LanguageStep.nameOf(arabic: settings.settingsModel.isArabic),
+            _placeAnswer(s, place),
+            if (_step != _adhan || !_askedAlerts || sound == null)
+              null
+            else if (blocked)
+              s.setup_isDenied
+            else
+              sound == PrayerSound.adhan ? s.alert_adhan : s.alert_tone,
+          ],
         ),
       ),
-    );
-  }
-
-  Widget _actions(S s) {
-    final pending = PendingS.of(context);
-    final isPermissionStep =
-        _index == _locationStep || _index == _notificationsStep;
-    final primaryLabel = isPermissionStep ? s.onb_enable : s.onb_continue;
-    final secondaryLabel = switch (_index) {
-      _alertsStep => pending.onb_later,
-      _ => s.onb_not_now,
-    };
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        children: [
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: FilledButton(
-              onPressed: _onPrimary,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: context.colorScheme.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(primaryLabel, style: TS.bold16),
-            ),
-          ),
-          if (_index >= _locationStep)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: TextButton(
-                onPressed: _onSecondary,
-                child: Text(
-                  secondaryLabel,
-                  style: TS.semi14.copyWith(
-                    color: Colors.white.withValues(alpha: 0.7),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProgressDots extends StatelessWidget {
-  const _ProgressDots({required this.count, required this.index});
-
-  final int count;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (i) {
-        final active = i == index;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: active ? 18 : 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: active ? 1 : 0.3),
-            borderRadius: BorderRadius.circular(3),
-          ),
-        );
-      }),
     );
   }
 }

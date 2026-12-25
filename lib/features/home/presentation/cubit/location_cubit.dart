@@ -62,6 +62,7 @@ class LocationCubit extends Cubit<LocationState> {
   DateTime? _lastRefreshAt;
   DateTime? _lastFillInAt;
   bool _blockedFromRequest = false;
+  int _stops = 0;
 
   Future<void> refresh() =>
       _inFlight ??
@@ -75,6 +76,11 @@ class LocationCubit extends Cubit<LocationState> {
       result.fold((_) {}, (location) => emit(state.copyWith(saved: location)));
     }
     return result.isRight();
+  }
+
+  void stopFinding() {
+    _stops++;
+    if (state.finding) emit(state.copyWith());
   }
 
   Future<LocationIssue?> requestAccess() => _accessRequest ??= _requestAccess();
@@ -144,6 +150,7 @@ class LocationCubit extends Cubit<LocationState> {
     required bool allowNameFillIn,
     required bool replaceChosen,
   }) async {
+    final stops = _stops;
     try {
       final access = await (_accessCheck = _applyCheck());
       final accessFailure = access.fold((failure) => failure, (_) => null);
@@ -159,9 +166,10 @@ class LocationCubit extends Cubit<LocationState> {
               RefreshLocationParams(
                 allowNameFillIn: allowNameFillIn,
                 replaceChosen: replaceChosen,
+                isWanted: () => stops == _stops,
               ),
             );
-      if (accessFailure == null && !isClosed) {
+      if (accessFailure == null && !isClosed && stops == _stops) {
         result.fold(
           (failure) => _applyIssue(issueFrom(failure)),
           (location) => emit(state.copyWith(saved: location)),

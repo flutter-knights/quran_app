@@ -5,11 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:quran_app/config/hive_config.dart';
-import 'package:quran_app/config/hydrated_bloc_config.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/app_routes.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
+import 'package:quran_app/config/startup.dart';
 import 'package:quran_app/config/theme/app_theme.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
@@ -18,7 +17,6 @@ import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubi
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_prefs_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/cubit/download_book_cubit.dart';
-import 'package:quran_app/features/bookmarks/domain/usecases/migrate_places.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
@@ -31,6 +29,7 @@ import 'package:quran_app/features/quran_playback/presentation/cubit/playback/pl
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/surah_download_listener.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:quran_app/features/splash/presentation/pages/app_start.dart';
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
 import 'package:quran_app/generated/l10n.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -44,40 +43,30 @@ void main() {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
-  runApp(const AppLoader());
+  runApp(
+    AppStart(
+      open: openAppData,
+      isStorageFull: isStorageFull,
+      builder: (_) => const AppScope(),
+    ),
+  );
 }
 
-class AppLoader extends StatefulWidget {
-  const AppLoader({super.key});
+class AppScope extends StatefulWidget {
+  const AppScope({super.key});
 
   @override
-  State<AppLoader> createState() => _AppLoaderState();
+  State<AppScope> createState() => _AppScopeState();
 }
 
-class _AppLoaderState extends State<AppLoader> {
-  bool _ready = false;
-
+class _AppScopeState extends State<AppScope> {
   @override
   void initState() {
     super.initState();
-    _initAll();
+    _startScheduler();
   }
 
-  Future<void> _initAll() async {
-    await initHydratedCubit();
-    await initHive();
-    await initGetIt();
-    (await sl<MigratePlaces>()()).fold(
-      (f) => debugPrint('MigratePlaces failed: ${f.message}'),
-      (_) {},
-    );
-    if (!mounted) return;
-    setState(() => _ready = true);
-
-    // init() is non-interactive (timezone + channels only) — safe to run
-    // unconditionally. It must NOT be gated on a location-permission poll:
-    // a user who taps "Not now" on location leaves permission at `denied`,
-    // which would spin a 300ms loop forever and never init the scheduler.
+  Future<void> _startScheduler() async {
     try {
       await sl<PrayerNotificationScheduler>().init();
     } catch (e, st) {
@@ -86,44 +75,32 @@ class _AppLoaderState extends State<AppLoader> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (!_ready) {
-      return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: furqanTheme(FurqanColors.light),
-        darkTheme: furqanTheme(FurqanColors.dark),
-        home: const Scaffold(),
-      );
-    }
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (_) => sl<SettingsCubit>()),
-        BlocProvider(create: (_) => sl<FasilCubit>()),
-        BlocProvider(create: (_) => sl<SavedAyatCubit>()),
-        BlocProvider(create: (_) => sl<LastReadCubit>()),
-        BlocProvider(create: (_) => sl<PlaybackCubit>()),
-        BlocProvider(create: (_) => sl<DownloadBookCubit>()),
-        BlocProvider(
-          create: (_) =>
-              sl<SurahDownloadCubit>()
-                ..refresh(sl<PlaybackCubit>().state.reciter),
-        ),
-        BlocProvider(create: (_) => sl<AlertsSyncCubit>()),
-        BlocProvider(
-          create: (_) => sl<AdhkarCatalogCubit>()..load(),
-          lazy: false,
-        ),
-        BlocProvider(create: (_) => sl<AdhkarProgressCubit>()),
-        BlocProvider(create: (_) => sl<AdhkarPrefsCubit>()),
-        BlocProvider(create: (_) => sl<LocationCubit>(), lazy: false),
-        BlocProvider(create: (_) => sl<PrayerDayCubit>()),
-        BlocProvider(create: (_) => sl<ReliabilityCubit>()),
-      ],
-      child: const PrayerDayKeeper(
-        child: ReloadStatusOnSync(child: QuranApp()),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (_) => sl<SettingsCubit>()),
+      BlocProvider(create: (_) => sl<FasilCubit>()),
+      BlocProvider(create: (_) => sl<SavedAyatCubit>()),
+      BlocProvider(create: (_) => sl<LastReadCubit>()),
+      BlocProvider(create: (_) => sl<PlaybackCubit>()),
+      BlocProvider(create: (_) => sl<DownloadBookCubit>()),
+      BlocProvider(
+        create: (_) =>
+            sl<SurahDownloadCubit>()
+              ..refresh(sl<PlaybackCubit>().state.reciter),
       ),
-    );
-  }
+      BlocProvider(create: (_) => sl<AlertsSyncCubit>()),
+      BlocProvider(
+        create: (_) => sl<AdhkarCatalogCubit>()..load(),
+        lazy: false,
+      ),
+      BlocProvider(create: (_) => sl<AdhkarProgressCubit>()),
+      BlocProvider(create: (_) => sl<AdhkarPrefsCubit>()),
+      BlocProvider(create: (_) => sl<LocationCubit>(), lazy: false),
+      BlocProvider(create: (_) => sl<PrayerDayCubit>()),
+      BlocProvider(create: (_) => sl<ReliabilityCubit>()),
+    ],
+    child: const PrayerDayKeeper(child: ReloadStatusOnSync(child: QuranApp())),
+  );
 }
 
 class QuranApp extends StatefulWidget {
@@ -140,17 +117,12 @@ class _QuranAppState extends State<QuranApp> {
   @override
   void initState() {
     super.initState();
-    // Read the already-hydrated settings once to pick the entry route, then
-    // build the router a single time (kept out of the BlocBuilder below so
-    // navigation state survives theme/locale changes). First run → splash
-    // (which hands off to the landing); later runs → splash if enabled,
-    // otherwise straight to home.
     final settings = context.read<SettingsCubit>().state.settingsModel;
-    final initialLocation =
-        settings.hasCompletedOnboarding && !settings.showSplashOnLaunch
-        ? AppRouter.homePath
-        : AppRouter.splashPath;
-    _router = createRouter(initialLocation: initialLocation);
+    _router = createRouter(
+      initialLocation: settings.hasCompletedOnboarding
+          ? AppRouter.homePath
+          : AppRouter.onboardingPath,
+    );
     final playback = context.read<PlaybackCubit>();
     _notificationSub = listenNowPlaying(
       AudioService.notificationClicked,

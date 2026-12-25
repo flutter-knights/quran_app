@@ -9,6 +9,7 @@ abstract class LocationRepository {
   Future<Either<Failure, Location>> refresh({
     bool allowNameFillIn = false,
     bool replaceChosen = false,
+    bool Function()? isWanted,
   });
   Future<Either<Failure, Location>> choose(Location city);
   Future<Either<Failure, Unit>> requestAccess();

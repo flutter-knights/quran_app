@@ -3,7 +3,6 @@ abstract final class AppRouter {
   static const notificationsPath = "/notifications";
   static const prayerStripPath = "/prayerStrip";
   static const alertsReliabilityPath = "/alertsReliability";
-  static const splashPath = "/splash";
   static const onboardingPath = "/onboarding";
   static const mushafPath = "/mushaf";
   static const surahListPath = "/surahList";

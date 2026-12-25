@@ -50,6 +50,7 @@ class LocationRepositoryImpl extends LocationRepository {
   Future<Either<Failure, Location>> refresh({
     bool allowNameFillIn = false,
     bool replaceChosen = false,
+    bool Function()? isWanted,
   }) async {
     final saved = getSaved();
     if (saved != null && saved.byHand && !replaceChosen) return Right(saved);
@@ -60,7 +61,7 @@ class LocationRepositoryImpl extends LocationRepository {
       await _applySaveRule(
         position,
         allowNameFillIn,
-        () => choices == _choices,
+        () => choices == _choices && (isWanted?.call() ?? true),
       );
       return Right(getSaved()!);
     } on CacheException catch (e) {

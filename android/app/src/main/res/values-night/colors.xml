@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="splashBackground">#FF110C09</color>
+
     <!-- Dark-mode strip palette. Mirrors the original light-on-dark tokens
          designed against the strip_evergreen background. -->
     <color name="strip_text_primary">#FFF8F9F8</color>   <!-- bright-snow -->

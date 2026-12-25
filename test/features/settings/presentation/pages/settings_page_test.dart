@@ -67,10 +67,6 @@ void main() {
       alertsApp(settings: settings, home: const SettingsPage()),
     );
     await tester.pumpAndSettle();
-    expect(settings.state.settingsModel.showSplashOnLaunch, isTrue);
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-    expect(settings.state.settingsModel.showSplashOnLaunch, isFalse);
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(settings.state.settingsModel.isArabic, isFalse);

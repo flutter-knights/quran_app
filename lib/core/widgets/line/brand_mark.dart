@@ -3,13 +3,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 48}) : _word = false;
+  const BrandMark({super.key, this.size = 48, this.inkDot = false})
+    : _word = false;
 
-  const BrandMark.word({super.key, double width = 180})
+  const BrandMark.word({super.key, double width = 180, this.inkDot = false})
     : size = width,
       _word = true;
 
   final double size;
+  final bool inkDot;
   final bool _word;
 
   static const label = 'الفرقان';
@@ -26,8 +28,9 @@ class BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.furqan;
+    final dot = inkDot ? colors.ink : colors.now;
     return SvgPicture.string(
-      _word ? wordSvg(colors.ink, colors.now) : markSvg(colors.ink, colors.now),
+      _word ? wordSvg(colors.ink, dot) : markSvg(colors.ink, dot),
       width: size,
       height: _word ? size * 186 / 502 : size,
       semanticsLabel: label,

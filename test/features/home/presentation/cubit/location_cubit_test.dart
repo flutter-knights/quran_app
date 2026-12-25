@@ -151,6 +151,26 @@ void main() {
       },
     );
 
+    test('stopping it drops the place that arrives later', () async {
+      final gate = Completer<Either<Failure, Location>>();
+      late RefreshLocationParams asked;
+      when(() => fix(any())).thenAnswer((call) {
+        asked = call.positionalArguments.single as RefreshLocationParams;
+        return gate.future;
+      });
+      final cubit = build();
+      final running = cubit.refresh();
+      await pumpEventQueue();
+      expect(asked.isWanted!(), isTrue);
+      cubit.stopFinding();
+      expect(cubit.state.finding, isFalse);
+      expect(asked.isWanted!(), isFalse);
+      gate.complete(Right(named));
+      await running;
+      expect(cubit.state.saved, isNull);
+      expect(cubit.state.issue, isNull);
+    });
+
     test('is off after a failed search', () async {
       fixReturns(const Left(timeout));
       final cubit = build();

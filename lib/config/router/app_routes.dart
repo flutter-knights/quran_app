@@ -32,7 +32,6 @@ import 'package:quran_app/features/notifications/presentation/pages/prayer_strip
 import 'package:quran_app/features/notifications/presentation/pages/reliability_page.dart';
 import 'package:quran_app/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/settings_page.dart';
-import 'package:quran_app/features/splash/pages/splash_page.dart';
 import 'package:quran_app/features/search/presentation/cubit/search_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/surah/surah_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
@@ -46,12 +45,6 @@ import '../../core/di/dependency_injection.dart';
 GoRouter createRouter({required String initialLocation}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
-    GoRoute(
-      path: AppRouter.splashPath,
-      pageBuilder: GoTransitions.fade.withScale.build(
-        builder: (context, state) => SplashPage(),
-      ),
-    ),
     GoRoute(
       path: AppRouter.onboardingPath,
       pageBuilder: GoTransitions.fade

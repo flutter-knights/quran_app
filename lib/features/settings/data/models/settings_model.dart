@@ -27,7 +27,7 @@ class SettingsModel extends Settings {
     super.xiaomiAutostartConfirmed,
     super.xiaomiBatteryConfirmed,
     super.hasCompletedOnboarding,
-    super.showSplashOnLaunch,
+    super.setupStep,
     super.notificationHintDismissed,
     super.downloadHintSeen,
     super.tapAction,
@@ -54,7 +54,7 @@ class SettingsModel extends Settings {
     bool? xiaomiAutostartConfirmed,
     bool? xiaomiBatteryConfirmed,
     bool? hasCompletedOnboarding,
-    bool? showSplashOnLaunch,
+    int? setupStep,
     bool? notificationHintDismissed,
     bool? downloadHintSeen,
     LeafTapAction? tapAction,
@@ -82,7 +82,7 @@ class SettingsModel extends Settings {
           xiaomiBatteryConfirmed ?? this.xiaomiBatteryConfirmed,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
-      showSplashOnLaunch: showSplashOnLaunch ?? this.showSplashOnLaunch,
+      setupStep: setupStep ?? this.setupStep,
       notificationHintDismissed:
           notificationHintDismissed ?? this.notificationHintDismissed,
       downloadHintSeen: downloadHintSeen ?? this.downloadHintSeen,
@@ -125,7 +125,7 @@ class SettingsModel extends Settings {
       // predates this key belongs to an existing user who must NOT be sent
       // back through onboarding, so absence reads as "already onboarded".
       hasCompletedOnboarding: map['hasCompletedOnboarding'] ?? true,
-      showSplashOnLaunch: map['showSplashOnLaunch'] ?? true,
+      setupStep: _readStep(map['setupStep']),
       notificationHintDismissed: map['notificationHintDismissed'] ?? false,
       downloadHintSeen: map['downloadHintSeen'] ?? false,
       tapAction: _readEnum(
@@ -179,7 +179,7 @@ class SettingsModel extends Settings {
       'xiaomiAutostartConfirmed': xiaomiAutostartConfirmed,
       'xiaomiBatteryConfirmed': xiaomiBatteryConfirmed,
       'hasCompletedOnboarding': hasCompletedOnboarding,
-      'showSplashOnLaunch': showSplashOnLaunch,
+      'setupStep': setupStep,
       'notificationHintDismissed': notificationHintDismissed,
       'downloadHintSeen': downloadHintSeen,
       'tapAction': tapAction.name,
@@ -201,6 +201,8 @@ class SettingsModel extends Settings {
     if (v == null) return 1.0;
     return v.clamp(Settings.minPageBrightness, 1.0);
   }
+
+  static int _readStep(Object? raw) => raw is int ? raw.clamp(0, 2) : 0;
 
   static bool _readBool(Object? raw, [bool fallback = false]) =>
       raw is bool ? raw : fallback;

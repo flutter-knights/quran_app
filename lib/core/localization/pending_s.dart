@@ -1324,4 +1324,117 @@ class PendingS {
   String today_weekday(String weekday) => _ar ? '$weekday،' : '$weekday,';
   String today_hijri(String date) => _ar ? '$date هـ' : '$date AH';
   String get hadith_intro => _ar ? 'المقدمة' : 'Introduction';
+  String get setup_language => _ar ? 'اللغة' : 'Language';
+  String get setup_languageBeside => _ar ? 'Language' : 'اللغة';
+  String get setup_languageLead => _ar
+      ? 'القرآن والمواقيت والأذكار والحديث في تطبيق واحد.'
+      : 'Quran, prayer times, adhkar and hadith in one app.';
+  String get setup_deviceLanguage => _ar ? 'لغة الهاتف' : 'Device language';
+  String get setup_languageMenus =>
+      _ar ? 'القوائم والإعدادات بالعربية' : 'Menus and settings in English';
+  String get setup_languageNote => _ar
+      ? 'اللغة والموقع والأذان تتغيّر لاحقًا من الإعدادات.'
+      : 'Language, location and adhan can be changed later in Settings.';
+  String get setup_continue => _ar ? 'متابعة' : 'Continue';
+  String get setup_skip => _ar ? 'الدخول بلا إعداد' : 'Enter without setup';
+  String get setup_locationLead => _ar
+      ? 'لحساب المواقيت واتجاه القبلة.'
+      : 'For prayer times and the qibla direction.';
+  String get setup_sent => _ar ? 'ما يُرسل' : 'What is sent';
+  String get setup_sentWhat => _ar
+      ? 'الموقع مقرّبًا إلى نحو كيلومتر واحد، إلى خدمة المواقيت وخدمة أسماء المدن.'
+      : 'The location rounded to about one kilometre, to the prayer times service and the city names service.';
+  String get setup_notSent => _ar ? 'ما لا يُرسل' : 'What is not sent';
+  String get setup_notSentWhat => _ar
+      ? 'الموقع الدقيق. يبقى على الهاتف لاتجاه القبلة.'
+      : 'The exact location. It stays on the device for the qibla direction.';
+  String get setup_find => _ar ? 'تحديد الموقع' : 'Find location';
+  String get setup_notNow => _ar ? 'ليس الآن' : 'Not now';
+  String get setup_finding => _ar
+      ? 'جارٍ تحديد الموقع، وقد يستغرق ذلك حتى ١٥ ثانية.'
+      : 'Finding the location. This can take up to 15 seconds.';
+  String get setup_findingNote => _ar
+      ? 'يستمر البحث أثناء متابعة الإعداد.'
+      : 'The search goes on while setup continues.';
+  String get setup_city => _ar ? 'المدينة' : 'City';
+  String get setup_times => _ar ? 'مواقيت اليوم' : 'Prayer times today';
+  String get setup_placeDenied =>
+      _ar ? 'لم يُسمح بالوصول إلى الموقع' : 'Location access is not allowed';
+  String get setup_placeOff =>
+      _ar ? 'خدمة الموقع متوقفة في الهاتف' : 'Location is off on this device';
+  String get setup_placeNoFix => _ar
+      ? 'تعذّر تحديد الموقع خلال ١٥ ثانية'
+      : 'No location found in 15 seconds';
+  String get setup_cityEnough => _ar
+      ? 'اختيار مدينة يكفي للمواقيت والقبلة. المصحف والأذكار والحديث تعمل بلا موقع.'
+      : 'A city is enough for the times and the qibla. The mushaf, adhkar and hadith work without a location.';
+  String get setup_phoneSettings => _ar ? 'إعدادات الهاتف' : 'Device settings';
+  String get setup_isFinding => _ar ? 'يُحدَّد الآن' : 'Finding';
+  String get setup_isDenied => _ar ? 'غير مسموح' : 'Not allowed';
+  String get setup_isSet => _ar ? 'محدَّد' : 'Set';
+  String get setup_isNotSet => _ar ? 'غير محدَّد' : 'Not set';
+  String get setup_adhanLead => _ar
+      ? 'التنبيه عند دخول وقت كل صلاة من الصلوات الخمس.'
+      : 'An alert when the time of each of the five prayers begins.';
+  String get setup_adhanGroup =>
+      _ar ? 'التنبيه عند دخول وقت الصلاة' : 'Alert when the prayer time begins';
+  String get setup_adhanNote =>
+      _ar ? 'يصمت عندما يكون الهاتف صامتًا' : 'Silent when the phone is silent';
+  String get setup_tone => _ar ? 'نغمة' : 'Notification tone';
+  String get setup_toneNote =>
+      _ar ? 'نغمة الإشعارات في الهاتف' : 'The usual tone of the phone';
+  String get setup_noneNote =>
+      _ar ? 'المواقيت داخل التطبيق فقط' : 'Times inside the app only';
+  String get setup_prompt => _ar
+      ? 'سيطلب الهاتف بعد ذلك السماح بالإشعارات. تنبيه كل صلاة والتذكير قبلها في الإعدادات.'
+      : 'The phone will then ask to allow notifications. The alert of each prayer and the reminder before it are in Settings.';
+  String get setup_needsPlace => _ar
+      ? 'يبدأ التنبيه بعد تحديد الموقع أو اختيار مدينة.'
+      : 'The alerts begin once a location is found or a city is chosen.';
+  String get setup_turnOnAdhan => _ar ? 'تفعيل الأذان' : 'Turn on adhan';
+  String get setup_turnOnTone => _ar ? 'تفعيل النغمة' : 'Turn on tone';
+  String get setup_blocked =>
+      _ar ? 'الإشعارات غير مسموحة' : 'Notifications are not allowed';
+  String get setup_blockedBody => _ar
+      ? 'لا يصدر الأذان قبل السماح بها. الاختيار محفوظ.'
+      : 'The adhan cannot sound until they are allowed. The choice is saved.';
+  String get setup_blockedBodyTone => _ar
+      ? 'لا تصدر النغمة قبل السماح بها. الاختيار محفوظ.'
+      : 'The tone cannot sound until they are allowed. The choice is saved.';
+  String get setup_finish => _ar ? 'إنهاء الإعداد' : 'Finish setup';
+  String get setup_openPhoneSettings =>
+      _ar ? 'فتح إعدادات الهاتف' : 'Open device settings';
+  String get setup_exactLead => _ar
+      ? 'ينطلق الأذان في وقته تمامًا بعد السماح بالمنبهات الدقيقة. من دونها قد يتأخر.'
+      : 'The adhan starts exactly on time once exact alarms are allowed. Without them it may be late.';
+  String get setup_exactLeadTone => _ar
+      ? 'تنطلق النغمة في وقتها تمامًا بعد السماح بالمنبهات الدقيقة. من دونها قد تتأخر.'
+      : 'The tone starts exactly on time once exact alarms are allowed. Without them it may be late.';
+  String get setup_exact => _ar ? 'المنبهات الدقيقة' : 'Exact alarms';
+  String get setup_notAllowed => _ar ? 'غير مسموحة' : 'Not allowed';
+  String get setup_exactNote => _ar
+      ? 'بعد الرجوع من إعدادات الهاتف تظهر النتيجة هنا.'
+      : 'The result shows here on return from device settings.';
+  String get setup_exactSkip =>
+      _ar ? 'المتابعة بلا هذا الإذن' : 'Continue without this permission';
+  String setup_step(String step) =>
+      _ar ? 'الخطوة $step من ٣' : 'Step $step of 3';
+  String get boot_title =>
+      _ar ? 'تعذّر فتح بيانات التطبيق' : 'The app data could not be opened';
+  String get boot_body => _ar
+      ? 'لم يُحذف شيء من المحفوظات أو مواضع القراءة أو الإعدادات.'
+      : 'Nothing was deleted from the saved items, reading places or settings.';
+  String get boot_full => _ar
+      ? 'مساحة الهاتف ممتلئة. يلزم إخلاء بعض المساحة.'
+      : 'The phone storage is full. Some space needs to be freed.';
+  String get boot_repeat => _ar ? 'إذا تكرّر ذلك' : 'If this repeats';
+  String get boot_repeatBody => _ar
+      ? 'إعادة تشغيل الهاتف، ثم التأكد من وجود مساحة خالية.'
+      : 'Restart the phone, then check that there is free space.';
+  String get boot_delete => _ar
+      ? 'حذف التطبيق يمحو المحفوظات'
+      : 'Deleting the app erases the saved items';
+  String get boot_deleteBody => _ar
+      ? 'لا حاجة إليه لحل المشكلة.'
+      : 'It is not needed to solve the problem.';
 }

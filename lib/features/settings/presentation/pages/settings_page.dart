@@ -99,22 +99,6 @@ class SettingsPage extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            Container(
-                              height: 1,
-                              color: scheme.onSurface.withValues(alpha: 0.06),
-                            ),
-                            _SelectorRow(
-                              icon: HugeIcons.strokeRoundedImage02,
-                              label: S.of(context).show_splash_screen,
-                              selector: Switch(
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                value: settings.showSplashOnLaunch,
-                                onChanged: (v) => context
-                                    .read<SettingsCubit>()
-                                    .updateShowSplashOnLaunch(v),
-                              ),
-                            ),
                           ],
                         ),
                       ),

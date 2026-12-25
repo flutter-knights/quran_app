@@ -106,6 +106,17 @@ void main() {
       verifyNever(() => remote.requestAccess());
     });
 
+    test('a place that is no longer wanted is not saved', () async {
+      when(
+        () => remote.reverseGeocode(any(), any()),
+      ).thenAnswer((_) async => makkah());
+
+      final result = await repo.refresh(isWanted: () => false);
+
+      expect(saved, isNull);
+      expect(result.isLeft(), isTrue);
+    });
+
     test('nothing saved, lookup succeeds: saves the full location', () async {
       when(
         () => remote.reverseGeocode(any(), any()),
