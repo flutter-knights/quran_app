@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/widgets/design/app_segmented_selector.dart';
 import 'package:quran_app/core/widgets/design/app_settings_tile.dart';
@@ -367,7 +366,6 @@ void main() {
               strip: strip ?? stripFor(locale: locale),
               style: style,
               expanded: expanded,
-              palette: ColorPalette.neutralLight,
               now: DateTime(2026, 11, 15, 16, 30),
               tintable: tintable,
             ),

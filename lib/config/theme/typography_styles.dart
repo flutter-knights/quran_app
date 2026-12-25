@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 extension TypographyStylesExtension on TextStyle {
   TextStyle get cairo => copyWith(fontFamily: TS.fontFamily);
-  TextStyle get amiri => copyWith(fontFamily: 'Amiri');
+  TextStyle get amiri => copyWith(fontFamily: 'ScheherazadeNew');
   TextStyle get scheherazade => copyWith(fontFamily: 'ScheherazadeNew');
   TextStyle sized(double size) => copyWith(fontSize: size);
 }
@@ -10,7 +10,7 @@ extension TypographyStylesExtension on TextStyle {
 typedef TS = TypographyStyles;
 
 abstract final class TypographyStyles {
-  static const String fontFamily = 'Cairo';
+  static const String fontFamily = 'Fustat';
 
   static final TextStyle extra36 = _base(36, FontWeight.w800, -0.5);
   static final TextStyle extra32 = _base(32, FontWeight.w800, -0.5);

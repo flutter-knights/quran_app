@@ -23,13 +23,14 @@ class LocationHiveModelAdapter extends TypeAdapter<LocationHiveModel> {
       city: fields[3] as String?,
       enCity: fields[4] as String?,
       enCountry: fields[5] as String?,
+      byHand: fields[6] == null ? false : fields[6] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, LocationHiveModel obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.latitude)
       ..writeByte(1)
@@ -41,7 +42,9 @@ class LocationHiveModelAdapter extends TypeAdapter<LocationHiveModel> {
       ..writeByte(4)
       ..write(obj.enCity)
       ..writeByte(5)
-      ..write(obj.enCountry);
+      ..write(obj.enCountry)
+      ..writeByte(6)
+      ..write(obj.byHand);
   }
 
   @override

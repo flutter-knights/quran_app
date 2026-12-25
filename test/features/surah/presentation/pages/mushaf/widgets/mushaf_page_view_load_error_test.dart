@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
@@ -28,7 +28,7 @@ class _FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
     : super(
         SettingsState(
           SettingsModel(
-            palette: ColorPalette.neutralLight,
+            theme: AppThemeChoice.light,
             isFormat12Hours: false,
             isArabic: false,
             readingMode: MushafReadingMode.page,

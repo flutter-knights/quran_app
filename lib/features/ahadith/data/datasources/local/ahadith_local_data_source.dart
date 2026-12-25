@@ -36,8 +36,7 @@ class AhadithLocalDataSource {
     final prefix = "${bookSlug}_";
     final hadiths = [
       for (final key in hadithBox.keys)
-        if (key.toString().startsWith(prefix))
-          ?hadithBox.get(key)?.toEntity(),
+        if (key.toString().startsWith(prefix)) ?hadithBox.get(key)?.toEntity(),
     ];
     return AhadithHelpers.sortHadiths(hadiths);
   }
@@ -118,8 +117,7 @@ class AhadithLocalDataSource {
         .map((key) => hadithBox.get(key))
         .whereType<HadithHiveModel>()
         .where(
-          (model) =>
-              model.englishHadith.toLowerCase().contains(lowercaseQuery),
+          (model) => model.englishHadith.toLowerCase().contains(lowercaseQuery),
         )
         .map((model) => model.toEntity())
         // Narrow by the active filter BEFORE capping, so a chapter/grade with

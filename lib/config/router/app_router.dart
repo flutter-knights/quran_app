@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:go_transitions/go_transitions.dart';
+import 'package:quran_app/config/router/app_shell.dart';
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_category_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_favourites_page.dart';
@@ -60,26 +61,9 @@ abstract class AppRouter {
   static const String adhkarFavouritesPath = "/adhkarFavourites";
   static const String adhkarSearchPath = "/adhkarSearch";
 
-  /// Builds the router once with a startup-computed [initialLocation] (see
-  /// `QuranApp`): splash on first run / when the splash is enabled, otherwise
-  /// straight to home.
   static GoRouter createRouter({required String initialLocation}) => GoRouter(
     initialLocation: initialLocation,
     routes: [
-      GoRoute(
-        path: homePath,
-        // Home is only ever entered via the splash's pushReplacement, so this
-        // slide-up + fade is effectively the splash→home hand-off animation:
-        // home rises into place as the splash content lifts away.
-        pageBuilder: GoTransitions.slide.toTop.withFade
-            .withStyle(curve: Curves.easeOutCubic)
-            .build(
-              settings: const GoTransitionSettings(
-                duration: Duration(milliseconds: 500),
-              ),
-              builder: (context, state) => HomePage(),
-            ),
-      ),
       GoRoute(
         path: splashPath,
         pageBuilder: GoTransitions.fade.withScale.build(
@@ -88,9 +72,6 @@ abstract class AppRouter {
       ),
       GoRoute(
         path: onboardingPath,
-        // Reached only via the splash on first run. A plain fade reads as the
-        // splash "animating into" the wizard because both share the identical
-        // SplashBackdrop — only the foreground content changes.
         pageBuilder: GoTransitions.fade
             .withStyle(curve: Curves.easeInOut)
             .build(
@@ -103,96 +84,155 @@ abstract class AppRouter {
               ),
             ),
       ),
-      GoRoute(
-        path: notificationsPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => MultiBlocProvider(
-            providers: [
-              BlocProvider(create: (_) => sl<ReliabilityCubit>()),
-              BlocProvider(create: (_) => sl<TodayPrayerTimesCubit>()..load()),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: homePath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => const HomePage(),
+                ),
+              ),
+              GoRoute(
+                path: qiblaPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => BlocProvider(
+                    create: (context) {
+                      final cubit = sl<QiblaCubit>();
+                      final saved = context.read<LocationCubit>().state.saved;
+                      if (saved != null) cubit.setLocation(saved);
+                      return cubit;
+                    },
+                    child: const QiblaPage(),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: settingsPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => const SettingsPage(),
+                ),
+              ),
+              GoRoute(
+                path: notificationsPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider(create: (_) => sl<ReliabilityCubit>()),
+                      BlocProvider(
+                        create: (_) => sl<TodayPrayerTimesCubit>()..load(),
+                      ),
+                    ],
+                    child: const NotificationsSettingsPage(),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: prayerStripPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider(
+                        create: (_) => sl<TodayPrayerTimesCubit>()..load(),
+                      ),
+                      BlocProvider(
+                        create: (_) => sl<AndroidSdkCubit>()..load(),
+                      ),
+                    ],
+                    child: const PrayerStripSettingsPage(),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: alertsReliabilityPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => BlocProvider(
+                    create: (_) => sl<ReliabilityCubit>(),
+                    child: const ReliabilityPage(),
+                  ),
+                ),
+              ),
             ],
-            child: const NotificationsSettingsPage(),
           ),
-        ),
-      ),
-      GoRoute(
-        path: prayerStripPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => MultiBlocProvider(
-            providers: [
-              BlocProvider(create: (_) => sl<TodayPrayerTimesCubit>()..load()),
-              BlocProvider(create: (_) => sl<AndroidSdkCubit>()..load()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: surahListPath,
+                pageBuilder: _fadePage(
+                  tabRoot: true,
+                  builder: (context, state) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider(
+                        create: (_) => sl<SurahCubit>()..fetchSurahs(),
+                      ),
+                      BlocProvider(create: (_) => sl<SearchCubit>()),
+                    ],
+                    child: SurahListPage(),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: bookmarksPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => const BookmarksPage(),
+                ),
+              ),
             ],
-            child: const PrayerStripSettingsPage(),
           ),
-        ),
-      ),
-      GoRoute(
-        path: alertsReliabilityPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => BlocProvider(
-            create: (_) => sl<ReliabilityCubit>(),
-            child: const ReliabilityPage(),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: settingsPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => const SettingsPage(),
-        ),
-      ),
-      GoRoute(
-        path: booksPath,
-        pageBuilder: _fadePage(builder: (context, state) => BooksListPage()),
-      ),
-      GoRoute(
-        path: bookmarksPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => const BookmarksPage(),
-        ),
-      ),
-      GoRoute(
-        path: qiblaPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => BlocProvider(
-            create: (context) {
-              final cubit = sl<QiblaCubit>();
-              final saved = context.read<LocationCubit>().state.saved;
-              if (saved != null) cubit.setLocation(saved);
-              return cubit;
-            },
-            child: const QiblaPage(),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: surahListPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => MultiBlocProvider(
-            providers: [
-              BlocProvider(create: (_) => sl<SurahCubit>()..fetchSurahs()),
-              BlocProvider(create: (_) => sl<SearchCubit>()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: adhkarPath,
+                pageBuilder: _fadePage(
+                  tabRoot: true,
+                  builder: (context, state) => const AdhkarHubPage(),
+                ),
+              ),
+              GoRoute(
+                path: adhkarCategoryPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) =>
+                      AdhkarCategoryPage(id: state.extra as AdhkarCategoryId),
+                ),
+              ),
+              GoRoute(
+                path: adhkarFavouritesPath,
+                pageBuilder: _fadePage(
+                  builder: (context, state) => const AdhkarFavouritesPage(),
+                ),
+              ),
             ],
-            child: SurahListPage(),
           ),
-        ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: booksPath,
+                pageBuilder: _fadePage(
+                  tabRoot: true,
+                  builder: (context, state) => BooksListPage(),
+                ),
+              ),
+              GoRoute(
+                path: ahadithPath,
+
+                pageBuilder: _fadePage(
+                  builder: (context, state) {
+                    final bookSlug = state.extra as String;
+
+                    return AhadithListPage(bookSlug: bookSlug);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: mushafPath,
         pageBuilder: _fadePage(
           builder: (context, state) => _mushafScope(state),
-        ),
-      ),
-      GoRoute(
-        path: ahadithPath,
-
-        pageBuilder: _fadePage(
-          builder: (context, state) {
-            final bookSlug = state.extra as String;
-
-            return AhadithListPage(bookSlug: bookSlug);
-          },
         ),
       ),
       GoRoute(
@@ -202,19 +242,6 @@ abstract class AppRouter {
             final extra = state.extra as ({Hadith hadith, String bookSlug});
             return HadithPage(hadith: extra.hadith, bookSlug: extra.bookSlug);
           },
-        ),
-      ),
-      GoRoute(
-        path: adhkarPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => const AdhkarHubPage(),
-        ),
-      ),
-      GoRoute(
-        path: adhkarCategoryPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) =>
-              AdhkarCategoryPage(id: state.extra as AdhkarCategoryId),
         ),
       ),
       GoRoute(
@@ -229,12 +256,6 @@ abstract class AppRouter {
         pageBuilder: _fadePage(
           builder: (context, state) =>
               AdhkarSessionPage(args: state.extra as AdhkarSessionArgs),
-        ),
-      ),
-      GoRoute(
-        path: adhkarFavouritesPath,
-        pageBuilder: _fadePage(
-          builder: (context, state) => const AdhkarFavouritesPage(),
         ),
       ),
       GoRoute(
@@ -264,12 +285,16 @@ MushafArgs _mushafArgsFrom(Object? extra) {
   return const MushafArgs(page: 1);
 }
 
-GoRouterPageBuilder _fadePage({required GoRouterWidgetBuilder builder}) =>
-    GoTransitions.fade
-        .withStyle(curve: Curves.easeInOut)
-        .build(
-          settings: const GoTransitionSettings(
-            duration: Duration(milliseconds: 200),
-          ),
-          builder: builder,
-        );
+GoRouterPageBuilder _fadePage({
+  required GoRouterWidgetBuilder builder,
+  bool tabRoot = false,
+}) => GoTransitions.fade
+    .withStyle(curve: Curves.easeInOut)
+    .build(
+      settings: const GoTransitionSettings(
+        duration: Duration(milliseconds: 200),
+      ),
+      builder: tabRoot
+          ? (context, state) => BackToToday(child: builder(context, state))
+          : builder,
+    );

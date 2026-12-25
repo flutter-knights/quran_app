@@ -29,7 +29,10 @@ void main() {
 
       final result = await sut.getAll();
 
-      result.fold((l) => fail('expected Right'), (set) => expect(set, {bookmark}));
+      result.fold(
+        (l) => fail('expected Right'),
+        (set) => expect(set, {bookmark}),
+      );
     });
 
     test('maps CacheException to Left(CacheFailure)', () async {
@@ -37,7 +40,10 @@ void main() {
 
       final result = await sut.getAll();
 
-      result.fold((l) => expect(l, isA<CacheFailure>()), (_) => fail('expected Left'));
+      result.fold(
+        (l) => expect(l, isA<CacheFailure>()),
+        (_) => fail('expected Left'),
+      );
     });
   });
 
@@ -57,7 +63,10 @@ void main() {
 
       final result = await sut.toggle(bookmark);
 
-      result.fold((l) => expect(l, isA<CacheFailure>()), (_) => fail('expected Left'));
+      result.fold(
+        (l) => expect(l, isA<CacheFailure>()),
+        (_) => fail('expected Left'),
+      );
     });
   });
 }

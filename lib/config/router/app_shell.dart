@@ -1,0 +1,222 @@
+import 'dart:ui' show SemanticsRole;
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
+import 'package:quran_app/core/widgets/layout/tab_reselect.dart';
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.shell, this.dock});
+
+  final StatefulNavigationShell shell;
+  final Widget? dock;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  final _reselect = TabReselect();
+
+  void _select(int index) {
+    final current = widget.shell.currentIndex;
+    if (index != current) return widget.shell.goBranch(index);
+    if (!_reselect.scrollToTop()) {
+      widget.shell.goBranch(index, initialLocation: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= AppSpace.wide;
+    final sections = Sections(
+      current: widget.shell.currentIndex,
+      onSelect: _select,
+      vertical: wide,
+    );
+    return TabReselectScope(
+      reselect: _reselect,
+      child: Scaffold(
+        body: wide
+            ? Row(
+                children: [
+                  sections,
+                  Expanded(child: widget.shell),
+                ],
+              )
+            : widget.shell,
+        bottomNavigationBar: wide
+            ? widget.dock == null
+                  ? null
+                  : SafeArea(top: false, child: widget.dock!)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [?widget.dock, sections],
+              ),
+      ),
+    );
+  }
+}
+
+class BackToToday extends StatelessWidget {
+  const BackToToday({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) StatefulNavigationShell.of(context).goBranch(0);
+    },
+    child: child,
+  );
+}
+
+class Sections extends StatelessWidget {
+  const Sections({
+    super.key,
+    required this.current,
+    required this.onSelect,
+    this.vertical = false,
+  });
+
+  final int current;
+  final ValueChanged<int> onSelect;
+  final bool vertical;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    final c = context.furqan;
+    final items = [
+      (AppIcons.today, s.tab_today),
+      (AppIcons.mushaf, s.tab_mushaf),
+      (AppIcons.adhkar, s.tab_adhkar),
+      (AppIcons.hadith, s.tab_hadith),
+    ];
+    final edge = BorderSide(color: c.line, width: 2);
+    final tabs = [
+      for (final (index, (icon, label)) in items.indexed)
+        _Section(
+          icon: icon,
+          label: label,
+          selected: index == current,
+          vertical: vertical,
+          onTap: () => onSelect(index),
+        ),
+    ];
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: s.tab_sections,
+      role: SemanticsRole.tabBar,
+      child: Material(
+        color: c.page,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: vertical ? BorderDirectional(end: edge) : Border(top: edge),
+          ),
+          child: SafeArea(
+            left: vertical,
+            right: vertical,
+            top: vertical,
+            child: vertical
+                ? SizedBox(
+                    width: 88,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: tabs,
+                    ),
+                  )
+                : Row(children: [for (final t in tabs) Expanded(child: t)]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.vertical,
+    required this.onTap,
+  });
+
+  final AppIconData icon;
+  final String label;
+  final bool selected;
+  final bool vertical;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.furqan;
+    final color = selected ? c.ink : c.ink2;
+    return Semantics(
+      role: SemanticsRole.tab,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: CustomPaint(
+          foregroundPainter: selected
+              ? _SectionBar(
+                  c.solid,
+                  vertical: vertical,
+                  rtl: Directionality.of(context) == TextDirection.rtl,
+                )
+              : null,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: vertical ? 72 : 58),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(2, 8, 2, 4),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 3,
+                children: [
+                  AppIcon(icon, color: color, bold: selected),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: TextRole.tab.maxScale),
+                    style: AppType.tab.copyWith(
+                      color: color,
+                      fontWeight: selected ? FontWeight.w700 : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionBar extends CustomPainter {
+  const _SectionBar(this.color, {required this.vertical, required this.rtl});
+
+  final Color color;
+  final bool vertical;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    vertical
+        ? Rect.fromLTWH(rtl ? -5 : size.width - 3, 16, 8, size.height - 32)
+        : Rect.fromLTWH(22, -5, size.width - 44, 8),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_SectionBar old) =>
+      color != old.color || vertical != old.vertical || rtl != old.rtl;
+}

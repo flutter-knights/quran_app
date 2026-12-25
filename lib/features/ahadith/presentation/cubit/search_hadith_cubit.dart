@@ -42,8 +42,9 @@ class SearchHadithCubit extends Cubit<SearchHadithState> {
     _debounce = Timer(const Duration(milliseconds: 300), () async {
       emit(SearchHadithLoading());
 
-      final isDownloaded =
-          downloadBookCubit.state.downloadedBooks.contains(bookSlug);
+      final isDownloaded = downloadBookCubit.state.downloadedBooks.contains(
+        bookSlug,
+      );
 
       final result = await ahadithSearchRepository.searchHadiths(
         query: query,

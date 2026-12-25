@@ -59,8 +59,9 @@ class AhadithRepositoryImpl implements AhadithRepository {
     int? chapterId,
   }) async {
     final chapterLookup = _bookLookupMaps[bookSlug] ?? {};
-    final chapterNumber =
-        chapterId == null ? null : chapterLookup[chapterId]?.chapterNumber;
+    final chapterNumber = chapterId == null
+        ? null
+        : chapterLookup[chapterId]?.chapterNumber;
     try {
       final page = await ahadithRemoteDataSource.getFilteredAhadithPage(
         pageNumber,
@@ -74,7 +75,11 @@ class AhadithRepositoryImpl implements AhadithRepository {
       // book) with 404 — that's an empty result, not an error.
       if (e is DioException && e.response?.statusCode == 404) {
         return Right(
-          HadithPage(ahadithList: const [], currentPage: pageNumber, lastPage: true),
+          HadithPage(
+            ahadithList: const [],
+            currentPage: pageNumber,
+            lastPage: true,
+          ),
         );
       }
       return left(Failure.fromException(e));
@@ -160,7 +165,13 @@ class AhadithRepositoryImpl implements AhadithRepository {
       (failure) async => Left(failure),
       (found) => found == null
           ? Future.value(const Right(null))
-          : _nextFrom(found.page, found.index, found.list, bookSlug, totalPages),
+          : _nextFrom(
+              found.page,
+              found.index,
+              found.list,
+              bookSlug,
+              totalPages,
+            ),
     );
   }
 
@@ -184,8 +195,11 @@ class AhadithRepositoryImpl implements AhadithRepository {
     String currentHadithNumber,
     int totalPages,
   ) async {
-    final estimated =
-        await _locateByEstimate(bookSlug, currentHadithNumber, totalPages);
+    final estimated = await _locateByEstimate(
+      bookSlug,
+      currentHadithNumber,
+      totalPages,
+    );
     if (estimated != null) return Right(estimated);
 
     for (var page = 1; page <= totalPages; page++) {
@@ -220,8 +234,7 @@ class AhadithRepositoryImpl implements AhadithRepository {
       if (p < 1 || p > totalPages) continue;
       final result = await getAhadithPage(p, bookSlug);
       final list = result.fold((_) => <Hadith>[], (page) => page.ahadithList);
-      final idx =
-          list.indexWhere((h) => h.hadithNumber == currentHadithNumber);
+      final idx = list.indexWhere((h) => h.hadithNumber == currentHadithNumber);
       if (idx >= 0) return (page: p, index: idx, list: list);
     }
     return null;
@@ -282,14 +295,13 @@ class AhadithRepositoryImpl implements AhadithRepository {
   }) async {
     final chapterLookup = _bookLookupMaps[bookSlug] ?? {};
     try {
-      var results = ahadithLocalDataSource
-          .getAhadithByNumbers([hadithNumber], bookSlug)
-          .found;
+      var results = ahadithLocalDataSource.getAhadithByNumbers([
+        hadithNumber,
+      ], bookSlug).found;
       if (results.isEmpty) {
-        results = await ahadithRemoteDataSource.getAhadithByNumbers(
-          [hadithNumber],
-          bookSlug,
-        );
+        results = await ahadithRemoteDataSource.getAhadithByNumbers([
+          hadithNumber,
+        ], bookSlug);
       }
       if (results.isEmpty) return const Right(null);
       final h = results.first;
@@ -307,5 +319,4 @@ class AhadithRepositoryImpl implements AhadithRepository {
       ..sort((a, b) => a.chapterNumber.compareTo(b.chapterNumber));
     return chapters;
   }
-
 }

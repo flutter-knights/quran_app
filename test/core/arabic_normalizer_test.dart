@@ -27,11 +27,14 @@ void main() {
     test('empty stays empty', () {
       expect(normalizeArabic('   '), '');
     });
-    test('is alef-tolerant: plene and conventional spellings collapse equally', () {
-      expect(normalizeArabic('الرحمان'), 'الرحمن');
-      expect(normalizeArabic('الرحمن'), 'الرحمن');
-      expect(normalizeArabic('العالمين'), 'العلمين');
-      expect(normalizeArabic('العلمين'), 'العلمين');
-    });
+    test(
+      'is alef-tolerant: plene and conventional spellings collapse equally',
+      () {
+        expect(normalizeArabic('الرحمان'), 'الرحمن');
+        expect(normalizeArabic('الرحمن'), 'الرحمن');
+        expect(normalizeArabic('العالمين'), 'العلمين');
+        expect(normalizeArabic('العلمين'), 'العلمين');
+      },
+    );
   });
 }

@@ -11,9 +11,8 @@ class GetPreviousHadith {
   Future<Either<Failure, Hadith?>> call({
     required String bookSlug,
     required String currentHadithNumber,
-  }) =>
-      _repo.getPreviousHadith(
-        bookSlug: bookSlug,
-        currentHadithNumber: currentHadithNumber,
-      );
+  }) => _repo.getPreviousHadith(
+    bookSlug: bookSlug,
+    currentHadithNumber: currentHadithNumber,
+  );
 }

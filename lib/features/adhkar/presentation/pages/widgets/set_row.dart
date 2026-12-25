@@ -3,9 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../config/router/app_router.dart';
-import '../../../../../config/theme/app_palette.dart';
-import '../../../../../config/theme/color_scheme.dart';
 import '../../../../../config/theme/palette_context.dart';
+import '../../../../../config/theme/color_scheme.dart';
 import '../../../../../config/theme/typography_styles.dart';
 import '../../../../../core/helper functions/locale_helpers.dart';
 import '../../../../../core/localization/pending_s.dart';

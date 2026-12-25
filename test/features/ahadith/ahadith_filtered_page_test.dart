@@ -11,21 +11,21 @@ class _MockLocal extends Mock implements AhadithLocalDataSource {}
 class _MockRemote extends Mock implements AhadithRemoteDataSource {}
 
 HadithPage _page() => HadithPage(
-      ahadithList: [
-        Hadith(
-          hadithNumber: '12',
-          englishHadith: 'en',
-          arabicHadith: 'ar',
-          englishNarrator: '',
-          englishHeader: '',
-          arabicHeader: '',
-          status: HadithStatus.daeef,
-          chapterId: 10,
-        ),
-      ],
-      currentPage: 1,
-      lastPage: true,
-    );
+  ahadithList: [
+    Hadith(
+      hadithNumber: '12',
+      englishHadith: 'en',
+      arabicHadith: 'ar',
+      englishNarrator: '',
+      englishHeader: '',
+      arabicHeader: '',
+      status: HadithStatus.daeef,
+      chapterId: 10,
+    ),
+  ],
+  currentPage: 1,
+  lastPage: true,
+);
 
 void main() {
   late _MockLocal local;
@@ -55,37 +55,39 @@ void main() {
     );
   });
 
-  test('maps daeef status to the API value and chapterId to chapterNumber',
-      () async {
-    when(
-      () => remote.getFilteredAhadithPage(
-        any(),
-        any(),
-        status: any(named: 'status'),
-        chapterNumber: any(named: 'chapterNumber'),
-      ),
-    ).thenAnswer((_) async => _page());
+  test(
+    'maps daeef status to the API value and chapterId to chapterNumber',
+    () async {
+      when(
+        () => remote.getFilteredAhadithPage(
+          any(),
+          any(),
+          status: any(named: 'status'),
+          chapterNumber: any(named: 'chapterNumber'),
+        ),
+      ).thenAnswer((_) async => _page());
 
-    final result = await sut.getFilteredAhadithPage(
-      pageNumber: 1,
-      bookSlug: 'sahih-bukhari',
-      status: HadithStatus.daeef,
-      chapterId: 10,
-    );
+      final result = await sut.getFilteredAhadithPage(
+        pageNumber: 1,
+        bookSlug: 'sahih-bukhari',
+        status: HadithStatus.daeef,
+        chapterId: 10,
+      );
 
-    expect(result.isRight(), isTrue);
-    // Da`eef uses a backtick; chapterId 10 -> chapterNumber 3.
-    verify(
-      () => remote.getFilteredAhadithPage(
-        1,
-        'sahih-bukhari',
-        status: 'Da`eef',
-        chapterNumber: 3,
-      ),
-    ).called(1);
-    // Filtered pages must never pollute the full-page cache.
-    verifyNever(() => local.cachePage(any(), any(), any()));
-  });
+      expect(result.isRight(), isTrue);
+      // Da`eef uses a backtick; chapterId 10 -> chapterNumber 3.
+      verify(
+        () => remote.getFilteredAhadithPage(
+          1,
+          'sahih-bukhari',
+          status: 'Da`eef',
+          chapterNumber: 3,
+        ),
+      ).called(1);
+      // Filtered pages must never pollute the full-page cache.
+      verifyNever(() => local.cachePage(any(), any(), any()));
+    },
+  );
 
   group('getBookStatuses', () {
     test('Sahih-only collections expose just sahih', () {
@@ -99,8 +101,10 @@ void main() {
         HadithStatus.hasan,
         HadithStatus.daeef,
       });
-      expect(sut.getBookStatuses('al-tirmidhi'),
-          {HadithStatus.sahih, HadithStatus.daeef});
+      expect(sut.getBookStatuses('al-tirmidhi'), {
+        HadithStatus.sahih,
+        HadithStatus.daeef,
+      });
     });
 
     test('unknown book falls back to all grades', () {

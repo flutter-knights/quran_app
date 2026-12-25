@@ -12,19 +12,20 @@ import 'package:quran_app/features/search/presentation/cubit/search_state.dart';
 class _FakeIndex implements QuranSearchIndex {
   @override
   List<SurahResult> searchSurahNames(String nq) => const [
-        SurahResult(
-          number: 55,
-          arabicName: 'الرحمن',
-          englishName: 'The Beneficent',
-          ayahCount: 78,
-          revelationPlace: 'Madinah',
-          page: 531,
-        ),
-      ];
+    SurahResult(
+      number: 55,
+      arabicName: 'الرحمن',
+      englishName: 'The Beneficent',
+      ayahCount: 78,
+      revelationPlace: 'Madinah',
+      page: 531,
+    ),
+  ];
   @override
-  ({List<AyahResult> results, int total}) searchAyahText(String nq,
-          {int limit = 100}) =>
-      (results: const <AyahResult>[], total: 0);
+  ({List<AyahResult> results, int total}) searchAyahText(
+    String nq, {
+    int limit = 100,
+  }) => (results: const <AyahResult>[], total: 0);
 }
 
 class _FakeBrowse implements QuranBrowseService {

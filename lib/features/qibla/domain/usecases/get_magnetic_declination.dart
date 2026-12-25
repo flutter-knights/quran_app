@@ -27,7 +27,7 @@ class GetMagneticDeclination implements UseCase<double, DeclinationParams> {
   // so constructing GeoMag() directly crashed QiblaCubit on the /qibla route.
   // Pin construction to a fixed Latin locale so the date parse always succeeds.
   GetMagneticDeclination({GeoMag? geoMag})
-      : _geoMag = geoMag ?? Intl.withLocale('en_US', () => GeoMag());
+    : _geoMag = geoMag ?? Intl.withLocale('en_US', () => GeoMag());
 
   final GeoMag _geoMag;
 

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../config/theme/color_scheme.dart';
 import '../../../../../config/theme/palette_context.dart';
-import '../../../../../config/theme/app_palette.dart';
 import '../../../../../config/theme/typography_styles.dart';
 import '../../../../../core/helper functions/arabic_normalizer.dart';
 import '../../../../../core/helper functions/locale_helpers.dart';

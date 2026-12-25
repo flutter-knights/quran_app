@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
@@ -90,7 +91,8 @@ class _MushafPageViewState extends State<MushafPageView>
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsCubit>().state.settingsModel;
-    final paperColors = settings.mushafPaper.colors;
+    final paper = settings.mushafPaper.resolve(context.furqan.look);
+    final paperColors = paper.colors;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: FutureBuilder<MushafPageEntity>(
@@ -131,7 +133,7 @@ class _MushafPageViewState extends State<MushafPageView>
                     _FasilLayer(
                       pageNumber: widget.pageNumber,
                       entity: null,
-                      paper: settings.mushafPaper,
+                      paper: paper,
                       onOpenFawasil: widget.onOpenFawasil,
                     ),
                   ],
@@ -174,7 +176,7 @@ class _MushafPageViewState extends State<MushafPageView>
                   _FasilLayer(
                     pageNumber: widget.pageNumber,
                     entity: entity,
-                    paper: settings.mushafPaper,
+                    paper: paper,
                     onOpenFawasil: widget.onOpenFawasil,
                   ),
                 ],

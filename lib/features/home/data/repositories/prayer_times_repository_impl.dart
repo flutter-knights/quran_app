@@ -1,14 +1,13 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:quran_app/core/constants/prayers_list_constants.dart';
 import 'package:quran_app/core/errors/failure.dart';
-import 'package:quran_app/core/helper%20functions/time_helpers.dart';
 import 'package:quran_app/core/utils/dio_error_handler.dart';
 import 'package:quran_app/features/home/data/datasources/local/prayer_config_signature.dart';
 import 'package:quran_app/features/home/data/datasources/local/prayer_times_local_data_source.dart';
 import 'package:quran_app/features/home/data/datasources/remote/prayer_time_remote_data_source.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
+import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/home/domain/repositories/prayer_times_repository.dart';
 
@@ -53,34 +52,49 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
   }
 
   @override
-  PrayerTimes? cachedDayFor(DateTime now) {
+  PrayerTimes? cachedDayFor(DateTime date) {
     try {
-      return _pickDay(
-        now,
-        (date) => prayerTimesLocalDataSource.getCached(date: date),
-      );
+      return prayerTimesLocalDataSource.getCached(date: date);
     } catch (_) {
       return null;
     }
   }
 
-  PrayerTimes? _dayIn(List<PrayerTimes> days, DateTime now) =>
-      _pickDay(now, (date) {
-        final key = formatKey(date: date);
-        return days.where((day) => day.key == key).firstOrNull;
-      });
-
-  PrayerTimes? _pickDay(
-    DateTime now,
-    PrayerTimes? Function(DateTime date) find,
-  ) {
-    final today = find(now);
-    if (today == null) return null;
-    final ishaTime = today.timings[PrayerName.isha]?.parse24hTime(date: now);
-    if (ishaTime != null && now.isAfter(ishaTime)) {
-      return find(now.add(const Duration(days: 1))) ?? today;
+  @override
+  List<PrayerTimes> cachedDays() {
+    try {
+      return prayerTimesLocalDataSource.getAll();
+    } catch (_) {
+      return const [];
     }
-    return today;
+  }
+
+  @override
+  StaleCause? staleCause(Location location, {int method = 3, int school = 0}) {
+    if (isCurrent(location, method: method, school: school)) return null;
+    final parts = _stored?.split('_');
+    if (parts == null || parts.length != 4) return StaleCause.place;
+    final wanted = _signature(location, method, school).split('_');
+    return parts[0] == wanted[0] && parts[1] == wanted[1]
+        ? StaleCause.method
+        : StaleCause.place;
+  }
+
+  String? get _stored {
+    try {
+      return signatureStore.stored;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  PlaceName? get timesPlace {
+    try {
+      return signatureStore.place;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -94,7 +108,12 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
     _latestRequested = signature;
     final replace = signatureStore.stored != signature;
     final cached = replace ? null : cachedDayFor(now);
-    if (cached != null) return Right(cached);
+    if (cached != null) {
+      if (signatureStore.place == null && location.name != null) {
+        await signatureStore.store(signature, place: location.name);
+      }
+      return Right(cached);
+    }
     return _fetchAndCache(
       location,
       signature,
@@ -123,12 +142,13 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
         if (!_isLatest(signature)) return;
         if (replace) {
           await prayerTimesLocalDataSource.replaceAll(days);
-          await signatureStore.store(signature);
+          await signatureStore.store(signature, place: location.name);
         } else if (signatureStore.stored == signature) {
           await prayerTimesLocalDataSource.cache(days);
         }
       });
-      final day = _dayIn(days, now);
+      final key = formatKey(date: now);
+      final day = days.where((day) => day.key == key).firstOrNull;
       if (day == null) {
         return left(
           const UnknownFailure(
@@ -178,8 +198,6 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
         return true;
       });
     } catch (e) {
-      // Pre-caching is best-effort, but a silent swallow hid real failures
-      // (network, parse, permission). Log so the failure is diagnosable.
       debugPrint('[prayer] preCacheMonth($year-$month) failed: $e');
       return false;
     }

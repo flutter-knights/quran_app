@@ -1,49 +1,78 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
 import 'package:quran_app/features/settings/data/models/settings_model.dart';
 
 void main() {
-  group('SettingsModel.toMap', () {
-    test('writes palette name, no isDarkMode key', () {
-      const model = SettingsModel(
-        isFormat12Hours: true,
-        isArabic: false,
-        palette: ColorPalette.slateDark,
-      );
-      final map = model.toMap();
-      expect(map['palette'], 'slateDark');
-      expect(map.containsKey('isDarkMode'), false);
-    });
-  });
-
-  group('SettingsModel.fromMap', () {
-    test('restores palette from name', () {
-      final model = SettingsModel.fromMap({
-        'isArabic': true,
-        'isFormat12Hours': false,
-        'palette': 'slateLight',
+  group('theme from v1.4.0', () {
+    for (final (stored, theme) in [
+      ('neutralLight', AppThemeChoice.light),
+      ('slateLight', AppThemeChoice.light),
+      ('neutralDark', AppThemeChoice.dark),
+      ('slateDark', AppThemeChoice.dark),
+      (null, AppThemeChoice.automatic),
+      ('unknown', AppThemeChoice.automatic),
+    ]) {
+      test('$stored becomes ${theme.name}', () {
+        final model = SettingsModel.fromMap({
+          'isArabic': true,
+          'isFormat12Hours': true,
+          'palette': ?stored,
+        });
+        expect(model.theme, theme);
       });
-      expect(model.palette, ColorPalette.slateLight);
+    }
+
+    test('every new choice survives a restart under the same key', () {
+      for (final theme in AppThemeChoice.values) {
+        final map = SettingsModel(
+          isFormat12Hours: true,
+          isArabic: false,
+          theme: theme,
+        ).toMap();
+        expect(map['palette'], theme.name);
+        expect(map.containsKey('isDarkMode'), isFalse);
+        expect(SettingsModel.fromMap(map).theme, theme);
+      }
     });
 
-    test('defaults to neutralDark when palette key absent', () {
-      final model = SettingsModel.fromMap({
-        'isArabic': true,
-        'isFormat12Hours': true,
-      });
-      expect(model.palette, ColorPalette.neutralDark);
-    });
-
-    test('ignores stale isDarkMode key without crashing', () {
+    test('a stale isDarkMode key is ignored', () {
       final model = SettingsModel.fromMap({
         'isArabic': true,
         'isFormat12Hours': true,
         'isDarkMode': true,
       });
-      expect(model.palette, ColorPalette.neutralDark);
+      expect(model.theme, AppThemeChoice.automatic);
+    });
+  });
+
+  group('paper from v1.4.0', () {
+    for (final name in [
+      'cream',
+      'sepia',
+      'green',
+      'gray',
+      'night',
+      'slateNight',
+    ]) {
+      test('$name stays $name', () {
+        final model = SettingsModel.fromMap({
+          'isArabic': true,
+          'isFormat12Hours': true,
+          'mushafPaper': name,
+        });
+        expect(model.mushafPaper.name, name);
+      });
+    }
+
+    test('no stored paper follows the theme', () {
+      final model = SettingsModel.fromMap({
+        'isArabic': true,
+        'isFormat12Hours': true,
+      });
+      expect(model.mushafPaper, MushafPaper.automatic);
     });
   });
 
@@ -52,10 +81,10 @@ void main() {
       const original = SettingsModel(
         isFormat12Hours: false,
         isArabic: true,
-        palette: ColorPalette.neutralLight,
+        theme: AppThemeChoice.sepia,
       );
       final restored = SettingsModel.fromMap(original.toMap());
-      expect(restored.palette, original.palette);
+      expect(restored.theme, original.theme);
       expect(restored.isFormat12Hours, original.isFormat12Hours);
       expect(restored.isArabic, original.isArabic);
     });
@@ -86,11 +115,11 @@ void main() {
   });
 
   group('SettingsModel new mushaf fields', () {
-    test('defaults: brightness 1.0, page mode, cream paper', () {
+    test('defaults: brightness 1.0, page mode, automatic paper', () {
       const m = SettingsModel(isFormat12Hours: false, isArabic: true);
       expect(m.pageBrightness, 1.0);
       expect(m.readingMode, MushafReadingMode.page);
-      expect(m.mushafPaper, MushafPaper.cream);
+      expect(m.mushafPaper, MushafPaper.automatic);
     });
 
     test('toMap/fromMap round-trips the new fields', () {

@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_render_style.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
 import 'package:quran_app/features/notifications/presentation/utils/strip_style_colors.dart';
@@ -16,7 +15,6 @@ void main() {
         shape: StripShape.pill,
         showCountdown: false,
       ),
-      ColorPalette.neutralLight,
     );
     expect(r.highlightDay, 0xFF9A3B3B);
     expect(r.highlightNight, 0xFFE7A3A3);
@@ -29,22 +27,16 @@ void main() {
     expect(r.expanded, isTrue);
   });
 
-  test('app highlight uses the palette primary and auto has no background', () {
-    final r = stripRenderStyle(const StripStyle(), ColorPalette.slateDark);
-    expect(r.highlightDay, 0xFF1C4558);
-    expect(r.highlightNight, 0xFF8DB5CC);
+  test('app highlight is the ink and auto has no background', () {
+    final r = stripRenderStyle(const StripStyle());
+    expect(r.highlightDay, 0xFF1D1512);
+    expect(r.highlightNight, 0xFFEEE8E4);
     expect(r.backgroundDay, isNull);
     expect(r.backgroundNight, isNull);
     expect(r.shape, StripShape.rounded);
     expect(r.toJson().containsKey('backgroundDay'), isFalse);
     expect(r.toJson().containsKey('backgroundNight'), isFalse);
-    expect(r.toJson()['highlightDay'], '#FF1C4558');
-  });
-
-  test('neutral app highlight lifts to #93BAA8 at night', () {
-    final r = stripRenderStyle(const StripStyle(), ColorPalette.neutralDark);
-    expect(r.highlightDay, 0xFF2E5244);
-    expect(r.highlightNight, 0xFF93BAA8);
+    expect(r.toJson()['highlightDay'], '#FF1D1512');
   });
 
   test('toJson carries every field as the native contract names it', () {
@@ -55,7 +47,6 @@ void main() {
         background: StripBackground.rose,
         shape: StripShape.outline,
       ),
-      ColorPalette.neutralLight,
     ).toJson();
     expect(json, {
       'expanded': false,
@@ -81,13 +72,9 @@ void main() {
       StripHighlight.bronze: (0xFF8A5A14, 0xFFDDB77A),
     };
     for (final MapEntry(key: h, value: (day, night)) in expected.entries) {
+      expect(stripHighlightSwatch(h), Color(day), reason: h.name);
       expect(
-        stripHighlightSwatch(h, ColorPalette.neutralLight),
-        Color(day),
-        reason: h.name,
-      );
-      expect(
-        stripHighlightSwatch(h, ColorPalette.neutralLight, night: true),
+        stripHighlightSwatch(h, night: true),
         Color(night),
         reason: h.name,
       );
@@ -114,10 +101,8 @@ void main() {
   });
 
   test('text-only day highlight darkens darkGreen and emerald to 4.5:1', () {
-    StripRenderStyle text(StripHighlight h) => stripRenderStyle(
-      StripStyle(highlight: h, shape: StripShape.none),
-      ColorPalette.neutralLight,
-    );
+    StripRenderStyle text(StripHighlight h) =>
+        stripRenderStyle(StripStyle(highlight: h, shape: StripShape.none));
     expect(text(StripHighlight.darkGreen).highlightTextDay, 0xFF406C5C);
     expect(text(StripHighlight.emerald).highlightTextDay, 0xFF1C7151);
     for (final h in [
@@ -132,17 +117,10 @@ void main() {
   });
 
   test('swatches default to the day colour', () {
+    expect(stripHighlightSwatch(StripHighlight.app), const Color(0xFF1D1512));
     expect(
-      stripHighlightSwatch(StripHighlight.app, ColorPalette.slateLight),
-      const Color(0xFF1C4558),
-    );
-    expect(
-      stripHighlightSwatch(
-        StripHighlight.app,
-        ColorPalette.slateLight,
-        night: true,
-      ),
-      const Color(0xFF8DB5CC),
+      stripHighlightSwatch(StripHighlight.app, night: true),
+      const Color(0xFFEEE8E4),
     );
   });
 
@@ -160,7 +138,6 @@ void main() {
   test('next text follows the native fill rule on API 31+', () {
     StripRenderStyle r(StripShape shape) => stripRenderStyle(
       StripStyle(highlight: StripHighlight.darkGreen, shape: shape),
-      ColorPalette.neutralLight,
     );
     for (final shape in [StripShape.rounded, StripShape.pill]) {
       expect(stripFillsCell(shape, tintable: true), isTrue, reason: shape.name);
@@ -189,7 +166,6 @@ void main() {
   test('below API 31 outline fills the cell like rounded and pill', () {
     StripRenderStyle r(StripShape shape) => stripRenderStyle(
       StripStyle(highlight: StripHighlight.darkGreen, shape: shape),
-      ColorPalette.neutralLight,
     );
     for (final shape in [
       StripShape.rounded,
@@ -227,7 +203,7 @@ void main() {
 
   test('muted text darkens only over a day background fill', () {
     StripRenderStyle r(StripBackground b) =>
-        stripRenderStyle(StripStyle(background: b), ColorPalette.neutralLight);
+        stripRenderStyle(StripStyle(background: b));
     expect(
       stripMutedText(r(StripBackground.sand), night: false),
       const Color(0xA8000000),

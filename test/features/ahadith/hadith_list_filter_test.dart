@@ -3,15 +3,15 @@ import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_list_filter.dart';
 
 Hadith _h(String number, HadithStatus status, int chapterId) => Hadith(
-      hadithNumber: number,
-      englishHadith: '',
-      arabicHadith: '',
-      englishNarrator: '',
-      englishHeader: '',
-      arabicHeader: '',
-      status: status,
-      chapterId: chapterId,
-    );
+  hadithNumber: number,
+  englishHadith: '',
+  arabicHadith: '',
+  englishNarrator: '',
+  englishHeader: '',
+  arabicHeader: '',
+  status: status,
+  chapterId: chapterId,
+);
 
 void main() {
   final list = [
@@ -40,8 +40,7 @@ void main() {
   });
 
   test('status and chapter combine (AND)', () {
-    const filter =
-        HadithListFilter(status: HadithStatus.sahih, chapterId: 2);
+    const filter = HadithListFilter(status: HadithStatus.sahih, chapterId: 2);
     final result = applyHadithFilters(list, filter);
     expect(result.map((h) => h.hadithNumber), ['4']);
   });

@@ -30,6 +30,15 @@ class PrayerTimesLocalDataSource {
     return todaysPrayerTimes.toEntity();
   }
 
+  List<PrayerTimes> getAll() {
+    final days = [
+      for (final MapEntry(:key, :value) in prayerTimesBox.toMap().entries)
+        if (key is String)
+          if (_tryParseKey(key) case final date?) (date, value.toEntity()),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, day) in days) day];
+  }
+
   List<String> getCachedKeysForMonth({required int year, required int month}) {
     final result = <String>[];
     for (var key in prayerTimesBox.keys) {

@@ -11,6 +11,7 @@ import 'package:quran_app/features/home/data/datasources/local/prayer_times_loca
 import 'package:quran_app/features/home/data/datasources/remote/prayer_time_remote_data_source.dart';
 import 'package:quran_app/features/home/data/repositories/prayer_times_repository_impl.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
+import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 
 class _MockRemote extends Mock implements PrayerTimeRemoteDataSource {}
@@ -100,95 +101,6 @@ void main() {
       gregorianDate: key,
     ),
   );
-
-  group('getPrayerTimes', () {
-    test(
-      'after-Isha: returns tomorrow wholesale (key, date, timings all from tomorrow)',
-      () async {
-        final now = DateTime.now();
-        final tomorrow = now.add(const Duration(days: 1));
-
-        final String todayKey = formatKey(date: now);
-        final String tomorrowKey = formatKey(date: tomorrow);
-
-        // Today's object has Isha at 00:01 so that DateTime.now() is always after it.
-        final todayObj = PrayerTimes(
-          key: todayKey,
-          timings: {
-            PrayerName.fajr: '00:00',
-            PrayerName.sunrise: '00:00',
-            PrayerName.dhuhr: '00:00',
-            PrayerName.asr: '00:00',
-            PrayerName.maghrib: '00:00',
-            PrayerName.isha: '00:01',
-          },
-          date: Date(
-            month: '1',
-            weekDay: 'Mon',
-            year: '1446',
-            day: '1',
-            enMonth: 'Muharram',
-            enWeekDay: 'Mon',
-            gregorianDate: todayKey,
-          ),
-        );
-
-        // Tomorrow's object has distinct timings and its own key/gregorianDate.
-        final tomorrowObj = PrayerTimes(
-          key: tomorrowKey,
-          timings: {
-            PrayerName.fajr: '04:15',
-            PrayerName.sunrise: '05:45',
-            PrayerName.dhuhr: '12:15',
-            PrayerName.asr: '15:45',
-            PrayerName.maghrib: '18:15',
-            PrayerName.isha: '19:45',
-          },
-          date: Date(
-            month: '2',
-            weekDay: 'Tue',
-            year: '1446',
-            day: '2',
-            enMonth: 'Muharram',
-            enWeekDay: 'Tue',
-            gregorianDate: tomorrowKey,
-          ),
-        );
-
-        await seed(location);
-
-        // getCached dispatches by date: today → todayObj, tomorrow → tomorrowObj.
-        when(() => local.getCached(date: any(named: 'date'))).thenAnswer((inv) {
-          final d = inv.namedArguments[#date] as DateTime;
-          final isTomorrow =
-              d.year == tomorrow.year &&
-              d.month == tomorrow.month &&
-              d.day == tomorrow.day;
-          return isTomorrow ? tomorrowObj : todayObj;
-        });
-
-        final result = await repo.getPrayerTimes(location);
-
-        final pt = result.getOrElse(() => throw Exception('Expected Right'));
-
-        expect(
-          pt.key,
-          equals(tomorrowKey),
-          reason: 'key must come from tomorrow, not today',
-        );
-        expect(
-          pt.date.gregorianDate,
-          equals(tomorrowKey),
-          reason: 'gregorianDate must come from tomorrow',
-        );
-        expect(
-          pt.timings[PrayerName.isha],
-          equals('19:45'),
-          reason: 'timings must come from tomorrow wholesale',
-        );
-      },
-    );
-  });
 
   group('replacing the cache', () {
     test(
@@ -512,17 +424,46 @@ void main() {
       expect(repo.cachedDayFor(DateTime.now()), isNull);
     });
 
-    test('cachedDayFor returns tomorrow after Isha', () {
-      final now = DateTime(2025, 7, 1, 21);
-      final today = mk('01-07-2025');
-      final tomorrow = mk('02-07-2025');
-      when(() => local.getCached(date: any(named: 'date'))).thenAnswer((inv) {
-        final key = formatKey(date: inv.namedArguments[#date] as DateTime);
-        return {today.key: today, tomorrow.key: tomorrow}[key];
-      });
+    test('cachedDayFor stays on the asked day after Isha', () {
+      final now = DateTime(2026, 6, 14, 23);
+      when(
+        () => local.getCached(date: any(named: 'date')),
+      ).thenAnswer((i) => mk(formatKey(date: i.namedArguments[#date])));
+      expect(repo.cachedDayFor(now)?.key, '14-06-2026');
+    });
 
-      expect(repo.cachedDayFor(now), same(tomorrow));
-      expect(repo.cachedDayFor(DateTime(2025, 7, 1, 12)), same(today));
+    test('the cause of old times is the place or the method', () async {
+      expect(repo.staleCause(location), StaleCause.place);
+      await seed(location);
+      expect(repo.staleCause(location), isNull);
+      expect(repo.staleCause(other), StaleCause.place);
+      expect(repo.staleCause(location, method: 5), StaleCause.method);
+      expect(repo.staleCause(location, school: 1), StaleCause.method);
+    });
+
+    test('times remember the place they were loaded for', () async {
+      const cairo = Location(
+        latitude: 30.0,
+        longitude: 31.2,
+        city: 'القاهرة',
+        enCity: 'Cairo',
+      );
+      stubWrites();
+      stubRemote(cairo, () async => [mk(todayKey())]);
+      await repo.getPrayerTimes(cairo);
+      expect(repo.timesPlace, (ar: 'القاهرة', en: 'Cairo'));
+    });
+
+    test('v1.4.0 times without a place take it from the location', () async {
+      await seed(location);
+      expect(repo.timesPlace, isNull);
+      when(
+        () => local.getCached(date: any(named: 'date')),
+      ).thenReturn(mk(todayKey()));
+      await repo.getPrayerTimes(
+        const Location(latitude: 30.0, longitude: 31.2, country: 'مصر'),
+      );
+      expect(repo.timesPlace, (ar: 'مصر', en: null));
     });
   });
 

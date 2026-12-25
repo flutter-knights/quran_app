@@ -20,6 +20,8 @@ class LocationHiveModel extends HiveObject {
   final String? enCity;
   @HiveField(5)
   final String? enCountry;
+  @HiveField(6, defaultValue: false)
+  final bool byHand;
 
   LocationHiveModel({
     required this.latitude,
@@ -29,6 +31,7 @@ class LocationHiveModel extends HiveObject {
     this.city,
     this.enCity,
     this.enCountry,
+    this.byHand = false,
   });
 }
 
@@ -41,6 +44,7 @@ extension LocationEntityMapper on Location {
       enCity: enCity,
       city: city,
       enCountry: enCountry,
+      byHand: byHand,
     );
   }
 }
@@ -54,6 +58,7 @@ extension LocationHiveMapper on LocationHiveModel {
       city: city,
       enCity: enCity,
       enCountry: enCountry,
+      byHand: byHand,
     );
   }
 }

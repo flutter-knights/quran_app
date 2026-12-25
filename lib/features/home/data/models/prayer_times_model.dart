@@ -18,7 +18,9 @@ class PrayerTimesModel extends PrayerTimes {
     final hijri = dateObj['hijri'];
     final gregorian = dateObj['gregorian'];
     if (hijri is! Map || gregorian is! Map || gregorian['date'] == null) {
-      throw const FormatException('Aladhan response missing hijri/gregorian date');
+      throw const FormatException(
+        'Aladhan response missing hijri/gregorian date',
+      );
     }
     const requiredKeys = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
     for (final k in requiredKeys) {

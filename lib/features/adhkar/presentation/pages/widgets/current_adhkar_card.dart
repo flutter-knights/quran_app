@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../../../../config/theme/app_palette.dart';
 import '../../../../../config/theme/palette_context.dart';
 import '../../../../../core/localization/pending_s.dart';
 import '../../../../../core/widgets/design/app_section_header.dart';

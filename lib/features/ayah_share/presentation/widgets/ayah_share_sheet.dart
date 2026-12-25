@@ -6,6 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../config/theme/color_scheme.dart';
+import '../../../../config/theme/paper_colors.dart';
 import '../../../../config/theme/typography_styles.dart';
 import '../../../../core/constants/mushaf_paper.dart';
 import '../../../../core/di/dependency_injection.dart';
@@ -38,7 +39,12 @@ class AyahShareSheet extends StatefulWidget {
     BuildContext context, {
     required AyahIdentifier ayah,
   }) {
-    final paper = context.read<SettingsCubit>().state.settingsModel.mushafPaper;
+    final paper = context
+        .read<SettingsCubit>()
+        .state
+        .settingsModel
+        .mushafPaper
+        .resolve(context.furqan.look);
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

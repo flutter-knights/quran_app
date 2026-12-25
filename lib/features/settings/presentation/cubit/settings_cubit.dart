@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
@@ -15,13 +15,10 @@ import 'package:quran_app/features/settings/domain/entities/settings.dart';
 part 'settings_state.dart';
 
 class SettingsCubit extends HydratedCubit<SettingsState> {
-  static const defaultPalette = ColorPalette.neutralDark;
-
   SettingsCubit()
     : super(
         SettingsState(
           SettingsModel(
-            palette: defaultPalette,
             // NOTE: this flag is inverted — `false` selects the 12-hour
             // format, `true` selects 24-hour. Default first run to 12-hour.
             isFormat12Hours: false,
@@ -41,8 +38,9 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     );
   }
 
-  void updatePalette(ColorPalette palette) {
-    emit(SettingsState(state.settingsModel.copyWith(palette: palette)));
+  void updateTheme(AppThemeChoice theme) {
+    if (state.settingsModel.theme == theme) return;
+    emit(SettingsState(state.settingsModel.copyWith(theme: theme)));
   }
 
   void updateMushafPaper(MushafPaper paper) {

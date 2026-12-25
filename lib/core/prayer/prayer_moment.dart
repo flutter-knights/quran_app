@@ -1,0 +1,125 @@
+import 'package:equatable/equatable.dart';
+import 'package:quran_app/core/constants/prayer_name.dart';
+
+typedef PrayerTime = ({PrayerName prayer, DateTime at});
+
+DateTime? prayerTimeOn(DateTime day, String? time) {
+  final parts = time?.split(':') ?? const [];
+  if (parts.length < 2) return null;
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1].split(' ').first);
+  if (hour == null || minute == null) return null;
+  return DateTime(day.year, day.month, day.day, hour, minute);
+}
+
+class PrayerMoment extends Equatable {
+  const PrayerMoment._({
+    required this.now,
+    required PrayerTime period,
+    required PrayerTime last,
+    required PrayerTime next,
+    required PrayerTime following,
+    required this.dayFraction,
+  }) : _period = period,
+       _last = last,
+       _next = next,
+       _following = following;
+
+  final DateTime now;
+  final PrayerTime _period;
+  final PrayerTime _last;
+  final PrayerTime _next;
+  final PrayerTime _following;
+  final double dayFraction;
+
+  PrayerName? get current =>
+      _period.prayer == PrayerName.sunrise ? null : _period.prayer;
+
+  PrayerName get lead => current ?? next;
+
+  PrayerName get last => _last.prayer;
+  DateTime get lastAt => _last.at;
+
+  PrayerName get next => _next.prayer;
+  DateTime get nextAt => _next.at;
+  Duration get remaining => nextAt.difference(now);
+  bool get nextIsTomorrow => next == PrayerName.fajr && nextAt.day != now.day;
+
+  DateTime? get endsAt =>
+      _following.prayer == PrayerName.sunrise ? _following.at : null;
+
+  DateTime get changesAt => _following.at;
+  Duration get untilChange => changesAt.difference(now);
+
+  double get progress =>
+      now.difference(lastAt).inSeconds / nextAt.difference(lastAt).inSeconds;
+
+  @override
+  List<Object?> get props => [now, _period, _last, _next, _following];
+
+  static PrayerMoment? at(
+    DateTime now,
+    Map<PrayerName, String> today, {
+    Map<PrayerName, String>? tomorrow,
+  }) {
+    final midnight = DateTime(now.year, now.month, now.day);
+    DateTime day(int offset) =>
+        DateTime(midnight.year, midnight.month, midnight.day + offset);
+    final times = _day(midnight, today);
+    if (times == null) return null;
+    final all = [
+      ..._day(day(-1), today)!,
+      ...times,
+      ...?_day(day(1), tomorrow ?? today) ?? _day(day(1), today),
+    ];
+    final ahead = all.indexWhere((t) => t.at.isAfter(now));
+    final period = all[ahead - 1];
+    return PrayerMoment._(
+      now: now,
+      period: period,
+      last: all.take(ahead).lastWhere((t) => t.prayer != PrayerName.sunrise),
+      next: all.skip(ahead).firstWhere((t) => t.prayer != PrayerName.sunrise),
+      following: all[ahead],
+      dayFraction: _fraction(now, midnight, day(1), times),
+    );
+  }
+
+  static double _fraction(
+    DateTime now,
+    DateTime start,
+    DateTime end,
+    List<PrayerTime> times,
+  ) {
+    final stops = [
+      (at: start, place: 0.0),
+      for (final t in times)
+        if (t.at.isBefore(end))
+          (at: t.at, place: (t.prayer.index + .5) / PrayerName.values.length),
+      (at: end, place: 1.0),
+    ];
+    final i = stops.lastIndexWhere((s) => !s.at.isAfter(now));
+    final (from, to) = (stops[i], stops[i + 1]);
+    return from.place +
+        (to.place - from.place) *
+            now.difference(from.at).inSeconds /
+            to.at.difference(from.at).inSeconds;
+  }
+
+  static List<PrayerTime>? _day(DateTime day, Map<PrayerName, String> timings) {
+    final result = <PrayerTime>[];
+    for (final prayer in PrayerName.values) {
+      final at = prayerTimeOn(day, timings[prayer]);
+      if (at == null) {
+        if (prayer == PrayerName.sunrise) continue;
+        return null;
+      }
+      result.add((
+        prayer: prayer,
+        at: result.isNotEmpty && at.isBefore(result.last.at)
+            ? DateTime(at.year, at.month, at.day + 1, at.hour, at.minute)
+            : at,
+      ));
+    }
+    return result;
+  }
+}

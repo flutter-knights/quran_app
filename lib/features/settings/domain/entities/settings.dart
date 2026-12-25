@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
@@ -12,7 +12,7 @@ import '../../../quran_playback/domain/entities/reciter.dart';
 class Settings extends Equatable {
   final bool isFormat12Hours;
   final bool isArabic;
-  final ColorPalette palette;
+  final AppThemeChoice theme;
   final MushafPaper mushafPaper;
   final double pageBrightness;
   final MushafReadingMode readingMode;
@@ -72,8 +72,8 @@ class Settings extends Equatable {
   const Settings({
     required this.isFormat12Hours,
     required this.isArabic,
-    this.palette = ColorPalette.neutralDark,
-    this.mushafPaper = MushafPaper.cream,
+    this.theme = AppThemeChoice.automatic,
+    this.mushafPaper = MushafPaper.automatic,
     this.pageBrightness = 1.0,
     this.readingMode = MushafReadingMode.page,
     this.playbackSpeed = 1.0,
@@ -98,7 +98,7 @@ class Settings extends Equatable {
   Settings copyWith({
     bool? isFormat12Hours,
     bool? isArabic,
-    ColorPalette? palette,
+    AppThemeChoice? theme,
     MushafPaper? mushafPaper,
     double? pageBrightness,
     MushafReadingMode? readingMode,
@@ -123,7 +123,7 @@ class Settings extends Equatable {
     return Settings(
       isArabic: isArabic ?? this.isArabic,
       isFormat12Hours: isFormat12Hours ?? this.isFormat12Hours,
-      palette: palette ?? this.palette,
+      theme: theme ?? this.theme,
       mushafPaper: mushafPaper ?? this.mushafPaper,
       pageBrightness: pageBrightness ?? this.pageBrightness,
       readingMode: readingMode ?? this.readingMode,
@@ -155,7 +155,7 @@ class Settings extends Equatable {
   List<Object?> get props => [
     isArabic,
     isFormat12Hours,
-    palette,
+    theme,
     mushafPaper,
     pageBrightness,
     readingMode,

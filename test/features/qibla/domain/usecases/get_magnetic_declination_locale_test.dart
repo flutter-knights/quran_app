@@ -10,19 +10,23 @@ import 'package:quran_app/features/qibla/domain/usecases/get_magnetic_declinatio
 /// `GetMagneticDeclination` must construct geomag under a fixed Latin locale
 /// regardless of the ambient locale.
 void main() {
-  test('constructs geomag under an active Arabic locale without crashing',
-      () async {
-    await initializeDateFormatting('ar', null);
+  test(
+    'constructs geomag under an active Arabic locale without crashing',
+    () async {
+      await initializeDateFormatting('ar', null);
 
-    // Mirrors the running app: the Arabic locale is the *current* Intl locale
-    // at the moment QiblaCubit (and thus GetMagneticDeclination) is built.
-    final usecase = Intl.withLocale('ar', () => GetMagneticDeclination());
+      // Mirrors the running app: the Arabic locale is the *current* Intl locale
+      // at the moment QiblaCubit (and thus GetMagneticDeclination) is built.
+      final usecase = Intl.withLocale('ar', () => GetMagneticDeclination());
 
-    final dec = await usecase(DeclinationParams(
-      latitude: 21.4225,
-      longitude: 39.8262,
-      date: DateTime(2024, 1, 1),
-    ));
-    expect(dec, inInclusiveRange(-45.0, 45.0));
-  });
+      final dec = await usecase(
+        DeclinationParams(
+          latitude: 21.4225,
+          longitude: 39.8262,
+          date: DateTime(2024, 1, 1),
+        ),
+      );
+      expect(dec, inInclusiveRange(-45.0, 45.0));
+    },
+  );
 }

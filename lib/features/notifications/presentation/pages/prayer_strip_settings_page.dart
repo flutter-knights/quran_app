@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
-import 'package:quran_app/config/theme/palette_context.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
@@ -94,7 +93,6 @@ class _PreviewSectionState extends State<_PreviewSection> {
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
     final localeCode = context.langCode;
-    final palette = context.palette;
     final today = context.watch<TodayPrayerTimesCubit>().state;
     final sdkInt = context.watch<AndroidSdkCubit>().state;
     return BlocSelector<SettingsCubit, SettingsState, (StripStyle, bool)>(
@@ -136,7 +134,6 @@ class _PreviewSectionState extends State<_PreviewSection> {
                     ),
               style: style,
               expanded: expanded,
-              palette: palette,
               now: now,
               tintable: stripTintable(sdkInt),
             ),
@@ -189,10 +186,8 @@ class _SettingsCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    final palette = context.palette;
     final night = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    Color highlight(StripHighlight h) =>
-        stripHighlightSwatch(h, palette, night: night);
+    Color highlight(StripHighlight h) => stripHighlightSwatch(h, night: night);
     Color background(StripBackground b) =>
         stripBackgroundSwatch(b, night: night) ?? stripShadeColor(night: night);
     return BlocSelector<SettingsCubit, SettingsState, (bool, StripStyle)>(

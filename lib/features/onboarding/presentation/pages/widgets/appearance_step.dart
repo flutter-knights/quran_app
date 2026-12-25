@@ -3,10 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
-import 'package:quran_app/features/settings/presentation/pages/widgets/palette_picker_widget.dart';
+import 'package:quran_app/features/settings/presentation/pages/widgets/theme_picker.dart';
 import 'package:quran_app/generated/l10n.dart';
 
-/// Step 3 — appearance. Theme reuses the settings [PalettePickerWidget] (tiles
+/// Step 3 — appearance. Theme reuses the settings [ThemePicker] (tiles
 /// painted in each palette's real colours = an in-app preview), plus a time
 /// format toggle and the "show splash next launch" switch. Selections apply
 /// live via [SettingsCubit].
@@ -31,10 +31,7 @@ class AppearanceStep extends StatelessWidget {
           ),
 
           _Label(s.onb_theme_label),
-          PalettePickerWidget(
-            currentPalette: settings.palette,
-            onSelect: cubit.updatePalette,
-          ),
+          ThemePicker(selected: settings.theme, onSelect: cubit.updateTheme),
 
           _Label(s.onb_time_format_label),
           _TwoWayToggle(

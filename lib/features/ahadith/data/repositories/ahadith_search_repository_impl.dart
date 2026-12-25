@@ -36,16 +36,19 @@ class AhadithSearchRepositoryImpl extends AhadithSearchRepository {
     int? chapterId,
   }) async {
     if (AhadithHelpers.isArabic(query)) {
-      final bookNumbers = await arabicSearchDataSource.getSearchedHadithsNumbers(
-        query: query,
-        status: status,
-        chapterId: chapterId,
-      );
+      final bookNumbers = await arabicSearchDataSource
+          .getSearchedHadithsNumbers(
+            query: query,
+            status: status,
+            chapterId: chapterId,
+          );
 
       if (bookNumbers.isEmpty) return Right([]);
 
-      final localResult =
-          ahadithLocalDataSource.getAhadithByNumbers(bookNumbers, bookSlug);
+      final localResult = ahadithLocalDataSource.getAhadithByNumbers(
+        bookNumbers,
+        bookSlug,
+      );
 
       final List<Hadith> combinedResults = localResult.found;
 

@@ -4,9 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../../../../config/router/app_router.dart';
-import '../../../../config/theme/app_palette.dart';
-import '../../../../config/theme/color_scheme.dart';
 import '../../../../config/theme/palette_context.dart';
+import '../../../../config/theme/color_scheme.dart';
 import '../../../../config/theme/typography_styles.dart';
 import '../../../../core/localization/pending_s.dart';
 import '../../../../core/widgets/design/app_screen_app_bar.dart';

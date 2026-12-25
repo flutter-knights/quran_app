@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/config/theme/app_theme.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/widgets/design/app_option_sheet.dart';
 
 void main() {
@@ -13,7 +13,7 @@ void main() {
     closed = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: ColorPalette.neutralLight.toThemeData(),
+        theme: furqanTheme(FurqanColors.light),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(

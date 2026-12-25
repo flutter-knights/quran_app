@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/config/theme/app_theme.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/widgets/design/app_settings_tile.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, Widget tile) => tester.pumpWidget(
     MaterialApp(
-      theme: ColorPalette.neutralLight.toThemeData(),
+      theme: furqanTheme(FurqanColors.light),
       home: Scaffold(body: tile),
     ),
   );

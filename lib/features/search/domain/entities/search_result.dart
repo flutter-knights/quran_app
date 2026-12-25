@@ -34,8 +34,14 @@ class SurahResult extends Equatable {
   });
 
   @override
-  List<Object?> get props =>
-      [number, arabicName, englishName, ayahCount, revelationPlace, page];
+  List<Object?> get props => [
+    number,
+    arabicName,
+    englishName,
+    ayahCount,
+    revelationPlace,
+    page,
+  ];
 }
 
 class AyahResult extends Equatable {
@@ -79,10 +85,8 @@ class SearchResults extends Equatable {
     ayahTotalMatches: 0,
   );
 
-  bool get isEmpty =>
-      suggestions.isEmpty && surahs.isEmpty && ayahs.isEmpty;
+  bool get isEmpty => suggestions.isEmpty && surahs.isEmpty && ayahs.isEmpty;
 
   @override
-  List<Object?> get props =>
-      [suggestions, surahs, ayahs, ayahTotalMatches];
+  List<Object?> get props => [suggestions, surahs, ayahs, ayahTotalMatches];
 }

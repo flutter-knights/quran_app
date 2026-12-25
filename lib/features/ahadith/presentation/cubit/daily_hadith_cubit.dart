@@ -7,7 +7,7 @@ part 'daily_hadith_state.dart';
 
 class DailyHadithCubit extends Cubit<DailyHadithState> {
   DailyHadithCubit({required this.getDailyHadith})
-      : super(const DailyHadithLoading());
+    : super(const DailyHadithLoading());
 
   final GetDailyHadith getDailyHadith;
 

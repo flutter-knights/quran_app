@@ -1,7 +1,5 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -43,17 +41,7 @@ class FakePrayerDays implements GetCachedPrayerDays {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> loadAdhkarFonts() async {
-  await loadAppFonts();
-  final loader = FontLoader('ScheherazadeNew');
-  for (final weight in ['Regular', 'Bold']) {
-    final bytes = File(
-      'assets/fonts/ScheherazadeNew-$weight.ttf',
-    ).readAsBytesSync();
-    loader.addFont(Future.value(ByteData.sublistView(bytes)));
-  }
-  await loader.load();
-}
+Future<void> loadAdhkarFonts() => loadAppFonts();
 
 class AdhkarHarness {
   AdhkarHarness({DateTime? now}) : now = now ?? DateTime(2026, 12, 24, 16, 30) {

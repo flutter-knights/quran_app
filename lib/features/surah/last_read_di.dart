@@ -9,7 +9,8 @@ import 'presentation/cubit/last_read/last_read_cubit.dart';
 
 void initLastRead() {
   sl.registerLazySingleton<LastReadLocalDataSource>(
-    () => LastReadLocalDataSource(box: Hive.box<LastReadHiveModel>('last_read')),
+    () =>
+        LastReadLocalDataSource(box: Hive.box<LastReadHiveModel>('last_read')),
   );
   sl.registerLazySingleton<LastReadRepository>(
     () => LastReadRepositoryImpl(local: sl<LastReadLocalDataSource>()),

@@ -50,8 +50,7 @@ class AlertsSyncCubit extends Cubit<DateTime?> {
   static bool needsStripRefresh(Settings prev, Settings curr) =>
       prev.stripStyle != curr.stripStyle ||
       prev.isPrayerStripPinned != curr.isPrayerStripPinned ||
-      prev.isFormat12Hours != curr.isFormat12Hours ||
-      prev.palette != curr.palette;
+      prev.isFormat12Hours != curr.isFormat12Hours;
 
   void requestSync() => _request(full: true);
 
@@ -130,7 +129,7 @@ class AlertsSyncCubit extends Cubit<DateTime?> {
             cachedDays: days,
             nextInLabel: strings.strip_nextIn,
             nextTag: strings.strip_next,
-            style: stripRenderStyle(s.stripStyle, s.palette),
+            style: stripRenderStyle(s.stripStyle),
           ),
         );
         if (window != null) {

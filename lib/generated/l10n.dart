@@ -18,8 +18,10 @@ class S {
   static S? _current;
 
   static S get current {
-    assert(_current != null,
-        'No instance of S was loaded. Try to initialize the S delegate before accessing S.current.');
+    assert(
+      _current != null,
+      'No instance of S was loaded. Try to initialize the S delegate before accessing S.current.',
+    );
     return _current!;
   }
 
@@ -41,8 +43,10 @@ class S {
 
   static S of(BuildContext context) {
     final instance = S.maybeOf(context);
-    assert(instance != null,
-        'No instance of S present in the widget tree. Did you add S.delegate in localizationsDelegates?');
+    assert(
+      instance != null,
+      'No instance of S present in the widget tree. Did you add S.delegate in localizationsDelegates?',
+    );
     return instance!;
   }
 
@@ -52,62 +56,32 @@ class S {
 
   /// `Fajr`
   String get fajr {
-    return Intl.message(
-      'Fajr',
-      name: 'fajr',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Fajr', name: 'fajr', desc: '', args: []);
   }
 
   /// `Sunrise`
   String get sunrise {
-    return Intl.message(
-      'Sunrise',
-      name: 'sunrise',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Sunrise', name: 'sunrise', desc: '', args: []);
   }
 
   /// `Dhuhr`
   String get dhuhr {
-    return Intl.message(
-      'Dhuhr',
-      name: 'dhuhr',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Dhuhr', name: 'dhuhr', desc: '', args: []);
   }
 
   /// `Asr`
   String get asr {
-    return Intl.message(
-      'Asr',
-      name: 'asr',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Asr', name: 'asr', desc: '', args: []);
   }
 
   /// `Maghrib`
   String get maghrib {
-    return Intl.message(
-      'Maghrib',
-      name: 'maghrib',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Maghrib', name: 'maghrib', desc: '', args: []);
   }
 
   /// `Isha`
   String get isha {
-    return Intl.message(
-      'Isha',
-      name: 'isha',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Isha', name: 'isha', desc: '', args: []);
   }
 
   /// `{time} remaining for {prayerName}`
@@ -122,7 +96,11 @@ class S {
 
   /// `{weekday}, {day} {month} {year} AH`
   String hijriDateWithDay(
-      Object weekday, Object day, Object month, Object year) {
+    Object weekday,
+    Object day,
+    Object month,
+    Object year,
+  ) {
     return Intl.message(
       '$weekday, $day $month $year AH',
       name: 'hijriDateWithDay',
@@ -133,22 +111,12 @@ class S {
 
   /// `Settings`
   String get settings {
-    return Intl.message(
-      'Settings',
-      name: 'settings',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Settings', name: 'settings', desc: '', args: []);
   }
 
   /// `Dark Mode`
   String get darkMode {
-    return Intl.message(
-      'Dark Mode',
-      name: 'darkMode',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Dark Mode', name: 'darkMode', desc: '', args: []);
   }
 
   /// `24-Hour Format`
@@ -243,12 +211,7 @@ class S {
 
   /// `Arabic`
   String get arabic_label {
-    return Intl.message(
-      'Arabic',
-      name: 'arabic_label',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Arabic', name: 'arabic_label', desc: '', args: []);
   }
 
   /// `Translation`
@@ -263,52 +226,27 @@ class S {
 
   /// `Chapter`
   String get chapter_label {
-    return Intl.message(
-      'Chapter',
-      name: 'chapter_label',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Chapter', name: 'chapter_label', desc: '', args: []);
   }
 
   /// `Sahih`
   String get status_sahih {
-    return Intl.message(
-      'Sahih',
-      name: 'status_sahih',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Sahih', name: 'status_sahih', desc: '', args: []);
   }
 
   /// `Hasan`
   String get status_hasan {
-    return Intl.message(
-      'Hasan',
-      name: 'status_hasan',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Hasan', name: 'status_hasan', desc: '', args: []);
   }
 
   /// `Da'eef`
   String get status_daeef {
-    return Intl.message(
-      'Da\'eef',
-      name: 'status_daeef',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Da\'eef', name: 'status_daeef', desc: '', args: []);
   }
 
   /// `Maudu'`
   String get status_mudu {
-    return Intl.message(
-      'Maudu\'',
-      name: 'status_mudu',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Maudu\'', name: 'status_mudu', desc: '', args: []);
   }
 
   /// `Sahih al-Bukhari`
@@ -413,12 +351,7 @@ class S {
 
   /// `256 AH`
   String get death_bukhari {
-    return Intl.message(
-      '256 AH',
-      name: 'death_bukhari',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('256 AH', name: 'death_bukhari', desc: '', args: []);
   }
 
   /// `The Abridged Authentic Collection`
@@ -443,12 +376,7 @@ class S {
 
   /// `261 AH`
   String get death_muslim {
-    return Intl.message(
-      '261 AH',
-      name: 'death_muslim',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('261 AH', name: 'death_muslim', desc: '', args: []);
   }
 
   /// `The Authentic Musnad (Abridged)`
@@ -473,12 +401,7 @@ class S {
 
   /// `279 AH`
   String get death_tirmidhi {
-    return Intl.message(
-      '279 AH',
-      name: 'death_tirmidhi',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('279 AH', name: 'death_tirmidhi', desc: '', args: []);
   }
 
   /// `Jami' al-Tirmidhi`
@@ -503,12 +426,7 @@ class S {
 
   /// `275 AH`
   String get death_abu_dawood {
-    return Intl.message(
-      '275 AH',
-      name: 'death_abu_dawood',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('275 AH', name: 'death_abu_dawood', desc: '', args: []);
   }
 
   /// `Sunan Abi Dawood`
@@ -533,12 +451,7 @@ class S {
 
   /// `273 AH`
   String get death_ibn_majah {
-    return Intl.message(
-      '273 AH',
-      name: 'death_ibn_majah',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('273 AH', name: 'death_ibn_majah', desc: '', args: []);
   }
 
   /// `Sunan Ibn Majah`
@@ -563,12 +476,7 @@ class S {
 
   /// `303 AH`
   String get death_nasai {
-    return Intl.message(
-      '303 AH',
-      name: 'death_nasai',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('303 AH', name: 'death_nasai', desc: '', args: []);
   }
 
   /// `Sunan an-Nasa'i`
@@ -593,12 +501,7 @@ class S {
 
   /// `741 AH`
   String get death_mishkat {
-    return Intl.message(
-      '741 AH',
-      name: 'death_mishkat',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('741 AH', name: 'death_mishkat', desc: '', args: []);
   }
 
   /// `Mishkat al-Masabih`
@@ -623,12 +526,7 @@ class S {
 
   /// `241 AH`
   String get death_ahmad {
-    return Intl.message(
-      '241 AH',
-      name: 'death_ahmad',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('241 AH', name: 'death_ahmad', desc: '', args: []);
   }
 
   /// `Musnad Imam Ahmad ibn Hanbal`
@@ -653,12 +551,7 @@ class S {
 
   /// `1420 AH`
   String get death_albani {
-    return Intl.message(
-      '1420 AH',
-      name: 'death_albani',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('1420 AH', name: 'death_albani', desc: '', args: []);
   }
 
   /// `The Series of Authentic Hadith`
@@ -673,62 +566,32 @@ class S {
 
   /// `Tafsir`
   String get tafsir {
-    return Intl.message(
-      'Tafsir',
-      name: 'tafsir',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Tafsir', name: 'tafsir', desc: '', args: []);
   }
 
   /// `Translation`
   String get translation {
-    return Intl.message(
-      'Translation',
-      name: 'translation',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Translation', name: 'translation', desc: '', args: []);
   }
 
   /// `Play`
   String get play {
-    return Intl.message(
-      'Play',
-      name: 'play',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Play', name: 'play', desc: '', args: []);
   }
 
   /// `Bookmark`
   String get bookmark {
-    return Intl.message(
-      'Bookmark',
-      name: 'bookmark',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Bookmark', name: 'bookmark', desc: '', args: []);
   }
 
   /// `Share`
   String get share {
-    return Intl.message(
-      'Share',
-      name: 'share',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Share', name: 'share', desc: '', args: []);
   }
 
   /// `Coming soon`
   String get coming_soon {
-    return Intl.message(
-      'Coming soon',
-      name: 'coming_soon',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Coming soon', name: 'coming_soon', desc: '', args: []);
   }
 
   /// `Bookmarked`
@@ -773,22 +636,12 @@ class S {
 
   /// `Pause`
   String get playback_pause {
-    return Intl.message(
-      'Pause',
-      name: 'playback_pause',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Pause', name: 'playback_pause', desc: '', args: []);
   }
 
   /// `Next ayah`
   String get playback_next {
-    return Intl.message(
-      'Next ayah',
-      name: 'playback_next',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Next ayah', name: 'playback_next', desc: '', args: []);
   }
 
   /// `Previous ayah`
@@ -813,32 +666,17 @@ class S {
 
   /// `Close`
   String get playback_close {
-    return Intl.message(
-      'Close',
-      name: 'playback_close',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Close', name: 'playback_close', desc: '', args: []);
   }
 
   /// `Speed`
   String get playback_speed {
-    return Intl.message(
-      'Speed',
-      name: 'playback_speed',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Speed', name: 'playback_speed', desc: '', args: []);
   }
 
   /// `Reciter`
   String get reciter_label {
-    return Intl.message(
-      'Reciter',
-      name: 'reciter_label',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Reciter', name: 'reciter_label', desc: '', args: []);
   }
 
   /// `Continue reading`
@@ -873,12 +711,7 @@ class S {
 
   /// `Play surah`
   String get play_surah {
-    return Intl.message(
-      'Play surah',
-      name: 'play_surah',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Play surah', name: 'play_surah', desc: '', args: []);
   }
 
   /// `Adhan per prayer`
@@ -893,22 +726,12 @@ class S {
 
   /// `Remind me`
   String get reminderLabel {
-    return Intl.message(
-      'Remind me',
-      name: 'reminderLabel',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Remind me', name: 'reminderLabel', desc: '', args: []);
   }
 
   /// `Off`
   String get reminderOff {
-    return Intl.message(
-      'Off',
-      name: 'reminderOff',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Off', name: 'reminderOff', desc: '', args: []);
   }
 
   /// `{minutes} min before`
@@ -943,22 +766,12 @@ class S {
 
   /// `Prayers`
   String get prayers {
-    return Intl.message(
-      'Prayers',
-      name: 'prayers',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Prayers', name: 'prayers', desc: '', args: []);
   }
 
   /// `Last Read`
   String get lastRead {
-    return Intl.message(
-      'Last Read',
-      name: 'lastRead',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Last Read', name: 'lastRead', desc: '', args: []);
   }
 
   /// `Quick Access`
@@ -1013,12 +826,7 @@ class S {
 
   /// `All Surahs`
   String get all_surahs {
-    return Intl.message(
-      'All Surahs',
-      name: 'all_surahs',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('All Surahs', name: 'all_surahs', desc: '', args: []);
   }
 
   /// `{count} surahs`
@@ -1083,12 +891,7 @@ class S {
 
   /// `Books`
   String get books_section {
-    return Intl.message(
-      'Books',
-      name: 'books_section',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Books', name: 'books_section', desc: '', args: []);
   }
 
   /// `{count} books`
@@ -1103,12 +906,7 @@ class S {
 
   /// `Ahadith`
   String get ahadith_section {
-    return Intl.message(
-      'Ahadith',
-      name: 'ahadith_section',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Ahadith', name: 'ahadith_section', desc: '', args: []);
   }
 
   /// `{count} ahadith`
@@ -1123,22 +921,12 @@ class S {
 
   /// `Narrator`
   String get narrator_label {
-    return Intl.message(
-      'Narrator',
-      name: 'narrator_label',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Narrator', name: 'narrator_label', desc: '', args: []);
   }
 
   /// `Next`
   String get next_hadith {
-    return Intl.message(
-      'Next',
-      name: 'next_hadith',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Next', name: 'next_hadith', desc: '', args: []);
   }
 
   /// `{percent}% complete`
@@ -1153,22 +941,12 @@ class S {
 
   /// `Makkiyya`
   String get makkiyya {
-    return Intl.message(
-      'Makkiyya',
-      name: 'makkiyya',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Makkiyya', name: 'makkiyya', desc: '', args: []);
   }
 
   /// `Madaniyya`
   String get madaniyya {
-    return Intl.message(
-      'Madaniyya',
-      name: 'madaniyya',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Madaniyya', name: 'madaniyya', desc: '', args: []);
   }
 
   /// `Appearance`
@@ -1183,52 +961,27 @@ class S {
 
   /// `General`
   String get general_section {
-    return Intl.message(
-      'General',
-      name: 'general_section',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('General', name: 'general_section', desc: '', args: []);
   }
 
   /// `Mushaf`
   String get mushaf_section {
-    return Intl.message(
-      'Mushaf',
-      name: 'mushaf_section',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Mushaf', name: 'mushaf_section', desc: '', args: []);
   }
 
   /// `12h`
   String get time_format_12h {
-    return Intl.message(
-      '12h',
-      name: 'time_format_12h',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('12h', name: 'time_format_12h', desc: '', args: []);
   }
 
   /// `24h`
   String get time_format_24h {
-    return Intl.message(
-      '24h',
-      name: 'time_format_24h',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('24h', name: 'time_format_24h', desc: '', args: []);
   }
 
   /// `العربية`
   String get language_arabic {
-    return Intl.message(
-      'العربية',
-      name: 'language_arabic',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('العربية', name: 'language_arabic', desc: '', args: []);
   }
 
   /// `English`
@@ -1273,12 +1026,7 @@ class S {
 
   /// `Filters`
   String get filters_title {
-    return Intl.message(
-      'Filters',
-      name: 'filters_title',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Filters', name: 'filters_title', desc: '', args: []);
   }
 
   /// `Grade`
@@ -1313,22 +1061,12 @@ class S {
 
   /// `Clear`
   String get filter_clear {
-    return Intl.message(
-      'Clear',
-      name: 'filter_clear',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Clear', name: 'filter_clear', desc: '', args: []);
   }
 
   /// `Apply`
   String get filter_apply {
-    return Intl.message(
-      'Apply',
-      name: 'filter_apply',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Apply', name: 'filter_apply', desc: '', args: []);
   }
 
   /// `Previous`
@@ -1353,12 +1091,7 @@ class S {
 
   /// `Jumu'ah`
   String get jumuah {
-    return Intl.message(
-      'Jumu\'ah',
-      name: 'jumuah',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Jumu\'ah', name: 'jumuah', desc: '', args: []);
   }
 
   /// `Adhan & Reminders`
@@ -1403,52 +1136,27 @@ class S {
 
   /// `Test`
   String get test_section {
-    return Intl.message(
-      'Test',
-      name: 'test_section',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Test', name: 'test_section', desc: '', args: []);
   }
 
   /// `Al-Furqan`
   String get app_name {
-    return Intl.message(
-      'Al-Furqan',
-      name: 'app_name',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Al-Furqan', name: 'app_name', desc: '', args: []);
   }
 
   /// `Continue`
   String get onb_continue {
-    return Intl.message(
-      'Continue',
-      name: 'onb_continue',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Continue', name: 'onb_continue', desc: '', args: []);
   }
 
   /// `Enable`
   String get onb_enable {
-    return Intl.message(
-      'Enable',
-      name: 'onb_enable',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Enable', name: 'onb_enable', desc: '', args: []);
   }
 
   /// `Not now`
   String get onb_not_now {
-    return Intl.message(
-      'Not now',
-      name: 'onb_not_now',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Not now', name: 'onb_not_now', desc: '', args: []);
   }
 
   /// `The Noble Qur'an, in your hands`
@@ -1503,12 +1211,7 @@ class S {
 
   /// `Theme`
   String get onb_theme_label {
-    return Intl.message(
-      'Theme',
-      name: 'onb_theme_label',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Theme', name: 'onb_theme_label', desc: '', args: []);
   }
 
   /// `Time format`
@@ -1593,32 +1296,17 @@ class S {
 
   /// `Surahs`
   String get tab_surahs {
-    return Intl.message(
-      'Surahs',
-      name: 'tab_surahs',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Surahs', name: 'tab_surahs', desc: '', args: []);
   }
 
   /// `Juzʼ`
   String get tab_juz {
-    return Intl.message(
-      'Juzʼ',
-      name: 'tab_juz',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Juzʼ', name: 'tab_juz', desc: '', args: []);
   }
 
   /// `Pages`
   String get tab_pages {
-    return Intl.message(
-      'Pages',
-      name: 'tab_pages',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Pages', name: 'tab_pages', desc: '', args: []);
   }
 
   /// `Go to page`
@@ -1633,12 +1321,7 @@ class S {
 
   /// `All Juzʼ`
   String get all_juz {
-    return Intl.message(
-      'All Juzʼ',
-      name: 'all_juz',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('All Juzʼ', name: 'all_juz', desc: '', args: []);
   }
 
   /// `Juzʼ {number}`
@@ -1753,32 +1436,17 @@ class S {
 
   /// `Reading`
   String get readingSettings {
-    return Intl.message(
-      'Reading',
-      name: 'readingSettings',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Reading', name: 'readingSettings', desc: '', args: []);
   }
 
   /// `Paper`
   String get paper {
-    return Intl.message(
-      'Paper',
-      name: 'paper',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Paper', name: 'paper', desc: '', args: []);
   }
 
   /// `Brightness`
   String get brightness {
-    return Intl.message(
-      'Brightness',
-      name: 'brightness',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Brightness', name: 'brightness', desc: '', args: []);
   }
 
   /// `Reading mode`
@@ -1793,92 +1461,47 @@ class S {
 
   /// `Page`
   String get pageByPage {
-    return Intl.message(
-      'Page',
-      name: 'pageByPage',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Page', name: 'pageByPage', desc: '', args: []);
   }
 
   /// `Scroll`
   String get continuousScroll {
-    return Intl.message(
-      'Scroll',
-      name: 'continuousScroll',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Scroll', name: 'continuousScroll', desc: '', args: []);
   }
 
   /// `Repeat`
   String get repeat {
-    return Intl.message(
-      'Repeat',
-      name: 'repeat',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Repeat', name: 'repeat', desc: '', args: []);
   }
 
   /// `Range`
   String get range {
-    return Intl.message(
-      'Range',
-      name: 'range',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Range', name: 'range', desc: '', args: []);
   }
 
   /// `From`
   String get fromAyah {
-    return Intl.message(
-      'From',
-      name: 'fromAyah',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('From', name: 'fromAyah', desc: '', args: []);
   }
 
   /// `To`
   String get toAyah {
-    return Intl.message(
-      'To',
-      name: 'toAyah',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('To', name: 'toAyah', desc: '', args: []);
   }
 
   /// `Each ayah`
   String get eachAyah {
-    return Intl.message(
-      'Each ayah',
-      name: 'eachAyah',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Each ayah', name: 'eachAyah', desc: '', args: []);
   }
 
   /// `Range`
   String get wholeRange {
-    return Intl.message(
-      'Range',
-      name: 'wholeRange',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Range', name: 'wholeRange', desc: '', args: []);
   }
 
   /// `∞`
   String get infinite {
-    return Intl.message(
-      '∞',
-      name: 'infinite',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('∞', name: 'infinite', desc: '', args: []);
   }
 
   /// `Playback options`
@@ -1893,22 +1516,12 @@ class S {
 
   /// `Go to page`
   String get goToPage {
-    return Intl.message(
-      'Go to page',
-      name: 'goToPage',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Go to page', name: 'goToPage', desc: '', args: []);
   }
 
   /// `Undo`
   String get undo {
-    return Intl.message(
-      'Undo',
-      name: 'undo',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Undo', name: 'undo', desc: '', args: []);
   }
 
   /// `Removed from bookmarks`
@@ -2133,12 +1746,7 @@ class S {
 
   /// `North`
   String get compass_rose_n {
-    return Intl.message(
-      'North',
-      name: 'compass_rose_n',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('North', name: 'compass_rose_n', desc: '', args: []);
   }
 
   /// `North-East`
@@ -2153,12 +1761,7 @@ class S {
 
   /// `East`
   String get compass_rose_e {
-    return Intl.message(
-      'East',
-      name: 'compass_rose_e',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('East', name: 'compass_rose_e', desc: '', args: []);
   }
 
   /// `South-East`
@@ -2173,12 +1776,7 @@ class S {
 
   /// `South`
   String get compass_rose_s {
-    return Intl.message(
-      'South',
-      name: 'compass_rose_s',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('South', name: 'compass_rose_s', desc: '', args: []);
   }
 
   /// `South-West`
@@ -2193,12 +1791,7 @@ class S {
 
   /// `West`
   String get compass_rose_w {
-    return Intl.message(
-      'West',
-      name: 'compass_rose_w',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('West', name: 'compass_rose_w', desc: '', args: []);
   }
 
   /// `North-West`
@@ -2393,12 +1986,7 @@ class S {
 
   /// `Hanafi`
   String get asrSchool_hanafi {
-    return Intl.message(
-      'Hanafi',
-      name: 'asrSchool_hanafi',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Hanafi', name: 'asrSchool_hanafi', desc: '', args: []);
   }
 }
 

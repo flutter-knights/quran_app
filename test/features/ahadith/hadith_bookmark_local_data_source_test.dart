@@ -34,8 +34,9 @@ void main() {
     });
 
     test('skips malformed entries', () {
-      when(() => box.get('all'))
-          .thenReturn(['bukhari:42', 'garbage', 'muslim:', 42]);
+      when(
+        () => box.get('all'),
+      ).thenReturn(['bukhari:42', 'garbage', 'muslim:', 42]);
 
       expect(sut.getAll(), {
         const HadithBookmark(bookSlug: 'bukhari', hadithNumber: '42'),
@@ -73,8 +74,9 @@ void main() {
       );
 
       expect(removed, isFalse);
-      final captured =
-          verify(() => box.put('all', captureAny<List<String>>())).captured;
+      final captured = verify(
+        () => box.put('all', captureAny<List<String>>()),
+      ).captured;
       expect(captured.single, ['muslim:1']);
     });
 

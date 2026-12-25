@@ -10,6 +10,7 @@ import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/entities/location_issue.dart';
 import 'package:quran_app/features/home/domain/usecases/check_location_access.dart';
+import 'package:quran_app/features/home/domain/usecases/choose_city.dart';
 import 'package:quran_app/features/home/domain/usecases/get_saved_location.dart';
 import 'package:quran_app/features/home/domain/usecases/open_location_settings_for.dart';
 import 'package:quran_app/features/home/domain/usecases/refresh_location.dart';
@@ -29,6 +30,8 @@ class _MockRequestLocationAccess extends Mock
 class _MockOpenLocationSettingsFor extends Mock
     implements OpenLocationSettingsFor {}
 
+class _MockChooseCity extends Mock implements ChooseCity {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -37,6 +40,7 @@ void main() {
   late _MockRefreshLocation fix;
   late _MockRequestLocationAccess request;
   late _MockOpenLocationSettingsFor openSettings;
+  late _MockChooseCity choose;
   late DateTime clock;
 
   final named = Location(
@@ -89,6 +93,7 @@ void main() {
     fix = _MockRefreshLocation();
     request = _MockRequestLocationAccess();
     openSettings = _MockOpenLocationSettingsFor();
+    choose = _MockChooseCity();
     clock = DateTime(2026, 12, 12, 10);
     when(() => getSaved()).thenReturn(null);
     checkPasses();
@@ -104,6 +109,7 @@ void main() {
       refreshLocation: fix,
       requestLocationAccess: request,
       openLocationSettingsFor: openSettings,
+      chooseCity: choose,
       now: () => clock,
       startAutomatically: startAutomatically,
     );
@@ -724,5 +730,42 @@ void main() {
   test('the state starts from the saved location', () {
     when(() => getSaved()).thenReturn(named);
     expect(build().state, LocationState(saved: named));
+  });
+
+  group('a city chosen by hand', () {
+    const makkah = Location(
+      latitude: 21.4266,
+      longitude: 39.8256,
+      city: 'مكة المكرمة',
+      byHand: true,
+    );
+
+    test('shows at once', () async {
+      when(() => choose(makkah)).thenAnswer((_) async => const Right(makkah));
+      final cubit = build();
+      expect(await cubit.chooseCity(makkah), isTrue);
+      expect(cubit.state.saved, makkah);
+    });
+
+    test('a failed save changes nothing', () async {
+      when(
+        () => choose(makkah),
+      ).thenAnswer((_) async => const Left(CacheFailure('x')));
+      final cubit = build();
+      expect(await cubit.chooseCity(makkah), isFalse);
+      expect(cubit.state.saved, isNull);
+    });
+
+    test('only an asked refresh may replace it', () async {
+      when(() => getSaved()).thenReturn(makkah);
+      fixReturns(const Right(makkah));
+      final cubit = build();
+      await cubit.refresh();
+      await cubit.requestAndRefresh();
+      final asked = verify(
+        () => fix(captureAny()),
+      ).captured.cast<RefreshLocationParams>().map((p) => p.replaceChosen);
+      expect(asked, [false, true]);
+    });
   });
 }

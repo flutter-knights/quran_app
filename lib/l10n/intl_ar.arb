@@ -730,5 +730,26 @@
   "adhkar_times": "{count} مرة",
   "@adhkar_times": {
     "placeholders": { "count": { "type": "String" } }
-  }
+  },
+  "common_loading": "جارٍ التحميل",
+  "common_retry": "إعادة المحاولة",
+  "common_undo": "تراجع",
+  "common_close": "إغلاق",
+  "common_cancel": "إلغاء",
+  "common_back": "رجوع",
+  "common_search": "بحث",
+  "common_clear": "مسح",
+  "common_more": "المزيد",
+  "common_increase": "زيادة",
+  "common_decrease": "تقليل",
+  "tab_today": "اليوم",
+  "tab_mushaf": "المصحف",
+  "tab_adhkar": "الأذكار",
+  "tab_hadith": "الحديث",
+  "tab_sections": "الأقسام",
+  "theme_automatic": "تلقائي",
+  "theme_light": "فاتح",
+  "theme_dark": "داكن",
+  "theme_sepia": "ورقي",
+  "mushaf_paper_automatic": "تلقائي"
 }

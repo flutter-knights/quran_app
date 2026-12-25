@@ -33,13 +33,10 @@ void main() {
   });
 
   test('passes through a null-heading reading (no magnetometer)', () {
-    when(() => ds.headingStream()).thenAnswer(
-      (_) => Stream.value(const CompassReading(heading: null)),
-    );
+    when(
+      () => ds.headingStream(),
+    ).thenAnswer((_) => Stream.value(const CompassReading(heading: null)));
 
-    expect(
-      repo.watchHeading(),
-      emits(const CompassReading(heading: null)),
-    );
+    expect(repo.watchHeading(), emits(const CompassReading(heading: null)));
   });
 }

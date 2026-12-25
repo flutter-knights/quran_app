@@ -14,11 +14,10 @@ class GetFilteredAhadithPageUseCase {
     required String bookSlug,
     HadithStatus? status,
     int? chapterId,
-  }) =>
-      ahadithRepository.getFilteredAhadithPage(
-        pageNumber: pageNumber,
-        bookSlug: bookSlug,
-        status: status,
-        chapterId: chapterId,
-      );
+  }) => ahadithRepository.getFilteredAhadithPage(
+    pageNumber: pageNumber,
+    bookSlug: bookSlug,
+    status: status,
+    chapterId: chapterId,
+  );
 }

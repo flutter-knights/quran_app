@@ -13,9 +13,9 @@ class HadithListFilter {
 
   /// Tapping the active status clears it; tapping another replaces it.
   HadithListFilter toggleStatus(HadithStatus value) => HadithListFilter(
-        status: status == value ? null : value,
-        chapterId: chapterId,
-      );
+    status: status == value ? null : value,
+    chapterId: chapterId,
+  );
 
   HadithListFilter withChapter(int? id) =>
       HadithListFilter(status: status, chapterId: id);

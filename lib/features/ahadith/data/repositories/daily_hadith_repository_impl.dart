@@ -47,10 +47,9 @@ class DailyHadithRepositoryImpl implements DailyHadithRepository {
 
       for (var attempt = 0; attempt < _maxAttempts; attempt++) {
         final selection = DailyHadithSelector.select(date, attempt: attempt);
-        final results = await remote.getAhadithByNumbers(
-          [selection.hadithNumber.toString()],
-          selection.bookSlug,
-        );
+        final results = await remote.getAhadithByNumbers([
+          selection.hadithNumber.toString(),
+        ], selection.bookSlug);
         if (results.isNotEmpty) {
           final hadith = results.first;
           await local.put(

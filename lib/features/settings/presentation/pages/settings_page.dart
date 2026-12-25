@@ -15,7 +15,7 @@ import 'package:quran_app/core/widgets/design/directional_icons.dart';
 import 'package:quran_app/core/widgets/design/surface_card.dart';
 import 'package:quran_app/features/notifications/presentation/utils/enum_localization.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
-import 'package:quran_app/features/settings/presentation/pages/widgets/palette_picker_widget.dart';
+import 'package:quran_app/features/settings/presentation/pages/widgets/theme_picker.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 import 'package:quran_app/generated/l10n.dart';
 
@@ -45,10 +45,9 @@ class SettingsPage extends StatelessWidget {
                     children: [
                       AppSectionHeader(label: S.of(context).appearance_section),
                       const SizedBox(height: 10),
-                      PalettePickerWidget(
-                        currentPalette: settings.palette,
-                        onSelect: (p) =>
-                            context.read<SettingsCubit>().updatePalette(p),
+                      ThemePicker(
+                        selected: settings.theme,
+                        onSelect: context.read<SettingsCubit>().updateTheme,
                       ),
                       const SizedBox(height: 24),
                       AppSectionHeader(label: S.of(context).general_section),

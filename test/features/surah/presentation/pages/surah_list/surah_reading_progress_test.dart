@@ -20,7 +20,10 @@ void main() {
       );
       expect(p.ayahBased, isFalse);
       expect(p.ayahCurrent, isNull);
-      expect(p.surahNumber, 2); // resolved from page 2, NOT the ayah's surah field (5)
+      expect(
+        p.surahNumber,
+        2,
+      ); // resolved from page 2, NOT the ayah's surah field (5)
     });
 
     test('null ayah is page-based', () {

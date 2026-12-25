@@ -19,7 +19,10 @@ class QiblaSkeleton extends StatelessWidget {
             const SizedBox(height: 24),
             const QiblaDegreeReadout(bearing: 298, rose: CompassRose.nw),
             const SizedBox(height: 20),
-            const QiblaMetaCards(locationName: 'Cairo, Egypt', distanceKm: 1234),
+            const QiblaMetaCards(
+              locationName: 'Cairo, Egypt',
+              distanceKm: 1234,
+            ),
           ],
         ),
       ),

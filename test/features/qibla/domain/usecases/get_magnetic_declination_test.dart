@@ -6,14 +6,16 @@ void main() {
   final date = DateTime(2024, 1, 1);
 
   test('returns a declination within global bounds', () async {
-    final dec = await usecase(DeclinationParams(
-        latitude: 21.4225, longitude: 39.8262, date: date));
+    final dec = await usecase(
+      DeclinationParams(latitude: 21.4225, longitude: 39.8262, date: date),
+    );
     expect(dec, inInclusiveRange(-45.0, 45.0));
   });
 
   test('San Francisco has a positive (easterly) declination', () async {
-    final dec = await usecase(DeclinationParams(
-        latitude: 37.7749, longitude: -122.4194, date: date));
+    final dec = await usecase(
+      DeclinationParams(latitude: 37.7749, longitude: -122.4194, date: date),
+    );
     expect(dec, greaterThan(8.0));
     expect(dec, lessThan(18.0));
   });

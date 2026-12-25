@@ -1,9 +1,17 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
-import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
+
+class LegacyPalette {
+  const LegacyPalette(this._colors);
+
+  final FurqanColors _colors;
+
+  Color get primaryInk => _colors.ink;
+  Color get qiblaGold => _colors.now;
+  Color get qiblaAligned => _colors.ink;
+  Color get qiblaAlignedTint => _colors.wash;
+}
 
 extension PaletteContext on BuildContext {
-  ColorPalette get palette =>
-      select((SettingsCubit c) => c.state.settingsModel.palette);
+  LegacyPalette get palette => LegacyPalette(furqan);
 }

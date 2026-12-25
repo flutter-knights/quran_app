@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
 import 'package:quran_app/config/theme/palette_context.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 

@@ -11,9 +11,7 @@ void initSearch() {
   sl.registerLazySingleton<QuranSearchIndex>(
     () => QuranSearchIndexImpl.build(),
   );
-  sl.registerLazySingleton<QuranBrowseService>(
-    () => QuranBrowseServiceImpl(),
-  );
+  sl.registerLazySingleton<QuranBrowseService>(() => QuranBrowseServiceImpl());
   sl.registerLazySingleton(() => SearchQuran(sl(), sl()));
   sl.registerFactory(() => SearchCubit(sl()));
 }

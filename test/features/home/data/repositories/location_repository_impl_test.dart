@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -399,6 +401,63 @@ void main() {
       saved = cairo;
 
       expect(repo.getSaved(), cairo);
+    });
+  });
+
+  group('a city chosen by hand', () {
+    const makkah = Location(
+      latitude: 21.4266,
+      longitude: 39.8256,
+      city: 'مكة المكرمة',
+      enCity: 'Mecca',
+      country: 'السعودية',
+      enCountry: 'Saudi Arabia',
+      byHand: true,
+    );
+    Location? saved;
+
+    setUp(() {
+      saved = null;
+      when(() => local.getCached()).thenAnswer((_) => saved);
+      when(() => local.cache(any())).thenAnswer((invocation) async {
+        saved = invocation.positionalArguments.first as Location;
+      });
+      when(() => remote.checkAccess()).thenAnswer((_) async {});
+      when(
+        () => remote.getPosition(),
+      ).thenAnswer((_) async => _position(30.0, 31.2));
+      when(() => remote.reverseGeocode(any(), any())).thenThrow(offline);
+    });
+
+    test('is saved as it is', () async {
+      final result = await repo.choose(makkah);
+      expect(result.isRight(), isTrue);
+      expect(saved, makkah);
+    });
+
+    test('stays through a silent refresh, without a fix', () async {
+      await repo.choose(makkah);
+      final result = await repo.refresh(allowNameFillIn: true);
+      expect(result.getOrElse(() => throw 'left'), makkah);
+      expect(saved, makkah);
+      verifyNever(() => remote.getPosition());
+    });
+
+    test('gives way when the reader asks for the phone location', () async {
+      await repo.choose(makkah);
+      await repo.refresh(replaceChosen: true);
+      expect(saved, const Location(latitude: 30.0, longitude: 31.2));
+    });
+
+    test('wins over a refresh that was already running', () async {
+      final fix = Completer<geo.Position>();
+      when(() => remote.getPosition()).thenAnswer((_) => fix.future);
+      final running = repo.refresh(replaceChosen: true);
+      await repo.choose(makkah);
+      fix.complete(_position(30.0, 31.2));
+      final result = await running;
+      expect(saved, makkah);
+      expect(result.getOrElse(() => throw 'left'), makkah);
     });
   });
 

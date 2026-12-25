@@ -18,28 +18,28 @@ class _MockLocal extends Mock implements DailyHadithLocalDataSource {}
 class _MockAhadithRepo extends Mock implements AhadithRepository {}
 
 Hadith _h(String number) => Hadith(
-      hadithNumber: number,
-      englishHadith: 'en',
-      arabicHadith: 'ar',
-      englishNarrator: '',
-      englishHeader: '',
-      arabicHeader: '',
-      status: HadithStatus.sahih,
-      chapterId: 1,
-    );
+  hadithNumber: number,
+  englishHadith: 'en',
+  arabicHadith: 'ar',
+  englishNarrator: '',
+  englishHeader: '',
+  arabicHeader: '',
+  status: HadithStatus.sahih,
+  chapterId: 1,
+);
 
 HadithHiveModel _model(String number, String slug) => HadithHiveModel(
-      hadithNumber: number,
-      englishHadith: 'en',
-      arabicHadith: 'ar',
-      englishNarrator: '',
-      arabicHeader: '',
-      englishHeader: '',
-      status: 'sahih',
-      pageNumber: 0,
-      bookSlug: slug,
-      chapterId: 1,
-    );
+  hadithNumber: number,
+  englishHadith: 'en',
+  arabicHadith: 'ar',
+  englishNarrator: '',
+  arabicHeader: '',
+  englishHeader: '',
+  status: 'sahih',
+  pageNumber: 0,
+  bookSlug: slug,
+  chapterId: 1,
+);
 
 void main() {
   late _MockRemote remote;
@@ -57,7 +57,9 @@ void main() {
     remote = _MockRemote();
     local = _MockLocal();
     ahadithRepo = _MockAhadithRepo();
-    when(() => ahadithRepo.getBookChapters(any())).thenReturn(const <Chapter>[]);
+    when(
+      () => ahadithRepo.getBookChapters(any()),
+    ).thenReturn(const <Chapter>[]);
     sut = DailyHadithRepositoryImpl(
       remote: remote,
       local: local,
@@ -70,21 +72,19 @@ void main() {
 
     final result = await sut.getDailyHadith(date);
 
-    result.fold(
-      (f) => fail('expected Right, got Left($f)'),
-      (data) {
-        expect(data.hadith.hadithNumber, '77');
-        expect(data.bookSlug, 'sahih-muslim');
-      },
-    );
+    result.fold((f) => fail('expected Right, got Left($f)'), (data) {
+      expect(data.hadith.hadithNumber, '77');
+      expect(data.bookSlug, 'sahih-muslim');
+    });
     verifyNever(() => remote.getAhadithByNumbers(any(), any()));
   });
 
   test('fetches, caches, and returns when nothing is cached', () async {
     when(() => local.get(any())).thenReturn(null);
     when(() => local.put(any(), any())).thenAnswer((_) async {});
-    when(() => remote.getAhadithByNumbers(any(), any()))
-        .thenAnswer((_) async => [_h('123')]);
+    when(
+      () => remote.getAhadithByNumbers(any(), any()),
+    ).thenAnswer((_) async => [_h('123')]);
 
     final result = await sut.getDailyHadith(date);
 
@@ -115,9 +115,9 @@ void main() {
 
   test('maps a network error to Left', () async {
     when(() => local.get(any())).thenReturn(null);
-    when(() => remote.getAhadithByNumbers(any(), any())).thenThrow(
-      DioException(requestOptions: RequestOptions(path: '')),
-    );
+    when(
+      () => remote.getAhadithByNumbers(any(), any()),
+    ).thenThrow(DioException(requestOptions: RequestOptions(path: '')));
 
     final result = await sut.getDailyHadith(date);
 
@@ -127,8 +127,9 @@ void main() {
 
   test('returns Left when all reroll attempts come back empty', () async {
     when(() => local.get(any())).thenReturn(null);
-    when(() => remote.getAhadithByNumbers(any(), any()))
-        .thenAnswer((_) async => <Hadith>[]);
+    when(
+      () => remote.getAhadithByNumbers(any(), any()),
+    ).thenAnswer((_) async => <Hadith>[]);
 
     final result = await sut.getDailyHadith(date);
 

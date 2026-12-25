@@ -78,9 +78,7 @@ class _LangCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: selected
-              ? Colors.white
-              : Colors.white.withValues(alpha: 0.06),
+          color: selected ? Colors.white : Colors.white.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected
@@ -110,7 +108,8 @@ class _LangCard extends StatelessWidget {
               ],
             ),
             const Spacer(),
-            if (selected) Icon(Icons.check_circle_rounded, color: primary, size: 20),
+            if (selected)
+              Icon(Icons.check_circle_rounded, color: primary, size: 20),
           ],
         ),
       ),

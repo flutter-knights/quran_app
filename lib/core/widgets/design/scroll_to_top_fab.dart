@@ -52,7 +52,8 @@ class _ScrollToTopFabState extends State<ScrollToTopFab> {
   }
 
   void _onScroll() {
-    final show = widget.controller.hasClients &&
+    final show =
+        widget.controller.hasClients &&
         widget.controller.offset > widget.threshold;
     if (show != _visible) setState(() => _visible = show);
   }

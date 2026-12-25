@@ -40,46 +40,48 @@ class HadithNavCubit extends Cubit<HadithNavState> {
 
     final next = results[0].fold((_) => null, (h) => h);
     final previous = results[1].fold((_) => null, (h) => h);
-    emit(state.withNeighbors(
-      previous: previous,
-      next: next,
-      // Only mark a boundary when the lookup succeeded and returned null.
-      atEnd: results[0].fold((_) => false, (h) => h == null),
-      atStart: results[1].fold((_) => false, (h) => h == null),
-    ));
+    emit(
+      state.withNeighbors(
+        previous: previous,
+        next: next,
+        // Only mark a boundary when the lookup succeeded and returned null.
+        atEnd: results[0].fold((_) => false, (h) => h == null),
+        atStart: results[1].fold((_) => false, (h) => h == null),
+      ),
+    );
   }
 
   Future<void> goNext() => _navigate(
-        direction: 1,
-        prefetched: state.next,
-        blocked: state.atEnd,
-        fetch: () => getNextHadith.call(
-          bookSlug: state.bookSlug,
-          currentHadithNumber: state.current.hadithNumber,
-        ),
-        markBoundary: (s) => s.withNeighbors(
-          previous: s.previous,
-          next: s.next,
-          atStart: s.atStart,
-          atEnd: true,
-        ),
-      );
+    direction: 1,
+    prefetched: state.next,
+    blocked: state.atEnd,
+    fetch: () => getNextHadith.call(
+      bookSlug: state.bookSlug,
+      currentHadithNumber: state.current.hadithNumber,
+    ),
+    markBoundary: (s) => s.withNeighbors(
+      previous: s.previous,
+      next: s.next,
+      atStart: s.atStart,
+      atEnd: true,
+    ),
+  );
 
   Future<void> goPrevious() => _navigate(
-        direction: -1,
-        prefetched: state.previous,
-        blocked: state.atStart,
-        fetch: () => getPreviousHadith.call(
-          bookSlug: state.bookSlug,
-          currentHadithNumber: state.current.hadithNumber,
-        ),
-        markBoundary: (s) => s.withNeighbors(
-          previous: s.previous,
-          next: s.next,
-          atStart: true,
-          atEnd: s.atEnd,
-        ),
-      );
+    direction: -1,
+    prefetched: state.previous,
+    blocked: state.atStart,
+    fetch: () => getPreviousHadith.call(
+      bookSlug: state.bookSlug,
+      currentHadithNumber: state.current.hadithNumber,
+    ),
+    markBoundary: (s) => s.withNeighbors(
+      previous: s.previous,
+      next: s.next,
+      atStart: true,
+      atEnd: s.atEnd,
+    ),
+  );
 
   Future<void> _navigate({
     required int direction,
@@ -99,24 +101,23 @@ class HadithNavCubit extends Cubit<HadithNavState> {
     emit(state.loadingState(true));
     final result = await fetch();
     if (isClosed) return;
-    result.fold(
-      (_) => emit(state.loadingState(false)),
-      (hadith) {
-        if (hadith == null) {
-          emit(markBoundary(state.loadingState(false)));
-        } else {
-          _setCurrent(hadith, direction);
-        }
-      },
-    );
+    result.fold((_) => emit(state.loadingState(false)), (hadith) {
+      if (hadith == null) {
+        emit(markBoundary(state.loadingState(false)));
+      } else {
+        _setCurrent(hadith, direction);
+      }
+    });
   }
 
   void _setCurrent(Hadith hadith, int direction) {
-    emit(HadithNavState(
-      current: hadith,
-      bookSlug: state.bookSlug,
-      navDirection: direction,
-    ));
+    emit(
+      HadithNavState(
+        current: hadith,
+        bookSlug: state.bookSlug,
+        navDirection: direction,
+      ),
+    );
     _prefetch();
   }
 }

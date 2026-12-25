@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:quran/quran.dart' as quran;
 
 import '../../../../../config/router/now_playing_route.dart';
+import '../../../../../config/theme/theme_context.dart';
 import '../../../../../core/constants/assets_dir.dart';
 import '../../../../../core/constants/leaf_tap_action.dart';
 import '../../../../../core/constants/mushaf_reading_mode.dart';
@@ -662,7 +663,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final (readingMode, paper) = context.select(
       (SettingsCubit c) => (
         c.state.settingsModel.readingMode,
-        c.state.settingsModel.mushafPaper,
+        c.state.settingsModel.mushafPaper.resolve(context.furqan.look),
       ),
     );
     final effectiveMode = isLandscape ? MushafReadingMode.scroll : readingMode;
@@ -937,6 +938,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           .state
           .settingsModel
           .mushafPaper
+          .resolve(context.furqan.look)
           .colors
           .accent
           .withValues(alpha: 0.35);

@@ -7,6 +7,7 @@ extension MushafPaperLocalization on MushafPaper {
   String localized(BuildContext context) {
     final s = PendingS.of(context);
     return switch (this) {
+      MushafPaper.automatic => s.mushaf_paper_automatic,
       MushafPaper.cream => s.mushaf_paper_cream,
       MushafPaper.sepia => s.mushaf_paper_sepia,
       MushafPaper.green => s.mushaf_paper_green,

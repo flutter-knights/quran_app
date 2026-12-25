@@ -17,10 +17,9 @@ class HadithBookmarkState {
     Set<HadithBookmark>? bookmarks,
     bool? loaded,
     String? error,
-  }) =>
-      HadithBookmarkState(
-        bookmarks: bookmarks ?? this.bookmarks,
-        loaded: loaded ?? this.loaded,
-        error: error,
-      );
+  }) => HadithBookmarkState(
+    bookmarks: bookmarks ?? this.bookmarks,
+    loaded: loaded ?? this.loaded,
+    error: error,
+  );
 }

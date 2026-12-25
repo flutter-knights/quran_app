@@ -13,7 +13,7 @@ import 'package:quran_app/features/quran_playback/domain/services/aya_sequence_s
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/settings/data/models/settings_model.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 class _MockRepo extends Mock implements QuranPlaybackRepo {}
@@ -32,7 +32,7 @@ class _FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
   @override
   void updateSettings({bool? isFormat12Hours, bool? isArabic}) {}
   @override
-  void updatePalette(ColorPalette palette) {}
+  void updateTheme(AppThemeChoice theme) {}
   @override
   SettingsState? fromJson(Map<String, dynamic> json) => null;
   @override

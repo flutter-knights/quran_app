@@ -24,8 +24,9 @@ class HadithBookmarkLocalDataSource {
   /// Toggles the bookmark. Returns `true` if the bookmark is now present.
   Future<bool> toggle(HadithBookmark bookmark) async {
     try {
-      final current =
-          (box.get(_key) ?? <String>[]).cast<String>().toList(growable: true);
+      final current = (box.get(_key) ?? <String>[]).cast<String>().toList(
+        growable: true,
+      );
       final key = bookmark.storageKey;
       final wasPresent = current.remove(key);
       if (!wasPresent) current.add(key);

@@ -88,9 +88,8 @@ Future<void> initAhadith() async {
 
   // Hadith bookmarks
   sl.registerLazySingleton<HadithBookmarkLocalDataSource>(
-    () => HadithBookmarkLocalDataSource(
-      box: Hive.box<List>('hadith_bookmarks'),
-    ),
+    () =>
+        HadithBookmarkLocalDataSource(box: Hive.box<List>('hadith_bookmarks')),
   );
   sl.registerLazySingleton<HadithBookmarkRepository>(
     () => HadithBookmarkRepositoryImpl(dataSource: sl()),
@@ -100,10 +99,7 @@ Future<void> initAhadith() async {
     () => ToggleHadithBookmark(sl()),
   );
   sl.registerLazySingleton<HadithBookmarkCubit>(
-    () => HadithBookmarkCubit(
-      getBookmarks: sl(),
-      toggleBookmark: sl(),
-    ),
+    () => HadithBookmarkCubit(getBookmarks: sl(), toggleBookmark: sl()),
   );
 
   // Hadith page navigation (previous / next)

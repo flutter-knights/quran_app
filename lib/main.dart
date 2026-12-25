@@ -9,7 +9,8 @@ import 'package:quran_app/config/hive_config.dart';
 import 'package:quran_app/config/hydrated_bloc_config.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
+import 'package:quran_app/config/theme/app_theme.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
@@ -31,9 +32,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
-  );
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -86,7 +85,9 @@ class _AppLoaderState extends State<AppLoader> {
     if (!_ready) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        home: Scaffold(backgroundColor: SettingsCubit.defaultPalette.bg),
+        theme: furqanTheme(FurqanColors.light),
+        darkTheme: furqanTheme(FurqanColors.dark),
+        home: const Scaffold(),
       );
     }
     return MultiBlocProvider(
@@ -159,14 +160,16 @@ class _QuranAppState extends State<QuranApp> {
   Widget build(BuildContext context) {
     return BlocBuilder<SettingsCubit, SettingsState>(
       buildWhen: (p, c) =>
-          p.settingsModel.palette != c.settingsModel.palette ||
+          p.settingsModel.theme != c.settingsModel.theme ||
           p.settingsModel.isArabic != c.settingsModel.isArabic,
       builder: (context, state) {
         final settings = state.settingsModel;
         return MaterialApp.router(
           debugShowCheckedModeBanner: false,
           title: 'Quran',
-          theme: settings.palette.toThemeData(),
+          theme: settings.theme.light,
+          darkTheme: furqanTheme(FurqanColors.dark),
+          themeMode: settings.theme.mode,
           locale: settings.isArabic ? const Locale('ar') : const Locale('en'),
           supportedLocales: S.delegate.supportedLocales,
           localizationsDelegates: const [
@@ -176,7 +179,13 @@ class _QuranAppState extends State<QuranApp> {
             GlobalCupertinoLocalizations.delegate,
           ],
           routerConfig: _router,
-          builder: (_, child) => SurahDownloadListener(child: child!),
+          builder: (context, child) => AnnotatedRegion(
+            value: systemBars(context.furqan),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 2,
+              child: SurahDownloadListener(child: child!),
+            ),
+          ),
         );
       },
     );

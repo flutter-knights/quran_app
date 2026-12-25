@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/config/theme/app_theme.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/notice_chip.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
@@ -12,9 +12,9 @@ Widget _host({
   String? actionLabel,
   VoidCallback? onAction,
   MushafPaper paper = MushafPaper.cream,
-  ColorPalette palette = ColorPalette.slateLight,
+  AppLook look = AppLook.light,
 }) => MaterialApp(
-  theme: palette.toThemeData(),
+  theme: furqanTheme(FurqanColors.of(look)),
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
   supportedLocales: const [Locale('ar'), Locale('en')],
   locale: const Locale('ar'),
@@ -76,28 +76,29 @@ void main() {
     expect(semantics.properties.liveRegion, isTrue);
   });
 
-  for (final palette in ColorPalette.values) {
+  for (final look in AppLook.values) {
     for (final paper in MushafPaper.values) {
-      testWidgets('the action reads in the paper ink: $palette on $paper', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          _host(
-            onTap: () {},
-            actionLabel: 'فهمت',
-            onAction: () {},
-            paper: paper,
-            palette: palette,
-          ),
-        );
-        final text = tester.widget<RichText>(
-          find.descendant(
-            of: find.byKey(const ValueKey('notice-action')),
-            matching: find.byType(RichText),
-          ),
-        );
-        expect(text.text.style?.color, paper.colors.ink);
-      });
+      testWidgets(
+        'the action reads in the paper ink: $look on $paper',
+        (tester) async {
+          await tester.pumpWidget(
+            _host(
+              onTap: () {},
+              actionLabel: 'فهمت',
+              onAction: () {},
+              paper: paper,
+              look: look,
+            ),
+          );
+          final text = tester.widget<RichText>(
+            find.descendant(
+              of: find.byKey(const ValueKey('notice-action')),
+              matching: find.byType(RichText),
+            ),
+          );
+          expect(text.text.style?.color, paper.colors.ink);
+        },
+      );
     }
   }
 }

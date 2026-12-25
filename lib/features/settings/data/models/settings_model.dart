@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
@@ -14,7 +14,7 @@ class SettingsModel extends Settings {
   const SettingsModel({
     required super.isFormat12Hours,
     required super.isArabic,
-    super.palette,
+    super.theme,
     super.mushafPaper,
     super.pageBrightness,
     super.readingMode,
@@ -41,7 +41,7 @@ class SettingsModel extends Settings {
   SettingsModel copyWith({
     bool? isFormat12Hours,
     bool? isArabic,
-    ColorPalette? palette,
+    AppThemeChoice? theme,
     MushafPaper? mushafPaper,
     double? pageBrightness,
     MushafReadingMode? readingMode,
@@ -66,7 +66,7 @@ class SettingsModel extends Settings {
     return SettingsModel(
       isArabic: isArabic ?? this.isArabic,
       isFormat12Hours: isFormat12Hours ?? this.isFormat12Hours,
-      palette: palette ?? this.palette,
+      theme: theme ?? this.theme,
       mushafPaper: mushafPaper ?? this.mushafPaper,
       pageBrightness: pageBrightness ?? this.pageBrightness,
       readingMode: readingMode ?? this.readingMode,
@@ -99,13 +99,11 @@ class SettingsModel extends Settings {
       isArabic: map['isArabic'] ?? true,
       // Inverted flag — default to 12-hour (false) when absent.
       isFormat12Hours: map['isFormat12Hours'] ?? false,
-      palette: ColorPalette.values.firstWhere(
-        (p) => p.name == (map['palette'] as String?),
-        orElse: () => ColorPalette.neutralDark,
-      ),
-      mushafPaper: MushafPaper.values.firstWhere(
-        (p) => p.name == (map['mushafPaper'] as String?),
-        orElse: () => MushafPaper.cream,
+      theme: _readTheme(map['palette']),
+      mushafPaper: _readEnum(
+        MushafPaper.values,
+        map['mushafPaper'],
+        MushafPaper.automatic,
       ),
       pageBrightness: _readBrightness(map['pageBrightness']),
       readingMode: MushafReadingMode.values.firstWhere(
@@ -152,7 +150,7 @@ class SettingsModel extends Settings {
     return {
       'isArabic': isArabic,
       'isFormat12Hours': isFormat12Hours,
-      'palette': palette.name,
+      'palette': theme.name,
       'mushafPaper': mushafPaper.name,
       'pageBrightness': pageBrightness,
       'readingMode': readingMode.name,
@@ -191,6 +189,12 @@ class SettingsModel extends Settings {
       'asrSchool': asrSchool.name,
     };
   }
+
+  static AppThemeChoice _readTheme(Object? raw) => switch (raw) {
+    'neutralLight' || 'slateLight' => AppThemeChoice.light,
+    'neutralDark' || 'slateDark' => AppThemeChoice.dark,
+    _ => _readEnum(AppThemeChoice.values, raw, AppThemeChoice.automatic),
+  };
 
   static double _readBrightness(dynamic raw) {
     final v = (raw as num?)?.toDouble();

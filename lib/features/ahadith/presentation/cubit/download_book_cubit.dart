@@ -62,8 +62,9 @@ class DownloadBookCubit extends HydratedCubit<DownloadBookState> {
     // downloaded".
     try {
       final raw = json['downloadedBooks'];
-      final downloadedBooks =
-          raw is List ? raw.whereType<String>().toList() : <String>[];
+      final downloadedBooks = raw is List
+          ? raw.whereType<String>().toList()
+          : <String>[];
       return DownloadBookInitial(downloadedBooks: downloadedBooks);
     } catch (_) {
       return DownloadBookInitial(downloadedBooks: const []);

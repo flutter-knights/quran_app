@@ -6,8 +6,18 @@ void main() {
   test('generateChapterLookups maps book -> {chapterId: Chapter}', () {
     final raw = {
       'sahih-bukhari': [
-        {'id': 10, 'chapterNumber': 1, 'chapterArabic': 'الوحى', 'chapterEnglish': 'Revelation'},
-        {'id': 11, 'chapterNumber': 2, 'chapterArabic': 'الإيمان', 'chapterEnglish': 'Belief'},
+        {
+          'id': 10,
+          'chapterNumber': 1,
+          'chapterArabic': 'الوحى',
+          'chapterEnglish': 'Revelation',
+        },
+        {
+          'id': 11,
+          'chapterNumber': 2,
+          'chapterArabic': 'الإيمان',
+          'chapterEnglish': 'Belief',
+        },
       ],
     };
 

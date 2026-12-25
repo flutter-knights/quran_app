@@ -1,19 +1,14 @@
 import 'package:flutter/painting.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_render_style.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
 
 const _pillTextDay = Color(0xFFFFFFFF);
 const _pillTextNight = Color(0xFF121413);
 
-Color stripHighlightSwatch(
-  StripHighlight h,
-  ColorPalette palette, {
-  bool night = false,
-}) {
+Color stripHighlightSwatch(StripHighlight h, {bool night = false}) {
   final (day, dark) = switch (h) {
-    StripHighlight.app => (palette.primary, _appNight(palette)),
+    StripHighlight.app => (FurqanColors.light.ink, FurqanColors.dark.ink),
     StripHighlight.darkGreen => (
       const Color(0xFF4A7C6A),
       const Color(0xFF8FC4AE),
@@ -42,37 +37,26 @@ Color? stripBackgroundSwatch(StripBackground b, {bool night = false}) {
   return night ? pair.$2 : pair.$1;
 }
 
-StripRenderStyle stripRenderStyle(StripStyle style, ColorPalette palette) =>
-    StripRenderStyle(
-      expanded: style.expanded,
-      countdown: style.showCountdown,
-      highlightDay: stripHighlightSwatch(style.highlight, palette).toARGB32(),
-      highlightNight: stripHighlightSwatch(
-        style.highlight,
-        palette,
-        night: true,
-      ).toARGB32(),
-      highlightTextDay: _textDay(style.highlight, palette).toARGB32(),
-      pillTextDay: _pillTextDay.toARGB32(),
-      pillTextNight: _pillTextNight.toARGB32(),
-      backgroundDay: stripBackgroundSwatch(style.background)?.toARGB32(),
-      backgroundNight: stripBackgroundSwatch(
-        style.background,
-        night: true,
-      )?.toARGB32(),
-      shape: style.shape,
-    );
+StripRenderStyle stripRenderStyle(StripStyle style) => StripRenderStyle(
+  expanded: style.expanded,
+  countdown: style.showCountdown,
+  highlightDay: stripHighlightSwatch(style.highlight).toARGB32(),
+  highlightNight: stripHighlightSwatch(style.highlight, night: true).toARGB32(),
+  highlightTextDay: _textDay(style.highlight).toARGB32(),
+  pillTextDay: _pillTextDay.toARGB32(),
+  pillTextNight: _pillTextNight.toARGB32(),
+  backgroundDay: stripBackgroundSwatch(style.background)?.toARGB32(),
+  backgroundNight: stripBackgroundSwatch(
+    style.background,
+    night: true,
+  )?.toARGB32(),
+  shape: style.shape,
+);
 
-Color _textDay(StripHighlight h, ColorPalette palette) => switch (h) {
+Color _textDay(StripHighlight h) => switch (h) {
   StripHighlight.darkGreen => const Color(0xFF406C5C),
   StripHighlight.emerald => const Color(0xFF1C7151),
-  _ => stripHighlightSwatch(h, palette),
-};
-
-Color _appNight(ColorPalette palette) => switch (palette) {
-  ColorPalette.neutralDark ||
-  ColorPalette.neutralLight => const Color(0xFF93BAA8),
-  ColorPalette.slateDark || ColorPalette.slateLight => const Color(0xFF8DB5CC),
+  _ => stripHighlightSwatch(h),
 };
 
 enum StripInk { primary, passed, muted }

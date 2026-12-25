@@ -6,7 +6,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
@@ -175,7 +175,7 @@ void main() {
     test('strip pinned builds a 30-day window and enables it', () async {
       settingsCubit
         ..updatePrayerStripPinned(true)
-        ..updatePalette(ColorPalette.neutralDark);
+        ..updateTheme(AppThemeChoice.dark);
       await cubit.syncNow();
       final p =
           verify(() => build(captureAny())).captured.single
@@ -197,7 +197,7 @@ void main() {
       addTearDown(() => Intl.defaultLocale = previous);
       settingsCubit
         ..updatePrayerStripPinned(true)
-        ..updatePalette(ColorPalette.slateLight)
+        ..updateTheme(AppThemeChoice.light)
         ..updateStripStyle(
           const StripStyle(
             highlight: StripHighlight.indigo,
@@ -209,7 +209,7 @@ void main() {
       final p =
           verify(() => build(captureAny())).captured.single
               as BuildPrayerStripWindowParams;
-      expect(p.style, stripRenderStyle(s.stripStyle, s.palette));
+      expect(p.style, stripRenderStyle(s.stripStyle));
       expect(p.style!.highlightDay, 0xFF4B4FA6);
       expect(p.nextTag, 'التالية');
       expect(p.nextInLabel!('العصر'), 'العصر بعد');
@@ -420,7 +420,7 @@ void main() {
         s.copyWith(stripStyle: const StripStyle(expanded: true)),
         s.copyWith(isPrayerStripPinned: !s.isPrayerStripPinned),
         s.copyWith(isFormat12Hours: !s.isFormat12Hours),
-        s.copyWith(palette: ColorPalette.values.last),
+        s.copyWith(theme: AppThemeChoice.sepia),
         s.copyWith(prayerAlerts: Map.of(s.prayerAlerts)),
       ];
       for (final c in unchanged) {
@@ -452,13 +452,19 @@ void main() {
         s.copyWith(stripStyle: const StripStyle(expanded: true)),
         s.copyWith(isPrayerStripPinned: !s.isPrayerStripPinned),
         s.copyWith(isFormat12Hours: !s.isFormat12Hours),
-        s.copyWith(palette: ColorPalette.values.last),
       ];
       for (final c in changed) {
         expect(AlertsSyncCubit.needsStripRefresh(s, c), isTrue);
       }
       expect(
         AlertsSyncCubit.needsStripRefresh(s, s.copyWith(pageBrightness: 0.5)),
+        isFalse,
+      );
+      expect(
+        AlertsSyncCubit.needsStripRefresh(
+          s,
+          s.copyWith(theme: AppThemeChoice.sepia),
+        ),
         isFalse,
       );
       expect(

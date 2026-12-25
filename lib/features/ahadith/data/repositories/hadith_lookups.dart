@@ -3,7 +3,9 @@ import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 
 /// Builds, per book slug, a map of API chapter id -> [Chapter] from the bundled
 /// `all_chapters.json` structure. Shared by the ahadith and search repositories.
-Map<String, Map<int, Chapter>> generateChapterLookups(Map<String, dynamic> raw) {
+Map<String, Map<int, Chapter>> generateChapterLookups(
+  Map<String, dynamic> raw,
+) {
   return raw.map((bookSlug, chaptersList) {
     final list = chaptersList as List<dynamic>;
     final lookup = {

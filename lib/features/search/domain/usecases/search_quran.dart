@@ -47,11 +47,13 @@ class SearchQuran {
       out.add(JumpSuggestion(kind: JumpKind.page, number: n, page: n));
     }
     if (n >= 1 && n <= 30) {
-      out.add(JumpSuggestion(
-        kind: JumpKind.juz,
-        number: n,
-        page: _browse.firstPageOfJuz(n),
-      ));
+      out.add(
+        JumpSuggestion(
+          kind: JumpKind.juz,
+          number: n,
+          page: _browse.firstPageOfJuz(n),
+        ),
+      );
     }
     return out;
   }

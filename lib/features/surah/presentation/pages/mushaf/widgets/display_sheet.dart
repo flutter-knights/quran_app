@@ -255,7 +255,9 @@ class _PaperTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(11),
                 child: CustomPaint(
                   size: Size.infinite,
-                  painter: _PaperTilePainter(paper.colors),
+                  painter: _PaperTilePainter(
+                    paper.resolve(context.furqan.look).colors,
+                  ),
                 ),
               ),
             ),

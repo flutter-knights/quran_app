@@ -39,38 +39,37 @@ class HadithNavState extends Equatable {
     Hadith? next,
     required bool atStart,
     required bool atEnd,
-  }) =>
-      HadithNavState(
-        current: current,
-        bookSlug: bookSlug,
-        previous: previous,
-        next: next,
-        atStart: atStart,
-        atEnd: atEnd,
-        loading: false,
-        navDirection: navDirection,
-      );
+  }) => HadithNavState(
+    current: current,
+    bookSlug: bookSlug,
+    previous: previous,
+    next: next,
+    atStart: atStart,
+    atEnd: atEnd,
+    loading: false,
+    navDirection: navDirection,
+  );
 
   HadithNavState loadingState(bool value) => HadithNavState(
-        current: current,
-        bookSlug: bookSlug,
-        previous: previous,
-        next: next,
-        atStart: atStart,
-        atEnd: atEnd,
-        loading: value,
-        navDirection: navDirection,
-      );
+    current: current,
+    bookSlug: bookSlug,
+    previous: previous,
+    next: next,
+    atStart: atStart,
+    atEnd: atEnd,
+    loading: value,
+    navDirection: navDirection,
+  );
 
   @override
   List<Object?> get props => [
-        current.hadithNumber,
-        bookSlug,
-        previous,
-        next,
-        atStart,
-        atEnd,
-        loading,
-        navDirection,
-      ];
+    current.hadithNumber,
+    bookSlug,
+    previous,
+    next,
+    atStart,
+    atEnd,
+    loading,
+    navDirection,
+  ];
 }

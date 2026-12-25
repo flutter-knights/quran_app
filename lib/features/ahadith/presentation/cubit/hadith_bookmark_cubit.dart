@@ -29,17 +29,14 @@ class HadithBookmarkCubit extends Cubit<HadithBookmarkState> {
     if (!state.loaded) return;
     final result = await toggleBookmark(bookmark);
     if (isClosed) return;
-    result.fold(
-      (f) => emit(state.copyWith(error: f.message)),
-      (nowBookmarked) {
-        final next = Set<HadithBookmark>.from(state.bookmarks);
-        if (nowBookmarked) {
-          next.add(bookmark);
-        } else {
-          next.remove(bookmark);
-        }
-        emit(state.copyWith(bookmarks: next, error: null));
-      },
-    );
+    result.fold((f) => emit(state.copyWith(error: f.message)), (nowBookmarked) {
+      final next = Set<HadithBookmark>.from(state.bookmarks);
+      if (nowBookmarked) {
+        next.add(bookmark);
+      } else {
+        next.remove(bookmark);
+      }
+      emit(state.copyWith(bookmarks: next, error: null));
+    });
   }
 }

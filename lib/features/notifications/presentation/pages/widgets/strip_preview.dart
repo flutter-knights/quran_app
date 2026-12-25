@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
 import 'package:quran_app/core/helper%20functions/numeral_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_cell.dart';
@@ -18,7 +17,6 @@ class StripPreview extends StatelessWidget {
     required this.strip,
     required this.style,
     required this.expanded,
-    required this.palette,
     required this.now,
     this.tintable = true,
   });
@@ -26,7 +24,6 @@ class StripPreview extends StatelessWidget {
   final PrayerStripState? strip;
   final StripStyle style;
   final bool expanded;
-  final ColorPalette palette;
   final DateTime now;
   final bool tintable;
 
@@ -34,7 +31,7 @@ class StripPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final night = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     final colors = _StripColors(
-      stripRenderStyle(style, palette),
+      stripRenderStyle(style),
       night: night,
       tintable: tintable,
     );

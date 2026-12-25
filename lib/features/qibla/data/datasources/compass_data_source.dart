@@ -4,7 +4,7 @@ import 'package:quran_app/features/qibla/domain/entities/compass_reading.dart';
 class CompassDataSource {
   /// Defaults to the real plugin stream; injectable for tests.
   CompassDataSource({Stream<CompassEvent?>? events})
-      : _events = events ?? FlutterCompass.events;
+    : _events = events ?? FlutterCompass.events;
 
   final Stream<CompassEvent?>? _events;
 

@@ -15,10 +15,10 @@ class SearchState extends Equatable {
   });
 
   factory SearchState.idle() => const SearchState(
-        query: '',
-        results: SearchResults.empty,
-        isSearching: false,
-      );
+    query: '',
+    results: SearchResults.empty,
+    isSearching: false,
+  );
 
   bool get isActive => query.isNotEmpty;
 
@@ -26,12 +26,11 @@ class SearchState extends Equatable {
     String? query,
     SearchResults? results,
     bool? isSearching,
-  }) =>
-      SearchState(
-        query: query ?? this.query,
-        results: results ?? this.results,
-        isSearching: isSearching ?? this.isSearching,
-      );
+  }) => SearchState(
+    query: query ?? this.query,
+    results: results ?? this.results,
+    isSearching: isSearching ?? this.isSearching,
+  );
 
   @override
   List<Object?> get props => [query, results, isSearching];

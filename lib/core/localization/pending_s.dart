@@ -553,4 +553,25 @@ class PendingS {
   String adhkar_position(String position, String total) =>
       _ar ? '$position من $total' : '$position of $total';
   String adhkar_times(String count) => _ar ? '$count مرة' : '$count times';
+  String get common_loading => _ar ? 'جارٍ التحميل' : 'Loading';
+  String get common_retry => _ar ? 'إعادة المحاولة' : 'Try again';
+  String get common_undo => _ar ? 'تراجع' : 'Undo';
+  String get common_close => _ar ? 'إغلاق' : 'Close';
+  String get common_cancel => _ar ? 'إلغاء' : 'Cancel';
+  String get common_back => _ar ? 'رجوع' : 'Back';
+  String get common_search => _ar ? 'بحث' : 'Search';
+  String get common_clear => _ar ? 'مسح' : 'Clear';
+  String get common_more => _ar ? 'المزيد' : 'More';
+  String get common_increase => _ar ? 'زيادة' : 'Increase';
+  String get common_decrease => _ar ? 'تقليل' : 'Decrease';
+  String get tab_today => _ar ? 'اليوم' : 'Today';
+  String get tab_mushaf => _ar ? 'المصحف' : 'Mushaf';
+  String get tab_adhkar => _ar ? 'الأذكار' : 'Adhkar';
+  String get tab_hadith => _ar ? 'الحديث' : 'Hadith';
+  String get tab_sections => _ar ? 'الأقسام' : 'Sections';
+  String get theme_automatic => _ar ? 'تلقائي' : 'Automatic';
+  String get theme_light => _ar ? 'فاتح' : 'Light';
+  String get theme_dark => _ar ? 'داكن' : 'Dark';
+  String get theme_sepia => _ar ? 'ورقي' : 'Sepia';
+  String get mushaf_paper_automatic => _ar ? 'تلقائي' : 'Automatic';
 }

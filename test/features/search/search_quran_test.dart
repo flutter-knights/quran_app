@@ -25,8 +25,10 @@ class _FakeIndex implements QuranSearchIndex {
   }
 
   @override
-  ({List<AyahResult> results, int total}) searchAyahText(String nq,
-      {int limit = 100}) {
+  ({List<AyahResult> results, int total}) searchAyahText(
+    String nq, {
+    int limit = 100,
+  }) {
     if (nq.contains('رحمن')) {
       return (
         results: const [
@@ -70,16 +72,20 @@ void main() {
 
   test('numeric query in juz range adds both page and juz suggestions', () {
     final r = sut('5');
-    expect(r.suggestions.map((s) => s.kind),
-        containsAll([JumpKind.page, JumpKind.juz]));
+    expect(
+      r.suggestions.map((s) => s.kind),
+      containsAll([JumpKind.page, JumpKind.juz]),
+    );
     final juz = r.suggestions.firstWhere((s) => s.kind == JumpKind.juz);
     expect(juz.page, 100); // _FakeBrowse.firstPageOfJuz(5) == 100
   });
 
   test('Arabic-Indic digits add page and juz suggestions', () {
     final r = sut('٥');
-    expect(r.suggestions.map((s) => s.kind),
-        containsAll([JumpKind.page, JumpKind.juz]));
+    expect(
+      r.suggestions.map((s) => s.kind),
+      containsAll([JumpKind.page, JumpKind.juz]),
+    );
     final juz = r.suggestions.firstWhere((s) => s.kind == JumpKind.juz);
     expect(juz.page, 100);
   });

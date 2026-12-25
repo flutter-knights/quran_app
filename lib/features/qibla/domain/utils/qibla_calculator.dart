@@ -23,7 +23,8 @@ abstract class QiblaCalculator {
     final phi2 = _rad(kaabaLat);
     final dLambda = _rad(kaabaLon - lon);
     final y = math.sin(dLambda) * math.cos(phi2);
-    final x = math.cos(phi1) * math.sin(phi2) -
+    final x =
+        math.cos(phi1) * math.sin(phi2) -
         math.sin(phi1) * math.cos(phi2) * math.cos(dLambda);
     return normalize(_deg(math.atan2(y, x)));
   }
@@ -34,9 +35,12 @@ abstract class QiblaCalculator {
     final phi2 = _rad(kaabaLat);
     final dPhi = _rad(kaabaLat - lat);
     final dLambda = _rad(kaabaLon - lon);
-    final a = math.sin(dPhi / 2) * math.sin(dPhi / 2) +
-        math.cos(phi1) * math.cos(phi2) *
-            math.sin(dLambda / 2) * math.sin(dLambda / 2);
+    final a =
+        math.sin(dPhi / 2) * math.sin(dPhi / 2) +
+        math.cos(phi1) *
+            math.cos(phi2) *
+            math.sin(dLambda / 2) *
+            math.sin(dLambda / 2);
     final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
     return _earthRadiusKm * c;
   }

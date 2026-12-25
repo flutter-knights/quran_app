@@ -12,6 +12,8 @@ import 'package:quran_app/features/home/domain/repositories/location_repository.
 class LocationRepositoryImpl extends LocationRepository {
   static const _movedMeters = 20000;
 
+  int _choices = 0;
+
   final LocationRemoteDataSource locationRemoteDataSource;
   final LocationLocalDataSource locationLocalDataSource;
 
@@ -47,16 +49,35 @@ class LocationRepositoryImpl extends LocationRepository {
   @override
   Future<Either<Failure, Location>> refresh({
     bool allowNameFillIn = false,
+    bool replaceChosen = false,
   }) async {
+    final saved = getSaved();
+    if (saved != null && saved.byHand && !replaceChosen) return Right(saved);
+    final choices = _choices;
     try {
       await locationRemoteDataSource.checkAccess();
       final position = await locationRemoteDataSource.getPosition();
-      await _applySaveRule(position, allowNameFillIn);
+      await _applySaveRule(
+        position,
+        allowNameFillIn,
+        () => choices == _choices,
+      );
       return Right(getSaved()!);
     } on CacheException catch (e) {
       return Left(CacheFailure(e.message));
     } catch (e) {
       return Left(Failure.fromException(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Location>> choose(Location city) async {
+    _choices++;
+    try {
+      await locationLocalDataSource.cache(city);
+      return Right(city);
+    } on CacheException catch (e) {
+      return Left(CacheFailure(e.message));
     }
   }
 
@@ -70,10 +91,13 @@ class LocationRepositoryImpl extends LocationRepository {
   Future<void> _applySaveRule(
     geo.Position position,
     bool allowNameFillIn,
+    bool Function() stillWanted,
   ) async {
+    if (!stillWanted()) return;
     final saved = getSaved();
     final moved =
         saved == null ||
+        saved.byHand ||
         geo.Geolocator.distanceBetween(
               saved.latitude,
               saved.longitude,
@@ -82,9 +106,14 @@ class LocationRepositoryImpl extends LocationRepository {
             ) >=
             _movedMeters;
     if (moved) {
-      await _save(position.latitude, position.longitude, saved);
+      await _save(
+        position.latitude,
+        position.longitude,
+        saved?.byHand ?? false ? null : saved,
+        stillWanted,
+      );
     } else if (allowNameFillIn && !saved.hasCityName) {
-      await _fillInNames(saved);
+      await _fillInNames(saved, stillWanted);
     }
   }
 
@@ -92,16 +121,18 @@ class LocationRepositoryImpl extends LocationRepository {
     double latitude,
     double longitude,
     Location? previous,
+    bool Function() stillWanted,
   ) async {
     final looked = await _lookUp(latitude, longitude);
+    if (!stillWanted()) return;
     await locationLocalDataSource.cache(
       _merge(latitude, longitude, looked, previous),
     );
   }
 
-  Future<void> _fillInNames(Location saved) async {
+  Future<void> _fillInNames(Location saved, bool Function() stillWanted) async {
     final looked = await _lookUp(saved.latitude, saved.longitude);
-    if (looked == null) return;
+    if (looked == null || !stillWanted()) return;
     await locationLocalDataSource.cache(
       _merge(saved.latitude, saved.longitude, looked, saved),
     );

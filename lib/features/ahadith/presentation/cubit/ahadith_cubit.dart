@@ -69,9 +69,8 @@ class AhadithCubit extends Cubit<AhadithState> {
     final result = await getCachedBook.call(currentBookSlug!);
     if (generation != _generation || isClosed) return;
     result.fold(
-      (failure) => emit(
-        AhadithError(failure.message, paginationError: pageNumber > 1),
-      ),
+      (failure) =>
+          emit(AhadithError(failure.message, paginationError: pageNumber > 1)),
       (all) {
         ahadith
           ..clear()

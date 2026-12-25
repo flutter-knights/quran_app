@@ -15,6 +15,7 @@ import 'package:quran_app/features/home/data/repositories/prayer_times_repositor
 import 'package:quran_app/features/home/domain/repositories/location_repository.dart';
 import 'package:quran_app/features/home/domain/repositories/prayer_times_repository.dart';
 import 'package:quran_app/features/home/domain/usecases/check_location_access.dart';
+import 'package:quran_app/features/home/domain/usecases/choose_city.dart';
 import 'package:quran_app/features/home/domain/usecases/get_daily_prayer_context.dart';
 import 'package:quran_app/features/home/domain/usecases/get_saved_location.dart';
 import 'package:quran_app/features/home/domain/usecases/open_location_settings_for.dart';
@@ -63,6 +64,7 @@ void initHome() {
   );
   sl.registerLazySingleton(() => GetSavedLocation(locationRepository: sl()));
   sl.registerLazySingleton(() => CheckLocationAccess(locationRepository: sl()));
+  sl.registerLazySingleton(() => ChooseCity(locationRepository: sl()));
   sl.registerLazySingleton(() => RefreshLocation(locationRepository: sl()));
   sl.registerLazySingleton(
     () => RequestLocationAccess(locationRepository: sl()),
@@ -82,6 +84,7 @@ void initHome() {
       refreshLocation: sl(),
       requestLocationAccess: sl(),
       openLocationSettingsFor: sl(),
+      chooseCity: sl(),
     ),
   );
 

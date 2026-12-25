@@ -21,7 +21,7 @@ class PaperSwatches extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       children: [
-        for (final paper in MushafPaper.values)
+        for (final paper in MushafPaper.values.skip(1))
           Semantics(
             button: true,
             selected: paper == selected,

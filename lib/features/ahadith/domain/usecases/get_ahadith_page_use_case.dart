@@ -1,4 +1,3 @@
-
 import 'package:dartz/dartz.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
@@ -20,11 +19,9 @@ class GetAhadithPageUseCase
   }
 }
 
-class AhadithPageParams   {
+class AhadithPageParams {
   final int pageNumber;
   final String bookSlug;
 
   const AhadithPageParams({required this.pageNumber, required this.bookSlug});
-
-
 }

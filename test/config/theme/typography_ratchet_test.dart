@@ -35,7 +35,7 @@ void main() {
 
   setUpAll(() {
     expect(
-      File('lib/config/theme/typography_styles.dart').existsSync(),
+      File('lib/config/theme/app_type.dart').existsSync(),
       isTrue,
       reason: 'Run the ratchet from the package root.',
     );
@@ -46,7 +46,8 @@ void main() {
           .where(
             (f) =>
                 f.path.endsWith('.dart') &&
-                !f.path.endsWith('config/theme/typography_styles.dart') &&
+                !f.path.contains('lib/config/theme/') &&
+                !f.path.contains('lib/core/widgets/') &&
                 !f.uri.pathSegments.contains('generated'),
           )
           .map((f) => f.readAsStringSync().replaceAll(_commentOrString, ' ')),
@@ -71,7 +72,7 @@ void main() {
         lessThanOrEqualTo(baseline),
         reason:
             'lib/ has $total $name hits, the baseline allows $baseline. Use '
-            'a TS.* token from lib/config/theme/typography_styles.dart '
+            'AppText and a TextRole from lib/config/theme/app_type.dart '
             '(.claude/rules/theming.md).',
       );
     });

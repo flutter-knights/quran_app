@@ -746,5 +746,26 @@
   "adhkar_times": "{count} times",
   "@adhkar_times": {
     "placeholders": { "count": { "type": "String" } }
-  }
+  },
+  "common_loading": "Loading",
+  "common_retry": "Try again",
+  "common_undo": "Undo",
+  "common_close": "Close",
+  "common_cancel": "Cancel",
+  "common_back": "Back",
+  "common_search": "Search",
+  "common_clear": "Clear",
+  "common_more": "More",
+  "common_increase": "Increase",
+  "common_decrease": "Decrease",
+  "tab_today": "Today",
+  "tab_mushaf": "Mushaf",
+  "tab_adhkar": "Adhkar",
+  "tab_hadith": "Hadith",
+  "tab_sections": "Sections",
+  "theme_automatic": "Automatic",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "theme_sepia": "Sepia",
+  "mushaf_paper_automatic": "Automatic"
 }
