@@ -60,6 +60,15 @@ void main() {
     expect(repo.places.values.toList(), [existing]);
   });
 
+  test('reload reads again after a failed load', () async {
+    final existing = savedPlace(a25, at: DateTime(2026, 11, 1));
+    repo = InMemoryPlacesRepository([existing])..failNext = true;
+    final cubit = await build();
+    await cubit.reload();
+    expect(cubit.state.loadFailed, isFalse);
+    expect(cubit.state.items, [existing]);
+  });
+
   test('two records for one ayah load as the newest one', () async {
     final older = savedPlace(a25, at: DateTime(2026, 11, 1));
     final newer = savedPlace(a25, at: DateTime(2026, 11, 2));

@@ -24,6 +24,10 @@ class Place extends Equatable {
   final DateTime updatedAt;
   final bool migrated;
 
+  static const nowhere = AyahIdentifier(surah: 0, ayah: 0);
+
+  bool get placed => page > 0;
+
   Place copyWith({
     AyahIdentifier? ayah,
     int? page,

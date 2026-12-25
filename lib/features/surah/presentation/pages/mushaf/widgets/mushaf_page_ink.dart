@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
-import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class MushafPageInk extends StatefulWidget {
@@ -8,11 +9,13 @@ class MushafPageInk extends StatefulWidget {
     super.key,
     required this.page,
     required this.colors,
+    this.onFailed,
     this.imageFor = AssetImage.new,
   });
 
   final int page;
-  final MushafPaperColors colors;
+  final PaperColors colors;
+  final VoidCallback? onFailed;
   final ImageProvider Function(String path) imageFor;
 
   @override
@@ -47,7 +50,7 @@ class _MushafPageInkState extends State<MushafPageInk> {
       final listener = ImageStreamListener((info, synchronous) {
         info.dispose();
         _settle(i, synchronous);
-      }, onError: (_, _) => _settle(i, false));
+      }, onError: (_, _) => _fail());
       _listeners.add((stream, listener));
       stream.addListener(listener);
     }
@@ -55,6 +58,13 @@ class _MushafPageInkState extends State<MushafPageInk> {
 
   void _settle(int index, bool synchronous) {
     if (_settled.add(index) && !synchronous && mounted) setState(() {});
+  }
+
+  void _fail() {
+    for (final image in _images) {
+      image.evict();
+    }
+    if (mounted) widget.onFailed?.call();
   }
 
   void _release() {
@@ -99,21 +109,27 @@ class _MushafPageInkState extends State<MushafPageInk> {
 class _PageSkeleton extends StatelessWidget {
   const _PageSkeleton({required this.colors});
 
-  final MushafPaperColors colors;
+  final PaperColors colors;
 
   @override
   Widget build(BuildContext context) => Skeletonizer(
     key: const ValueKey('page-skeleton'),
-    effect: SolidColorEffect(color: colors.ink.withValues(alpha: 0.08)),
+    effect: SolidColorEffect(color: colors.selected),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s8,
+        vertical: AppSpace.s8,
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           for (var line = 0; line < 15; line++)
             FractionallySizedBox(
               widthFactor: 1,
-              child: Bone(height: 14, borderRadius: BorderRadius.circular(8)),
+              child: Bone(
+                height: 14,
+                borderRadius: BorderRadius.circular(AppRadius.r1),
+              ),
             ),
         ],
       ),

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/errors/failure.dart';
 import '../../../quran_playback/domain/entities/ayah_identifier.dart';
 import '../../../quran_playback/domain/services/quran_page_service.dart';
 import '../../domain/entities/tafsir.dart';
@@ -13,12 +16,15 @@ class TafsirCubit extends Cubit<TafsirState> {
   TafsirCubit({
     required GetAyahTafsir getAyahTafsir,
     required QuranPageService pageService,
+    this.retryEvery = const Duration(seconds: 10),
   }) : _getAyahTafsir = getAyahTafsir,
        _pageService = pageService,
        super(const TafsirIdle());
 
   final GetAyahTafsir _getAyahTafsir;
   final QuranPageService _pageService;
+  final Duration retryEvery;
+  Timer? _again;
   var _request = 0;
   CancelToken? _token;
   int? _page;
@@ -28,10 +34,19 @@ class TafsirCubit extends Cubit<TafsirState> {
       cancel();
       return;
     }
-    final current = state;
-    if (current is TafsirLoaded && current.ayah == ayah) return;
-    final request = ++_request;
+    switch (state) {
+      case TafsirLoading(ayah: final here) || TafsirLoaded(ayah: final here)
+          when here == ayah:
+        return;
+      default:
+    }
     emit(TafsirLoading(ayah));
+    await _fetch(ayah);
+  }
+
+  Future<void> _fetch(AyahIdentifier ayah) async {
+    _again?.cancel();
+    final request = ++_request;
     final page = _pageService.getPageForAyah(ayah.surah, ayah.ayah);
     if (_page != page) {
       _token?.cancel();
@@ -45,12 +60,11 @@ class TafsirCubit extends Cubit<TafsirState> {
       cancelToken: _token!,
     );
     if (isClosed || request != _request) return;
-    emit(
-      result.fold(
-        (_) => TafsirFailed(ayah),
-        (tafsir) => TafsirLoaded(ayah, tafsir),
-      ),
-    );
+    result.fold((failure) {
+      final offline = failure is NetworkFailure;
+      emit(TafsirFailed(ayah, offline: offline));
+      if (offline) _again = Timer(retryEvery, () => _fetch(ayah));
+    }, (tafsir) => emit(TafsirLoaded(ayah, tafsir)));
   }
 
   Future<void> retry() async {
@@ -71,6 +85,7 @@ class TafsirCubit extends Cubit<TafsirState> {
   }
 
   void _dropToken() {
+    _again?.cancel();
     _token?.cancel();
     _token = null;
     _page = null;

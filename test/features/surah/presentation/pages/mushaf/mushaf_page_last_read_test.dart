@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/surah/domain/entities/last_read.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
+
+import '../../../../../support/fonts.dart';
+import 'mushaf_page_harness.dart';
+
+AyahIdentifier id(int s, int a) => AyahIdentifier(surah: s, ayah: a);
+
+void main() {
+  setUpAll(loadAppFonts);
+  setUp(setUpMushafHarness);
+
+  final stored = LastRead(
+    page: 100,
+    ayah: id(4, 140),
+    updatedAt: DateTime(2026, 11, 20),
+  );
+
+  Future<LastRead?> read(
+    WidgetTester tester,
+    MushafArgs args, {
+    LastRead? last,
+    MushafReadingMode mode = MushafReadingMode.page,
+    Future<void> Function(MushafHarness h)? act,
+  }) async {
+    final h = await pumpMushafPage(
+      tester,
+      args,
+      stored: last,
+      settings: FakeSettings(mode: mode),
+    );
+    await act?.call(h);
+    await closeReader(tester);
+    return h.repo.saved;
+  }
+
+  Future<void> swipe(WidgetTester tester) async {
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 2000);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> index(WidgetTester tester, String page) async {
+    await tester.tap(find.byKey(const ValueKey('head-title')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), page);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('index-go')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('leaving saves the page and the chosen ayah with the time', (
+    tester,
+  ) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 294),
+      act: (h) async => h.mushaf.select(id(18, 10)),
+    );
+    expect(saved!.page, 294);
+    expect(saved.ayah, id(18, 10));
+    expect(saved.updatedAt, isNotNull);
+  });
+
+  testWidgets('the same page keeps the ayah saved before', (tester) async {
+    final saved = await read(tester, const MushafArgs(page: 100), last: stored);
+    expect(saved!.ayah, id(4, 140));
+  });
+
+  testWidgets('another page does not carry that ayah over', (tester) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 100),
+      last: stored,
+      act: (_) => swipe(tester),
+    );
+    expect(saved!.page, 101);
+    expect(saved.ayah, isNull);
+  });
+
+  testWidgets('a jump into the reader never moves متابعة القراءة', (
+    tester,
+  ) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 294, origin: MushafOrigin.jump),
+      last: stored,
+      act: (h) async {
+        h.mushaf.select(id(18, 10));
+        await tester.pump(const Duration(minutes: 5));
+      },
+    );
+    expect(saved, isNull);
+  });
+
+  testWidgets('a page turned by hand after a jump does', (tester) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 294, origin: MushafOrigin.jump),
+      last: stored,
+      act: (_) => swipe(tester),
+    );
+    expect(saved!.page, 295);
+  });
+
+  testWidgets('with nothing read yet a jump is the first place', (
+    tester,
+  ) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 294, origin: MushafOrigin.jump),
+    );
+    expect(saved!.page, 294);
+  });
+
+  testWidgets('a jump inside the reader keeps the page before it', (
+    tester,
+  ) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 100),
+      last: stored,
+      act: (_) async {
+        await swipe(tester);
+        await index(tester, '500');
+        await tester.pump(const Duration(minutes: 5));
+      },
+    );
+    expect(saved!.page, 101);
+  });
+
+  testWidgets('the way back does not write either', (tester) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 294, origin: MushafOrigin.jump),
+      last: stored,
+      act: (_) async {
+        await index(tester, '500');
+        await tester.tap(find.byKey(const ValueKey('slot-return')));
+        await tester.pumpAndSettle();
+      },
+    );
+    expect(saved, isNull);
+  });
+
+  testWidgets('scrolling by hand writes, after a jump too', (tester) async {
+    final saved = await read(
+      tester,
+      const MushafArgs(page: 294, origin: MushafOrigin.jump),
+      last: stored,
+      mode: MushafReadingMode.scroll,
+      act: (_) async {
+        await tester.drag(find.byType(ListView), const Offset(0, -650));
+        await tester.pumpAndSettle();
+      },
+    );
+    expect(saved!.page, 295);
+  });
+
+  testWidgets('going to the background writes at once', (tester) async {
+    final h = await pumpMushafPage(tester, const MushafArgs(page: 294));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(h.repo.saved!.page, 294);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await closeReader(tester);
+  });
+}

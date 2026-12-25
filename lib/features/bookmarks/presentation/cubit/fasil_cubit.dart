@@ -33,18 +33,36 @@ class FasilCubit extends Cubit<FasilState> {
       (failure) =>
           emit(state.copyWith(loadFailed: true, error: failure.message)),
       (places) {
-        final slots = <FasilSlot, Place>{};
+        final latest = <FasilSlot, Place>{};
         for (final place in places) {
           final slot = place.slot;
           if (slot == null) continue;
-          final current = slots[slot];
+          final current = latest[slot];
           if (current == null || place.updatedAt.isAfter(current.updatedAt)) {
-            slots[slot] = place;
+            latest[slot] = place;
           }
         }
-        emit(state.copyWith(loaded: true, slots: slots, clearError: true));
+        emit(
+          FasilState(
+            loaded: true,
+            slots: {
+              for (final e in latest.entries)
+                if (e.value.placed) e.key: e.value,
+            },
+            idle: {
+              for (final e in latest.entries)
+                if (!e.value.placed) e.key: e.value,
+            },
+          ),
+        );
       },
     );
+  }
+
+  Future<void> reload() async {
+    if (!state.loadFailed) return;
+    emit(const FasilState());
+    await _load();
   }
 
   Future<({Place? previous, Place moved})?> move(
@@ -55,47 +73,98 @@ class FasilCubit extends Cubit<FasilState> {
     final previous = state.slots[slot];
     final page = pageService.getPageForAyah(ayah.surah, ayah.ayah);
     final when = now();
-    final moved =
-        previous?.copyWith(ayah: ayah, page: page, updatedAt: when) ??
-        Place(
-          id: when.microsecondsSinceEpoch.toString(),
-          ayah: ayah,
-          page: page,
-          slot: slot,
-          createdAt: when,
-          updatedAt: when,
-        );
+    final moved = Place(
+      id:
+          (previous ?? state.idle[slot])?.id ??
+          '${when.microsecondsSinceEpoch}',
+      ayah: ayah,
+      page: page,
+      slot: slot,
+      name: state.nameOf(slot),
+      createdAt: previous?.createdAt ?? when,
+      updatedAt: when,
+      migrated: previous?.migrated ?? false,
+    );
     if (!await _write(slot, moved)) return null;
     return (previous: previous, moved: moved);
   }
 
+  Future<Place?> clear(FasilSlot slot) async {
+    final place = state.slots[slot];
+    if (!state.loaded || place == null) return null;
+    final name = place.name;
+    final done = name == null
+        ? await _remove(slot, place)
+        : await _write(slot, _named(place.id, slot, name));
+    return done ? place : null;
+  }
+
   Future<void> restore(FasilSlot slot, Place? previous) async {
     if (!state.loaded) return;
-    if (previous != null) {
-      await _write(slot, previous);
-      return;
-    }
-    final current = state.slots[slot];
-    if (current == null) return;
-    final result = await removePlace(current.id);
-    if (isClosed) return;
-    result.fold(
-      (failure) => emit(state.copyWith(error: failure.message)),
-      (_) => emit(
-        state.copyWith(slots: {...state.slots}..remove(slot), clearError: true),
-      ),
-    );
+    previous == null ? await clear(slot) : await _write(slot, previous);
   }
 
   Future<bool> rename(FasilSlot slot, String name) async {
-    final place = state.slots[slot];
-    if (!state.loaded || place == null) return false;
+    if (!state.loaded) return false;
     final trimmed = name.trim();
-    return _write(
-      slot,
-      trimmed.isEmpty
-          ? place.copyWith(clearName: true)
-          : place.copyWith(name: trimmed),
+    if (trimmed == (state.nameOf(slot) ?? '')) return true;
+    final place = state.slots[slot];
+    if (place != null) {
+      return _write(
+        slot,
+        trimmed.isEmpty
+            ? place.copyWith(clearName: true)
+            : place.copyWith(name: trimmed),
+      );
+    }
+    final idle = state.idle[slot];
+    if (trimmed.isNotEmpty) {
+      return _write(slot, _named(idle?.id, slot, trimmed));
+    }
+    return idle == null || await _remove(slot, idle);
+  }
+
+  static Map<FasilSlot, Place> _with(
+    Map<FasilSlot, Place> from,
+    FasilSlot slot,
+    Place? place,
+  ) => {
+    for (final e in from.entries)
+      if (e.key != slot) e.key: e.value,
+    slot: ?place,
+  };
+
+  Place _named(String? id, FasilSlot slot, String name) {
+    final when = now();
+    return Place(
+      id: id ?? '${when.microsecondsSinceEpoch}',
+      ayah: Place.nowhere,
+      page: 0,
+      slot: slot,
+      name: name,
+      createdAt: when,
+      updatedAt: when,
+    );
+  }
+
+  Future<bool> _remove(FasilSlot slot, Place place) async {
+    final result = await removePlace(place.id);
+    if (isClosed) return false;
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(error: failure.message));
+        return false;
+      },
+      (_) {
+        emit(
+          state.copyWith(
+            slots: _with(state.slots, slot, null),
+            idle: _with(state.idle, slot, null),
+            clearError: true,
+          ),
+        );
+        return true;
+      },
     );
   }
 
@@ -110,7 +179,8 @@ class FasilCubit extends Cubit<FasilState> {
       (_) {
         emit(
           state.copyWith(
-            slots: {...state.slots, slot: place},
+            slots: _with(state.slots, slot, place.placed ? place : null),
+            idle: _with(state.idle, slot, place.placed ? null : place),
             clearError: true,
           ),
         );

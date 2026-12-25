@@ -1,15 +1,23 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/config/theme/app_theme.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
+import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/utils/screen_wake.dart';
+import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
+import 'package:quran_app/features/bookmarks/domain/usecases/get_places.dart';
+import 'package:quran_app/features/bookmarks/domain/usecases/remove_place.dart';
+import 'package:quran_app/features/bookmarks/domain/usecases/save_place.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
@@ -24,7 +32,6 @@ import 'package:quran_app/features/search/data/quran_browse_service_impl.dart';
 import 'package:quran_app/features/search/domain/services/quran_browse_service.dart';
 import 'package:quran_app/features/settings/data/models/settings_model.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
-import 'package:quran_app/features/surah/domain/entities/ayah_bound_entity.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/domain/entities/mushaf_page_entity.dart';
 import 'package:quran_app/features/surah/domain/repositories/last_read_repository.dart';
@@ -32,28 +39,33 @@ import 'package:quran_app/features/surah/domain/repositories/mushaf_repo.dart';
 import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
-import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_state.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
 import 'package:quran_app/generated/l10n.dart';
 
+import '../../../../../support/app_harness.dart';
 import '../../../../bookmarks/place_fakes.dart';
 import '../../../../tafsir/tafsir_fakes.dart';
+import '../../../mushaf_bounds_fixture.dart';
 
 class FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
   FakeSettings({
     MushafReadingMode mode = MushafReadingMode.page,
+    MushafPaper paper = MushafPaper.cream,
+    AppThemeChoice theme = AppThemeChoice.light,
     bool hintSeen = true,
     bool downloadHintSeen = true,
     bool keepScreenOn = true,
     LeafTapAction tapAction = LeafTapAction.meaning,
     double pageBrightness = 1.0,
+    bool use24h = true,
   }) : super(
          SettingsState(
            SettingsModel(
-             theme: AppThemeChoice.light,
-             isFormat12Hours: false,
+             theme: theme,
+             mushafPaper: paper,
+             isFormat12Hours: use24h,
              isArabic: true,
              readingMode: mode,
              hintSeen: hintSeen,
@@ -65,27 +77,35 @@ class FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
          ),
        );
 
-  var markHintSeenCalls = 0;
-  var markDownloadHintSeenCalls = 0;
-  final keepScreenOnSet = <bool>[];
+  void _set(SettingsModel Function(SettingsModel m) change) =>
+      emit(SettingsState(change(state.settingsModel)));
 
   @override
-  void markHintSeen() {
-    markHintSeenCalls++;
-    emit(SettingsState(state.settingsModel.copyWith(hintSeen: true)));
-  }
+  void markHintSeen() => _set((m) => m.copyWith(hintSeen: true));
 
   @override
-  void markDownloadHintSeen() {
-    markDownloadHintSeenCalls++;
-    emit(SettingsState(state.settingsModel.copyWith(downloadHintSeen: true)));
-  }
+  void markDownloadHintSeen() =>
+      _set((m) => m.copyWith(downloadHintSeen: true));
 
   @override
-  void updateKeepScreenOn(bool value) {
-    keepScreenOnSet.add(value);
-    emit(SettingsState(state.settingsModel.copyWith(keepScreenOn: value)));
-  }
+  void updateKeepScreenOn(bool value) =>
+      _set((m) => m.copyWith(keepScreenOn: value));
+
+  @override
+  void updateMushafPaper(MushafPaper paper) =>
+      _set((m) => m.copyWith(mushafPaper: paper));
+
+  @override
+  void updateReadingMode(MushafReadingMode mode) =>
+      _set((m) => m.copyWith(readingMode: mode));
+
+  @override
+  void updateTapAction(LeafTapAction action) =>
+      _set((m) => m.copyWith(tapAction: action));
+
+  @override
+  void updatePageBrightness(double value) =>
+      _set((m) => m.copyWith(pageBrightness: value));
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -98,118 +118,26 @@ class FakeScreenWake extends ScreenWake {
   Future<void> set(bool on) async => calls.add(on);
 }
 
-class FakeMushaf extends Cubit<MushafState> implements MushafCubit {
-  FakeMushaf(super.initial);
-
-  @override
-  int? playingPage;
-
-  @override
-  AyahIdentifier? get playingTarget => state.playingAyah;
-
-  @override
-  Future<List<AyahBoundEntity>> boundsFor(int page) async => state.pageAyahs;
-
-  final setPages = <(int, bool)>[];
-  final jumps = <(int, AyahIdentifier?)>[];
-  final selects = <AyahIdentifier>[];
-  final steps = <(AyahIdentifier, int)>[];
-  var clearCalls = 0;
-  var resumeCalls = 0;
-  final followFroms = <AyahIdentifier>[];
-  var cancelFollowTargetCalls = 0;
-
-  void push(MushafState s) => emit(s);
-
-  @override
-  void setPage(int page, {required bool byUser}) {
-    setPages.add((page, byUser));
-    emit(
-      byUser
-          ? state.copyWith(
-              currentPage: page,
-              clearSelected: true,
-              clearJumpFrom: true,
-            )
-          : state.copyWith(currentPage: page),
-    );
-  }
-
-  @override
-  void jumpTo(int page, {AyahIdentifier? focus}) {
-    jumps.add((page, focus));
-    if (page == state.currentPage && state.jumpFrom == null) return;
-    final origin = state.jumpFrom ?? state.currentPage;
-    emit(
-      state.copyWith(
-        currentPage: page,
-        clearSelected: true,
-        jumpFrom: page == origin ? null : origin,
-        clearJumpFrom: page == origin,
-      ),
-    );
-  }
-
-  @override
-  void select(AyahIdentifier ayah) {
-    selects.add(ayah);
-    if (state.selectedAyah != ayah) emit(state.copyWith(selectedAyah: ayah));
-  }
-
-  @override
-  void stepTo(AyahIdentifier ayah, {required int page}) {
-    steps.add((ayah, page));
-    emit(
-      page == state.currentPage
-          ? state.copyWith(selectedAyah: ayah)
-          : state.copyWith(
-              currentPage: page,
-              selectedAyah: ayah,
-              clearJumpFrom: true,
-            ),
-    );
-  }
-
-  @override
-  void clearSelection() {
-    clearCalls++;
-    if (state.selectedAyah == null) return;
-    emit(state.copyWith(clearSelected: true));
-  }
-
-  @override
-  void resumeFollow() {
-    resumeCalls++;
-    emit(state.copyWith(followPlayback: true));
-  }
-
-  @override
-  void stopFollow() {
-    if (state.followPlayback) emit(state.copyWith(followPlayback: false));
-  }
-
-  @override
-  void followFrom(AyahIdentifier start) {
-    followFroms.add(start);
-    emit(state.copyWith(followPlayback: true));
-  }
-
-  @override
-  void cancelFollowTarget() => cancelFollowTargetCalls++;
-
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
-}
-
 class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
-  FakePlayback([super.initial = const PlaybackState()]);
+  FakePlayback([super.initial = const PlaybackState()]) {
+    current.value = state.nowPlaying;
+  }
 
+  final current = ValueNotifier<AyahIdentifier?>(null);
   final playRanges = <(AyahIdentifier, AyahIdentifier)>[];
   var stopCalls = 0;
   var pauseCalls = 0;
   var resumeCalls = 0;
+  var retryCalls = 0;
 
-  void push(PlaybackState s) => emit(s);
+  void push(PlaybackState s) {
+    emit(s);
+    current.value = s.nowPlaying;
+  }
+
+  void recite(AyahIdentifier ayah) => push(
+    PlaybackState(currentAyah: ayah, requestedAyah: ayah, isPlaying: true),
+  );
 
   @override
   Future<void> playRange({
@@ -217,7 +145,7 @@ class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
     required AyahIdentifier end,
   }) async {
     playRanges.add((start, end));
-    emit(
+    push(
       state.copyWith(
         requestedAyah: start,
         currentAyah: start,
@@ -230,18 +158,17 @@ class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
   }
 
   @override
-  Future<void> skipNext() async {
-    final next = AyahIdentifier(
+  Future<void> skipNext() async => recite(
+    AyahIdentifier(
       surah: state.requestedAyah!.surah,
       ayah: state.requestedAyah!.ayah + 1,
-    );
-    emit(state.copyWith(requestedAyah: next));
-  }
+    ),
+  );
 
   @override
   Future<void> stop() async {
     stopCalls++;
-    emit(state.copyWith(clearCurrentAyah: true, isPlaying: false));
+    push(const PlaybackState());
   }
 
   @override
@@ -249,6 +176,9 @@ class FakePlayback extends Cubit<PlaybackState> implements PlaybackCubit {
 
   @override
   Future<void> resume() async => resumeCalls++;
+
+  @override
+  Future<void> retry() async => retryCalls++;
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -259,13 +189,9 @@ class FakeDownloads extends Cubit<SurahDownloadState>
   FakeDownloads() : super(const SurahDownloadState());
 
   final downloads = <(Reciter, int)>[];
-  var cancels = 0;
 
   @override
   void download(Reciter reciter, int surah) => downloads.add((reciter, surah));
-
-  @override
-  Future<void> cancel(Reciter reciter, int surah) async => cancels++;
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -287,18 +213,16 @@ class StubLastReadRepo implements LastReadRepository {
   Stream<LastRead?> watch() => const Stream.empty();
 }
 
-class _StubPageService implements QuranPageService {
-  @override
-  int getPageForAyah(int s, int a) => 1;
+class BoundsRepo implements MushafRepository {
+  final failing = <int>{};
 
-  @override
-  AyahIdentifier? getFirstAyahOfPage(int p) => null;
-}
-
-class _StubMushafRepo implements MushafRepository {
   @override
   Future<Either<Failure, MushafPageEntity>> getPage(int pageNumber) async =>
-      Right(MushafPageEntity(pageNumber: pageNumber, ayahs: const []));
+      failing.contains(pageNumber)
+      ? const Left(CacheFailure('boom'))
+      : Right(
+          MushafPageEntity(pageNumber: pageNumber, ayahs: boundsOf(pageNumber)),
+        );
 }
 
 void _replace<T extends Object>(T instance) {
@@ -307,127 +231,185 @@ void _replace<T extends Object>(T instance) {
   sl.registerSingleton<T>(instance);
 }
 
-void setUpMushafHarness({QuranPageService? pageService}) {
-  final sl = GetIt.instance;
-  _replace<QuranPageService>(pageService ?? _StubPageService());
-  _replace<QuranMetaService>(
-    QuranMetaServiceImpl(pageService: sl<QuranPageService>()),
-  );
-  _replace<GetMushafPage>(GetMushafPage(_StubMushafRepo()));
+late BoundsRepo mushafBounds;
+
+void setUpMushafHarness() {
+  mushafBounds = BoundsRepo();
+  final pages = QuranPageServiceImpl();
+  _replace<QuranPageService>(pages);
+  _replace<QuranMetaService>(QuranMetaServiceImpl(pageService: pages));
+  _replace<GetMushafPage>(GetMushafPage(mushafBounds));
   _replace<QuranBrowseService>(QuranBrowseServiceImpl());
 }
 
+FasilCubit fasilCubitOver(InMemoryPlacesRepository repo) => FasilCubit(
+  getPlaces: GetPlaces(repo),
+  savePlace: SavePlace(repo),
+  removePlace: RemovePlace(repo),
+  pageService: QuranPageServiceImpl(),
+);
+
+SavedAyatCubit savedCubitOver(InMemoryPlacesRepository repo) => SavedAyatCubit(
+  getPlaces: GetPlaces(repo),
+  savePlace: SavePlace(repo),
+  removePlace: RemovePlace(repo),
+  pageService: QuranPageServiceImpl(),
+);
+
 typedef MushafHarness = ({
+  MushafCubit mushaf,
   FakePlayback playback,
   FakeSettings settings,
   FakeDownloads downloads,
   FakeScreenWake wake,
   StubLastReadRepo repo,
-  FakeFasilCubit fawasil,
-  FakeSavedAyatCubit saved,
+  InMemoryPlacesRepository places,
+  FasilCubit fawasil,
+  SavedAyatCubit saved,
   FakeTafsirCubit tafsir,
+  List<(String, Object?)> pushed,
+  List<String> copied,
 });
 
 Future<MushafHarness> pumpMushafPage(
   WidgetTester tester,
   MushafArgs args, {
-  required MushafCubit mushaf,
   FakePlayback? playback,
   FakeSettings? settings,
-  FakeFasilCubit? fawasil,
-  FakeSavedAyatCubit? saved,
+  Iterable<Place> places = const [],
   FakeTafsirCubit? tafsir,
   LastRead? stored,
-  bool pushed = false,
-  double textScale = 1.0,
+  double textScale = 1,
+  String locale = 'ar',
+  Size size = const Size(360, 780),
+  EdgeInsets padding = EdgeInsets.zero,
+  bool accessible = false,
+  bool reduceMotion = true,
+  bool settle = true,
+  bool placesFail = false,
 }) async {
-  tester.view.physicalSize = const Size(400, 800);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  tester.useScreen(size);
+  final copied = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
+  );
+  final speaker = playback ?? FakePlayback();
+  final stock = InMemoryPlacesRepository(places);
   final h = (
-    playback: playback ?? FakePlayback(),
+    mushaf: MushafCubit(
+      args: args,
+      currentAyahNotifier: speaker.current,
+      pageService: GetIt.instance<QuranPageService>(),
+      getMushafPage: GetIt.instance<GetMushafPage>(),
+    ),
+    playback: speaker,
     settings: settings ?? FakeSettings(),
     downloads: FakeDownloads(),
     wake: FakeScreenWake(),
     repo: StubLastReadRepo(stored),
-    fawasil: fawasil ?? FakeFasilCubit(),
-    saved: saved ?? FakeSavedAyatCubit(),
+    places: stock,
+    fawasil: fasilCubitOver(stock..failNext = placesFail),
+    saved: savedCubitOver(stock),
     tafsir: tafsir ?? FakeTafsirCubit(),
+    pushed: <(String, Object?)>[],
+    copied: copied,
   );
   final lastRead = LastReadCubit(repository: h.repo);
-  addTearDown(h.fawasil.close);
-  addTearDown(h.saved.close);
-  addTearDown(h.tafsir.close);
-  addTearDown(lastRead.close);
-  addTearDown(h.downloads.close);
-  addTearDown(h.playback.close);
-  addTearDown(h.settings.close);
-
-  Widget providers(Widget child) => MultiBlocProvider(
-    providers: [
-      BlocProvider<SettingsCubit>.value(value: h.settings),
-      BlocProvider<MushafCubit>.value(value: mushaf),
-      BlocProvider<PlaybackCubit>.value(value: h.playback),
-      BlocProvider<LastReadCubit>.value(value: lastRead),
-      BlocProvider<FasilCubit>.value(value: h.fawasil),
-      BlocProvider<SavedAyatCubit>.value(value: h.saved),
-      BlocProvider<TafsirCubit>.value(value: h.tafsir),
-      BlocProvider<SurahDownloadCubit>.value(value: h.downloads),
+  await tester.pump();
+  for (final cubit in <BlocBase<Object?>>[
+    h.mushaf,
+    h.fawasil,
+    h.saved,
+    h.tafsir,
+    lastRead,
+    h.downloads,
+    h.playback,
+    h.settings,
+  ]) {
+    addTearDown(cubit.close);
+  }
+  Widget Function(BuildContext, GoRouterState) other(String path) =>
+      (_, state) {
+        h.pushed.add((path, state.extra));
+        return Scaffold(body: Text('at $path'));
+      };
+  final router = GoRouter(
+    initialLocation: AppRouter.homePath,
+    routes: [
+      for (final path in [AppRouter.homePath, AppRouter.searchPath])
+        GoRoute(path: path, builder: other(path)),
+      GoRoute(
+        path: AppRouter.mushafPath,
+        builder: (_, _) => MushafPage(args: args, screenWake: h.wake),
+      ),
     ],
-    child: child,
   );
-
-  Widget builder(BuildContext context, Widget? child) => MediaQuery(
-    data: MediaQuery.of(
-      context,
-    ).copyWith(textScaler: TextScaler.linear(textScale)),
-    child: child!,
-  );
-
-  const delegates = <LocalizationsDelegate<dynamic>>[
-    S.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ];
-
-  if (pushed) {
-    final router = GoRouter(
-      routes: [
-        GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
-        GoRoute(
-          path: '/reader',
-          builder: (_, _) => MushafPage(args: args, screenWake: h.wake),
-        ),
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<SettingsCubit>.value(value: h.settings),
+        BlocProvider<MushafCubit>.value(value: h.mushaf),
+        BlocProvider<PlaybackCubit>.value(value: h.playback),
+        BlocProvider<LastReadCubit>.value(value: lastRead),
+        BlocProvider<FasilCubit>.value(value: h.fawasil),
+        BlocProvider<SavedAyatCubit>.value(value: h.saved),
+        BlocProvider<TafsirCubit>.value(value: h.tafsir),
+        BlocProvider<SurahDownloadCubit>.value(value: h.downloads),
       ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      providers(
-        MaterialApp.router(
-          routerConfig: router,
-          locale: const Locale('ar'),
-          localizationsDelegates: delegates,
-          supportedLocales: S.delegate.supportedLocales,
-          builder: builder,
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        routerConfig: router,
+        theme: furqanTheme(FurqanColors.of(AppLook.light)),
+        locale: Locale(locale),
+        localizationsDelegates: appDelegates,
+        supportedLocales: S.delegate.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reduceMotion,
+            accessibleNavigation: accessible,
+            padding: padding,
+            viewPadding: padding,
+          ),
+          child: child!,
         ),
       ),
-    );
-    router.push('/reader');
+    ),
+  );
+  router.push(AppRouter.mushafPath);
+  if (settle) {
     await tester.pumpAndSettle();
   } else {
-    await tester.pumpWidget(
-      providers(
-        MaterialApp(
-          locale: const Locale('ar'),
-          localizationsDelegates: delegates,
-          supportedLocales: S.delegate.supportedLocales,
-          builder: builder,
-          home: MushafPage(args: args, screenWake: h.wake),
-        ),
-      ),
-    );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
   }
+  h.pushed.clear();
   return h;
+}
+
+Future<void> closeReader(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 9));
+}
+
+Future<void> loadArt(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await tester.pump(const Duration(milliseconds: 40));
+  }
 }

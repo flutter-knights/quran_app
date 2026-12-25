@@ -35,7 +35,22 @@ void main() {
 
     await cubit.fetchSurahs();
 
-    expect(cubit.state, _surahs);
+    expect(cubit.state, SurahListState(surahs: _surahs));
+    expect(cubit.state.loading, isFalse);
+  });
+
+  test('a list that cannot be read fails and a retry reads it', () async {
+    when(() => getSurahList.call(any())).thenAnswer((_) async => throw 'boom');
+    final cubit = SurahCubit(getSurahList);
+    addTearDown(cubit.close);
+    expect(cubit.state.loading, isTrue);
+
+    await cubit.fetchSurahs();
+    expect(cubit.state, const SurahListState(failed: true));
+
+    when(() => getSurahList.call(any())).thenAnswer((_) async => _surahs);
+    await cubit.fetchSurahs();
+    expect(cubit.state, SurahListState(surahs: _surahs));
   });
 
   test(
@@ -50,7 +65,7 @@ void main() {
       completer.complete(_surahs);
 
       await expectLater(pending, completes);
-      expect(cubit.state, isEmpty);
+      expect(cubit.state.surahs, isEmpty);
     },
   );
 }

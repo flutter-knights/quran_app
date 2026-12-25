@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
-import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
+import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_state.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+
+import '../../../../support/app_harness.dart';
+import '../../place_fakes.dart';
 
 void main() {
   setUpAll(() async {
@@ -90,37 +93,46 @@ void main() {
     });
   });
 
-  testWidgets('ayahPlace and fasilName read the locale', (tester) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      Localizations(
-        locale: const Locale('ar'),
-        delegates: const [
-          DefaultWidgetsLocalizations.delegate,
-          DefaultMaterialLocalizations.delegate,
-        ],
-        child: Builder(
+  for (final (locale, title, place, name) in [
+    ('ar', 'آل عمران، الآية ٦', 'آل عمران ٦', 'الحفظ'),
+    ('en', 'Al Imran, Ayah 6', 'Al Imran 6', 'Memorisation'),
+  ]) {
+    testWidgets('labels read the locale: $locale', (tester) async {
+      late BuildContext context;
+      await tester.pumpApp(
+        Builder(
           builder: (c) {
             context = c;
             return const SizedBox();
           },
         ),
-      ),
-    );
-    expect(
-      ayahPlace(context, const AyahIdentifier(surah: 3, ayah: 6)),
-      'آل عمران ٦',
-    );
-    expect(fasilName(context, FasilSlot.hifz, null), 'الحفظ');
-    final named = Place(
-      id: 'a',
-      ayah: const AyahIdentifier(surah: 3, ayah: 6),
-      page: 50,
-      slot: FasilSlot.hifz,
-      name: 'حفظ رمضان',
-      createdAt: now,
-      updatedAt: now,
-    );
-    expect(fasilName(context, FasilSlot.hifz, named), 'حفظ رمضان');
+        locale: locale,
+      );
+      const ayah = AyahIdentifier(surah: 3, ayah: 6);
+      expect(ayahTitle(context, ayah), title);
+      expect(ayahPlace(context, ayah), place);
+      expect(markerName(context, const FasilState(), FasilSlot.hifz), name);
+      expect(
+        markerName(
+          context,
+          FasilState(
+            slots: {
+              FasilSlot.hifz: fasilPlace(
+                FasilSlot.hifz,
+                ayah,
+                name: 'حفظ رمضان',
+              ),
+            },
+          ),
+          FasilSlot.hifz,
+        ),
+        'حفظ رمضان',
+      );
+    });
+  }
+
+  test('a flag shows twelve letters of a long name', () {
+    expect(flagName('الورد'), 'الورد');
+    expect(flagName('ختمة رمضان الثانية'), 'ختمة رمضان ا…');
   });
 }

@@ -2,100 +2,66 @@ import 'package:flutter/material.dart';
 
 import '../../../../../quran_playback/domain/entities/ayah_identifier.dart';
 import '../../../../domain/entities/ayah_bound_entity.dart';
-import '../../../../domain/entities/normalized_rect.dart';
+
+typedef AyahWash = ({AyahIdentifier? recited, AyahIdentifier? selected});
 
 class AyahHighlightPainter extends CustomPainter {
-  AyahHighlightPainter({
+  const AyahHighlightPainter({
     required this.ayahs,
-    required this.selectedAyah,
-    required this.prevSelectedAyah,
-    required this.playingAyah,
-    required this.prevPlayingAyah,
-    required this.selectedColor,
-    required this.playingColor,
-    required this.animationValue,
+    required this.wash,
+    required this.previous,
+    required this.played,
+    required this.selected,
+    required this.progress,
   });
 
   final List<AyahBoundEntity> ayahs;
-  final AyahIdentifier? selectedAyah;
-  final AyahIdentifier? prevSelectedAyah;
-  final AyahIdentifier? playingAyah;
-  final AyahIdentifier? prevPlayingAyah;
-  final Color selectedColor;
-  final Color playingColor;
-  final double animationValue;
+  final AyahWash wash;
+  final AyahWash previous;
+  final Color played;
+  final Color selected;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Outgoing: fade out as animationValue goes 0 → 1
-    if (prevPlayingAyah != null) {
-      _paintFor(
-        canvas,
-        size,
-        prevPlayingAyah!,
-        playingColor.withValues(alpha: 0.15 * (1 - animationValue)),
-      );
-    }
-    if (prevSelectedAyah != null) {
-      _paintFor(
-        canvas,
-        size,
-        prevSelectedAyah!,
-        selectedColor.withValues(alpha: 0.20 * (1 - animationValue)),
-      );
-    }
-    // Incoming: fade in as animationValue goes 0 → 1
-    if (playingAyah != null) {
-      _paintFor(
-        canvas,
-        size,
-        playingAyah!,
-        playingColor.withValues(alpha: 0.15 * animationValue),
-      );
-    }
-    if (selectedAyah != null) {
-      _paintFor(
-        canvas,
-        size,
-        selectedAyah!,
-        selectedColor.withValues(alpha: 0.20 * animationValue),
-      );
-    }
-  }
-
-  void _paintFor(
-    Canvas canvas,
-    Size size,
-    AyahIdentifier key,
-    Color fillColor,
-  ) {
-    final paint = Paint()..color = fillColor;
+    Map<AyahIdentifier, Color> washes(AyahWash wash) => {
+      ?wash.selected: selected,
+      ?wash.recited: played,
+    };
+    final before = washes(previous);
+    final now = washes(wash);
     for (final bound in ayahs) {
-      if (bound.ayah != key) continue;
+      final from = before[bound.ayah];
+      final to = now[bound.ayah];
+      if (from == null && to == null) continue;
+      final color = Color.lerp(
+        from ?? to!.withValues(alpha: 0),
+        to ?? from!.withValues(alpha: 0),
+        progress,
+      )!;
       for (final line in bound.lines) {
-        canvas.drawRect(_denormalize(line, size), paint);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(
+              line.x * size.width,
+              line.y * size.height,
+              line.w * size.width,
+              line.h * size.height,
+            ),
+            const Radius.circular(3),
+          ),
+          Paint()..color = color,
+        );
       }
     }
   }
 
-  Rect _denormalize(NormalizedRect r, Size size) {
-    return Rect.fromLTWH(
-      r.x * size.width,
-      r.y * size.height,
-      r.w * size.width,
-      r.h * size.height,
-    );
-  }
-
   @override
-  bool shouldRepaint(AyahHighlightPainter old) {
-    return old.selectedAyah != selectedAyah ||
-        old.prevSelectedAyah != prevSelectedAyah ||
-        old.playingAyah != playingAyah ||
-        old.prevPlayingAyah != prevPlayingAyah ||
-        old.animationValue != animationValue ||
-        old.selectedColor != selectedColor ||
-        old.playingColor != playingColor ||
-        !identical(old.ayahs, ayahs);
-  }
+  bool shouldRepaint(AyahHighlightPainter old) =>
+      old.wash != wash ||
+      old.previous != previous ||
+      old.progress != progress ||
+      old.played != played ||
+      old.selected != selected ||
+      !identical(old.ayahs, ayahs);
 }

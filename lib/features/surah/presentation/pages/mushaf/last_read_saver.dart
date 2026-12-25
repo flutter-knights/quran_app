@@ -1,42 +1,25 @@
 import 'dart:async';
 
 import '../../../domain/entities/last_read.dart';
-import '../../utils/mushaf_args.dart';
 
-/// Debounced + immediate persistence of the reading position. Pure timing
-/// logic, decoupled from the widget so it is unit-testable. The page widget
-/// owns a [LastReadSaver] and supplies [readCurrent] + [persist].
 class LastReadSaver {
   LastReadSaver({
     required this.readCurrent,
     required this.persist,
-    required MushafOrigin origin,
+    required bool guarded,
     this.now = DateTime.now,
     this.debounce = const Duration(milliseconds: 800),
-    this.dwell = const Duration(seconds: 20),
-  }) : _guarded = origin == MushafOrigin.jump {
-    if (_guarded) _startDwell();
-  }
+  }) : _guarded = guarded;
 
   final LastRead Function() readCurrent;
   final Future<void> Function(LastRead) persist;
   final DateTime Function() now;
   final Duration debounce;
-  final Duration dwell;
 
   bool _guarded;
   bool get guarded => _guarded;
 
   Timer? _timer;
-  Timer? _dwellTimer;
-
-  void _startDwell() {
-    _dwellTimer?.cancel();
-    _dwellTimer = Timer(dwell, () {
-      _guarded = false;
-      _write();
-    });
-  }
 
   void _write() {
     final c = readCurrent();
@@ -44,7 +27,7 @@ class LastReadSaver {
   }
 
   void schedule() {
-    if (_guarded) return _startDwell();
+    if (_guarded) return;
     _timer?.cancel();
     _timer = Timer(debounce, flush);
   }
@@ -54,25 +37,12 @@ class LastReadSaver {
     if (!_guarded) _write();
   }
 
-  void onManualTurn() {
-    _guarded = false;
-    _dwellTimer?.cancel();
-  }
+  void onManualTurn() => _guarded = false;
 
-  void rearm() {
+  void onJump() {
     if (_timer?.isActive ?? false) flush();
     _guarded = true;
-    _startDwell();
   }
 
-  void pause() => _dwellTimer?.cancel();
-
-  void resume() {
-    if (_guarded) _startDwell();
-  }
-
-  void dispose() {
-    _timer?.cancel();
-    _dwellTimer?.cancel();
-  }
+  void dispose() => _timer?.cancel();
 }

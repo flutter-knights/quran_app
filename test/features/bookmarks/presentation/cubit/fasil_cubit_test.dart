@@ -138,11 +138,97 @@ void main() {
     expect(cubit.state.slots[FasilSlot.hifz]!.name, isNull);
   });
 
-  test('rename of an unset slot does nothing', () async {
+  group('an unplaced فاصل', () {
+    test('takes a name that survives a restart', () async {
+      final cubit = await build();
+      expect(await cubit.rename(FasilSlot.hifz, 'رمضان'), isTrue);
+      expect(cubit.state.slots, isEmpty);
+      expect(cubit.state.nameOf(FasilSlot.hifz), 'رمضان');
+
+      final again = await build();
+      expect(again.state.slots, isEmpty);
+      expect(again.state.nameOf(FasilSlot.hifz), 'رمضان');
+    });
+
+    test('keeps its name and its one record when it is placed', () async {
+      final cubit = await build();
+      await cubit.rename(FasilSlot.hifz, 'رمضان');
+      final moved = (await cubit.move(FasilSlot.hifz, a25))!;
+      expect(moved.previous, isNull);
+      expect(moved.moved.name, 'رمضان');
+      expect(repo.places, {moved.moved.id: moved.moved});
+      expect(cubit.state.idle, isEmpty);
+    });
+
+    test('goes back to no record when its name is emptied', () async {
+      final cubit = await build();
+      await cubit.rename(FasilSlot.hifz, 'رمضان');
+      expect(await cubit.rename(FasilSlot.hifz, ' '), isTrue);
+      expect(cubit.state.nameOf(FasilSlot.hifz), isNull);
+      expect(repo.places, isEmpty);
+    });
+
+    test('says so when the name cannot be written', () async {
+      final cubit = await build();
+      repo.failNext = true;
+      expect(await cubit.rename(FasilSlot.hifz, 'x'), isFalse);
+      expect(cubit.state.error, isNotNull);
+      expect(cubit.state.nameOf(FasilSlot.hifz), isNull);
+    });
+  });
+
+  group('clear', () {
+    test('takes the فاصل away and restore puts the same record back', () async {
+      final cubit = await build();
+      final placed = (await cubit.move(FasilSlot.wird, a25))!.moved;
+      expect(await cubit.clear(FasilSlot.wird), placed);
+      expect(cubit.state.slots, isEmpty);
+      expect(repo.places, isEmpty);
+      await cubit.restore(FasilSlot.wird, placed);
+      expect(cubit.state.slots, {FasilSlot.wird: placed});
+      expect(repo.places, {placed.id: placed});
+    });
+
+    test('keeps the name the user gave', () async {
+      final cubit = await build();
+      await cubit.move(FasilSlot.wird, a25);
+      await cubit.rename(FasilSlot.wird, 'ختمة');
+      final placed = (await cubit.clear(FasilSlot.wird))!;
+      expect(cubit.state.slots, isEmpty);
+      expect(cubit.state.nameOf(FasilSlot.wird), 'ختمة');
+      expect(repo.places, hasLength(1));
+      await cubit.restore(FasilSlot.wird, placed);
+      expect(cubit.state.slots, {FasilSlot.wird: placed});
+      expect(repo.places, {placed.id: placed});
+    });
+
+    test('of an unplaced فاصل does nothing', () async {
+      final cubit = await build();
+      expect(await cubit.clear(FasilSlot.wird), isNull);
+      expect(cubit.state.error, isNull);
+    });
+
+    test('keeps the فاصل when the write fails', () async {
+      final cubit = await build();
+      final placed = (await cubit.move(FasilSlot.wird, a25))!.moved;
+      repo.failNext = true;
+      expect(await cubit.clear(FasilSlot.wird), isNull);
+      expect(cubit.state.slots, {FasilSlot.wird: placed});
+      expect(cubit.state.error, isNotNull);
+    });
+  });
+
+  test('reload reads again after a failed load and only then', () async {
+    final hifz = fasilPlace(FasilSlot.hifz, a25);
+    repo = InMemoryPlacesRepository([hifz])..failNext = true;
     final cubit = await build();
-    await cubit.rename(FasilSlot.hifz, 'x');
-    expect(cubit.state.slots, isEmpty);
-    expect(repo.places, isEmpty);
+    expect(cubit.state.loadFailed, isTrue);
+    await cubit.reload();
+    expect(cubit.state.loadFailed, isFalse);
+    expect(cubit.state.slots, {FasilSlot.hifz: hifz});
+    repo.failNext = true;
+    await cubit.reload();
+    expect(cubit.state.loaded, isTrue);
   });
 
   test('rename keeps updatedAt', () async {

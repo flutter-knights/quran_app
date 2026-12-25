@@ -56,6 +56,12 @@ class SavedAyatCubit extends Cubit<SavedAyatState> {
     );
   }
 
+  Future<void> reload() async {
+    if (!state.loadFailed) return;
+    emit(const SavedAyatState());
+    await _load();
+  }
+
   Future<Place?> save(AyahIdentifier ayah) async {
     if (!state.loaded || ayah.ayah == 0 || state.contains(ayah)) return null;
     if (!_saving.add(ayah)) return null;

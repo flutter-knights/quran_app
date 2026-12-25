@@ -1,33 +1,51 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran_app/config/theme/color_scheme.dart';
-import 'package:quran_app/config/theme/typography_styles.dart';
+import 'package:quran_app/config/theme/app_theme.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
+import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
-import 'package:quran_app/core/widgets/design/app_segmented_selector.dart';
+import 'package:quran_app/core/widgets/controls/app_row.dart';
+import 'package:quran_app/core/widgets/controls/app_segmented.dart';
+import 'package:quran_app/core/widgets/layout/app_sheet.dart';
+import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/settings/domain/entities/settings.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
 import 'package:quran_app/features/surah/presentation/utils/enum_localization.dart';
-import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
-import 'package:quran_app/generated/l10n.dart';
+import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 
 class DisplaySheet extends StatefulWidget {
-  const DisplaySheet({super.key});
+  const DisplaySheet({super.key, this.page = 1, this.sample = false});
 
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+  final int page;
+  final bool sample;
+
+  static Future<void> show(
+    BuildContext context, {
+    int page = 1,
+    bool sample = false,
+  }) => showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    barrierColor: Colors.transparent,
+    useRootNavigator: true,
+    barrierColor: sample ? null : Colors.transparent,
     backgroundColor: Colors.transparent,
     elevation: 0,
-    builder: (_) => BlocProvider.value(
-      value: context.read<SettingsCubit>(),
-      child: const DisplaySheet(),
+    constraints: BoxConstraints(
+      maxWidth: AppSpace.contentWidth,
+      maxHeight: MediaQuery.sizeOf(context).height - 60,
     ),
+    sheetAnimationStyle: AnimationStyle(
+      duration: context.motion.open,
+      reverseDuration: context.motion.close,
+      curve: AppMotion.enter,
+      reverseCurve: AppMotion.exit,
+    ),
+    builder: (_) => DisplaySheet(page: page, sample: sample),
   );
 
   @override
@@ -37,272 +55,326 @@ class DisplaySheet extends StatefulWidget {
 class _DisplaySheetState extends State<DisplaySheet> {
   bool _dragging = false;
 
+  Widget _faded(Widget child) => IgnorePointer(
+    ignoring: _dragging,
+    child: AnimatedOpacity(
+      opacity: _dragging ? 0 : 1,
+      duration: context.motion.change,
+      child: child,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
-    final pending = PendingS.of(context);
-    final scheme = context.colorScheme;
-    return BlocBuilder<SettingsCubit, SettingsState>(
-      builder: (context, state) {
-        final model = state.settingsModel;
-        final cubit = context.read<SettingsCubit>();
-        return TweenAnimationBuilder<double>(
-          tween: Tween(end: _dragging ? 1 : 0),
-          duration: const Duration(milliseconds: 140),
-          builder: (context, t, _) {
-            Widget faded(Widget child) =>
-                Opacity(opacity: lerpDouble(1, 0.2, t)!, child: child);
-            return Material(
-              key: const ValueKey('reading-sheet-body'),
-              color: scheme.surface.withValues(alpha: lerpDouble(1, 0.72, t)),
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    final model = context.watch<SettingsCubit>().state.settingsModel;
+    final paper = model.mushafPaper.resolve(
+      model.theme.look(MediaQuery.platformBrightnessOf(context)),
+    );
+    return Theme(
+      data: furqanTheme(paper.colors.controls),
+      child: Builder(
+        builder: (context) {
+          final sheet = AnimatedContainer(
+            duration: context.motion.change,
+            decoration: BoxDecoration(
+              color: context.furqan.raised.withValues(alpha: _dragging ? 0 : 1),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.r4),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+              border: Border(
+                top: BorderSide(
+                  color: context.furqan.ink.withValues(
+                    alpha: _dragging ? 0 : 1,
+                  ),
+                  width: 2,
+                ),
+              ),
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: _body(context, model, paper),
+            ),
+          );
+          return widget.sample
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: _Sample(page: widget.page, colors: paper.colors),
+                    ),
+                    Flexible(flex: 4, child: sheet),
+                  ],
+                )
+              : sheet;
+        },
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, Settings model, MushafPaper paper) {
+    final s = PendingS.of(context);
+    final c = context.furqan;
+    final cubit = context.read<SettingsCubit>();
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final automatic = model.mushafPaper == MushafPaper.automatic;
+    final percent = (model.pageBrightness * 100).round().toLocalized(context);
+    Widget label(String text) => AppText(text, role: TextRole.label);
+    return AppSheet(
+      title: s.menu_display,
+      child: Column(
+        key: const ValueKey('reading-sheet-body'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _faded(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RadioRow(
+                  key: const ValueKey('reading-paper-automatic'),
+                  title: automatic
+                      ? s.display_paperAuto
+                      : s.display_paperNamed(
+                          model.mushafPaper.localized(context),
+                        ),
+                  subtitle: automatic ? s.display_paperAutoHint : null,
+                  selected: automatic,
+                  onTap: () => cubit.updateMushafPaper(MushafPaper.automatic),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      faded(
-                        Center(
-                          child: Container(
-                            margin: const EdgeInsets.only(top: 22, bottom: 22),
-                            width: 32,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: scheme.onSurfaceVariant.withValues(
-                                alpha: 0.4,
-                              ),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
+                      for (final p in _papers)
+                        Expanded(
+                          child: _Swatch(
+                            paper: p,
+                            page: widget.page,
+                            selected: p == model.mushafPaper,
+                            onTap: () => cubit.updateMushafPaper(p),
                           ),
                         ),
-                      ),
-                      faded(
-                        Column(
-                          key: const ValueKey('display-paper-section'),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(pending.menu_display, style: TS.bold16),
-                            const SizedBox(height: 16),
-                            Text(pending.display_paper, style: TS.semi12),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                for (final p in MushafPaper.values)
-                                  Expanded(
-                                    child: _PaperTile(
-                                      paper: p,
-                                      selected: p == model.mushafPaper,
-                                      onTap: () => cubit.updateMushafPaper(p),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            key: const ValueKey('display-brightness'),
+            color: c.raised,
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            child: Row(
+              spacing: 12,
+              children: [
+                label(s.display_brightness),
+                Expanded(
+                  child: Semantics(
+                    label: s.display_brightness,
+                    child: Slider(
+                      key: const ValueKey('reading-brightness-slider'),
+                      min: Settings.minPageBrightness,
+                      value: model.pageBrightness,
+                      divisions: ((1 - Settings.minPageBrightness) / .05)
+                          .round(),
+                      semanticFormatterCallback: (v) =>
+                          '${(v * 100).round().toLocalized(context)}٪',
+                      onChangeStart: (_) => setState(() => _dragging = true),
+                      onChanged: cubit.updatePageBrightness,
+                      onChangeEnd: (_) => setState(() => _dragging = false),
+                    ),
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: AppText(
+                    context.isArabic ? '$percent٪' : '$percent%',
+                    weight: FontWeight.w600,
+                    color: c.ink2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _faded(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 6,
+                    children: [
+                      label(s.display_readingMode),
+                      if (landscape)
+                        AppText(
+                          s.display_landscape,
+                          role: TextRole.caption,
+                          color: c.ink2,
                         ),
+                      AppSegmented(
+                        key: const ValueKey('reading-mode-toggle'),
+                        label: s.display_readingMode,
+                        selected: landscape
+                            ? MushafReadingMode.scroll
+                            : model.readingMode,
+                        onChanged: landscape ? null : cubit.updateReadingMode,
+                        options: [
+                          (MushafReadingMode.page, s.display_page),
+                          (MushafReadingMode.scroll, s.display_scroll),
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                      Material(
-                        key: const ValueKey('display-brightness-card'),
-                        color: scheme.surfaceContainer,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(s.brightness, style: TS.semi12),
-                              Slider(
-                                key: const ValueKey(
-                                  'reading-brightness-slider',
-                                ),
-                                min: Settings.minPageBrightness,
-                                max: 1.0,
-                                value: model.pageBrightness,
-                                onChangeStart: (_) =>
-                                    setState(() => _dragging = true),
-                                onChanged: cubit.updatePageBrightness,
-                                onChangeEnd: (_) =>
-                                    setState(() => _dragging = false),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      faded(
-                        Column(
-                          key: const ValueKey('display-rest-section'),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(pending.display_readingMode, style: TS.semi12),
-                            const SizedBox(height: 8),
-                            AppSegmentedSelector<MushafReadingMode>(
-                              key: const ValueKey('reading-mode-toggle'),
-                              selected: model.readingMode,
-                              expand: true,
-                              onChanged: cubit.updateReadingMode,
-                              options: [
-                                SegmentOption(
-                                  value: MushafReadingMode.page,
-                                  label: s.pageByPage,
-                                ),
-                                SegmentOption(
-                                  value: MushafReadingMode.scroll,
-                                  label: s.continuousScroll,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(pending.display_tapAction, style: TS.semi12),
-                            const SizedBox(height: 8),
-                            AppSegmentedSelector<LeafTapAction>(
-                              key: const ValueKey('tap-action-toggle'),
-                              selected: model.tapAction,
-                              expand: true,
-                              onChanged: cubit.updateTapAction,
-                              options: [
-                                for (final a in LeafTapAction.values)
-                                  SegmentOption(
-                                    value: a,
-                                    label: a.localized(context),
-                                  ),
-                              ],
-                            ),
-                            SwitchListTile(
-                              key: const ValueKey('display-keep-awake'),
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                pending.display_keepScreenOn,
-                                style: TS.regular14.copyWith(
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                              value: model.keepScreenOn,
-                              onChanged: cubit.updateKeepScreenOn,
-                            ),
-                            const SizedBox(height: 8),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton(
-                                key: const ValueKey('display-done'),
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                ),
-                                onPressed: () => Navigator.of(context).pop(),
-                                child: Text(pending.display_done),
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 4),
+                      label(s.display_onLongPress),
+                      AppSegmented(
+                        key: const ValueKey('tap-action-toggle'),
+                        label: s.display_onLongPress,
+                        selected: model.tapAction,
+                        onChanged: cubit.updateTapAction,
+                        options: [
+                          for (final a in LeafTapAction.values)
+                            (a, a.localized(context)),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _PaperTile extends StatelessWidget {
-  const _PaperTile({
-    required this.paper,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final MushafPaper paper;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final name = paper.localized(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: name,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        key: ValueKey('reading-paper-${paper.name}'),
-        onTap: onTap,
-        child: Column(
-          children: [
-            Container(
-              height: 54,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: selected
-                      ? scheme.primary
-                      : scheme.onSurface.withValues(alpha: 0.12),
-                  width: selected ? 2 : 1,
+                const SizedBox(height: 6),
+                SwitchRow(
+                  key: const ValueKey('display-keep-awake'),
+                  title: s.display_keepScreenOn,
+                  value: model.keepScreenOn,
+                  onChanged: cubit.updateKeepScreenOn,
                 ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(11),
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: _PaperTilePainter(
-                    paper.resolve(context.furqan.look).colors,
-                  ),
-                ),
-              ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              name,
-              style: TS.regular14.copyWith(color: scheme.onSurfaceVariant),
-              maxLines: 2,
-              softWrap: true,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _PaperTilePainter extends CustomPainter {
-  const _PaperTilePainter(this.colors);
+const _papers = [
+  MushafPaper.cream,
+  MushafPaper.gray,
+  MushafPaper.sepia,
+  MushafPaper.green,
+  MushafPaper.night,
+  MushafPaper.slateNight,
+];
 
-  final MushafPaperColors colors;
+class _PagePiece extends StatelessWidget {
+  const _PagePiece({required this.page, required this.colors, this.from = .06});
+
+  final int page;
+  final PaperColors colors;
+  final double from;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = colors.background);
-    canvas.drawRect(
-      Rect.fromLTWH(4, 4, size.width - 8, size.height - 8),
-      Paint()
-        ..color = colors.accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
+  Widget build(BuildContext context) => ColoredBox(
+    color: colors.background,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final size = Size(box.maxWidth, box.maxWidth / PageCrop.window.aspect);
+        final art = PageCrop.window.pageRectIn(size);
+        return ClipRect(
+          child: Stack(
+            children: [
+              Positioned.fromRect(
+                rect: art.translate(0, -size.height * from),
+                child: MushafPageInk(page: page, colors: colors),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class _Sample extends StatelessWidget {
+  const _Sample({required this.page, required this.colors});
+
+  final int page;
+  final PaperColors colors;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      key: const ValueKey('display-sample'),
+      height: 190,
+      width: double.infinity,
+      child: ColoredBox(
+        color: colors.background,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 26),
+          child: _PagePiece(page: page, colors: colors, from: 0),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.paper,
+    required this.page,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final MushafPaper paper;
+  final int page;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.furqan;
+    final name = paper.localized(context);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      button: true,
+      label: name,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        key: ValueKey('reading-paper-${paper.name}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(
+            spacing: 5,
+            children: [
+              Container(
+                height: 57,
+                clipBehavior: Clip.antiAlias,
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.r2),
+                  border: Border.all(
+                    color: selected ? c.ink : c.lineStrong,
+                    width: selected ? 3 : 1.5,
+                  ),
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.r2),
+                ),
+                child: _PagePiece(page: page, colors: paper.colors),
+              ),
+              AppText(
+                name,
+                role: TextRole.tab,
+                weight: FontWeight.w600,
+                align: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    final ink = Paint()
-      ..color = colors.ink
-      ..strokeWidth = 2;
-    for (final f in [0.4, 0.6]) {
-      canvas.drawLine(
-        Offset(size.width * 0.25, size.height * f),
-        Offset(size.width * 0.75, size.height * f),
-        ink,
-      );
-    }
   }
-
-  @override
-  bool shouldRepaint(_PaperTilePainter old) => old.colors != colors;
 }

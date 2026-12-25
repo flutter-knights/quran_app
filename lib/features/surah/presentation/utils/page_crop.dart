@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
@@ -8,9 +7,9 @@ class PageCrop {
 
   static const window = PageCrop._();
 
-  static const side = 72.0;
-  static const top = 136.0;
-  static const bottom = 2720.0;
+  static const side = 104.0;
+  static const top = 149.0;
+  static const bottom = 2707.0;
 
   double get width => mushafPageSize.width - 2 * side;
   double get height => bottom - top;
@@ -32,6 +31,4 @@ class PageCrop {
       mushafPageSize.height * sy,
     );
   }
-
-  double boxHeightIn(Size area) => math.min(area.height, area.width / aspect);
 }

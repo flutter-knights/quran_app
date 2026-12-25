@@ -80,6 +80,10 @@ class MushafCubit extends Cubit<MushafState> {
     if (f != null) emit(state.copyWith(selectedAyah: f));
   }
 
+  void stay() {
+    if (state.jumpFrom != null) emit(state.copyWith(clearJumpFrom: true));
+  }
+
   void stepTo(AyahIdentifier ayah, {required int page}) {
     if (page == state.currentPage) {
       select(ayah);

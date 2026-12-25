@@ -31,10 +31,11 @@ final class TafsirLoaded extends TafsirState {
 }
 
 final class TafsirFailed extends TafsirState {
-  const TafsirFailed(this.ayah);
+  const TafsirFailed(this.ayah, {this.offline = false});
 
   final AyahIdentifier ayah;
+  final bool offline;
 
   @override
-  List<Object?> get props => [ayah];
+  List<Object?> get props => [ayah, offline];
 }
