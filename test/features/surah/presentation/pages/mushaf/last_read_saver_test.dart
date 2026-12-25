@@ -7,9 +7,11 @@ LastReadSaver _saver(
   List<LastRead> saved, {
   bool guarded = false,
   LastRead Function()? readCurrent,
+  LastRead? Function()? readStored,
   DateTime Function()? now,
 }) => LastReadSaver(
   readCurrent: readCurrent ?? () => const LastRead(page: 5),
+  readStored: readStored ?? () => null,
   persist: (v) async => saved.add(v),
   guarded: guarded,
   now: now ?? DateTime.now,
@@ -68,6 +70,28 @@ void main() {
       saver.flush();
       expect(saved.single.updatedAt, stamp);
     });
+  });
+
+  test('an unchanged place does not replace a newer one', () {
+    var clock = DateTime(2026, 12, 25, 9);
+    LastRead? stored = LastRead(page: 5, updatedAt: clock);
+    final saved = <LastRead>[];
+    final saver = _saver(saved, readStored: () => stored, now: () => clock);
+    clock = clock.add(const Duration(minutes: 1));
+    saver.flush();
+    expect(saved, hasLength(1));
+    stored = saved.single;
+    clock = clock.add(const Duration(minutes: 1));
+    saver.flush();
+    expect(saved, hasLength(2));
+    clock = clock.add(const Duration(minutes: 1));
+    stored = LastRead(page: 312, updatedAt: clock);
+    saver.flush();
+    expect(saved, hasLength(2));
+    saver
+      ..touch()
+      ..flush();
+    expect(saved, hasLength(3));
   });
 
   test('a jump writes a pending place first, then guards', () {

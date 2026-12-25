@@ -39,6 +39,8 @@ void main() {
     expect(MushafIndex.juzPages.first, 1);
     expect(MushafIndex.juzPages.last, 582);
     expect(MushafIndex.juzOn(294), 15);
+    expect(MushafIndex.surahOn(76), 3);
+    expect(MushafIndex.surahOn(604), 112);
     expect(MushafIndex.juzEnd(15), const AyahIdentifier(surah: 18, ayah: 74));
     expect(MushafIndex.juzOf(const AyahIdentifier(surah: 18, ayah: 10)), 15);
   });

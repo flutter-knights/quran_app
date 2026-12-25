@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran/quran.dart' as quran;
@@ -335,9 +337,10 @@ class _Lists extends StatelessWidget {
             child: TabBarView(
               children: [
                 AnchoredList(
-                  key: const ValueKey('index-surahs'),
+                  key: ValueKey('index-surahs-$surah'),
                   count: 114,
-                  anchor: (surah - 3).clamp(0, 108),
+                  anchor: math.max(0, surah - 3),
+                  fills: true,
                   itemBuilder: (context, i) {
                     final first = quran.getPageNumber(i + 1, 1);
                     return Column(
@@ -362,9 +365,10 @@ class _Lists extends StatelessWidget {
                   },
                 ),
                 AnchoredList(
-                  key: const ValueKey('index-juz'),
+                  key: ValueKey('index-juz-list-$juz'),
                   count: 30,
-                  anchor: (juz - 3).clamp(0, 24),
+                  anchor: math.max(0, juz - 3),
+                  fills: true,
                   itemBuilder: (context, i) {
                     final start = MushafIndex.juzStart(i + 1);
                     return Column(

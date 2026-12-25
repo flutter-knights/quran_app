@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:quran_app/core/helper functions/locale_helpers.dart';
 import 'package:quran_app/core/helper functions/numeral_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/prayer/prayer_wording.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_state.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/enum_localization.dart';
@@ -20,7 +21,7 @@ String ayahTitle(BuildContext context, AyahIdentifier ayah) => joined(context, [
 ]);
 
 String ayahPlace(BuildContext context, AyahIdentifier ayah) =>
-    '${surahDisplayName(context, ayah.surah)} ${ayah.ayah.toLocalized(context)}';
+    '${surahDisplayName(context, ayah.surah)} ${ayah.realAyah.toLocalized(context)}';
 
 String placeDay(
   DateTime at, {
@@ -39,10 +40,7 @@ String placeTime(
   DateTime at, {
   required String localeCode,
   bool use24h = false,
-}) => DateFormat(
-  use24h ? 'H:mm' : 'h:mm a',
-  localeCode,
-).format(at).toIndicNumerals(localeCode);
+}) => PrayerWording(arabic: localeCode == 'ar', use24Hour: use24h).time(at);
 
 int _daysBetween(DateTime at, DateTime now) => DateTime.utc(
   now.year,

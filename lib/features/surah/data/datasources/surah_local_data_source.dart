@@ -13,7 +13,7 @@ class SurahLocalDataSourceImpl implements SurahLocalDataSource {
     const asset = 'assets/json/surah_list.json';
     final String jsonString;
     try {
-      jsonString = await rootBundle.loadString(asset);
+      jsonString = await rootBundle.loadString(asset, cache: false);
     } catch (_) {
       rootBundle.evict(asset);
       rethrow;

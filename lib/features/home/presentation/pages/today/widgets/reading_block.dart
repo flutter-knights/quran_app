@@ -14,6 +14,7 @@ import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/core/widgets/type/big_name.dart';
 import 'package:quran_app/features/home/presentation/pages/today/widgets/fold_stretch.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
@@ -43,13 +44,9 @@ class ReadingPlace {
         named: true,
       );
     }
-    final first = quran.getPageData(last.page).first;
     return ReadingPlace(
       page: last.page,
-      ayah: AyahIdentifier(
-        surah: first['surah'] as int,
-        ayah: first['start'] as int,
-      ),
+      ayah: RangeDraft.pageEnds(last.page).$1,
     );
   }
 

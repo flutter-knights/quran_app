@@ -13,7 +13,7 @@ import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifie
 
 typedef PlaceVoice = ({
   void Function(String message, VoidCallback undo) done,
-  void Function(VoidCallback retry) failed,
+  void Function(VoidCallback retry, {bool undoing}) failed,
 });
 
 PlaceVoice snackVoice(BuildContext context) {
@@ -26,13 +26,17 @@ PlaceVoice snackVoice(BuildContext context) {
       actionLabel: s.common_undo,
       onAction: undo,
     ),
-    failed: (retry) => showSnackOn(
+    failed: (retry, {undoing = false}) => showSnackOn(
       messenger,
-      s.places_notSaved,
+      undoing ? s.places_notUndone : s.places_notSaved,
       actionLabel: s.common_retry,
       onAction: retry,
     ),
   );
+}
+
+Future<void> _tryUndo(Future<bool> Function() undo, PlaceVoice voice) async {
+  if (!await undo()) voice.failed(() => _tryUndo(undo, voice), undoing: true);
 }
 
 (String, String) _ayahWords(BuildContext context, AyahIdentifier ayah) =>
@@ -56,7 +60,7 @@ Future<void> putMarker(
       previous == null
           ? s.reader_placed(name, number, surah)
           : s.reader_moved(name, number, surah),
-      () => cubit.restore(slot, previous),
+      () => _tryUndo(() => cubit.restore(slot, previous), voice),
     );
   }
 
@@ -78,7 +82,10 @@ Future<void> clearMarker(
   Future<void> write() async {
     await cubit.clear(slot) == null
         ? voice.failed(write)
-        : voice.done(message, () => cubit.restore(slot, place));
+        : voice.done(
+            message,
+            () => _tryUndo(() => cubit.restore(slot, place), voice),
+          );
   }
 
   return write();
@@ -93,10 +100,9 @@ Future<void> removeSaved(
   final (number, surah) = _ayahWords(context, place.ayah);
   final message = PendingS.of(context).reader_unsaved(number, surah);
   Future<void> write() async {
-    await cubit.remove(place);
-    cubit.state.contains(place.ayah)
-        ? voice.failed(write)
-        : voice.done(message, () => cubit.restore(place));
+    await cubit.remove(place)
+        ? voice.done(message, () => _tryUndo(() => cubit.restore(place), voice))
+        : voice.failed(write);
   }
 
   return write();
@@ -117,7 +123,7 @@ Future<void> toggleSaved(
     final place = await cubit.save(ayah);
     place == null
         ? voice.failed(write)
-        : voice.done(message, () => cubit.remove(place));
+        : voice.done(message, () => _tryUndo(() => cubit.remove(place), voice));
   }
 
   return write();
@@ -128,7 +134,7 @@ Future<void> renameMarker(
   FasilSlot slot,
   String name,
   PlaceVoice voice,
-) async {
+) {
   final cubit = context.read<FasilCubit>();
   final wanted = name.trim() == slot.localized(context) ? '' : name;
   Future<void> write() async {

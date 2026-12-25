@@ -99,9 +99,10 @@ class FasilCubit extends Cubit<FasilState> {
     return done ? place : null;
   }
 
-  Future<void> restore(FasilSlot slot, Place? previous) async {
-    if (!state.loaded) return;
-    previous == null ? await clear(slot) : await _write(slot, previous);
+  Future<bool> restore(FasilSlot slot, Place? previous) async {
+    if (!state.loaded) return false;
+    if (previous != null) return _write(slot, previous);
+    return state.slots[slot] == null || await clear(slot) != null;
   }
 
   Future<bool> rename(FasilSlot slot, String name) async {

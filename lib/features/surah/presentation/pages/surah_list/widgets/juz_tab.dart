@@ -28,6 +28,11 @@ int? _quarterOf(LastRead? last) => last == null
         AyahIdentifier(surah: last.ayah!.surah, ayah: last.ayah!.realAyah),
       );
 
+int? _juzOf(LastRead? last) => switch (_quarterOf(last)) {
+  null => null,
+  final quarter => quarter ~/ quartersPerJuz + 1,
+};
+
 class JuzTab extends StatefulWidget {
   const JuzTab({super.key, required this.active});
 
@@ -39,9 +44,8 @@ class JuzTab extends StatefulWidget {
 
 class _JuzTabState extends State<JuzTab>
     with AutomaticKeepAliveClientMixin, TabScroll {
-  late final int? _reading = _quarterOf(context.read<LastReadCubit>().state);
-  late int? _open = _reading == null ? null : _reading ~/ quartersPerJuz + 1;
-  late final int _anchor = (_open ?? 1) - 1;
+  late int? _reading = _juzOf(context.read<LastReadCubit>().state);
+  late int? _open = _reading;
 
   @override
   bool get wantKeepAlive => true;
@@ -54,30 +58,35 @@ class _JuzTabState extends State<JuzTab>
     super.build(context);
     final last = context.watch<LastReadCubit>().state;
     final reading = _quarterOf(last);
-    return AnchoredList(
-      controller: scroll,
-      count: 30,
-      anchor: _anchor,
-      itemBuilder: (context, i) {
-        final juz = i + 1;
-        final open = _open == juz;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _JuzRow(
-              juz: juz,
-              open: open,
-              onToggle: () => setState(() => _open = open ? null : juz),
-            ),
-            const RowDivider(),
-            EaseSize(
-              child: open
-                  ? _Quarters(juz: juz, reading: reading, last: last)
-                  : const SizedBox(width: double.infinity),
-            ),
-          ],
-        );
-      },
+    return BlocListener<LastReadCubit, LastRead?>(
+      listenWhen: (_, last) => _juzOf(last) != _reading,
+      listener: (_, last) => setState(() => _open = _reading = _juzOf(last)),
+      child: AnchoredList(
+        key: ValueKey('juz-list-$_reading'),
+        controller: scroll,
+        count: 30,
+        anchor: ((_reading ?? 1) - 1).clamp(0, 27),
+        itemBuilder: (context, i) {
+          final juz = i + 1;
+          final open = _open == juz;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _JuzRow(
+                juz: juz,
+                open: open,
+                onToggle: () => setState(() => _open = open ? null : juz),
+              ),
+              const RowDivider(),
+              EaseSize(
+                child: open
+                    ? _Quarters(juz: juz, reading: reading, last: last)
+                    : const SizedBox(width: double.infinity),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

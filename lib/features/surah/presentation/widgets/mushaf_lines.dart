@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/config/theme/paper_colors.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
+import 'package:quran_app/core/helper%20functions/basmala_helpers.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/surah/presentation/utils/ayah_lines.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_grid.dart';
 
@@ -44,7 +45,7 @@ class MushafLines extends StatefulWidget {
     this.ornament,
     this.centered = false,
     this.store,
-  }) : ayah = _firstOf(page),
+  }) : ayah = RangeDraft.pageEnds(page).$1,
        _run = false;
 
   final AyahIdentifier ayah;
@@ -54,14 +55,6 @@ class MushafLines extends StatefulWidget {
   final bool centered;
   final AyahLinesStore? store;
   final bool _run;
-
-  static AyahIdentifier _firstOf(int page) {
-    final first = quran.getPageData(page).first;
-    return AyahIdentifier(
-      surah: first['surah'] as int,
-      ayah: first['start'] as int,
-    );
-  }
 
   @override
   State<MushafLines> createState() => _MushafLinesState();
@@ -73,7 +66,8 @@ class _MushafLinesState extends State<MushafLines> {
   bool _failed = false;
   late String _text = _verse();
 
-  String _verse() => quran.getVerse(widget.ayah.surah, widget.ayah.realAyah);
+  String _verse() =>
+      verseWithoutBasmala(widget.ayah.surah, widget.ayah.realAyah);
 
   AyahLinesStore get _store => widget.store ?? AyahLinesStore.shared;
 

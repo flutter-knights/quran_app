@@ -15,7 +15,7 @@ class MushafLocalDataSource {
 
     final path =
         'assets/mushaf/bounds/page_${pageNumber.toString().padLeft(3, '0')}.json';
-    final raw = await rootBundle.loadString(path);
+    final raw = await rootBundle.loadString(path, cache: false);
     final model = MushafPageModel.fromJson(
       jsonDecode(raw) as Map<String, dynamic>,
     );

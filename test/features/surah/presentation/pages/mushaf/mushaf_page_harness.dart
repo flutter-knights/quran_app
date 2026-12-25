@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -219,6 +221,7 @@ class StubLastReadRepo implements LastReadRepository {
   StubLastReadRepo([this.stored]);
 
   final LastRead? stored;
+  final changes = StreamController<LastRead?>.broadcast();
   LastRead? saved;
 
   @override
@@ -228,7 +231,7 @@ class StubLastReadRepo implements LastReadRepository {
   Future<void> save(LastRead value) async => saved = value;
 
   @override
-  Stream<LastRead?> watch() => const Stream.empty();
+  Stream<LastRead?> watch() => changes.stream;
 }
 
 class BoundsRepo implements MushafRepository {
@@ -304,6 +307,7 @@ Future<MushafHarness> pumpMushafPage(
   bool reduceMotion = true,
   bool settle = true,
   bool placesFail = false,
+  Future<void>? placesWait,
 }) async {
   tester.useScreen(size);
   final copied = <String>[];
@@ -323,7 +327,7 @@ Future<MushafHarness> pumpMushafPage(
     ),
   );
   final speaker = playback ?? FakePlayback();
-  final stock = InMemoryPlacesRepository(places);
+  final stock = InMemoryPlacesRepository(places)..wait = placesWait;
   final h = (
     mushaf: MushafCubit(
       args: args,

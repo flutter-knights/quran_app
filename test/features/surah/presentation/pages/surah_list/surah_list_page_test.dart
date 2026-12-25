@@ -8,6 +8,7 @@ import 'package:quran_app/core/widgets/type/big_name.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
+import 'package:quran_app/features/surah/presentation/widgets/continue_block.dart';
 import 'package:quran_app/features/surah/presentation/widgets/mushaf_lines.dart';
 
 import '../../../../../support/fonts.dart';
@@ -59,6 +60,67 @@ void main() {
       expect(h.pushed.last.$1, AppRouter.mushafPath);
       expect(argsOf(h).page, 294);
       expect(argsOf(h).origin, MushafOrigin.normal);
+    });
+
+    testWidgets('a page without an ayah leads with its first ayah', (
+      tester,
+    ) async {
+      await pumpMushafTab(tester, last: const LastRead(page: 76));
+      expect(tester.widget<BigName>(find.byType(BigName)).name, 'آل عمران');
+      expect(
+        tester.widget<MushafLines>(find.byType(MushafLines)).ayah,
+        id(3, 195),
+      );
+      expect(find.text('صفحة ٧٦'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ContinueBlock),
+          matching: find.text('الجزء ٤'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == FurqanColors.light.sunken,
+          ),
+          matching: key('surah-3'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('near the end the list still fills its room', (tester) async {
+      final h = await pumpMushafTab(
+        tester,
+        last: LastRead(page: 604, ayah: id(114, 1)),
+      );
+      void full() {
+        final view = tester.getRect(find.byType(CustomScrollView));
+        final last = tester.getRect(key('surah-114'));
+        expect(last.bottom, closeTo(view.bottom, 3));
+        expect(key('surah-111').hitTestable(), findsOneWidget);
+      }
+
+      full();
+      await tester.drag(key('surah-114'), const Offset(0, -80));
+      await tester.pumpAndSettle();
+      full();
+      expect(h.reselect.scrollToTop(), isTrue);
+      await tester.pumpAndSettle();
+      expect(key('surah-1').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a row a little before the end opens near the top', (
+      tester,
+    ) async {
+      await pumpMushafTab(
+        tester,
+        last: LastRead(page: 601, ayah: id(105, 1)),
+        size: const Size(360, 640),
+      );
+      final view = tester.getRect(find.byType(CustomScrollView));
+      expect(tester.getTopLeft(key('surah-103')).dy, closeTo(view.top, 3));
     });
 
     testWidgets('a surah opens as a jump', (tester) async {
@@ -154,6 +216,25 @@ void main() {
       expect(argsOf(h).page, 295);
       expect(argsOf(h).focusAyah, id(18, 17));
       expect(argsOf(h).origin, MushafOrigin.jump);
+    });
+
+    testWidgets('follows the reading into the next juz', (tester) async {
+      final h = await pumpMushafTab(tester, last: last);
+      await tap(tester, find.text('الأجزاء'));
+      expect(find.text('الحزب ٣٠'), findsOneWidget);
+      h.repo.changes.add(LastRead(page: 302, ayah: id(18, 80)));
+      await tester.pumpAndSettle();
+      expect(find.text('الحزب ٣٠'), findsNothing);
+      expect(find.text('الحزب ٣١'), findsOneWidget);
+      expect(find.textContaining('موضع القراءة، الكهف ٨٠'), findsOneWidget);
+      expect(key('juz-16').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the last juz has rows above it', (tester) async {
+      await pumpMushafTab(tester, last: LastRead(page: 604, ayah: id(114, 1)));
+      await tap(tester, find.text('الأجزاء'));
+      expect(key('juz-29').hitTestable(), findsOneWidget);
+      expect(find.textContaining('موضع القراءة').hitTestable(), findsOneWidget);
     });
 
     testWidgets('one juz is open at a time and a tap opens its page', (

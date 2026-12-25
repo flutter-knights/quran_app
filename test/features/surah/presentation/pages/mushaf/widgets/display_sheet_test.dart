@@ -117,6 +117,24 @@ void main() {
     await closeReader(tester);
   });
 
+  for (final (locale, percent) in [('ar', '٩٠٪'), ('en', '90%')]) {
+    testWidgets('brightness says $percent in $locale', (tester) async {
+      await open(
+        tester,
+        settings: FakeSettings(pageBrightness: .9),
+        locale: locale,
+      );
+      expect(find.text(percent), findsOneWidget);
+      expect(
+        tester
+            .widget<Slider>(key('reading-brightness-slider'))
+            .semanticFormatterCallback!(.9),
+        percent,
+      );
+      await closeReader(tester);
+    });
+  }
+
   testWidgets('sets the reading mode, the long press and keep awake', (
     tester,
   ) async {

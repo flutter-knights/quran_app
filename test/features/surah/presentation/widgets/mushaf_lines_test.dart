@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:quran_app/core/helper%20functions/basmala_helpers.dart';
 import 'package:quran_app/features/surah/presentation/utils/ayah_lines.dart';
 import 'package:quran_app/features/surah/presentation/widgets/mushaf_lines.dart';
 
@@ -73,6 +74,23 @@ void main() {
     expect(MushafLines.page(page: 294).ayah.surah, 18);
     expect(MushafLines.page(page: 294).ayah.ayah, 5);
     expect(MushafLines.page(page: 604).ayah.surah, 112);
+    for (var page = 1; page <= 604; page++) {
+      final ayah = MushafLines.page(page: page).ayah;
+      expect(ayah.ayah, greaterThan(0), reason: 'page $page');
+      expect(quran.getPageNumber(ayah.surah, ayah.ayah), page);
+    }
+  });
+
+  testWidgets('a first ayah is read without the basmala before it', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    String spoken() => tester.getSemantics(find.byType(MushafLines)).label;
+    await pumpLines(tester, MushafLines(surah: 112, ayah: 1, store: store));
+    expect(spoken(), endsWith('. ${verseWithoutBasmala(112, 1)}'));
+    await pumpLines(tester, MushafLines(surah: 1, ayah: 1, store: store));
+    expect(spoken(), endsWith('. ${quran.getVerse(1, 1)}'));
+    handle.dispose();
   });
 
   testWidgets('the printed lines take the full width and no text scale', (

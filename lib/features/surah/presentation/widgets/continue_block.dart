@@ -132,7 +132,7 @@ class ContinueBlock extends StatelessWidget {
         (SettingsCubit c) => c.state.settingsModel.is24HourFormat,
       );
       return joined(context, [
-        s.mushaf_pageNumber(page),
+        if (last.ayah != null) s.mushaf_pageNumber(page),
         placeWhen(
           at,
           now: DateTime.now(),
@@ -147,6 +147,9 @@ class ContinueBlock extends StatelessWidget {
       ),
       null => MushafIndex.juzOn(last.page),
     };
-    return s.places_pageJuz(page, juz.toLocalized(context));
+    final number = juz.toLocalized(context);
+    return last.ayah == null
+        ? s.head_juz(number)
+        : s.places_pageJuz(page, number);
   }
 }

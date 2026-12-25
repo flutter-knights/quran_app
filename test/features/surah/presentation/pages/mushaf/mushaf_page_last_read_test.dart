@@ -160,6 +160,50 @@ void main() {
     expect(saved!.page, 295);
   });
 
+  group('a place read later in another reader', () {
+    final later = LastRead(
+      page: 312,
+      updatedAt: DateTime.now().add(const Duration(minutes: 1)),
+    );
+
+    Future<LastRead?> after(
+      WidgetTester tester, [
+      Future<void> Function(MushafHarness h)? act,
+    ]) async {
+      final h = await pumpMushafPage(
+        tester,
+        const MushafArgs(page: 100),
+        stored: stored,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      h.repo
+        ..saved = null
+        ..changes.add(later);
+      await tester.pump();
+      await act?.call(h);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await closeReader(tester);
+      return h.repo.saved;
+    }
+
+    testWidgets('stays when this one closes untouched', (tester) async {
+      expect(await after(tester), isNull);
+    });
+
+    testWidgets('gives way to a page turned here', (tester) async {
+      expect((await after(tester, (_) => swipe(tester)))!.page, 101);
+    });
+
+    testWidgets('gives way to an ayah chosen here', (tester) async {
+      final saved = await after(tester, (h) async {
+        h.mushaf.select(id(4, 141));
+        await tester.pumpAndSettle();
+      });
+      expect(saved!.ayah, id(4, 141));
+    });
+  });
+
   testWidgets('going to the background writes at once', (tester) async {
     final h = await pumpMushafPage(tester, const MushafArgs(page: 294));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

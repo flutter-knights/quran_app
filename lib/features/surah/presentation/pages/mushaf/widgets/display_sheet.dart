@@ -118,7 +118,8 @@ class _DisplaySheetState extends State<DisplaySheet> {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final automatic = model.mushafPaper == MushafPaper.automatic;
-    final percent = (model.pageBrightness * 100).round().toLocalized(context);
+    String percent(double v) =>
+        '${(v * 100).round().toLocalized(context)}${context.isArabic ? '٪' : '%'}';
     Widget label(String text) => AppText(text, role: TextRole.label);
     return AppSheet(
       title: s.menu_display,
@@ -178,8 +179,7 @@ class _DisplaySheetState extends State<DisplaySheet> {
                       value: model.pageBrightness,
                       divisions: ((1 - Settings.minPageBrightness) / .05)
                           .round(),
-                      semanticFormatterCallback: (v) =>
-                          '${(v * 100).round().toLocalized(context)}٪',
+                      semanticFormatterCallback: percent,
                       onChangeStart: (_) => setState(() => _dragging = true),
                       onChanged: cubit.updatePageBrightness,
                       onChangeEnd: (_) => setState(() => _dragging = false),
@@ -188,7 +188,7 @@ class _DisplaySheetState extends State<DisplaySheet> {
                 ),
                 ExcludeSemantics(
                   child: AppText(
-                    context.isArabic ? '$percent٪' : '$percent%',
+                    percent(model.pageBrightness),
                     weight: FontWeight.w600,
                     color: c.ink2,
                   ),

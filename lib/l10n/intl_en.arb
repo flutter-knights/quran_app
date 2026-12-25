@@ -1961,5 +1961,6 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "today_updating": "Updating",
-  "qibla_noPermission": "The compass needs the location permission"
+  "qibla_noPermission": "The compass needs the location permission",
+  "places_notUndone": "Could not undo"
 }

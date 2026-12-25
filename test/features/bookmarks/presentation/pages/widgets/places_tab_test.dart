@@ -11,6 +11,7 @@ import 'package:quran_app/core/widgets/line/fasil_flag.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/bookmarks/presentation/pages/bookmarks_page.dart';
+import 'package:quran_app/features/bookmarks/presentation/pages/widgets/rename_field.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
@@ -57,6 +58,7 @@ void main() {
     WidgetTester tester, {
     Iterable<Place>? places,
     bool fail = false,
+    bool use24h = false,
     String locale = 'ar',
     double textScale = 1,
     Size size = const Size(360, 1400),
@@ -66,6 +68,7 @@ void main() {
     last: last,
     places: places ?? [wird, hifz, kursi, kahf],
     placesFail: fail,
+    use24h: use24h,
     locale: locale,
     textScale: textScale,
     size: size,
@@ -187,6 +190,59 @@ void main() {
     await tap(tester, key('place-remove'));
     expect(h.fawasil.state.slots[FasilSlot.wird], wird);
     expect(find.textContaining('تعذّر الحفظ'), findsOneWidget);
+  });
+
+  testWidgets('an undo that cannot be written says so and can be retried', (
+    tester,
+  ) async {
+    final h = await open(tester);
+    Future<void> failUndo(String options) async {
+      await tap(tester, find.byTooltip(options));
+      await tap(tester, key('place-remove'));
+      h.places.failNext = true;
+      await tap(tester, find.text('تراجع'));
+    }
+
+    await failUndo('خيارات الكهف، الآية ١٠');
+    expect(h.saved.state.items, [kursi]);
+    expect(find.text('تعذّر التراجع'), findsOneWidget);
+    await tap(tester, find.text('إعادة المحاولة'));
+    expect(h.saved.state.items, [kahf, kursi]);
+    await failUndo('خيارات فاصل الورد');
+    expect(h.fawasil.state.slots.containsKey(FasilSlot.wird), isFalse);
+    await tap(tester, find.text('إعادة المحاولة'));
+    expect(h.fawasil.state.slots[FasilSlot.wird], wird);
+  });
+
+  testWidgets('the 24-hour clock writes two digits of the hour', (
+    tester,
+  ) async {
+    await open(tester, use24h: true);
+    expect(find.text('صفحة ٢٩٤، اليوم ٠٥:٤٠'), findsOneWidget);
+    expect(find.text('صفحة ٢٩٤، نُقل اليوم عند ٠٥:٤٠'), findsOneWidget);
+  });
+
+  testWidgets('a place without an ayah says its page once', (tester) async {
+    await pumpMushafTab(
+      tester,
+      page: const BookmarksPage(),
+      last: LastRead(page: 294, updatedAt: wird.updatedAt),
+    );
+    expect(find.text('صفحة ٢٩٤'), findsOneWidget);
+    expect(find.text('اليوم ٥:٤٠ ص'), findsOneWidget);
+  });
+
+  testWidgets('the name field lets go of its text when it closes', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, find.byTooltip('خيارات فاصل الورد'));
+    await tap(tester, key('place-rename'));
+    final name = tester
+        .widget<RenameField>(find.byType(RenameField))
+        .controller;
+    await tap(tester, find.text('إلغاء'));
+    expect(() => name.addListener(() {}), throwsFlutterError);
   });
 
   testWidgets('the first run explains by example', (tester) async {

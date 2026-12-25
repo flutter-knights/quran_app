@@ -5,12 +5,16 @@ import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
+import 'package:quran_app/core/helper%20functions/basmala_helpers.dart';
 import 'package:quran_app/core/utils/uthmani_text.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
+import 'package:quran_app/features/quran_playback/presentation/widgets/player_sheet.dart';
+import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
+import 'package:quran_app/features/surah/presentation/widgets/anchored_list.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_head.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_slot.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
@@ -423,7 +427,84 @@ void main() {
     });
   });
 
+  group('listening options', () {
+    testWidgets('stand beside استماع while nothing plays', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      final options = find.byTooltip('خيارات الاستماع');
+      final listen = tester.getRect(key('slot-listen'));
+      expect(tester.getRect(options).right, closeTo(listen.left - 4, 1));
+      await tap(tester, options);
+      expect(find.byType(PlayerSheet), findsOneWidget);
+      await tap(tester, find.text('بدء الاستماع'));
+      expect(h.playback.playRanges, [(id(18, 5), id(18, 110))]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tapAt(middle);
+      await tester.pumpAndSettle();
+      expect(find.text('الفهرس'), findsOneWidget);
+      expect(options, findsNothing);
+      await closeReader(tester);
+    });
+
+    testWidgets('open on the page or ayah shown, not on the last read', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(
+        tester,
+        const MushafArgs(page: 294, origin: MushafOrigin.jump),
+        stored: LastRead(page: 42, ayah: id(2, 255)),
+      );
+      Future<(AyahIdentifier?, AyahIdentifier?)> opened() async {
+        final sheet = tester.widget<PlayerSheet>(find.byType(PlayerSheet));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        return (sheet.from, sheet.to);
+      }
+
+      await tap(tester, key('slot-options'));
+      expect(await opened(), (id(18, 5), id(18, 110)));
+      h.mushaf.select(id(18, 10));
+      await tester.pumpAndSettle();
+      await tester.longPress(key('slot-listen'));
+      await tester.pumpAndSettle();
+      expect(await opened(), (id(18, 10), id(18, 110)));
+      await closeReader(tester);
+    });
+  });
+
   group('the recitation', () {
+    testWidgets('names the reciter in the language of the app', (tester) async {
+      final h = await pumpMushafPage(tester, kahf, locale: 'en');
+      h.playback.recite(id(18, 10));
+      await tester.pumpAndSettle();
+      final reciter = h.playback.state.reciter;
+      expect(reciter.nameIn('en'), isNot(reciter.arabicName));
+      expect(find.text(reciter.nameIn('en')), findsOneWidget);
+      expect(find.text(reciter.arabicName), findsNothing);
+      await closeReader(tester);
+    });
+
+    testWidgets('waits for an ayah the reader was opened on', (tester) async {
+      final h = await pumpMushafPage(
+        tester,
+        MushafArgs.focus(id(18, 12)),
+        playback: FakePlayback(
+          PlaybackState(
+            currentAyah: id(18, 10),
+            requestedAyah: id(18, 10),
+            isPlaying: true,
+          ),
+        ),
+      );
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 294);
+      await tap(tester, key('head-close'));
+      expect(h.mushaf.state.currentPage, 295);
+      expect(h.mushaf.state.followPlayback, isTrue);
+      await closeReader(tester);
+    });
+
     testWidgets('turns the page and keeps the slot', (tester) async {
       final h = await pumpMushafPage(tester, kahf);
       h.playback.recite(id(18, 15));
@@ -655,6 +736,19 @@ void main() {
       await closeReader(tester);
     });
 
+    testWidgets('a first ayah is read without the basmala', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpMushafPage(tester, const MushafArgs(page: 604));
+      for (final surah in [112, 113, 114]) {
+        expect(
+          find.semantics.byLabel('${verseWithoutBasmala(surah, 1)}، الآية ١'),
+          findsOneWidget,
+        );
+      }
+      handle.dispose();
+      await closeReader(tester);
+    });
+
     testWidgets('every ayah is a node that reads itself', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpMushafPage(tester, kahf, places: [savedPlace(id(18, 10))]);
@@ -736,12 +830,98 @@ void main() {
       await closeReader(tester);
     });
 
+    group('landscape shows', () {
+      const wide = Size(780, 360);
+
+      void shown(WidgetTester tester, int page, AyahIdentifier ayah) {
+        final lines = ayahRect(tester, page, ayah);
+        expect(lines.bottom, lessThan(slotTop(tester) + 2));
+        expect(
+          lines.top,
+          greaterThan(tester.getBottomLeft(find.byType(ReaderHead)).dy - 2),
+        );
+      }
+
+      testWidgets('the recited ayah above the player', (tester) async {
+        final h = await pumpMushafPage(tester, kahf, size: wide);
+        h.playback.recite(id(18, 13));
+        await tester.pumpAndSettle();
+        shown(tester, 294, id(18, 13));
+        await closeReader(tester);
+      });
+
+      testWidgets('the end of the mushaf above the player', (tester) async {
+        final h = await pumpMushafPage(
+          tester,
+          const MushafArgs(page: 604),
+          size: wide,
+        );
+        h.playback.recite(id(114, 6));
+        await tester.pumpAndSettle();
+        shown(tester, 604, id(114, 6));
+        await closeReader(tester);
+      });
+
+      testWidgets('the ayah the reader was opened on', (tester) async {
+        final h = await pumpMushafPage(
+          tester,
+          MushafArgs.focus(id(18, 15)),
+          size: wide,
+        );
+        shown(tester, 294, id(18, 15));
+        expect(h.mushaf.state.currentPage, 294);
+        await closeReader(tester);
+      });
+
+      testWidgets('the chosen ayah after the phone is turned', (tester) async {
+        final h = await pumpMushafPage(tester, kahf);
+        h.mushaf.select(id(18, 15));
+        await tester.pumpAndSettle();
+        tester.view.physicalSize = wide;
+        await tester.pumpAndSettle();
+        shown(tester, 294, id(18, 15));
+        await closeReader(tester);
+      });
+
+      testWidgets('the recited ayah on the way back to it', (tester) async {
+        final h = await pumpMushafPage(tester, kahf, size: wide);
+        h.playback.recite(id(18, 15));
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView), const Offset(0, -1600));
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.followPlayback, isFalse);
+        await tap(tester, key('slot-follow'));
+        expect(h.mushaf.state.currentPage, 294);
+        shown(tester, 294, id(18, 15));
+        await closeReader(tester);
+      });
+    });
+
     testWidgets('a tablet keeps the index beside the page', (tester) async {
       final h = await pumpMushafPage(tester, kahf, size: const Size(800, 1200));
       expect(key('mushaf-line'), findsOneWidget);
       await tap(tester, key('index-surah-19'));
       expect(h.mushaf.state.currentPage, 305);
       expect(h.mushaf.state.jumpFrom, 294);
+      await closeReader(tester);
+    });
+
+    testWidgets('the index of a tablet has no gap at the end', (tester) async {
+      await pumpMushafPage(
+        tester,
+        const MushafArgs(page: 604),
+        size: const Size(800, 1200),
+      );
+      final list = find.byType(AnchoredList);
+      expect(
+        tester.getRect(key('index-surah-114')).bottom,
+        closeTo(tester.getRect(list).bottom, 3),
+      );
+      await tap(tester, find.text('الأجزاء'));
+      expect(
+        tester.getRect(key('index-juz-30')).bottom,
+        closeTo(tester.getRect(list).bottom, 3),
+      );
       await closeReader(tester);
     });
 

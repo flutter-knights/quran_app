@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
+import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
+import 'package:quran_app/core/widgets/line/fasil_flag.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
@@ -134,6 +139,8 @@ void main() {
     await tester.tap(key('head-marker'));
     await tester.pumpAndSettle();
     expect(solid(tester), isEmpty);
+    expect(find.text('غير موضوع'), findsNothing);
+    expect(find.text('بلا موضع في المصحف'), findsNothing);
     for (final put in tester.widgetList<AppButton>(
       find.byWidgetPredicate((w) => '${w.key}'.contains('marker-put')),
     )) {
@@ -155,6 +162,104 @@ void main() {
     await tester.tap(find.byTooltip('رجوع').last);
     await tester.pumpAndSettle();
     expect(find.text('وضع فاصل عند الكهف ١٠'), findsOneWidget);
+    await closeReader(tester);
+  });
+
+  testWidgets('while the markers load it does not call them missing', (
+    tester,
+  ) async {
+    final waiting = Completer<void>();
+    await pumpMushafPage(
+      tester,
+      const MushafArgs(page: 294),
+      places: [near],
+      placesWait: waiting.future,
+    );
+    await tester.tap(key('head-marker'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(AppSkeleton), findsNWidgets(3));
+    expect(find.text('غير موضوع'), findsNothing);
+    waiting.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSkeleton), findsNothing);
+    expect(find.text('الكهف ١'), findsOneWidget);
+    await closeReader(tester);
+  });
+
+  testWidgets('back returns from كل أماكني, from a menu and from a name', (
+    tester,
+  ) async {
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    final h = await open(tester, places: [near, far], at: id(18, 10));
+    await tester.tap(key('marker-all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('خيارات فاصل الورد'));
+    await tester.pumpAndSettle();
+    expect(key('place-rename'), findsOneWidget);
+    await back();
+    expect(find.text('أماكني'), findsOneWidget);
+    await tester.tap(find.byTooltip('خيارات فاصل الورد'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('place-rename'));
+    await tester.pumpAndSettle();
+    await back();
+    expect(find.text('أماكني'), findsOneWidget);
+    await back();
+    expect(find.text('وضع فاصل عند الكهف ١٠'), findsOneWidget);
+    await back();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(h.mushaf.state.selectedAyah, id(18, 10));
+    await closeReader(tester);
+  });
+
+  testWidgets('إغلاق closes the sheet from any of its parts', (tester) async {
+    await open(tester, places: [near, far], at: id(18, 10));
+    await tester.tap(key('marker-all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('خيارات فاصل الورد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    await closeReader(tester);
+  });
+
+  testWidgets('a flag shows its whole name and says the whole of a long one', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(
+      tester,
+      places: [
+        fasilPlace(
+          FasilSlot.wird,
+          id(18, 1),
+          name: 'Reading with the family',
+          at: DateTime.now(),
+        ),
+      ],
+      locale: 'en',
+    );
+    for (final name in ['Memorisation', 'Reading with…']) {
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.byType(FasilFlag), matching: find.text(name)),
+      );
+      expect(
+        text.size.width,
+        greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity) - .01),
+        reason: name,
+      );
+    }
+    expect(
+      find.semantics.byLabel(RegExp('^Reading with the family marker, ')),
+      findsOneWidget,
+    );
+    handle.dispose();
     await closeReader(tester);
   });
 

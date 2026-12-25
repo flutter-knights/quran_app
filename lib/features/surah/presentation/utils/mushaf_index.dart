@@ -1,5 +1,6 @@
 import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/quran_playback/domain/services/quran_meta_service.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
 
@@ -30,7 +31,7 @@ abstract final class MushafIndex {
   static int juzOf(AyahIdentifier ayah) =>
       quarterOf(ayah) ~/ quartersPerJuz + 1;
 
-  static int surahOn(int page) => quran.getPageData(page).last['surah'] as int;
+  static int surahOn(int page) => RangeDraft.pageEnds(page).$1.surah;
 
   static int juzOn(int page) => juzPages.lastIndexWhere((p) => p <= page) + 1;
 }

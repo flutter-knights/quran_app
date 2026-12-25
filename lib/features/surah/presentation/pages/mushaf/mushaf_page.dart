@@ -119,6 +119,12 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _settings = context.read();
     _tafsir = context.read();
     _controls = ValueNotifier(_playback.state.nowPlaying == null);
+    final opened = _mushaf.state;
+    if (opened.selectedAyah != null &&
+        !opened.followPlayback &&
+        _mushaf.playingPage == opened.currentPage) {
+      _resumeOn = opened.currentPage;
+    }
     if (_settings.state.settingsModel.keepScreenOn) {
       widget.screenWake.hold(this, on: true);
     }
@@ -127,6 +133,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     cache.maximumSizeBytes = math.max(_memoryBefore, _artMemory);
     _saver = LastReadSaver(
       readCurrent: _currentPlace,
+      readStored: () => _lastRead.state,
       persist: (v) => _lastRead.save(v).catchError((_) {}),
       guarded:
           widget.args.origin == MushafOrigin.jump && _lastRead.state != null,
@@ -238,6 +245,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       _retire(_list);
       _list = ScrollController(initialScrollOffset: _offsetOf(page))
         ..addListener(_onScroll);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
     } else if (mode == MushafReadingMode.page && changed) {
       _retire(_pages);
       _pages = PageController(initialPage: page - 1);
@@ -290,11 +298,13 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   void _guided(int page, {bool animate = false}) {
     final turn = _turns.begin(page);
-    _moveTo(page, animate: animate).whenComplete(
-      () =>
-          WidgetsBinding.instance.addPostFrameCallback((_) => _turns.end(turn)),
-    );
+    _moveTo(page, animate: animate).whenComplete(() => _land(turn));
   }
+
+  void _land(int turn) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    _turns.end(turn);
+    _reveal();
+  });
 
   void _turnTo(int page) {
     if (page >= 1 && page <= 604) _moveTo(page, animate: true);
@@ -306,7 +316,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final turn = _turns.begin(page);
     _mushaf.jumpTo(page, focus: focus);
     _moveTo(page, animate: false);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _turns.end(turn));
+    _land(turn);
   }
 
   void _onFollow(MushafState state) {
@@ -327,7 +337,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       _resumeOn = null;
       return;
     }
-    if (selected.ayah == 0) _tafsirOpen.value = false;
+    _saver.touch();
+    if (selected.ayah == 0) {
+      _tafsirOpen.value = false;
+      _tafsir.cancel();
+    }
     if (_tafsirOpen.value) _tafsir.load(selected);
     if (state.playingAyah == null) return;
     if (selected != state.playingAyah) {
@@ -393,10 +407,12 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   int _extraLines(ReaderFrame frame) =>
       frame.linesUnder(_slotHeight.value - readerSlotHeight);
 
+  double _slotCover(BuildContext context) => _isLow(context)
+      ? _slotHeight.value + MediaQuery.paddingOf(context).bottom
+      : _slotHeight.value - readerSlotHeight;
+
   double _panelHeight(BuildContext context, ReaderFrame frame) {
-    final slot = _isLow(context)
-        ? _slotHeight.value + MediaQuery.paddingOf(context).bottom
-        : _slotHeight.value - readerSlotHeight;
+    final slot = _slotCover(context);
     if (_mode == MushafReadingMode.page) {
       return frame.coverOf(tafsirLines + _extraLines(frame)) - slot;
     }
@@ -407,15 +423,9 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     return room - math.max(1, lines) * frame.pitch;
   }
 
-  double _cover(BuildContext context, ReaderFrame frame) {
-    final open = _tafsirOpen.value;
-    final slot = _isLow(context)
-        ? (_controls.value || _mushaf.state.selectedAyah != null
-              ? _slotHeight.value + MediaQuery.paddingOf(context).bottom
-              : 0.0)
-        : _slotHeight.value - readerSlotHeight;
-    return slot + (open ? _panelHeight(context, frame) : 0);
-  }
+  double _cover(BuildContext context, ReaderFrame frame) =>
+      _slotCover(context) +
+      (_tafsirOpen.value ? _panelHeight(context, frame) : 0);
 
   void _onSlotHeight(double height) {
     if (!mounted || _slotHeight.value == height) return;
@@ -437,27 +447,34 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (mounted) _notice.value = null;
   }
 
-  void _sayUndo(String message, VoidCallback onUndo) => _say(
-    SlotNotice(
-      message,
-      actionLabel: PendingS.of(context).common_undo,
-      onAction: () {
-        _hush();
-        onUndo();
-      },
-    ),
-  );
+  void _sayUndo(String message, VoidCallback onUndo) {
+    if (!mounted) return;
+    _say(
+      SlotNotice(
+        message,
+        actionLabel: PendingS.of(context).common_undo,
+        onAction: () {
+          _hush();
+          onUndo();
+        },
+      ),
+    );
+  }
 
-  void _sayFailed(VoidCallback onRetry) => _say(
-    SlotNotice(
-      PendingS.of(context).reader_writeFailed,
-      actionLabel: PendingS.of(context).common_retry,
-      onAction: () {
-        _hush();
-        onRetry();
-      },
-    ),
-  );
+  void _sayFailed(VoidCallback onRetry, {bool undoing = false}) {
+    if (!mounted) return;
+    final s = PendingS.of(context);
+    _say(
+      SlotNotice(
+        undoing ? s.places_notUndone : s.reader_writeFailed,
+        actionLabel: s.common_retry,
+        onAction: () {
+          _hush();
+          onRetry();
+        },
+      ),
+    );
+  }
 
   void _back() {
     if (_picking.value != null) {
@@ -530,10 +547,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     final turn = _turns.begin(page);
     _mushaf.stepTo(to, page: page);
     _moveTo(page, animate: false);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _turns.end(turn);
-      _reveal();
-    });
+    _land(turn);
   }
 
   void _play(AyahIdentifier start, AyahIdentifier end) {
@@ -546,14 +560,18 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _playback.playRange(start: start, end: end);
   }
 
-  void _listen() {
+  ({AyahIdentifier start, AyahIdentifier end})? get _range {
     final state = _mushaf.state;
-    final range = listenRange(
+    return listenRange(
       selected:
           state.selectedAyah ??
           sl<QuranPageService>().getFirstAyahOfPage(state.currentPage),
       ayahs: state.pageAyahs,
     );
+  }
+
+  void _listen() {
+    final range = _range;
     if (range != null) _play(range.start, range.end);
   }
 
@@ -577,13 +595,16 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     next == null ? _mushaf.resumeFollow() : _mushaf.followFrom(next);
   }
 
-  void _openPlayer({RangeDraft? draft}) => showPlayerSheet(
-    _inner,
-    onNewPlay: _followNew,
-    from: draft?.start,
-    to: draft?.end,
-    onChooseOnPage: _beginPick,
-  );
+  void _openPlayer({RangeDraft? draft}) {
+    final range = _playback.state.nowPlaying == null ? _range : null;
+    showPlayerSheet(
+      _inner,
+      onNewPlay: _followNew,
+      from: draft?.start ?? range?.start,
+      to: draft?.end ?? range?.end,
+      onChooseOnPage: _beginPick,
+    );
+  }
 
   void _beginPick(RangeDraft draft) {
     _wasFollowing = _mushaf.state.followPlayback;
@@ -883,22 +904,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                 )
               : ClipRect(
                   child: ListenableBuilder(
-                    listenable: Listenable.merge([
-                      _tafsirOpen,
-                      _slotHeight,
-                      _controls,
-                    ]),
+                    listenable: Listenable.merge([_tafsirOpen, _slotHeight]),
                     builder: (context, _) => ListView.builder(
                       key: ValueKey(('reader-list', frame.page.height)),
                       controller: _list,
-                      padding: EdgeInsets.only(
-                        bottom: math.max(
-                          _cover(context, frame),
-                          _isLow(context)
-                              ? MediaQuery.paddingOf(context).bottom
-                              : 0,
-                        ),
-                      ),
+                      padding: EdgeInsets.only(bottom: _cover(context, frame)),
                       itemCount: 604,
                       itemExtent: _extentOf(frame),
                       itemBuilder: (_, i) => Align(

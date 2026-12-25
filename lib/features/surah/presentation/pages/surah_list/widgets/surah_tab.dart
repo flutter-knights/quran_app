@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -132,7 +134,8 @@ class _SurahTabState extends State<SurahTab>
             key: ValueKey('surahs-$current'),
             controller: scroll,
             count: items.length,
-            anchor: (at - 2).clamp(0, items.length - 1),
+            anchor: math.max(0, at - 2),
+            fills: true,
             itemBuilder: (context, i) => switch (items[i]) {
               (juz: final juz?, surah: _) => _JuzHeading(juz),
               (juz: _, surah: final surah?) => _SurahRow(

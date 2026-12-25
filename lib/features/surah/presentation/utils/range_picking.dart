@@ -22,9 +22,10 @@ class RangePicking extends ValueNotifier<RangePick?> {
   void _move(AyahIdentifier ayah, RangeDraft Function(RangeDraft) move) {
     final draft = value?.draft;
     if (draft == null) return;
+    final real = AyahIdentifier(surah: ayah.surah, ayah: ayah.realAyah);
     final outside = !draft.crossesSurahs && ayah.surah != draft.start.surah;
     value = (
-      draft: outside || draft.crossesSurahs ? draft.touch(ayah) : move(draft),
+      draft: outside || draft.crossesSurahs ? draft.touch(real) : move(draft),
       outside: outside,
     );
   }

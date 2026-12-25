@@ -77,7 +77,11 @@ class _PlacesSheetState extends State<PlacesSheet> {
     final s = PendingS.of(context);
     return (
       done: (message, undo) => _say(message, s.common_undo, undo),
-      failed: (retry) => _say(s.places_notSaved, s.common_retry, retry),
+      failed: (retry, {undoing = false}) => _say(
+        undoing ? s.places_notUndone : s.places_notSaved,
+        s.common_retry,
+        retry,
+      ),
     );
   }
 
@@ -142,10 +146,11 @@ class _PlacesSheetState extends State<PlacesSheet> {
           )
         : (s.menu_places, _places(context));
     final inner = menu != null || renaming != null;
-    return AppSheet(
+    final onBack = inner ? _list : widget.onBack;
+    final sheet = AppSheet(
       title: title,
       scrolls: inner,
-      onBack: inner ? _list : widget.onBack,
+      onBack: onBack,
       footer: notice == null
           ? null
           : Semantics(
@@ -167,6 +172,13 @@ class _PlacesSheetState extends State<PlacesSheet> {
               ),
             ),
       child: body,
+    );
+    return BackButtonListener(
+      onBackButtonPressed: () async {
+        onBack?.call();
+        return onBack != null;
+      },
+      child: sheet,
     );
   }
 

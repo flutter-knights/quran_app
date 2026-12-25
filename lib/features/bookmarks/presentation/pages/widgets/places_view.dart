@@ -19,6 +19,7 @@ import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_state.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
+import 'package:quran_app/features/bookmarks/presentation/pages/widgets/marker_name_flag.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/enum_localization.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/fasil_colors.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
@@ -209,21 +210,7 @@ class _MarkerRow extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 64),
                 child: Row(
                   children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 100),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        widthFactor: 1,
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 10),
-                          child: FasilFlag(
-                            name: flagName(name),
-                            color: slot.color(c),
-                            onColor: slot.onColor(c),
-                          ),
-                        ),
-                      ),
-                    ),
+                    MarkerNameFlag(slot: slot, name: name),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),

@@ -16,6 +16,8 @@ import 'package:quran_app/features/quran_playback/domain/entities/playback_failu
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
+import 'package:quran_app/features/quran_playback/presentation/utils/playback_labels.dart'
+    show reciterName;
 import 'package:quran_app/features/surah/presentation/utils/range_picking.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_frame.dart';
 import 'package:quran_app/features/surah/presentation/utils/slot_role.dart';
@@ -222,6 +224,7 @@ class ReaderSlot extends StatelessWidget {
           label: s.foot_listen,
           onListen: actions.onListen,
           onOptions: actions.onPlayer,
+          showsOptions: true,
         ),
         acts: [
           _Act(AppIcons.list, s.reader_index, onTap: actions.onIndex),
@@ -581,12 +584,14 @@ class _Lead extends StatelessWidget {
     this.semanticsLabel,
     required this.onListen,
     required this.onOptions,
+    this.showsOptions = false,
   });
 
   final String label;
   final String? semanticsLabel;
   final VoidCallback? onListen;
   final VoidCallback onOptions;
+  final bool showsOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -595,7 +600,7 @@ class _Lead extends StatelessWidget {
     );
     if (active) return const _PlayCircle();
     final s = PendingS.of(context);
-    return Semantics(
+    final listen = Semantics(
       customSemanticsActions: {
         CustomSemanticsAction(label: s.reader_options): onOptions,
       },
@@ -613,6 +618,20 @@ class _Lead extends StatelessWidget {
           onPressed: onListen,
         ),
       ),
+    );
+    if (!showsOptions) return listen;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        context.largeText ? Expanded(child: listen) : listen,
+        AppIconButton(
+          AppIcons.listen,
+          key: const ValueKey('slot-options'),
+          label: s.reader_options,
+          onPressed: onOptions,
+        ),
+      ],
     );
   }
 }
@@ -855,7 +874,7 @@ class _Listen extends StatelessWidget {
                 : state.error!
           : loading
           ? s.reader_audioLoading
-          : state.reciter.arabicName,
+          : reciterName(context, state.reciter),
       live: failed || loading,
       onTap: actions.onPlayer,
     );

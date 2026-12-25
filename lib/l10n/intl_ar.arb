@@ -1960,5 +1960,6 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "today_updating": "جارٍ التحديث",
-  "qibla_noPermission": "البوصلة تحتاج إلى إذن الموقع"
+  "qibla_noPermission": "البوصلة تحتاج إلى إذن الموقع",
+  "places_notUndone": "تعذّر التراجع"
 }

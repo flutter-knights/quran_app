@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/config/theme/paper_colors.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/service_locator.dart';
+import 'package:quran_app/core/helper%20functions/basmala_helpers.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
@@ -562,7 +562,7 @@ class _AyahNodes extends StatelessWidget {
                 selected: bound.ayah == selected ? true : null,
                 sortKey: OrdinalSortKey(i.toDouble()),
                 label: joined(context, [
-                  quran.getVerse(bound.ayah.surah, bound.ayah.ayah),
+                  verseWithoutBasmala(bound.ayah.surah, bound.ayah.ayah),
                   s.reader_ayah(bound.ayah.ayah.toLocalized(context)),
                   if (bound.ayah == playing) s.reader_nowRecited,
                   if (saved.any((p) => p.ayah == bound.ayah)) s.leaf_saved,

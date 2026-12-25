@@ -13,34 +13,54 @@ Future<String?> showRenameDialog(
   BuildContext context, {
   required FasilSlot slot,
   required String name,
-}) {
-  final controller = TextEditingController(text: name);
-  return showDialog<String>(
-    context: context,
-    builder: (context) {
-      final s = PendingS.of(context);
-      return AppDialog(
-        title: s.places_renameNamed(slot.localized(context)),
-        content: RenameField(
-          controller: controller,
-          slot: slot,
-          onDone: (name) => Navigator.pop(context, name),
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _RenameDialog(slot: slot, name: name),
+);
+
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.slot, required this.name});
+
+  final FasilSlot slot;
+  final String name;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _name = TextEditingController(text: widget.name);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    return AppDialog(
+      title: s.places_renameNamed(widget.slot.localized(context)),
+      content: RenameField(
+        controller: _name,
+        slot: widget.slot,
+        onDone: (name) => Navigator.pop(context, name),
+      ),
+      actions: [
+        AppButton(
+          s.common_cancel,
+          kind: AppButtonKind.tonal,
+          onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          AppButton(
-            s.common_cancel,
-            kind: AppButtonKind.tonal,
-            onPressed: () => Navigator.pop(context),
-          ),
-          AppButton(
-            s.places_apply,
-            key: const ValueKey('rename-apply'),
-            onPressed: () => Navigator.pop(context, controller.text),
-          ),
-        ],
-      );
-    },
-  );
+        AppButton(
+          s.places_apply,
+          key: const ValueKey('rename-apply'),
+          onPressed: () => Navigator.pop(context, _name.text),
+        ),
+      ],
+    );
+  }
 }
 
 class RenameField extends StatelessWidget {

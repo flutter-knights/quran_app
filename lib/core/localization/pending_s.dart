@@ -1978,4 +1978,5 @@ class PendingS {
   String get qibla_noPermission => _ar
       ? 'البوصلة تحتاج إلى إذن الموقع'
       : 'The compass needs the location permission';
+  String get places_notUndone => _ar ? 'تعذّر التراجع' : 'Could not undo';
 }

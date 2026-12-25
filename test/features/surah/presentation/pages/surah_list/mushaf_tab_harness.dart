@@ -48,6 +48,7 @@ typedef TabHarness = ({
   SavedAyatCubit saved,
   FlakySurahs surahs,
   TabReselect reselect,
+  StubLastReadRepo repo,
   List<(String, Object?)> pushed,
 });
 
@@ -60,6 +61,7 @@ Future<TabHarness> pumpMushafTab(
   FlakySurahs? surahs,
   FakePlayback? playback,
   bool placesFail = false,
+  bool use24h = false,
   String locale = 'ar',
   AppLook look = AppLook.light,
   double textScale = 1,
@@ -74,10 +76,11 @@ Future<TabHarness> pumpMushafTab(
     saved: savedCubitOver(stock),
     surahs: surahs ?? FlakySurahs(),
     reselect: TabReselect(),
+    repo: StubLastReadRepo(last),
     pushed: <(String, Object?)>[],
   );
-  final settings = FakeSettings(use24h: false);
-  final lastRead = LastReadCubit(repository: StubLastReadRepo(last));
+  final settings = FakeSettings(use24h: use24h);
+  final lastRead = LastReadCubit(repository: h.repo);
   final list = SurahCubit(GetSurahList(h.surahs))..fetchSurahs();
   await tester.pump();
   for (final cubit in <BlocBase<Object?>>[

@@ -90,6 +90,15 @@ void main() {
         ),
         'أمس ٢١:٤٠',
       );
+      expect(
+        placeWhen(
+          DateTime(2026, 11, 21, 5, 39),
+          now: now,
+          localeCode: 'ar',
+          use24h: true,
+        ),
+        'اليوم ٠٥:٣٩',
+      );
     });
   });
 
@@ -111,6 +120,10 @@ void main() {
       const ayah = AyahIdentifier(surah: 3, ayah: 6);
       expect(ayahTitle(context, ayah), title);
       expect(ayahPlace(context, ayah), place);
+      expect(
+        ayahPlace(context, const AyahIdentifier(surah: 3, ayah: 0)),
+        ayahPlace(context, const AyahIdentifier(surah: 3, ayah: 1)),
+      );
       expect(markerName(context, const FasilState(), FasilSlot.hifz), name);
       expect(
         markerName(

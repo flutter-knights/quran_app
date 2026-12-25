@@ -38,6 +38,15 @@ void main() {
     expect(picking.value!.outside, isFalse);
   });
 
+  test('a surah title touched in a passage over two surahs is its first '
+      'ayah', () {
+    picking
+      ..begin(RangeDraft(start: id(112, 1), end: id(114, 6)))
+      ..touch(id(113, 0));
+    expect(picking.value!.draft.start, id(113, 1));
+    expect(picking.value!.draft.end, id(113, 1));
+  });
+
   test('nothing moves after the end', () {
     picking
       ..end()

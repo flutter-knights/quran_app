@@ -22,7 +22,10 @@ class MushafCubit extends Cubit<MushafState> {
     _notifier.addListener(_onPlayingAyahChanged);
     _onPlayingAyahChanged();
     final page = playingPage;
-    if (page != null && page != state.currentPage) {
+    final selected = state.selectedAyah;
+    if (page != null &&
+        (page != state.currentPage ||
+            selected != null && selected != state.playingAyah)) {
       emit(state.copyWith(followPlayback: false));
     }
     _loadPageAyahs(args.page);

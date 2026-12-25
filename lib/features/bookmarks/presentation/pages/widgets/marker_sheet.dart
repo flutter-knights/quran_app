@@ -5,15 +5,15 @@ import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
+import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
 import 'package:quran_app/core/widgets/feedback/notice.dart';
 import 'package:quran_app/core/widgets/layout/app_sheet.dart';
-import 'package:quran_app/core/widgets/line/fasil_flag.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
+import 'package:quran_app/features/bookmarks/presentation/pages/widgets/marker_name_flag.dart';
 import 'package:quran_app/features/bookmarks/presentation/pages/widgets/places_sheet.dart';
-import 'package:quran_app/features/bookmarks/presentation/utils/fasil_colors.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/marker_rules.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
@@ -138,6 +138,7 @@ class _MarkerSheetState extends State<MarkerSheet> {
               at: at,
               suggested: slot == suggested,
               loaded: state.loaded,
+              failed: state.loadFailed,
               now: widget.now,
               onChoose: _choose,
             ),
@@ -165,6 +166,7 @@ class _MarkerRow extends StatelessWidget {
     required this.at,
     required this.suggested,
     required this.loaded,
+    required this.failed,
     required this.now,
     required this.onChoose,
   });
@@ -175,6 +177,7 @@ class _MarkerRow extends StatelessWidget {
   final AyahIdentifier? at;
   final bool suggested;
   final bool loaded;
+  final bool failed;
   final DateTime Function() now;
   final ValueChanged<MarkerChoice> onChoose;
 
@@ -251,26 +254,34 @@ class _MarkerRow extends StatelessWidget {
           'move',
         ),
     ];
-    final words = MergeSemantics(
+    final words = Semantics(
+      container: true,
+      label: joined(context, [
+        s.reader_marker(name),
+        if (loaded) ...[title, caption] else if (!failed) s.common_loading,
+      ]),
+      excludeSemantics: true,
       child: Row(
         children: [
-          Container(
-            width: 96,
-            alignment: AlignmentDirectional.centerStart,
-            child: FasilFlag(
-              name: flagName(name),
-              color: slot.color(c),
-              onColor: slot.onColor(c),
-            ),
-          ),
+          MarkerNameFlag(slot: slot, name: name),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(title, role: TextRole.label),
-                AppText(caption, role: TextRole.caption, color: c.ink2),
-              ],
-            ),
+            child: loaded
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppText(title, role: TextRole.label),
+                      AppText(caption, role: TextRole.caption, color: c.ink2),
+                    ],
+                  )
+                : failed
+                ? const SizedBox.shrink()
+                : const AppSkeleton(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [Bone.text(width: 96), Bone.text(width: 128)],
+                    ),
+                  ),
           ),
         ],
       ),
