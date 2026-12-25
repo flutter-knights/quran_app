@@ -664,6 +664,10 @@ void main() {
       await tester.tap(find.text('سورة وآية'));
       await settle(tester);
       expect(find.byType(PlacePad), findsOneWidget);
+      expect(tester.getRect(find.text('فتح')).bottom, lessThan(360));
+      await tester.tap(find.text('فتح'));
+      await settle(tester);
+      expect(reader(h).focusAyah, const AyahIdentifier(surah: 1, ayah: 1));
       expect(tester.takeException(), isNull);
     });
   }

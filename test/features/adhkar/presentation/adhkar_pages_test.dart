@@ -7,7 +7,6 @@ import 'package:quran_app/features/adhkar/presentation/pages/adhkar_category_pag
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_favourites_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_hub_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_reading_page.dart';
-import 'package:quran_app/features/adhkar/presentation/pages/adhkar_search_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/widgets/dhikr_tile.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/widgets/set_name.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
@@ -240,7 +239,6 @@ void main() {
       AdhkarHubPage(),
       AdhkarCategoryPage(id: AdhkarCategoryId.travel),
       AdhkarFavouritesPage(),
-      AdhkarSearchPage(),
       AdhkarReadingPage(args: AdhkarReadingArgs(ids: [], index: 0)),
     ]) {
       final harness = AdhkarHarness();
@@ -362,34 +360,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.prefs.state.favourites, before);
       expect(find.byType(DhikrTile), findsNWidgets(3));
-    });
-  });
-
-  group('search', () {
-    testWidgets('lists hits with their category and says how many', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      final harness = AdhkarHarness();
-      await harness.pump(tester, const AdhkarSearchPage());
-      await tester.enterText(find.byType(TextField), 'سيد الاستغفار');
-      await tester.pump();
-      expect(find.text('أذكار الصباح'), findsOneWidget);
-      expect(find.text('أذكار المساء'), findsOneWidget);
-      expect(find.semantics.byLabel('نتيجتان'), findsNothing);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.semantics.byLabel('نتيجتان'), findsOne);
-      await tester.tap(find.byType(DhikrTile).first);
-      await tester.pumpAndSettle();
-      expect(harness.pushed.single.path, AppRouter.adhkarReadingPath);
-      handle.dispose();
-    });
-
-    testWidgets('says when nothing matches', (tester) async {
-      await AdhkarHarness().pump(tester, const AdhkarSearchPage());
-      await tester.enterText(find.byType(TextField), 'ظظظ');
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('لا نتائج لهذا البحث'), findsOneWidget);
     });
   });
 

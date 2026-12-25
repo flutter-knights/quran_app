@@ -4,12 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:go_transitions/go_transitions.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/app_shell.dart';
+import 'package:quran_app/core/di/service_locator.dart' show sl;
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_category_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_favourites_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_hub_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_reading_page.dart';
-import 'package:quran_app/features/adhkar/presentation/pages/adhkar_search_page.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_session_page.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
 import 'package:quran_app/features/ahadith/presentation/pages/ahadith_list_page.dart';
@@ -20,8 +20,6 @@ import 'package:quran_app/features/ahadith/presentation/pages/saved_hadith_page.
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
 import 'package:quran_app/features/bookmarks/presentation/pages/bookmarks_page.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
-import 'package:quran_app/features/qibla/presentation/cubit/qibla_cubit.dart';
-import 'package:quran_app/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_calendar_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/city/city_page.dart';
 import 'package:quran_app/features/home/presentation/pages/times/month_page.dart';
@@ -33,23 +31,28 @@ import 'package:quran_app/features/notifications/presentation/pages/alerts_page.
 import 'package:quran_app/features/notifications/presentation/pages/prayer_strip_page.dart';
 import 'package:quran_app/features/notifications/presentation/pages/test_adhan_page.dart';
 import 'package:quran_app/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:quran_app/features/qibla/presentation/cubit/qibla_cubit.dart';
+import 'package:quran_app/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:quran_app/features/quran_playback/presentation/pages/recitations/recitations_page.dart';
 import 'package:quran_app/features/quran_playback/presentation/pages/reciters/reciters_page.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/with_mini_player.dart';
+import 'package:quran_app/features/search/presentation/pages/matching_ayat_page.dart';
+import 'package:quran_app/features/search/presentation/pages/matching_hadith_page.dart';
+import 'package:quran_app/features/search/presentation/pages/search_page.dart';
+import 'package:quran_app/features/search/presentation/utils/search_routes.dart';
+import 'package:quran_app/features/search/presentation/widgets/search_scope.dart';
 import 'package:quran_app/features/settings/presentation/cubit/storage_cubit.dart';
 import 'package:quran_app/features/settings/presentation/pages/about_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/appearance_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/method_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/settings_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/storage_page.dart';
-import 'package:quran_app/features/surah/presentation/cubit/surah/surah_cubit.dart';
 import 'package:quran_app/features/surah/presentation/cubit/mushaf/mushaf_cubit.dart';
-import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
-import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
+import 'package:quran_app/features/surah/presentation/cubit/surah/surah_cubit.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/mushaf_page.dart';
 import 'package:quran_app/features/surah/presentation/pages/surah_list/surah_list_page.dart';
-
-import '../../core/di/dependency_injection.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
+import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
 
 GoRouter createRouter({required String initialLocation}) => GoRouter(
   initialLocation: initialLocation,
@@ -279,7 +282,32 @@ GoRouter createRouter({required String initialLocation}) => GoRouter(
     ),
     GoRoute(
       path: AppRouter.adhkarSearchPath,
-      pageBuilder: _dockedPage((context, state) => const AdhkarSearchPage()),
+      pageBuilder: _fadePage(
+        builder: (context, state) =>
+            SearchScope(child: SearchPage.from(state.extra, adhkarFirst: true)),
+      ),
+    ),
+    GoRoute(
+      path: AppRouter.searchPath,
+      pageBuilder: _fadePage(
+        builder: (context, state) =>
+            SearchScope(child: SearchPage.from(state.extra)),
+      ),
+    ),
+    GoRoute(
+      path: AppRouter.searchAyatPath,
+      pageBuilder: _dockedPage(
+        (context, state) =>
+            MatchingAyatPage(args: state.extra as MatchingAyatArgs),
+      ),
+    ),
+    GoRoute(
+      path: AppRouter.searchHadithPath,
+      pageBuilder: _dockedPage(
+        (context, state) => SearchScope(
+          child: MatchingHadithPage(args: state.extra as MatchingHadithArgs),
+        ),
+      ),
     ),
   ],
 );

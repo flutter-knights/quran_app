@@ -10,6 +10,7 @@ class AppIconButton extends StatelessWidget {
     required this.onPressed,
     this.selected,
     this.tonal = false,
+    this.filled = false,
     this.color,
     this.size,
   }) : _play = 0;
@@ -22,6 +23,7 @@ class AppIconButton extends StatelessWidget {
     bool large = false,
   }) : selected = null,
        tonal = false,
+       filled = true,
        color = null,
        size = null,
        _play = large ? 76 : 52;
@@ -31,6 +33,7 @@ class AppIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool? selected;
   final bool tonal;
+  final bool filled;
   final Color? color;
   final double? size;
   final double _play;
@@ -70,7 +73,7 @@ class AppIconButton extends StatelessWidget {
             child: AppIcon(
               icon,
               size: _play > 52 ? 32 : 24,
-              filled: solid || (selected ?? false),
+              filled: filled || (selected ?? false),
             ),
           ),
         ),

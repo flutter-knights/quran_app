@@ -2466,5 +2466,9 @@
   "search_inJuz": "الجزء {juz}",
   "@search_inJuz": {
     "placeholders": { "juz": { "type": "String" } }
-  }
+  },
+  "pick_hint": "لمس آية ينقل أقرب طرف",
+  "pick_oneSurah": "المقطع داخل سورة واحدة",
+  "pick_cancel": "إلغاء التحديد",
+  "pick_inside": "داخل المقطع"
 }

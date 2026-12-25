@@ -2301,4 +2301,10 @@ class PendingS {
       _ar ? 'القبلة عند $degrees، $side' : 'The Qibla is at $degrees, $side';
   String search_onPage(String page) => _ar ? 'صفحة $page' : 'page $page';
   String search_inJuz(String juz) => _ar ? 'الجزء $juz' : 'juz $juz';
+  String get pick_hint =>
+      _ar ? 'لمس آية ينقل أقرب طرف' : 'Touching an ayah moves the nearest end';
+  String get pick_oneSurah =>
+      _ar ? 'المقطع داخل سورة واحدة' : 'The passage stays in one surah';
+  String get pick_cancel => _ar ? 'إلغاء التحديد' : 'Cancel the choice';
+  String get pick_inside => _ar ? 'داخل المقطع' : 'Inside the passage';
 }

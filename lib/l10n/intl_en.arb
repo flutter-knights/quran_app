@@ -2482,5 +2482,9 @@
   "search_inJuz": "juz {juz}",
   "@search_inJuz": {
     "placeholders": { "juz": { "type": "String" } }
-  }
+  },
+  "pick_hint": "Touching an ayah moves the nearest end",
+  "pick_oneSurah": "The passage stays in one surah",
+  "pick_cancel": "Cancel the choice",
+  "pick_inside": "Inside the passage"
 }

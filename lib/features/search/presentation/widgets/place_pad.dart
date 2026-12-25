@@ -60,23 +60,35 @@ class _PlacePadState extends State<PlacePad> {
     return LayoutBuilder(
       builder: (context, box) => box.maxHeight < _short
           ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: _Found(_pad)),
-                Expanded(child: SingleChildScrollView(child: _tools(context))),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                        child: _slots(context),
+                      ),
+                      Expanded(child: _Found(_pad)),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(child: _tools([_keys()])),
+                ),
               ],
             )
           : Column(
               children: [
                 Expanded(child: _Found(_pad)),
-                _tools(context),
+                _tools([_slots(context), _keys()]),
               ],
             ),
     );
   }
 
-  Widget _tools(BuildContext context) {
+  Widget _tools(List<Widget> children) {
     final c = context.furqan;
-    final place = _pad.place;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.sunken,
@@ -90,27 +102,27 @@ class _PlacePadState extends State<PlacePad> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
-            children: [
-              _slots(context),
-              SizedBox(
-                height: _keysHeight,
-                child: _pad.slot == PadSlot.surah
-                    ? _SurahList(
-                        surah: _pad.surah,
-                        onChosen: (surah) => _show(_pad.choose(surah)),
-                      )
-                    : _Keys(
-                        onDigit: (digit) => _show(_pad.press(digit)),
-                        onDelete: () => _show(_pad.delete()),
-                        onOpen: place == null
-                            ? null
-                            : () => widget.onOpen(place),
-                      ),
-              ),
-            ],
+            children: children,
           ),
         ),
       ),
+    );
+  }
+
+  Widget _keys() {
+    final place = _pad.place;
+    return SizedBox(
+      height: _keysHeight,
+      child: _pad.slot == PadSlot.surah
+          ? _SurahList(
+              surah: _pad.surah,
+              onChosen: (surah) => _show(_pad.choose(surah)),
+            )
+          : _Keys(
+              onDigit: (digit) => _show(_pad.press(digit)),
+              onDelete: () => _show(_pad.delete()),
+              onOpen: place == null ? null : () => widget.onOpen(place),
+            ),
     );
   }
 

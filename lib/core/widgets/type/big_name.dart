@@ -18,6 +18,7 @@ class BigName extends StatelessWidget {
   final TextAlign align;
 
   static const _stretched = {
+    'البقرة': 'البقـــرة',
     'اليمين': 'اليميـــن',
     'اليسار': 'اليســـار',
     'الخلف': 'الخلـــف',
