@@ -1,333 +1,208 @@
-import 'package:flutter/widgets.dart';
-import 'package:hugeicons/hugeicons.dart';
-import 'package:quran_app/config/theme/typography_styles.dart';
-import 'package:quran_app/core/helper%20functions/numeral_helpers.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/core/localization/day_wording.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
-import 'package:quran_app/features/notifications/domain/entities/prayer_cell.dart';
-import 'package:quran_app/features/notifications/domain/entities/prayer_strip_state.dart';
-import 'package:quran_app/features/notifications/domain/entities/strip_render_style.dart';
+import 'package:quran_app/core/prayer/prayer_moment.dart';
+import 'package:quran_app/core/prayer/prayer_wording.dart';
+import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
+import 'package:quran_app/core/widgets/line/brand_mark.dart';
+import 'package:quran_app/core/widgets/type/app_text.dart';
+import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
-import 'package:quran_app/features/notifications/presentation/utils/strip_style_colors.dart';
-import 'package:quran_app/generated/l10n.dart';
-import 'package:skeletonizer/skeletonizer.dart';
+import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 class StripPreview extends StatelessWidget {
-  const StripPreview({
-    super.key,
-    required this.strip,
-    required this.style,
-    required this.expanded,
-    required this.now,
-    this.tintable = true,
-  });
+  const StripPreview({super.key, required this.style, required this.on});
 
-  final PrayerStripState? strip;
   final StripStyle style;
-  final bool expanded;
-  final DateTime now;
-  final bool tintable;
+  final bool on;
+
+  static const _sample = {
+    PrayerName.fajr: '05:15',
+    PrayerName.sunrise: '06:48',
+    PrayerName.dhuhr: '11:55',
+    PrayerName.asr: '14:43',
+    PrayerName.maghrib: '17:02',
+    PrayerName.isha: '18:25',
+  };
 
   @override
   Widget build(BuildContext context) {
-    final night = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final colors = _StripColors(
-      stripRenderStyle(style),
-      night: night,
-      tintable: tintable,
-    );
-    final shown = strip ?? _placeholder;
-    final fill = colors.background;
-    final body = expanded
-        ? _ExpandedRows(strip: shown, colors: colors)
-        : _CompactCells(strip: shown, colors: colors);
-    final frame = DecoratedBox(
-      decoration: BoxDecoration(
-        color: stripShadeColor(night: night),
-        borderRadius: BorderRadius.circular(20),
-      ),
+    final s = PendingS.of(context);
+    final c = context.furqan;
+    final PrayerDayState(:day, :moment, :loading) = context
+        .watch<PrayerDayCubit>()
+        .state;
+    final waiting = loading && day == null;
+    final sample = day == null;
+    final shown = moment ?? PrayerMoment.at(DateTime.now(), _sample)!;
+    return ColoredBox(
+      color: c.sunken,
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 14),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.gutter,
+          14,
+          AppSpace.gutter,
+          16,
+        ),
         child: Column(
-          spacing: 10,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
           children: [
-            _Header(strip: strip, colors: colors, now: now),
-            if (fill == null)
-              body
-            else
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: fill,
-                  borderRadius: tintable ? BorderRadius.circular(12) : null,
+            Semantics(
+              container: true,
+              image: true,
+              label: s.strip_preview,
+              excludeSemantics: true,
+              child: AnimatedOpacity(
+                duration: context.motion.change,
+                opacity: on ? 1 : .45,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.15,
+                  child: AppSkeleton(
+                    enabled: waiting,
+                    child: _Notification(
+                      style: style,
+                      moment: shown,
+                      timings: day?.today.timings ?? _sample,
+                      date: day?.today.date,
+                    ),
+                  ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
-                  child: body,
-                ),
+              ),
+            ),
+            if (!on || (sample && !waiting))
+              AppText(
+                on ? s.strip_sample : s.strip_off,
+                role: TextRole.caption,
+                weight: FontWeight.w600,
+                color: c.ink2,
               ),
           ],
         ),
       ),
     );
-    return strip == null ? Skeletonizer(child: frame) : frame;
   }
 }
 
-class StripShapeGlyph extends StatelessWidget {
-  const StripShapeGlyph({super.key, required this.shape, required this.color});
-
-  final StripShape shape;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 28,
-      height: 18,
-      child: shape == StripShape.none
-          ? Center(
-              child: Container(
-                width: 14,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            )
-          : DecoratedBox(
-              decoration: _highlightBox(shape, color, tintable: true),
-            ),
-    );
-  }
-}
-
-BoxDecoration _highlightBox(
-  StripShape shape,
-  Color color, {
-  required bool tintable,
-}) {
-  if (shape == StripShape.none) return const BoxDecoration();
-  if (!tintable) return BoxDecoration(color: color);
-  return switch (shape) {
-    StripShape.pill => BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(999),
-    ),
-    StripShape.outline => BoxDecoration(
-      border: Border.all(color: color, width: 1.5),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    _ => BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
-  };
-}
-
-final _placeholder = PrayerStripState(
-  cells: [
-    for (var i = 0; i < 5; i++)
-      const PrayerCell(label: '-----', timeFormatted: '--:--', minutes: 0),
-  ],
-  nextPrayerIndex: 2,
-  dateKey: '',
-  hijriDateLabel: '-------------',
-  weekdayLabel: '-----',
-  localeCode: 'ar',
-  isFriday: false,
-);
-
-class _StripColors {
-  const _StripColors(
-    this.render, {
-    required this.night,
-    required this.tintable,
+class _Notification extends StatelessWidget {
+  const _Notification({
+    required this.style,
+    required this.moment,
+    required this.timings,
+    required this.date,
   });
 
-  final StripRenderStyle render;
-  final bool night;
-  final bool tintable;
-
-  Color? get background {
-    final argb = night ? render.backgroundNight : render.backgroundDay;
-    return argb == null ? null : Color(argb);
-  }
-
-  Color text(int index, int next) {
-    if (index == next) {
-      return stripNextText(render, night: night, tintable: tintable);
-    }
-    return stripInk(
-      index < next ? StripInk.passed : StripInk.primary,
-      night: night,
-    );
-  }
-
-  BoxDecoration cell(int index, int next) => index == next
-      ? _highlightBox(
-          render.shape,
-          Color(night ? render.highlightNight : render.highlightDay),
-          tintable: tintable,
-        )
-      : const BoxDecoration();
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.strip, required this.colors, required this.now});
-
-  final PrayerStripState? strip;
-  final _StripColors colors;
-  final DateTime now;
+  final StripStyle style;
+  final PrayerMoment moment;
+  final Map<PrayerName, String> timings;
+  final Date? date;
 
   @override
   Widget build(BuildContext context) {
-    final color = stripInk(StripInk.muted, night: colors.night);
-    final appName = S.of(context).app_name;
-    final shown = strip;
-    final next = shown?.cells.elementAtOrNull(shown.nextPrayerIndex);
-    final text = colors.render.countdown && shown != null && next != null
-        ? [
-            appName,
-            if (next.nextLabel.isNotEmpty) next.nextLabel,
-            _countdown(next.minutes, now).toIndicNumerals(shown.localeCode),
-          ].join(' · ')
-        : appName;
-    return Row(
-      spacing: 6,
-      children: [
-        HugeIcon(icon: HugeIcons.strokeRoundedMosque02, color: color, size: 14),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TS.regular12.copyWith(color: color),
-          ),
-        ),
-      ],
+    final s = PendingS.of(context);
+    final night = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final shade = night ? FurqanColors.dark : FurqanColors.light;
+    final area = switch (style.look) {
+      StripLook.system => shade,
+      StripLook.light => FurqanColors.light,
+      StripLook.dark => FurqanColors.dark,
+    };
+    final wording = PrayerWording.of(
+      context,
+      use24Hour: context.select(
+        (SettingsCubit c) => c.state.settingsModel.is24HourFormat,
+      ),
     );
-  }
-}
-
-String _countdown(int minutes, DateTime now) {
-  var left =
-      Duration(minutes: minutes) -
-      Duration(hours: now.hour, minutes: now.minute, seconds: now.second);
-  if (left.isNegative) left += const Duration(days: 1);
-  String two(int n) => n.toString().padLeft(2, '0');
-  final mmss =
-      '${two(left.inMinutes.remainder(60))}:${two(left.inSeconds.remainder(60))}';
-  return left.inHours == 0 ? mmss : '${left.inHours}:$mmss';
-}
-
-class _CompactCells extends StatelessWidget {
-  const _CompactCells({required this.strip, required this.colors});
-
-  final PrayerStripState strip;
-  final _StripColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = strip.nextPrayerIndex;
-    return Row(
-      children: [
-        for (final (i, cell) in strip.cells.take(5).indexed)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 2),
-              child: DecoratedBox(
-                decoration: colors.cell(i, next),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _line(
-                        cell.label,
-                        TS.bold14.copyWith(
-                          fontSize: 13,
-                          color: colors.text(i, next),
-                        ),
-                      ),
-                      _line(
-                        cell.timeFormatted,
-                        TS.semi12.copyWith(
-                          fontSize: 11,
-                          color: colors.text(i, next),
-                        ),
-                      ),
-                    ],
+    final head = AppType.caption.copyWith(height: 1.4, color: shade.ink2);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      decoration: BoxDecoration(
+        color: shade.raised,
+        borderRadius: BorderRadius.circular(AppRadius.r4),
+        border: Border.all(color: shade.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Row(
+              spacing: 7,
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: shade.solid,
+                  ),
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      shade.onSolid,
+                      BlendMode.srcIn,
+                    ),
+                    child: const BrandMark(size: 14),
                   ),
                 ),
+                Text(
+                  s.strip_appName,
+                  style: head.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: shade.ink,
+                  ),
+                ),
+                Expanded(
+                  child: style.showCountdown
+                      ? _Countdown(moment, wording: wording, style: head)
+                      : const SizedBox.shrink(),
+                ),
+                AppIcon(
+                  style.expanded ? AppIcons.up : AppIcons.down,
+                  size: 20,
+                  color: shade.ink2,
+                ),
+              ],
+            ),
+          ),
+          AnimatedSize(
+            duration: context.motion.change,
+            alignment: Alignment.topCenter,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(
+                style.expanded ? AppRadius.r3 : AppRadius.r2,
               ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _ExpandedRows extends StatelessWidget {
-  const _ExpandedRows({required this.strip, required this.colors});
-
-  final PrayerStripState strip;
-  final _StripColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = strip.nextPrayerIndex;
-    final tag = PendingS.forLanguage(strip.localeCode).strip_next;
-    final date = [
-      strip.weekdayLabel,
-      strip.hijriDateLabel,
-    ].where((part) => part.isNotEmpty).join(' · ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 4),
-          child: _line(
-            date,
-            TS.semi12.copyWith(
-              fontSize: 13,
-              color: stripMutedText(colors.render, night: colors.night),
-            ),
-            align: TextAlign.start,
-          ),
-        ),
-        for (final (i, cell) in strip.cells.take(5).indexed)
-          DecoratedBox(
-            decoration: colors.cell(i, next),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 28),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
-                child: Row(
-                  spacing: 8,
+              child: ColoredBox(
+                color: area.page,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
+                    if (style.expanded) _dates(context, area, wording),
+                    SizedBox(
+                      height: style.expanded ? 90 : 48,
                       child: Row(
-                        spacing: 8,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Flexible(
-                            child: _line(
-                              cell.label,
-                              (i == next ? TS.bold14 : TS.semi14).copyWith(
-                                color: colors.text(i, next),
+                          for (final prayer in alertPrayers)
+                            Expanded(
+                              child: _Cell(
+                                name: wording.nameOn(prayer, moment.now),
+                                at: prayerTimeOn(moment.now, timings[prayer]),
+                                wording: wording,
+                                current: prayer == moment.current,
+                                expanded: style.expanded,
+                                colors: area,
                               ),
                             ),
-                          ),
-                          if (i == next && tag.isNotEmpty)
-                            _line(
-                              tag,
-                              TS.bold12.copyWith(color: colors.text(i, next)),
-                            ),
                         ],
-                      ),
-                    ),
-                    _line(
-                      cell.timeFull,
-                      TS.bold16.copyWith(
-                        fontSize: 15,
-                        color: colors.text(i, next),
                       ),
                     ),
                   ],
@@ -335,16 +210,168 @@ class _ExpandedRows extends StatelessWidget {
               ),
             ),
           ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dates(
+    BuildContext context,
+    FurqanColors area,
+    PrayerWording wording,
+  ) {
+    final words = DayWording.of(context);
+    final date = this.date;
+    final style = AppType.caption.copyWith(
+      height: 1.5,
+      fontWeight: FontWeight.w600,
+    );
+    final weekday = words.weekday(moment.now);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          Text(
+            date == null
+                ? weekday
+                : '${PendingS.of(context).today_weekday(weekday)} '
+                      '${words.digits(int.tryParse(date.day) ?? date.day)} '
+                      '${words.hijriMonth(ar: date.month, en: date.enMonth)}',
+            style: style.copyWith(color: area.ink),
+          ),
+          Text(
+            PendingS.of(context).strip_nextLine(
+              wording.nameOn(moment.next, moment.nextAt),
+              wording.time(moment.nextAt),
+            ),
+            style: style.copyWith(color: area.ink2),
+          ),
+        ],
+      ),
     );
   }
 }
 
-Text _line(String text, TextStyle style, {TextAlign? align}) => Text(
-  text,
-  maxLines: 1,
-  softWrap: false,
-  overflow: TextOverflow.ellipsis,
-  textAlign: align,
-  style: style,
-);
+class _Countdown extends StatefulWidget {
+  const _Countdown(this.moment, {required this.wording, required this.style});
+
+  final PrayerMoment moment;
+  final PrayerWording wording;
+  final TextStyle style;
+
+  @override
+  State<_Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<_Countdown> {
+  late final _timer = Timer.periodic(
+    const Duration(seconds: 1),
+    (_) => setState(() => _ticks++),
+  );
+  int _ticks = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
+
+  @override
+  void didUpdateWidget(_Countdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.moment != widget.moment) _ticks = 0;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = widget.moment.remaining.inSeconds - _ticks;
+    final seconds = left < 0 ? 0 : left;
+    String two(int n) => '$n'.padLeft(2, '0');
+    final clock = widget.wording.digits(
+      '${seconds ~/ 3600}:${two(seconds ~/ 60 % 60)}:${two(seconds % 60)}',
+    );
+    final name = widget.wording.nameOn(
+      widget.moment.next,
+      widget.moment.nextAt,
+    );
+    return Text(
+      '${PendingS.of(context).strip_nextIn(name)} $clock',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: widget.style,
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({
+    required this.name,
+    required this.at,
+    required this.wording,
+    required this.current,
+    required this.expanded,
+    required this.colors,
+  });
+
+  final String name;
+  final DateTime? at;
+  final PrayerWording wording;
+  final bool current;
+  final bool expanded;
+  final FurqanColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = current ? colors.ink : colors.ink2;
+    final style = AppType.caption.copyWith(
+      fontSize: expanded ? 15 : 14,
+      height: expanded ? 22 / 15 : 19 / 14,
+      fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+      color: color,
+    );
+    final at = this.at;
+    return Column(
+      children: [
+        SizedBox(height: expanded ? 2 : 3),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: Column(
+              children: [
+                Text(
+                  name,
+                  style: expanded
+                      ? style.copyWith(
+                          fontSize: 16,
+                          height: 26 / 16,
+                          fontWeight: FontWeight.w700,
+                        )
+                      : style,
+                ),
+                if (at != null) Text(wording.clock(at), style: style),
+                if (expanded && at != null && !wording.use24Hour)
+                  Text(
+                    wording.marker(at),
+                    style: style.copyWith(fontSize: 13, height: 18 / 13),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          height: current ? 6 : 2,
+          color: current ? colors.solid : colors.lineStrong,
+        ),
+      ],
+    );
+  }
+}

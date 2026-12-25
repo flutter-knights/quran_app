@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/router/app_shell.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
+import 'package:quran_app/features/quran_playback/presentation/widgets/mini_player.dart';
 
+import '../../features/quran_playback/presentation/player_harness.dart';
 import '../../support/app_harness.dart';
 
 const _names = ['اليوم', 'المصحف', 'الأذكار', 'الحديث'];
@@ -43,6 +48,23 @@ GoRouter _router() {
   );
 }
 
+extension on WidgetTester {
+  Future<void> pumpShell(
+    GoRouter router, {
+    double textScale = 1,
+    Size size = phone,
+    PlaybackState playing = const PlaybackState(),
+  }) => pumpRouter(
+    router,
+    textScale: textScale,
+    size: size,
+    above: (_, app) => BlocProvider<PlaybackCubit>(
+      create: (_) => FakePlayer(playing),
+      child: app,
+    ),
+  );
+}
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -53,7 +75,7 @@ void main() {
 
   testWidgets('each section keeps its place', (tester) async {
     final router = _router();
-    await tester.pumpRouter(router);
+    await tester.pumpShell(router);
     await tester.pumpAndSettle();
     await tester.tap(tab(1));
     await tester.pumpAndSettle();
@@ -73,7 +95,7 @@ void main() {
     tester,
   ) async {
     final router = _router();
-    await tester.pumpRouter(router);
+    await tester.pumpShell(router);
     await tester.pumpAndSettle();
     await tester.tap(tab(1));
     await tester.pumpAndSettle();
@@ -91,7 +113,7 @@ void main() {
   });
 
   testWidgets('back leads to اليوم before it leaves the app', (tester) async {
-    await tester.pumpRouter(_router());
+    await tester.pumpShell(_router());
     await tester.pumpAndSettle();
     await tester.tap(tab(3));
     await tester.pumpAndSettle();
@@ -105,7 +127,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpRouter(_router(), textScale: 2);
+    await tester.pumpShell(_router(), textScale: 2);
     await tester.pumpAndSettle();
     for (var i = 0; i < 4; i++) {
       expect(
@@ -120,11 +142,36 @@ void main() {
   });
 
   testWidgets('a wide screen shows the sections at the side', (tester) async {
-    await tester.pumpRouter(_router(), size: const Size(900, 1200));
+    await tester.pumpShell(_router(), size: const Size(900, 1200));
     await tester.pumpAndSettle();
     final box = tester.getRect(find.byType(Sections));
     expect(box.width, lessThan(100));
     expect(box.right, 900);
     expect(tester.getSize(find.byType(TopBar).first).width, greaterThan(700));
+  });
+
+  testWidgets('a recitation follows to every section', (tester) async {
+    await tester.pumpShell(_router(), playing: listening());
+    await tester.pump(const Duration(milliseconds: 400));
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(tab(i));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(MiniPlayer).hitTestable(), findsOneWidget);
+    }
+    expect(
+      tester.getRect(find.byType(MiniPlayer)).bottom,
+      tester.getRect(find.byType(Sections)).top,
+    );
+  });
+
+  testWidgets('a wide screen docks the player at the bottom', (tester) async {
+    await tester.pumpShell(
+      _router(),
+      size: const Size(900, 1200),
+      playing: listening(),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getRect(find.byType(MiniPlayer)).bottom, 1200);
   });
 }

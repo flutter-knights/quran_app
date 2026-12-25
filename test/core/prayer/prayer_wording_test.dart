@@ -25,10 +25,8 @@ void main() {
 
   const ar = PrayerWording(arabic: true);
   const en = PrayerWording(arabic: false);
-  PrayerMoment at(int hour, int minute, [int second = 0]) => PrayerMoment.at(
-    DateTime(2026, 12, 25, hour, minute, second),
-    _timings,
-  )!;
+  PrayerMoment at(int hour, int minute, [int second = 0]) =>
+      PrayerMoment.at(DateTime(2026, 12, 25, hour, minute, second), _timings)!;
 
   test('a prayer is current', () {
     expect(ar.big(at(12, 20)), 'الجمعة');
@@ -50,10 +48,7 @@ void main() {
 
   test('Fajr ends at sunrise, and the next prayer is named', () {
     expect(ar.big(at(5, 32)), 'الفجر');
-    expect(
-      ar.phrase(at(5, 32)),
-      'ينتهي وقت الفجر ٦:٤٨ ص، بعد ساعة و١٦ دقيقة',
-    );
+    expect(ar.phrase(at(5, 32)), 'ينتهي وقت الفجر ٦:٤٨ ص، بعد ساعة و١٦ دقيقة');
     expect(ar.shortPhrase(at(5, 32)), ar.phrase(at(5, 32)));
     expect(ar.followUp(at(5, 32)), 'الصلاة التالية الجمعة ١١:٥٥ ص');
     expect(en.phrase(at(5, 32)), 'Fajr ends 6:48 AM, in 1 h 16 min');

@@ -37,6 +37,15 @@ void main() {
     expect(box.get('muyassar:2:256'), 'لا إكراه');
   });
 
+  test('the saved text has a size until it is cleared', () async {
+    expect(await source.bytes(), 0);
+    await source.putAll([Tafsir(surah: 2, ayah: 255, text: 'ن' * 400)]);
+    expect(await source.bytes(), greaterThan(400));
+    await source.clear();
+    expect(await source.bytes(), 0);
+    expect(source.get(2, 255), isNull);
+  });
+
   test('get returns the stored text', () async {
     await source.putAll(const [Tafsir(surah: 1, ayah: 1, text: 'بسم الله')]);
 

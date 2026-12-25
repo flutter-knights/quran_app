@@ -2119,5 +2119,352 @@
   "recitations_percent": "{percent}٪",
   "@recitations_percent": {
     "placeholders": { "percent": { "type": "String" } }
+  },
+  "player_twice": "مرتين",
+  "strip_tomorrow": "غدًا",
+  "strip_current": "الصلاة الحالية",
+  "search_hint": "سورة أو آية أو ذكر أو حديث",
+  "search_recent": "عمليات البحث الأخيرة",
+  "search_recentCleared": "مُسحت عمليات البحث الأخيرة",
+  "search_recentRemove": "حذف «{query}» من عمليات البحث الأخيرة",
+  "@search_recentRemove": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "search_kindSurah": "سورة",
+  "search_kindAyah": "آية",
+  "search_kindPhrase": "عبارة",
+  "search_kindHadith": "حديث",
+  "search_kindDhikr": "ذكر",
+  "search_examples": "أمثلة لما يصل إليه البحث",
+  "search_exampleSurah": "الكهف",
+  "search_exampleSurahNote": "السورة، ثم كل ما ورد فيه الاسم",
+  "search_exampleAyahNote": "آية بعينها: رقم السورة ثم الآية",
+  "search_examplePage": "صفحة ٢٩٤",
+  "search_examplePageNote": "صفحة أو جزء من المصحف",
+  "search_examplePhraseNote": "عبارة، بتشكيل أو من دونه",
+  "search_byNumber": "الوصول إلى موضع بالأرقام",
+  "search_pad": "سورة وآية",
+  "search_openSurah": "فتح السورة",
+  "search_openAyah": "فتح الآية",
+  "search_surahNumber": "سورة {number}",
+  "@search_surahNumber": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_theSurahNumber": "السورة {number}",
+  "@search_theSurahNumber": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_startsOnPage": "تبدأ في صفحة {page}",
+  "@search_startsOnPage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "search_pageStart": "تبدأ بالآية {ayah}",
+  "@search_pageStart": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "search_juzStartsWith": "يبدأ بسورة {surah}",
+  "@search_juzStartsWith": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "search_surahHas": "سورة {surah} {ayat}.",
+  "@search_surahHas": {
+    "placeholders": { "surah": { "type": "String" }, "ayat": { "type": "String" } }
+  },
+  "search_ranges": "الصفحات من ١ إلى ٦٠٤، والأجزاء من ١ إلى ٣٠، والسور من ١ إلى ١١٤.",
+  "search_pageRange": "الصفحات من ١ إلى ٦٠٤.",
+  "search_ayat": "الآيات",
+  "search_showAll": "عرض الكل",
+  "search_showAllOf": "عرض الكل، {group}",
+  "@search_showAllOf": {
+    "placeholders": { "group": { "type": "String" } }
+  },
+  "search_inBooks": "في {books}",
+  "@search_inBooks": {
+    "placeholders": { "books": { "type": "String" } }
+  },
+  "search_booksDone": "اكتمل البحث في {done} من {all}",
+  "@search_booksDone": {
+    "placeholders": { "done": { "type": "String" }, "all": { "type": "String" } }
+  },
+  "search_allFew": "عرض الأحاديث {number}",
+  "@search_allFew": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_allMany": "عرض كل الأحاديث، {count}",
+  "@search_allMany": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "search_hadithOnly": "لم ترد هذه العبارة في المصحف ولا في الأذكار.",
+  "search_arabicAyat": "البحث في نص الآيات بالعربية.",
+  "search_offline": "لا يوجد اتصال بالإنترنت",
+  "search_offlineNote": "نص الحديث يحتاج إلى اتصال. الرقم والكتاب متاحان من دونه.",
+  "search_offlineNoteGrade": "نص الحديث يحتاج إلى اتصال. الرقم والكتاب والدرجة متاحة من دونه.",
+  "search_offlineEnglish": "البحث في ترجمة الأحاديث يحتاج إلى اتصال. الكتب المنزّلة يُبحث فيها من دونه.",
+  "search_offlineBooks": "الكتب المنزّلة تُقرأ كاملة دون اتصال.",
+  "search_bookFailed": "تعذّر البحث في {book}",
+  "@search_bookFailed": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "search_otherOrder": "لا نتائج بهذا الترتيب",
+  "search_otherOrderNote": "الكلمات نفسها وردت بترتيب آخر.",
+  "search_wordAlone": "كلمة «{word}» وحدها",
+  "@search_wordAlone": {
+    "placeholders": { "word": { "type": "String" } }
+  },
+  "search_noWord": "لا نتائج لكلمة «{word}»",
+  "@search_noWord": {
+    "placeholders": { "word": { "type": "String" } }
+  },
+  "search_noPhrase": "لا نتائج لهذه العبارة",
+  "search_searched": "شمل البحث المصحف والأذكار وكتب الحديث السبعة.",
+  "search_closest": "أقرب اسم سورة إليها:",
+  "search_searchFor": "البحث عن «{name}»",
+  "@search_searchFor": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "search_new": "بحث جديد",
+  "search_inBook": "في {book}",
+  "@search_inBook": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "search_shownOf": "{shown} من {total}",
+  "@search_shownOf": {
+    "placeholders": { "shown": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "search_noHadith": "لا توجد أحاديث مطابقة",
+  "search_ayatWith": "آيات فيها «{words}»",
+  "@search_ayatWith": {
+    "placeholders": { "words": { "type": "String" } }
+  },
+  "search_mushafOrder": "{count} بترتيب المصحف",
+  "@search_mushafOrder": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "search_moreAyat": "بقيت {count}. إضافة كلمة أخرى تحدّد البحث.",
+  "@search_moreAyat": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "search_hadithTitle": "الأحاديث المطابقة",
+  "search_filteredEmpty": "لا نتائج مع هذه التصفية",
+  "search_clearFilter": "إزالة التصفية",
+  "search_slotSurah": "السورة",
+  "search_slotAyah": "الآية",
+  "search_slotPage": "الصفحة",
+  "search_or": "أو",
+  "search_deleteDigit": "حذف رقم",
+  "search_allSurahs": "كل السور",
+  "search_kindPage": "صفحة",
+  "search_kindJuz": "جزء",
+  "search_kindNumber": "رقم",
+  "search_openPage": "فتح الصفحة",
+  "search_openJuz": "فتح الجزء",
+  "search_threePlaces": "ثلاثة مواضع برقم {number}",
+  "@search_threePlaces": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_twoPlaces": "موضعان برقم {number}",
+  "@search_twoPlaces": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_onePlace": "موضع واحد برقم {number}",
+  "@search_onePlace": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_ayahByNumbers": "آية بعينها: رقم السورة ثم رقم الآية، مثل {example}",
+  "@search_ayahByNumbers": {
+    "placeholders": { "example": { "type": "String" } }
+  },
+  "search_twoBooks": "كتابين",
+  "search_fewWords": "الأربعة الخمسة الستة السبعة الثمانية التسعة العشرة",
+  "search_textsNeedNet": "يلزم اتصال بالإنترنت لعرض النصوص",
+  "search_allBooks": "كل الكتب",
+  "search_examplePhrase": "لدنك رحمة",
+  "search_recentRemoved": "حُذف البحث",
+  "search_juzStart": "يبدأ بالآية {ayah}",
+  "@search_juzStart": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "search_searchAll": "إزالة، والبحث في كل الكتب",
+  "test_missing": "لم يصل التنبيه بعد",
+  "storage_freed": "{text}، وتوفّرت مساحة {size}",
+  "@storage_freed": {
+    "placeholders": { "text": { "type": "String" }, "size": { "type": "String" } }
+  },
+  "storage_bookWholeName": "{name} كاملًا",
+  "@storage_bookWholeName": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_booksWhole": "{count} كاملة",
+  "@storage_booksWhole": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "storage_booksWholeTwo": "كتابان كاملان",
+  "storage_bookPartName": "جزء من {name}",
+  "@storage_bookPartName": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_booksPart": "أجزاء من {count}",
+  "@storage_booksPart": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "storage_booksPartTwo": "أجزاء من كتابين",
+  "storage_both": "{whole}، و{part}",
+  "@storage_both": {
+    "placeholders": { "whole": { "type": "String" }, "part": { "type": "String" } }
+  },
+  "storage_confirm": "تأكيد الحذف",
+  "storage_deleteCached": "حذف الآيات المحفوظة أثناء الاستماع",
+  "storage_deleteTafsir": "حذف نص التفسير المحفوظ",
+  "storage_failed": "تعذّر حساب المساحة",
+  "about_copyText": "نص الآية عند النسخ",
+  "about_copyTextFrom": "مشروع تنزيل، tanzil.net",
+  "share_title": "مشاركة الآية",
+  "share_format": "نوع المشاركة",
+  "share_image": "صورة",
+  "share_video": "فيديو",
+  "share_text": "نص",
+  "share_sendImage": "مشاركة الصورة",
+  "share_sendVideo": "مشاركة الفيديو",
+  "share_sendText": "مشاركة النص",
+  "share_imagePreview": "معاينة الصورة: {ayah}",
+  "@share_imagePreview": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_videoPreview": "معاينة الفيديو: {ayah}",
+  "@share_videoPreview": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_tafsirImage": "يُضاف نصه كاملًا تحت الآية",
+  "share_tafsirVideo": "يُضاف ما يتسع له الإطار",
+  "share_tafsirLoading": "جارٍ تحميل التفسير",
+  "share_tafsirOffline": "تعذّر تحميل التفسير لعدم الاتصال بالإنترنت",
+  "share_tafsirNoRoom": "لا يتسع الإطار للتفسير مع هذه الآية",
+  "share_tafsirMissing": "تعذّر تحميل تفسير الآية {ayah}",
+  "@share_tafsirMissing": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_tafsirNoRoomFor": "لا يتسع الإطار للتفسير مع الآية {ayah}",
+  "@share_tafsirNoRoomFor": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_paper": "الورق",
+  "share_from": "من الآية {ayah}",
+  "@share_from": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_to": "إلى الآية {ayah}",
+  "@share_to": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_limit": "الحد ٦٠ ثانية",
+  "share_measuring": "جارٍ حساب مدة الآية {ayah}",
+  "@share_measuring": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_tooLong": "الآية {ayah} مدتها {duration}، وبها تتجاوز المدة ٦٠ ثانية.",
+  "@share_tooLong": {
+    "placeholders": { "ayah": { "type": "String" }, "duration": { "type": "String" } }
+  },
+  "share_tenAyat": "الحد ١٠ آيات",
+  "share_surahEnd": "الآية {ayah} آخر السورة",
+  "@share_surahEnd": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_longVideo": "قد تقصّ بعض التطبيقات الفيديو الأطول من ٦٠ ثانية.",
+  "share_addAyah": "إضافة الآية {ayah}",
+  "@share_addAyah": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_removeAyah": "حذف الآية {ayah}",
+  "@share_removeAyah": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_backToOptions": "العودة إلى الخيارات",
+  "share_preparing": "جارٍ تجهيز الفيديو",
+  "share_preparingHint": "يبقى التطبيق مفتوحًا حتى يكتمل التجهيز، ثم تُفتح نافذة المشاركة.",
+  "share_ready": "اكتمل تجهيز الفيديو",
+  "share_cancelPreparing": "إلغاء التجهيز",
+  "share_stopQuestion": "إيقاف تجهيز الفيديو؟",
+  "share_stopDetail": "اكتمل {percent}. إغلاق النافذة يوقف التجهيز، ولا يُحفظ ما اكتمل منه.",
+  "@share_stopDetail": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "share_keepPreparing": "متابعة التجهيز",
+  "share_stopAndClose": "إيقاف التجهيز وإغلاق النافذة",
+  "share_prepareFailed": "تعذّر تجهيز الفيديو",
+  "share_interrupted": "توقّف التجهيز عند الخروج من التطبيق. الآيات والخيارات باقية كما هي.",
+  "share_kept": "الآيات والخيارات باقية كما هي.",
+  "qibla_right": "اليمين",
+  "qibla_left": "اليسار",
+  "qibla_behind": "الخلف",
+  "qibla_turnPhone": "تدوير الهاتف {degrees} حتى يستقيم الخط",
+  "@qibla_turnPhone": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_facing": "في اتجاه القبلة",
+  "qibla_facingBody": "الخط مستقيم والهاتف نحو مكة المكرمة",
+  "qibla_calibrate": "معايرة",
+  "qibla_calibrateBody": "البوصلة غير دقيقة الآن. تحريك الهاتف على مسار من حلقتين، كما في الرسم، يضبطها.",
+  "qibla_restart": "إعادة تشغيل البوصلة",
+  "qibla_stopped": "توقفت قراءة البوصلة",
+  "qibla_noCompass": "لا توجد بوصلة في هذا الهاتف",
+  "qibla_noCompassBody": "الاتجاه محسوب من الموقع، وهو صحيح بلا بوصلة.",
+  "qibla_clockwise": "{degrees} من الشمال، مع عقارب الساعة",
+  "@qibla_clockwise": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_fromNorth": "من الشمال",
+  "qibla_toMakkah": "إلى مكة المكرمة",
+  "qibla_km": "{count} كم",
+  "@qibla_km": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "qibla_from": "محسوب من",
+  "qibla_fromPlace": "محسوب من {place}",
+  "@qibla_fromPlace": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "qibla_needsLocation": "القبلة تحتاج إلى موقع",
+  "qibla_needsLocationBody": "يُحسب الاتجاه على الهاتف من الموقع وحده، ويبقى متاحًا بعد ذلك دون اتصال.",
+  "qibla_north": "شمال",
+  "qibla_northEast": "شمال شرقي",
+  "qibla_east": "شرق",
+  "qibla_southEast": "جنوب شرقي",
+  "qibla_south": "جنوب",
+  "qibla_southWest": "جنوب غربي",
+  "qibla_west": "غرب",
+  "qibla_northWest": "شمال غربي",
+  "qibla_degreeOne": "درجة واحدة",
+  "qibla_degreeTwo": "درجتان",
+  "qibla_degreesFew": "{count} درجات",
+  "@qibla_degreesFew": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "qibla_degreesMany": "{count} درجة",
+  "@qibla_degreesMany": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "qibla_drawnRight": "القبلة على بُعد {degrees} إلى اليمين من اتجاه الهاتف",
+  "@qibla_drawnRight": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_drawnLeft": "القبلة على بُعد {degrees} إلى اليسار من اتجاه الهاتف",
+  "@qibla_drawnLeft": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_drawnFacing": "الخط مستقيم، والقبلة أمام الهاتف",
+  "qibla_drawnLoops": "مسار من حلقتين متصلتين يتحرّك عليه الهاتف",
+  "qibla_drawnNothing": "لا اتجاه معروف بلا موقع",
+  "qibla_drawnBearing": "القبلة عند {degrees}، {side}",
+  "@qibla_drawnBearing": {
+    "placeholders": { "degrees": { "type": "String" }, "side": { "type": "String" } }
+  },
+  "search_onPage": "صفحة {page}",
+  "@search_onPage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "search_inJuz": "الجزء {juz}",
+  "@search_inJuz": {
+    "placeholders": { "juz": { "type": "String" } }
   }
 }

@@ -1,237 +1,152 @@
 package com.example.quran_app
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Build
-import android.text.SpannableString
-import android.text.Spannable
-import android.text.style.StyleSpan
+import android.text.TextPaint
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 
-/** Builds the ongoing prayer-strip notification for a single [PrayerStripDay]. */
 class PrayerStripRenderer(private val context: Context) {
 
-    fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Prayer times strip",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = "Ongoing pinned strip showing today's prayer schedule"
-            setShowBadge(false)
-            enableVibration(false)
-            setSound(null, null)
-        }
-        manager.createNotificationChannel(channel)
-    }
-
-    fun build(window: PrayerStripWindow, day: PrayerStripDay, nextIndex: Int, nextAt: Long?): Notification {
+    fun build(window: PrayerStripWindow, moment: StripMoment): Notification {
         val style = window.style
-        val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val paint = Paint(
-            night = night,
-            nextDay = style.nextTextColor(night = false, tintable = TINTABLE),
-            nextNight = style.nextTextColor(night = true, tintable = TINTABLE),
-            mutedDay = style.mutedText(night = false, default = colorIn(night = false, R.color.strip_text_muted)),
-            mutedNight = style.mutedText(night = true, default = colorIn(night = true, R.color.strip_text_muted)),
-            fixedCellText = if (style.resolvesCellTextAtRender(TINTABLE)) {
-                colorIn(night, R.color.strip_text_primary) to colorIn(night, R.color.strip_text_passed)
-            } else {
-                null
-            },
-        )
-        val collapsed = RemoteViews(context.packageName, R.layout.prayer_strip_collapsed)
-        bindCells(collapsed, day, nextIndex, style, paint, CELL_IDS, expanded = false)
-
-        val launchPI = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, AlertChannels.STRIP)
             .setSmallIcon(R.drawable.ic_stat_alfurqan)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setCustomContentView(collapsed)
+            .setCustomContentView(strip(window, moment, expanded = false))
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setContentIntent(launchPI)
+            .setContentIntent(OpenDestination.TODAY.intent(context))
+        if (style.expanded) builder.setCustomBigContentView(strip(window, moment, expanded = true))
 
-        if (style.expanded) {
-            val expanded = RemoteViews(context.packageName, R.layout.prayer_strip_expanded)
-            bindCells(expanded, day, nextIndex, style, paint, ROW_IDS, expanded = true)
-            bindExpandedExtras(expanded, day, nextIndex, window.nextTag, style, paint)
-            builder.setCustomBigContentView(expanded)
-        }
-
-        val nextCell = day.cells.getOrNull(nextIndex)
-        if (style.countdown && nextAt != null && nextCell != null) {
-            builder.setWhen(nextAt)
+        val next = moment.next
+        if (style.countdown && next != null) {
+            builder.setWhen(next.at)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setShowWhen(true)
-                .setSubText(nextCell.nextLabel.ifEmpty { null })
+                .setSubText(next.cell.nextLabel.ifEmpty { null })
         } else {
             builder.setShowWhen(false)
         }
         return builder.build()
     }
 
-    private data class Paint(
-        val night: Boolean,
-        val nextDay: Int,
-        val nextNight: Int,
-        val mutedDay: Int,
-        val mutedNight: Int,
-        val fixedCellText: Pair<Int, Int>?,
-    )
+    private class Ink(val page: Int, val strong: Int, val soft: Int, val line: Int)
 
-    private fun bindCells(
-        views: RemoteViews,
-        day: PrayerStripDay,
-        nextIndex: Int,
-        style: StripStyleNative,
-        paint: Paint,
-        highlightIds: IntArray,
-        expanded: Boolean,
-    ) {
-        applyBackground(views, style, paint)
-        for (i in 0 until 5) {
-            val cell = day.cells.getOrNull(i) ?: continue
-            views.setTextViewText(LABEL_IDS[i], cell.label)
-            views.setTextViewText(TIME_IDS[i], if (expanded) cell.timeFull else cell.time)
-            when (StripCellRole.of(i, nextIndex)) {
-                StripCellRole.NEXT -> {
-                    views.setTextViewText(LABEL_IDS[i], bold(cell.label))
-                    setDayNightText(views, LABEL_IDS[i], paint.nextDay, paint.nextNight, paint.night)
-                    setDayNightText(views, TIME_IDS[i], paint.nextDay, paint.nextNight, paint.night)
-                    applyHighlight(views, highlightIds[i], style, paint.night)
-                }
-                StripCellRole.PASSED -> {
-                    views.setBoolean(LABEL_IDS[i], "setEnabled", false)
-                    views.setBoolean(TIME_IDS[i], "setEnabled", false)
-                    paint.fixedCellText?.let { (_, passed) ->
-                        views.setTextColor(LABEL_IDS[i], passed)
-                        views.setTextColor(TIME_IDS[i], passed)
-                    }
-                }
-                StripCellRole.UPCOMING -> paint.fixedCellText?.let { (upcoming, _) ->
-                    views.setTextColor(LABEL_IDS[i], upcoming)
-                    views.setTextColor(TIME_IDS[i], upcoming)
-                }
-            }
-        }
-    }
-
-    private fun bindExpandedExtras(
-        views: RemoteViews,
-        day: PrayerStripDay,
-        nextIndex: Int,
-        nextTag: String,
-        style: StripStyleNative,
-        paint: Paint,
-    ) {
-        val date = listOf(day.weekdayLabel, day.hijriDateLabel).filter { it.isNotEmpty() }.joinToString(" · ")
-        views.setTextViewText(R.id.strip_date, date)
-        if (style.backgroundDay != null || style.backgroundNight != null) {
-            setDayNightText(views, R.id.strip_date, paint.mutedDay, paint.mutedNight, paint.night)
-        }
-        for (i in 0 until 5) {
-            val showTag = i == nextIndex && nextTag.isNotEmpty()
-            views.setViewVisibility(TAG_IDS[i], if (showTag) View.VISIBLE else View.GONE)
-            if (showTag) {
-                views.setTextViewText(TAG_IDS[i], nextTag)
-                setDayNightText(views, TAG_IDS[i], paint.nextDay, paint.nextNight, paint.night)
-            }
-        }
-    }
-
-    private fun setDayNightText(views: RemoteViews, id: Int, day: Int, night: Int, isNight: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setColorInt(id, "setTextColor", day, night)
-        } else {
-            views.setTextColor(id, if (isNight) night else day)
-        }
-    }
-
-    private fun colorIn(night: Boolean, res: Int): Int {
+    private fun inkOf(look: StripLook): Ink? {
+        if (look == StripLook.SYSTEM) return null
+        val night = if (look == StripLook.DARK) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         val config = Configuration(context.resources.configuration).apply {
-            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
-                if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         }
-        return context.createConfigurationContext(config).getColor(res)
+        val fixed = context.createConfigurationContext(config)
+        return Ink(
+            page = fixed.getColor(R.color.strip_page),
+            strong = fixed.getColor(R.color.strip_ink),
+            soft = fixed.getColor(R.color.strip_ink2),
+            line = fixed.getColor(R.color.strip_line),
+        )
     }
 
-    private fun bold(text: String): SpannableString =
-        SpannableString(text).apply {
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+    private fun strip(window: PrayerStripWindow, moment: StripMoment, expanded: Boolean): RemoteViews {
+        val day = moment.day
+        val ink = inkOf(window.style.look)
+        val strip = views(if (expanded) R.layout.prayer_strip_expanded else R.layout.prayer_strip_collapsed)
+        strip.setInt(R.id.strip_root, "setLayoutDirection", if (day.isArabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
+        paintArea(strip, ink, expanded)
+        if (expanded) {
+            strip.removeAllViews(R.id.strip_heading)
+            strip.addView(R.id.strip_heading, heading(day.dateLine, window.nextLine(moment.next), ink))
         }
+        strip.removeAllViews(R.id.strip_times)
+        day.cells.forEachIndexed { index, cell ->
+            val isCurrent = index == moment.current
+            val column = column(cell, isCurrent, expanded, day.isArabic, ink)
+            column.setContentDescription(R.id.strip_column, window.spoken(day, index, isCurrent))
+            strip.addView(R.id.strip_times, column)
+        }
+        return strip
+    }
 
-    private fun applyHighlight(views: RemoteViews, id: Int, style: StripStyleNative, night: Boolean) {
-        val drawable = when (style.shape) {
-            StripShape.ROUNDED -> R.drawable.strip_time_pill
-            StripShape.PILL -> R.drawable.strip_cell_pill
-            StripShape.OUTLINE -> R.drawable.strip_cell_outline
-            StripShape.NONE -> return
+    private fun paintArea(strip: RemoteViews, ink: Ink?, expanded: Boolean) {
+        when {
+            ink == null -> strip.setInt(R.id.strip_root, "setBackgroundResource", 0)
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> strip.setInt(R.id.strip_root, "setBackgroundColor", ink.page)
+            else -> {
+                val area = if (expanded) R.drawable.strip_area_expanded else R.drawable.strip_area_compact
+                strip.setInt(R.id.strip_root, "setBackgroundResource", area)
+                strip.setColorStateList(R.id.strip_root, "setBackgroundTintList", ColorStateList.valueOf(ink.page))
+            }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setInt(id, "setBackgroundResource", drawable)
-            views.setColorStateList(
-                id, "setBackgroundTintList",
-                ColorStateList.valueOf(style.highlightDay), ColorStateList.valueOf(style.highlightNight),
-            )
+    }
+
+    private fun heading(date: String, next: String, ink: Ink?): RemoteViews {
+        val heading = views(R.layout.prayer_strip_heading)
+        heading.setTextViewText(R.id.strip_date, date)
+        if (fitsOneLine(date + next)) {
+            heading.setTextViewText(R.id.strip_next, next)
         } else {
-            views.setInt(id, "setBackgroundColor", style.highlight(night))
+            heading.setTextViewText(R.id.strip_next_below, next)
+            heading.setViewVisibility(R.id.strip_next_below, View.VISIBLE)
         }
+        if (ink != null) {
+            heading.setViewPadding(R.id.strip_lines, px(12f), px(10f), px(12f), px(8f))
+            heading.setTextColor(R.id.strip_date, ink.strong)
+            heading.setTextColor(R.id.strip_next, ink.soft)
+            heading.setTextColor(R.id.strip_next_below, ink.soft)
+        }
+        return heading
     }
 
-    private fun applyBackground(views: RemoteViews, style: StripStyleNative, paint: Paint) {
-        if (style.backgroundDay == null && style.backgroundNight == null) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setInt(R.id.strip_root, "setBackgroundResource", R.drawable.strip_notification_bg)
-            views.setColorStateList(
-                R.id.strip_root, "setBackgroundTintList",
-                ColorStateList.valueOf(style.backgroundDay ?: 0), ColorStateList.valueOf(style.backgroundNight ?: 0),
-            )
-        } else {
-            views.setInt(R.id.strip_root, "setBackgroundColor", style.background(paint.night) ?: 0)
+    private fun fitsOneLine(text: String): Boolean {
+        val paint = TextPaint().apply {
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, context.resources.displayMetrics)
+            typeface = Typeface.DEFAULT_BOLD
         }
-        val padH = (4 * context.resources.displayMetrics.density).toInt()
-        views.setViewPadding(R.id.strip_root, padH, 0, padH, 0)
+        return paint.measureText(text) <= px(HEADING_DP)
     }
+
+    private fun column(cell: PrayerCellNative, isCurrent: Boolean, expanded: Boolean, arabic: Boolean, ink: Ink?): RemoteViews {
+        val column = views(
+            when {
+                expanded && isCurrent -> R.layout.prayer_strip_column_big_now
+                expanded -> R.layout.prayer_strip_column_big
+                isCurrent -> R.layout.prayer_strip_column_now
+                else -> R.layout.prayer_strip_column
+            },
+        )
+        column.setTextViewText(R.id.strip_name, cell.label)
+        column.setTextViewText(R.id.strip_time, cell.time)
+        if (expanded) {
+            column.setTextViewText(R.id.strip_period, cell.period)
+            if (cell.period.isEmpty()) column.setViewVisibility(R.id.strip_period, View.GONE)
+        } else if (arabic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            column.setViewLayoutMargin(R.id.strip_time, RemoteViews.MARGIN_TOP, -5f, TypedValue.COMPLEX_UNIT_SP)
+        }
+        if (ink != null) {
+            val text = if (isCurrent) ink.strong else ink.soft
+            column.setTextColor(R.id.strip_name, text)
+            column.setTextColor(R.id.strip_time, text)
+            if (expanded) column.setTextColor(R.id.strip_period, text)
+            column.setInt(R.id.strip_segment, "setBackgroundColor", if (isCurrent) ink.strong else ink.line)
+        }
+        return column
+    }
+
+    private fun views(layout: Int) = RemoteViews(context.packageName, layout)
+
+    private fun px(dp: Float) = (dp * context.resources.displayMetrics.density).toInt()
 
     companion object {
-        const val CHANNEL_ID = "prayer_strip_channel"
         const val NOTIFICATION_ID = 100
-
-        private val TINTABLE = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-        private val LABEL_IDS = intArrayOf(
-            R.id.cell_0_label, R.id.cell_1_label, R.id.cell_2_label, R.id.cell_3_label, R.id.cell_4_label
-        )
-        private val TIME_IDS = intArrayOf(
-            R.id.cell_0_time, R.id.cell_1_time, R.id.cell_2_time, R.id.cell_3_time, R.id.cell_4_time
-        )
-        private val TAG_IDS = intArrayOf(
-            R.id.cell_0_tag, R.id.cell_1_tag, R.id.cell_2_tag, R.id.cell_3_tag, R.id.cell_4_tag
-        )
-        private val CELL_IDS = intArrayOf(R.id.cell_0, R.id.cell_1, R.id.cell_2, R.id.cell_3, R.id.cell_4)
-        private val ROW_IDS = intArrayOf(R.id.row_0, R.id.row_1, R.id.row_2, R.id.row_3, R.id.row_4)
+        private const val HEADING_DP = 236f
     }
 }

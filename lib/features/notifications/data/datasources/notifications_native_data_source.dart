@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_strip_window.dart';
 
-/// Thrown when the native side has not registered a handler for a channel
-/// method. The repository maps this to `PlatformNotSupportedFailure`.
 class PlatformNotImplementedException implements Exception {
   final String method;
   const PlatformNotImplementedException(this.method);
@@ -26,21 +24,23 @@ abstract class NotificationsNativeDataSource {
     required Map<String, Map<String, Object>> reminders,
     required String localeCode,
   });
-
-  /// Debug-only. Fires a one-off adhan `delay` from now via the native pipeline.
   Future<void> scheduleTestAdhan({
     Duration delay = const Duration(seconds: 30),
     String localeCode = 'en',
+    required String prayer,
     required String sound,
     required bool ringInSilent,
   });
+  Future<void> cancelTestAdhan();
   Future<Map<String, Object?>> getReliabilityStatus();
   Future<void> ackMissed({required int upTo});
-  Future<void> openSystemSettings(String target);
+  Future<bool> openSystemSettings(String target, {String? channel});
   Future<void> previewSound({required String sound, required String prayer});
   Future<void> stopPreview();
-  Future<int?> sdkInt();
   Stream<String> get previewEnded;
+  Stream<String> get testAdhan;
+  Stream<String> get opened;
+  Future<String?> takeOpened();
 }
 
 class NotificationsNativeDataSourceImpl
@@ -48,18 +48,34 @@ class NotificationsNativeDataSourceImpl
   static const channelName = 'quran_app/notifications';
   static const MethodChannel _channel = MethodChannel(channelName);
 
-  StreamController<String>? _previewEnded;
+  late final StreamController<MethodCall> _calls = StreamController.broadcast(
+    onListen: () => _channel.setMethodCallHandler((call) async {
+      _calls.add(call);
+    }),
+  );
+
+  Stream<String> _texts(String method, String key) =>
+      _calls.stream.where((call) => call.method == method).expand((call) {
+        final value = (call.arguments as Map?)?[key];
+        return [if (value is String) value];
+      });
 
   @override
-  Stream<String> get previewEnded {
-    final controller = _previewEnded;
-    if (controller != null) return controller.stream;
-    final created = _previewEnded = StreamController.broadcast();
-    _channel.setMethodCallHandler((call) async {
-      final sound = (call.arguments as Map?)?['sound'];
-      if (call.method == 'previewEnded' && sound is String) created.add(sound);
-    });
-    return created.stream;
+  Stream<String> get previewEnded => _texts('previewEnded', 'sound');
+
+  @override
+  Stream<String> get testAdhan => _texts('testAdhan', 'event');
+
+  @override
+  Stream<String> get opened => _texts('opened', 'destination');
+
+  @override
+  Future<String?> takeOpened() async {
+    try {
+      return await _channel.invokeMethod<String>('takeOpened');
+    } on MissingPluginException {
+      return null;
+    }
   }
 
   Future<void> _invoke(String method, [Object? arguments]) async {
@@ -103,14 +119,19 @@ class NotificationsNativeDataSourceImpl
   Future<void> scheduleTestAdhan({
     Duration delay = const Duration(seconds: 30),
     String localeCode = 'en',
+    required String prayer,
     required String sound,
     required bool ringInSilent,
   }) => _invoke('scheduleTestAdhan', {
     'delaySeconds': delay.inSeconds,
     'localeCode': localeCode,
+    'prayer': prayer,
     'sound': sound,
     'ringInSilent': ringInSilent,
   });
+
+  @override
+  Future<void> cancelTestAdhan() => _invoke('cancelTestAdhan');
 
   @override
   Future<Map<String, Object?>> getReliabilityStatus() async {
@@ -129,8 +150,17 @@ class NotificationsNativeDataSourceImpl
       _invoke('ackMissed', {'upTo': upTo});
 
   @override
-  Future<void> openSystemSettings(String target) =>
-      _invoke('openSystemSettings', {'target': target});
+  Future<bool> openSystemSettings(String target, {String? channel}) async {
+    try {
+      return await _channel.invokeMethod<bool>('openSystemSettings', {
+            'target': target,
+            'channel': ?channel,
+          }) ??
+          true;
+    } on MissingPluginException {
+      throw const PlatformNotImplementedException('openSystemSettings');
+    }
+  }
 
   @override
   Future<void> previewSound({required String sound, required String prayer}) =>
@@ -138,13 +168,4 @@ class NotificationsNativeDataSourceImpl
 
   @override
   Future<void> stopPreview() => _invoke('stopPreview');
-
-  @override
-  Future<int?> sdkInt() async {
-    try {
-      return await _channel.invokeMethod<int>('sdkInt');
-    } on MissingPluginException {
-      throw const PlatformNotImplementedException('sdkInt');
-    }
-  }
 }

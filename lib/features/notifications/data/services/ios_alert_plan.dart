@@ -113,7 +113,7 @@ List<IosAlertRequest> planIosAlerts({
               id: iosReminderIdBase + id,
               at: reminderAt,
               title: arabic ? 'تذكير $name' : '$name reminder',
-              body: arabic ? 'اقتربت صلاة $name' : '$name prayer is coming up',
+              body: arabic ? 'اقتربت صلاة $name' : '$name is near',
               sound: alert.reminderSound == ReminderSound.tone
                   ? IosSound.defaultSound
                   : IosSound.none,
@@ -130,13 +130,14 @@ List<IosAlertRequest> planIosAlerts({
 }
 
 IosAlertRequest planIosTestAlert({
+  required PrayerName prayer,
   required PrayerAlert alert,
   required String localeCode,
   required DateTime at,
 }) {
   final arabic = localeCode == 'ar';
   final name = prayerNameLabel(
-    PrayerName.dhuhr,
+    prayer,
     arabic: arabic,
     friday: at.weekday == DateTime.friday,
   );
@@ -145,12 +146,12 @@ IosAlertRequest planIosTestAlert({
     at: at,
     title: name,
     body: _adhanBody(name, arabic: arabic),
-    sound: _adhanSound(PrayerName.dhuhr, alert.sound),
+    sound: _adhanSound(prayer, alert.sound),
   );
 }
 
 String _adhanBody(String name, {required bool arabic}) =>
-    arabic ? 'حان موعد صلاة $name' : "It's time for $name prayer";
+    arabic ? 'حان وقت صلاة $name' : 'It is time for the $name prayer';
 
 IosSound _adhanSound(PrayerName prayer, PrayerSound sound) => switch (sound) {
   PrayerSound.adhan when prayer == PrayerName.fajr => IosSound.fajrClip,

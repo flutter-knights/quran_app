@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quran_app/config/router/alert_route.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/app_routes.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
@@ -13,6 +14,7 @@ import 'package:quran_app/config/theme/app_theme.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
+import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_prefs_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
@@ -22,6 +24,8 @@ import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/widgets/prayer_day_keeper.dart';
+import 'package:quran_app/features/notifications/domain/entities/alert_destination.dart';
+import 'package:quran_app/features/notifications/domain/usecases/watch_opened_alerts.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/reload_status_on_sync.dart';
@@ -113,6 +117,7 @@ class QuranApp extends StatefulWidget {
 class _QuranAppState extends State<QuranApp> {
   late final GoRouter _router;
   late final StreamSubscription<bool> _notificationSub;
+  late final StreamSubscription<AlertDestination> _alertSub;
 
   @override
   void initState() {
@@ -129,11 +134,20 @@ class _QuranAppState extends State<QuranApp> {
       _router,
       () => playback.state.nowPlaying,
     );
+    _alertSub = sl<WatchOpenedAlerts>()(NoParams()).listen(_openAlert);
+  }
+
+  Future<void> _openAlert(AlertDestination destination) async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final settings = context.read<SettingsCubit>().state.settingsModel;
+    if (settings.hasCompletedOnboarding) openAlert(_router, destination);
   }
 
   @override
   void dispose() {
     _notificationSub.cancel();
+    _alertSub.cancel();
     super.dispose();
   }
 

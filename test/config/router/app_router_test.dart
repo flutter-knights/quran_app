@@ -17,7 +17,7 @@ void main() {
     test('every route but setup builds its page with _fadePage', () {
       final all = RegExp(r'GoRoute\(').allMatches(routes).length;
       final faded = RegExp(
-        r'_fadePage\(\s*(?:tabRoot: true,\s*)?builder:',
+        r'pageBuilder: _(?:fade|docked)Page\(',
       ).allMatches(routes).length;
       expect(faded, all - 1);
     });

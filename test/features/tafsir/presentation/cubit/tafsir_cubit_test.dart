@@ -32,6 +32,9 @@ class _FakeRepo implements TafsirRepository {
     pending.add(completer);
     return completer.future;
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _PageService implements QuranPageService {

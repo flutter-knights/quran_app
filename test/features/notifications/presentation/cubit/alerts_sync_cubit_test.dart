@@ -20,6 +20,7 @@ import 'package:quran_app/features/notifications/domain/usecases/enable_prayer_s
 import 'package:quran_app/features/notifications/domain/usecases/get_cached_prayer_days.dart';
 import 'package:quran_app/features/notifications/domain/usecases/sync_daily_adhans.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_state.dart';
 import 'package:quran_app/features/notifications/presentation/utils/strip_style_colors.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
@@ -141,14 +142,14 @@ void main() {
       cubit.requestSync();
       await Future<void>.delayed(const Duration(milliseconds: 5));
       verifyNever(() => sync(any()));
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
       verify(() => sync(any())).called(1);
     });
 
     test('close during debounce cancels the pending sync', () async {
       cubit.requestSync();
       await cubit.close();
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
       verifyNever(() => sync(any()));
     });
 
@@ -169,7 +170,7 @@ void main() {
 
     test('emits the sync time after a completed sync', () async {
       await cubit.syncNow();
-      expect(cubit.state, now);
+      expect(cubit.state, AlertsSyncState(syncedAt: now));
     });
 
     test('strip pinned builds a 30-day window and enables it', () async {
@@ -198,20 +199,17 @@ void main() {
       settingsCubit
         ..updatePrayerStripPinned(true)
         ..updateTheme(AppThemeChoice.light)
-        ..updateStripStyle(
-          const StripStyle(
-            highlight: StripHighlight.indigo,
-            shape: StripShape.pill,
-          ),
-        );
+        ..updateStripStyle(const StripStyle(look: StripLook.dark));
       await cubit.syncNow();
       final s = settingsCubit.state.settingsModel;
       final p =
           verify(() => build(captureAny())).captured.single
               as BuildPrayerStripWindowParams;
       expect(p.style, stripRenderStyle(s.stripStyle));
-      expect(p.style!.highlightDay, 0xFF4B4FA6);
+      expect(p.style!.look, StripLook.dark);
       expect(p.nextTag, 'التالية');
+      expect(p.tomorrowTag, 'غدًا');
+      expect(p.currentTag, 'الصلاة الحالية');
       expect(p.nextInLabel!('العصر'), 'العصر بعد');
     });
 
@@ -251,7 +249,7 @@ void main() {
       await cubit.syncNow();
       verifyNever(() => sync(any()));
       verifyNever(() => build(any()));
-      expect(cubit.state, isNull);
+      expect(cubit.state, const AlertsSyncState());
     });
 
     test('no cached days still hides an unpinned strip', () async {
@@ -270,18 +268,23 @@ void main() {
       verify(() => getDays(any())).called(1);
     });
 
-    test('a failed adhan sync still updates the strip', () async {
+    test('a failed adhan sync still updates the strip and is reported, and '
+        'the next good sync clears it', () async {
       when(
         () => sync(any()),
       ).thenAnswer((_) async => const Left(UnknownFailure('boom')));
       await cubit.syncNow();
       verify(() => disable(any())).called(1);
-      expect(cubit.state, now);
+      expect(cubit.state, AlertsSyncState(syncedAt: now, failed: true));
+      when(() => sync(any())).thenAnswer((_) async => const Right(unit));
+      await cubit.syncNow();
+      expect(cubit.state, AlertsSyncState(syncedAt: now));
     });
 
     test('a throwing use case never escapes syncNow', () async {
       when(() => getDays(any())).thenThrow(Exception('hive'));
       await expectLater(cubit.syncNow(), completes);
+      expect(cubit.state, const AlertsSyncState(failed: true));
     });
 
     test('a sync that finishes after close does not emit', () async {
@@ -290,7 +293,7 @@ void main() {
         return const Right(unit);
       });
       await expectLater(cubit.syncNow(), completes);
-      expect(cubit.state, isNull);
+      expect(cubit.state, const AlertsSyncState());
     });
 
     test(
@@ -339,7 +342,7 @@ void main() {
       verify(() => build(any())).called(1);
       verify(() => enable(any())).called(1);
       verifyNever(() => sync(any()));
-      expect(cubit.state, isNull);
+      expect(cubit.state, const AlertsSyncState());
     });
 
     test('strip refresh hides an unpinned strip even with no days', () async {
@@ -356,10 +359,10 @@ void main() {
         settingsCubit.updatePrayerStripPinned(true);
         cubit.requestSync();
         cubit.requestStripRefresh();
-        await Future<void>.delayed(const Duration(milliseconds: 40));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
         verify(() => sync(any())).called(1);
         verify(() => enable(any())).called(1);
-        expect(cubit.state, now);
+        expect(cubit.state, AlertsSyncState(syncedAt: now));
       },
     );
 
@@ -368,7 +371,7 @@ void main() {
       () async {
         cubit.requestStripRefresh();
         cubit.requestSync();
-        await Future<void>.delayed(const Duration(milliseconds: 40));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
         verify(() => sync(any())).called(1);
       },
     );
@@ -376,7 +379,7 @@ void main() {
     test('a lone strip request skips the alert sync', () async {
       settingsCubit.updatePrayerStripPinned(true);
       cubit.requestStripRefresh();
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
       verify(() => enable(any())).called(1);
       verifyNever(() => sync(any()));
     });
@@ -409,7 +412,7 @@ void main() {
         await first;
         verify(() => sync(any())).called(1);
         verify(() => getDays(any())).called(2);
-        expect(cubit.state, now);
+        expect(cubit.state, AlertsSyncState(syncedAt: now));
       },
     );
 

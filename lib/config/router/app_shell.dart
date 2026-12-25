@@ -6,12 +6,13 @@ import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/layout/tab_reselect.dart';
+import 'package:quran_app/features/quran_playback/presentation/widgets/docked_mini_player.dart';
+import 'package:quran_app/features/quran_playback/presentation/widgets/mini_player.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.shell, this.dock});
+  const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
-  final Widget? dock;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -49,12 +50,10 @@ class _AppShellState extends State<AppShell> {
               )
             : widget.shell,
         bottomNavigationBar: wide
-            ? widget.dock == null
-                  ? null
-                  : SafeArea(top: false, child: widget.dock!)
+            ? const DockedMiniPlayer()
             : Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [?widget.dock, sections],
+                children: [const MiniPlayer(), sections],
               ),
       ),
     );

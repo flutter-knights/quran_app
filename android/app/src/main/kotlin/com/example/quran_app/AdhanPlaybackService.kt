@@ -1,9 +1,8 @@
 package com.example.quran_app
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -14,6 +13,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.os.bundleOf
 import java.util.Locale
 
 /**
@@ -36,6 +36,7 @@ class AdhanPlaybackService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private var currentLabel: String? = null
     private var currentLocale: String = "en"
+    private var isTest = false
     private var focusRequest: AudioFocusRequest? = null
     private val audioManager by lazy { getSystemService(AudioManager::class.java) }
 
@@ -59,9 +60,11 @@ class AdhanPlaybackService : Service() {
         val clipName = intent.getStringExtra(EXTRA_CLIP) ?: "normal_adhan"
         val localeCode = intent.getStringExtra(EXTRA_LOCALE) ?: "en"
         val ringInSilent = intent.getBooleanExtra(EXTRA_RING_IN_SILENT, false)
+        val isTestRequest = intent.getBooleanExtra(AdhanAlarmReceiver.EXTRA_TEST, false)
         currentLocale = localeCode
 
-        ensureChannel()
+        runCatching { AlertChannels.ensureAll(this, localeCode) }
+        if (isTest && !isTestRequest) endSound()
 
         // Re-entry guard: if an adhan is already playing, don't spin up a second
         // overlapping MediaPlayer (could otherwise happen if several alarms fire
@@ -70,11 +73,13 @@ class AdhanPlaybackService : Service() {
         // notification for the prayer that's actually playing.
         if (mediaPlayer != null) {
             Log.w(TAG, "handlePlay: adhan already playing ($currentLabel); ignoring $prayer")
+            if (!isTest) TestAdhan.drop()
             startForeground(NOTIFICATION_ID, buildNotification(currentLabel ?: label, localeCode, ongoing = false))
             return
         }
 
         currentLabel = label
+        isTest = isTestRequest
         Log.i(TAG, "onStartCommand action=ACTION_PLAY prayer=$prayer clip=$clipName")
 
         val notif = buildNotification(label, localeCode, ongoing = false)
@@ -83,12 +88,13 @@ class AdhanPlaybackService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "handlePlay: startForeground failed for $prayer, posting text", e)
             currentLabel = null
-            runCatching { AdhanAlarmReceiver.postAdhanText(this, label, localeCode, "tone") }
+            runCatching { AdhanAlarmReceiver.postAdhanText(this, label, localeCode, "tone", isTest) }
             stopSelf()
             return
         }
 
         startMediaPlayer(clipName, ringInSilent)
+        if (isTest) TestAdhan.report(if (mediaPlayer == null) TestAdhan.Event.SHOWN else TestAdhan.Event.PLAYING)
     }
 
     private fun startMediaPlayer(clipName: String, ringInSilent: Boolean) {
@@ -125,6 +131,7 @@ class AdhanPlaybackService : Service() {
                 it.release()
                 mediaPlayer = null
                 abandonFocus()
+                if (isTest) TestAdhan.report(TestAdhan.Event.ENDED)
                 // Detach from the foreground service so the notification can be
                 // swiped on every Android version; the swipe fires the delete
                 // intent → ACTION_STOP, which tears the service down.
@@ -167,14 +174,19 @@ class AdhanPlaybackService : Service() {
         focusRequest = null
     }
 
-    private fun handleStop(reason: String) {
-        Log.i(TAG, "dismissed reason=$reason label=$currentLabel")
+    private fun endSound() {
         mediaPlayer?.let {
             try { it.stop() } catch (_: IllegalStateException) {}
             it.release()
         }
         mediaPlayer = null
         abandonFocus()
+        if (isTest) TestAdhan.report(TestAdhan.Event.ENDED)
+    }
+
+    private fun handleStop(reason: String) {
+        Log.i(TAG, "dismissed reason=$reason label=$currentLabel")
+        endSound()
         stopForeground(STOP_FOREGROUND_REMOVE)
         NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID)
         stopSelf()
@@ -182,30 +194,8 @@ class AdhanPlaybackService : Service() {
 
     override fun onDestroy() {
         Log.i(TAG, "onDestroy")
-        mediaPlayer?.let {
-            try { it.stop() } catch (_: IllegalStateException) {}
-            it.release()
-        }
-        mediaPlayer = null
-        abandonFocus()
+        endSound()
         super.onDestroy()
-    }
-
-    private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Prayer adhan",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Plays the adhan at each prayer time"
-            setShowBadge(false)
-            enableVibration(false)
-            setSound(null, null)
-        }
-        manager.createNotificationChannel(channel)
     }
 
     private fun buildNotification(label: String, localeCode: String, ongoing: Boolean): android.app.Notification {
@@ -214,19 +204,8 @@ class AdhanPlaybackService : Service() {
         val (title, body) = adhanText(ctx, label)
         val stopLabel = ctx.getString(R.string.adhan_stop)
 
-        val openPI = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val stopIntent = Intent(this, AdhanPlaybackService::class.java).apply {
-            action = ACTION_STOP
-        }
         val stopPI = PendingIntent.getService(
-            this, 1, stopIntent,
+            this, 1, stopIntent(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -238,9 +217,10 @@ class AdhanPlaybackService : Service() {
             .setAutoCancel(false)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(openPI)
+            .setContentIntent(OpenDestination.TIMES.intent(this))
             .setDeleteIntent(stopPI)
             .addAction(R.drawable.ic_adhan_stop, stopLabel, stopPI)
+            .addExtras(bundleOf(AdhanAlarmReceiver.EXTRA_TEST to isTest))
             .build()
     }
 
@@ -257,6 +237,8 @@ class AdhanPlaybackService : Service() {
         const val EXTRA_CLIP = "clip"
         const val EXTRA_LOCALE = "locale"
         const val EXTRA_RING_IN_SILENT = "ringInSilent"
+
+        fun stopIntent(context: Context): Intent = Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_STOP)
     }
 }
 

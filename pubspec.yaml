@@ -58,6 +58,7 @@ dependencies:
   hydrated_bloc: ^11.0.0
   intl: ^0.20.3
   just_audio: ^0.10.6
+  package_info_plus: ^10.2.2
   path_provider: ^2.1.6
   pro_video_editor: 2.54.0
   quran:
@@ -97,6 +98,7 @@ flutter:
     - assets/json/ahadith/
     - assets/mushaf/pages/
     - assets/mushaf/bounds/
+    - assets/quran/
 
   fonts:
     - family: Kufam

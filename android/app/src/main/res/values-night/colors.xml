@@ -2,11 +2,8 @@
 <resources>
     <color name="splashBackground">#FF110C09</color>
 
-    <!-- Dark-mode strip palette. Mirrors the original light-on-dark tokens
-         designed against the strip_evergreen background. -->
-    <color name="strip_text_primary">#FFF8F9F8</color>   <!-- bright-snow -->
-    <color name="strip_text_passed">#7FF8F9F8</color>
-    <color name="strip_text_secondary">#FFCCD6D0</color> <!-- lighter grey-green -->
-    <color name="strip_text_muted">#FF8B9A94</color>     <!-- grey-olive -->
-    <color name="strip_accent">#FF4A7C6A</color>         <!-- deep-teal — pill background -->
+    <color name="strip_page">#FF110C09</color>
+    <color name="strip_ink">#FFEEE8E4</color>
+    <color name="strip_ink2">#FFBCB4AF</color>
+    <color name="strip_line">#FF786E69</color>
 </resources>

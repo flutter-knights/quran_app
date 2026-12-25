@@ -142,6 +142,7 @@ class _AppButtonState extends State<AppButton> {
       ),
     );
     return Semantics(
+      container: true,
       label: widget.loading
           ? PendingS.of(context).common_loading
           : widget.semanticsLabel,

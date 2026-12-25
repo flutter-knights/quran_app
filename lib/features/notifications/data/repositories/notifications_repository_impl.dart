@@ -8,11 +8,13 @@ import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/data/datasources/notifications_local_data_source.dart';
 import 'package:quran_app/features/notifications/data/datasources/notifications_native_data_source.dart';
 import 'package:quran_app/features/notifications/data/models/reliability_status_model.dart';
+import 'package:quran_app/features/notifications/domain/entities/alert_destination.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_strip_window.dart';
 import 'package:quran_app/features/notifications/domain/entities/preview_sound.dart';
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
+import 'package:quran_app/features/notifications/domain/entities/test_adhan_event.dart';
 import 'package:quran_app/features/notifications/domain/repositories/notifications_repository.dart';
 
 class NotificationsRepositoryImpl implements NotificationsRepository {
@@ -135,6 +137,7 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
 
   @override
   Future<Either<Failure, Unit>> scheduleTestAdhan({
+    required PrayerName prayer,
     required PrayerAlert alert,
     required String localeCode,
     Duration delay = const Duration(seconds: 5),
@@ -143,17 +146,48 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       await native.scheduleTestAdhan(
         delay: delay,
         localeCode: localeCode,
+        prayer: prayer.name,
         sound: alert.sound.name,
         ringInSilent: alert.ringInSilent,
       );
     } else {
       await legacyScheduler.scheduleTestNotification(
+        prayer: prayer,
         alert: alert,
         localeCode: localeCode,
         delay: delay,
       );
     }
   });
+
+  @override
+  Future<Either<Failure, Unit>> cancelTestAdhan() => _run(
+    _isAndroid
+        ? native.cancelTestAdhan
+        : legacyScheduler.cancelTestNotification,
+  );
+
+  @override
+  Stream<TestAdhanEvent> testAdhanEvents() => _isAndroid
+      ? _named(native.testAdhan, TestAdhanEvent.values)
+      : const Stream.empty();
+
+  @override
+  Stream<AlertDestination> openedAlerts() async* {
+    if (!_isAndroid) {
+      yield* legacyScheduler.openedAlerts.map((_) => AlertDestination.times);
+      return;
+    }
+    if (await native.takeOpened() case final first?) {
+      yield* _named(Stream.value(first), AlertDestination.values);
+    }
+    yield* _named(native.opened, AlertDestination.values);
+  }
+
+  Stream<T> _named<T extends Enum>(Stream<String> names, List<T> values) {
+    final byName = values.asNameMap();
+    return names.expand((name) => [?byName[name]]);
+  }
 
   @override
   Future<Either<Failure, ReliabilityStatus>> getReliabilityStatus() =>
@@ -193,12 +227,18 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
 
   @override
   Future<Either<Failure, Unit>> openSystemSettings(
-    SystemSettingsTarget target,
-  ) {
-    if (!_isAndroid && target == SystemSettingsTarget.notifications) {
-      return _run(openAppSettings);
+    SystemSettingsTarget target, {
+    String? channel,
+  }) {
+    if (!_isAndroid && target != SystemSettingsTarget.notifications) {
+      return Future.value(const Right(unit));
     }
-    return _runAndroidOnly(() => native.openSystemSettings(target.name));
+    return _run(() async {
+      final opened = _isAndroid
+          ? await native.openSystemSettings(target.name, channel: channel)
+          : await openAppSettings();
+      if (!opened) throw StateError('No settings screen for ${target.name}');
+    });
   }
 
   @override
@@ -214,17 +254,9 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       _runAndroidOnly(native.stopPreview);
 
   @override
-  Future<Either<Failure, int?>> androidSdkInt() async {
-    if (!_isAndroid) return const Right(null);
-    return _runValue(native.sdkInt);
-  }
-
-  @override
-  Stream<PreviewSound> previewEnded() {
-    if (!_isAndroid) return const Stream.empty();
-    final byName = PreviewSound.values.asNameMap();
-    return native.previewEnded.expand((name) => [?byName[name]]);
-  }
+  Stream<PreviewSound> previewEnded() => _isAndroid
+      ? _named(native.previewEnded, PreviewSound.values)
+      : const Stream.empty();
 
   List<Map<String, dynamic>> _daysPayload(List<PrayerTimes> days) => [
     for (final pt in days)

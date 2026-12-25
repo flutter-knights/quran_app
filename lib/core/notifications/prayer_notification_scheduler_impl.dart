@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -11,7 +13,9 @@ import 'package:timezone/timezone.dart' as tz;
 
 class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
   final FlutterLocalNotificationsPlugin _plugin;
+  final _opened = StreamController<void>.broadcast();
   bool _initialized = false;
+  bool _launchedByAlert = false;
 
   PrayerNotificationSchedulerImpl({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -73,7 +77,15 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
         requestSoundPermission: false,
       ),
     );
-    await _plugin.initialize(settings: initSettings);
+    await _plugin.initialize(
+      settings: initSettings,
+      onDidReceiveNotificationResponse: (_) => _opened.add(null),
+    );
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      _launchedByAlert = true;
+      _opened.add(null);
+    }
 
     final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
@@ -134,6 +146,18 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
   }
 
   @override
+  Stream<void> get openedAlerts async* {
+    if (_launchedByAlert) {
+      _launchedByAlert = false;
+      yield null;
+    }
+    yield* _opened.stream;
+  }
+
+  @override
+  Future<void> cancelTestNotification() => _plugin.cancel(id: iosTestAlertId);
+
+  @override
   Future<void> cancelAll() async {
     final pending = await _plugin.pendingNotificationRequests();
     for (final request in pending) {
@@ -143,6 +167,7 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
 
   @override
   Future<void> scheduleTestNotification({
+    required PrayerName prayer,
     required PrayerAlert alert,
     required String localeCode,
     Duration delay = const Duration(seconds: 30),
@@ -153,6 +178,7 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
     }
     final fireAt = tz.TZDateTime.now(tz.local).add(delay);
     final request = planIosTestAlert(
+      prayer: prayer,
       alert: alert,
       localeCode: localeCode,
       at: fireAt,

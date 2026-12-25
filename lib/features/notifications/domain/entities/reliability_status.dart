@@ -16,6 +16,8 @@ class MissedAlert extends Equatable {
   List<Object?> get props => [prayer, at, lateMinutes];
 }
 
+typedef BlockedChannel = ({String id, String name});
+
 class ReliabilityStatus extends Equatable {
   final bool notificationsEnabled;
   final bool channelBlocked;
@@ -27,6 +29,7 @@ class ReliabilityStatus extends Equatable {
   final DateTime? snapshotUntil;
   final List<MissedAlert> missed;
   final List<MissedAlert> late;
+  final List<BlockedChannel> blockedChannels;
 
   const ReliabilityStatus({
     required this.notificationsEnabled,
@@ -39,6 +42,7 @@ class ReliabilityStatus extends Equatable {
     this.snapshotUntil,
     this.missed = const [],
     this.late = const [],
+    this.blockedChannels = const [],
   });
 
   const ReliabilityStatus.ios({
@@ -51,7 +55,10 @@ class ReliabilityStatus extends Equatable {
        usesAlarmClock = false,
        snapshotUntil = null,
        missed = const [],
-       late = const [];
+       late = const [],
+       blockedChannels = const [];
+
+  bool get batteryMatters => isXiaomi || !usesAlarmClock;
 
   ReliabilityStatus copyWith({
     bool? notificationsEnabled,
@@ -65,6 +72,7 @@ class ReliabilityStatus extends Equatable {
     DateTime? snapshotUntil,
     List<MissedAlert>? missed,
     List<MissedAlert>? late,
+    List<BlockedChannel>? blockedChannels,
   }) {
     return ReliabilityStatus(
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
@@ -79,6 +87,7 @@ class ReliabilityStatus extends Equatable {
       snapshotUntil: snapshotUntil ?? this.snapshotUntil,
       missed: missed ?? this.missed,
       late: late ?? this.late,
+      blockedChannels: blockedChannels ?? this.blockedChannels,
     );
   }
 
@@ -94,5 +103,6 @@ class ReliabilityStatus extends Equatable {
     snapshotUntil,
     missed,
     late,
+    blockedChannels,
   ];
 }

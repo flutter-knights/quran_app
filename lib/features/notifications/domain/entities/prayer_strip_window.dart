@@ -2,22 +2,29 @@ import 'package:equatable/equatable.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_strip_state.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_render_style.dart';
 
-/// A bounded window of consecutive day-states sent to the native strip in one
-/// payload. The native side stores the window and renders whichever day is
-/// "today", so the strip survives day rollover without the app being reopened.
 class PrayerStripWindow extends Equatable {
+  const PrayerStripWindow({
+    required this.days,
+    this.style,
+    this.nextTag = '',
+    this.tomorrowTag = '',
+    this.currentTag = '',
+  });
+
   final List<PrayerStripState> days;
   final StripRenderStyle? style;
   final String nextTag;
-
-  const PrayerStripWindow({required this.days, this.style, this.nextTag = ''});
+  final String tomorrowTag;
+  final String currentTag;
 
   Map<String, Object> toJson() => {
-    'days': days.map((d) => d.toJson()).toList(),
-    if (style != null) 'style': style!.toJson(),
+    'days': [for (final day in days) day.toJson()],
+    'style': ?style?.toJson(),
     'nextTag': nextTag,
+    'tomorrowTag': tomorrowTag,
+    'currentTag': currentTag,
   };
 
   @override
-  List<Object?> get props => [days, style, nextTag];
+  List<Object?> get props => [days, style, nextTag, tomorrowTag, currentTag];
 }

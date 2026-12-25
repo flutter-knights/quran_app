@@ -1,74 +1,139 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hydrated_bloc/hydrated_bloc.dart';
-import 'package:quran_app/core/constants/prayer_name.dart';
-import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
-import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
+import 'package:quran_app/core/constants/calculation_method.dart';
+import 'package:quran_app/features/settings/presentation/pages/about_page.dart';
+import 'package:quran_app/features/settings/presentation/pages/appearance_page.dart';
+import 'package:quran_app/features/settings/presentation/pages/method_page.dart';
 import 'package:quran_app/features/settings/presentation/pages/settings_page.dart';
-import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 
-import '../../../notifications/presentation/alerts_test_harness.dart';
+import '../settings_harness.dart';
 
 void main() {
-  late SettingsCubit settings;
+  setUpAll(prepareSettings);
 
-  setUpAll(() => HydratedBloc.storage = MemStorage());
-  setUp(() async {
-    await HydratedBloc.storage.clear();
-    settings = SettingsCubit();
+  HomeCubits arabic() => HomeCubits()..settings.updateSettings(isArabic: true);
+
+  group('settings', () {
+    testWidgets('every row says what is chosen now', (tester) async {
+      await tester.pumpSettings(const SettingsPage(), arabic());
+      for (final value in [
+        'تلقائي',
+        'العربية',
+        '١٢ ساعة',
+        '٥ صلوات، التنبيهات تعمل',
+        'الهيئة المصرية العامة للمساحة، تلقائي',
+        'مشاري راشد العفاسي',
+        'ورق تلقائي',
+        '١٠٣ ميغابايت',
+        'الإصدار ٢٫٠٫٠',
+      ]) {
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('each row opens its page', (tester) async {
+      final opened = await tester.pumpSettings(const SettingsPage(), arabic());
+      for (final (row, path) in [
+        ('المظهر', AppRouter.appearancePath),
+        ('الأذان والتذكيرات', AppRouter.notificationsPath),
+        ('حساب المواقيت', AppRouter.methodPath),
+        ('القارئ', AppRouter.recitersPath),
+        ('التنزيلات والمساحة', AppRouter.storagePath),
+        ('عن التطبيق', AppRouter.aboutPath),
+      ]) {
+        await tester.choose(find.text(row));
+        expect(opened.last, path);
+        await tester.choose(find.byType(BackButton));
+      }
+    });
+
+    testWidgets('language and time are chosen in a sheet', (tester) async {
+      final cubits = arabic();
+      await tester.pumpSettings(const SettingsPage(), cubits);
+      await tester.choose(find.text('صيغة الوقت'));
+      await tester.choose(find.text('٢٤ ساعة'));
+      expect(cubits.settings.state.settingsModel.is24HourFormat, isTrue);
+      await tester.pumpSettings(const SettingsPage(), cubits);
+      await tester.choose(find.text('اللغة'));
+      await tester.choose(find.text('English'));
+      expect(cubits.settings.state.settingsModel.isArabic, isFalse);
+    });
+
+    testWidgets('vibration is one switch', (tester) async {
+      final handle = tester.ensureSemantics();
+      final cubits = arabic();
+      await tester.pumpSettings(const SettingsPage(), cubits);
+      await tester.choose(find.text('الاهتزاز'));
+      expect(cubits.settings.state.settingsModel.haptics, isFalse);
+      expect(
+        tester.getSemantics(find.text('الاهتزاز')),
+        isSemantics(label: 'الاهتزاز', hasToggledState: true, isToggled: false),
+      );
+      handle.dispose();
+    });
+
+    fitsEverywhere('settings', SettingsPage.new, HomeCubits.new);
   });
-  tearDown(() => settings.close());
 
-  testWidgets('one notifications row with the enabled count in Arabic digits', (
-    tester,
-  ) async {
-    settings.updatePrayerAlert(
-      PrayerName.isha,
-      const PrayerAlert(enabled: false),
-    );
-    tester.view.physicalSize = const Size(360, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      alertsApp(settings: settings, home: const SettingsPage()),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('الأذان والتذكيرات'), findsOneWidget);
-    expect(find.text('مفعّل لـ٤ صلوات'), findsOneWidget);
-    expect(find.text('أوقات الصلاة المثبتة'), findsNothing);
+  group('appearance', () {
+    testWidgets('a look is chosen at once', (tester) async {
+      final handle = tester.ensureSemantics();
+      final cubits = arabic();
+      await tester.pumpSettings(const AppearancePage(), cubits);
+      await tester.choose(find.text('ورقي'));
+      expect(cubits.settings.state.settingsModel.theme, AppThemeChoice.sepia);
+      expect(
+        tester.getSemantics(find.text('ورقي')),
+        isSemantics(
+          hasCheckedState: true,
+          isChecked: true,
+          isInMutuallyExclusiveGroup: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    fitsEverywhere('appearance', AppearancePage.new, HomeCubits.new);
   });
 
-  testWidgets('the mushaf row reads العرض and opens the display sheet', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      alertsApp(settings: settings, home: const SettingsPage()),
-    );
-    await tester.pumpAndSettle();
-    final row = find.byKey(const ValueKey('settings-open-reading'));
-    expect(
-      find.descendant(of: row, matching: find.text('العرض')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('العرض'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-    expect(find.byType(DisplaySheet), findsOneWidget);
+  group('method', () {
+    testWidgets('automatic names the method it chose', (tester) async {
+      final cubits = arabic();
+      await tester.pumpSettings(const MethodPage(), cubits);
+      expect(find.text('الهيئة المصرية العامة للمساحة'), findsNWidgets(2));
+      await tester.choose(find.text('أم القرى'));
+      expect(
+        cubits.settings.state.settingsModel.calculationMethod,
+        CalculationMethod.ummAlQura,
+      );
+      await tester.choose(find.text('الحنفي'));
+      expect(cubits.settings.state.settingsModel.asrSchool, AsrSchool.hanafi);
+      await tester.choose(find.text('تلقائي'));
+      expect(
+        cubits.settings.state.settingsModel.calculationMethod,
+        CalculationMethod.auto,
+      );
+    });
+
+    fitsEverywhere('method', MethodPage.new, HomeCubits.new);
   });
 
-  testWidgets('controls write to the provided cubit', (tester) async {
-    tester.view.physicalSize = const Size(360, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      alertsApp(settings: settings, home: const SettingsPage()),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('English'));
-    await tester.pumpAndSettle();
-    expect(settings.state.settingsModel.isArabic, isFalse);
+  group('about', () {
+    testWidgets('names the version and every source', (tester) async {
+      await tester.pumpSettings(const AboutPage(), arabic());
+      for (final source in [
+        'الإصدار ٢٫٠٫٠',
+        'مشروع تنزيل، tanzil.net',
+        'aladhan.com',
+        'hadithapi.com',
+        'GeoNames، رخصة CC BY 4.0',
+      ]) {
+        expect(find.text(source), findsOneWidget, reason: source);
+      }
+    });
+
+    fitsEverywhere('about', AboutPage.new, HomeCubits.new);
   });
 }

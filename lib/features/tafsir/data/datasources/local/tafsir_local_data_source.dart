@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:hive_ce/hive.dart';
 
 import '../../../../../core/errors/exceptions.dart';
@@ -17,6 +19,16 @@ class TafsirLocalDataSource {
       throw CacheException(e.toString());
     }
   }
+
+  Future<int> bytes() async {
+    if (box.isEmpty) return 0;
+    final path = box.path;
+    if (path == null) return 0;
+    await box.flush();
+    return File(path).length();
+  }
+
+  Future<void> clear() => box.clear();
 
   Future<void> putAll(Iterable<Tafsir> items) async {
     try {

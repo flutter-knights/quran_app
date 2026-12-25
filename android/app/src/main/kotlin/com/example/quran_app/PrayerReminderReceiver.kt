@@ -1,6 +1,5 @@
 package com.example.quran_app
 
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -40,7 +39,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             return
         }
 
-        AlertChannels.ensureAll(context)
+        AlertChannels.ensureAll(context, localeCode)
         val label = AlertPlanner.labelKey(prayer, prayerTimestampMs, TimeZone.getDefault())
         val notif = buildNotification(
             context, label, prayerTimestampMs, localeCode, reminderSound, prayerTimestampMs - now,
@@ -61,14 +60,6 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         val title = ctx.getString(PrayerStrings.reminderTitle(label))
         val body = ctx.getString(PrayerStrings.reminderBody(label))
 
-        val openIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val openPI = PendingIntent.getActivity(
-            context, 0, openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
         val channel = AlertPlanner.reminderChannel(reminderSound)
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_alfurqan)
@@ -84,7 +75,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setTimeoutAfter(timeoutMs)
-            .setContentIntent(openPI)
+            .setContentIntent(OpenDestination.TIMES.intent(context))
         when (channel) {
             AlertChannels.REMINDER_TONE -> builder.setDefaults(NotificationCompat.DEFAULT_SOUND)
             AlertChannels.REMINDER_SILENT -> builder.setSound(null).setPriority(NotificationCompat.PRIORITY_LOW)

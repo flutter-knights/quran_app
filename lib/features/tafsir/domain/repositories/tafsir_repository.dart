@@ -11,4 +11,8 @@ abstract class TafsirRepository {
     required int page,
     required CancelToken cancelToken,
   });
+
+  Future<Either<Failure, int>> savedBytes();
+
+  Future<Either<Failure, void>> clear();
 }

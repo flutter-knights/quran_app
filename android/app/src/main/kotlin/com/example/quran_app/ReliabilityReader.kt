@@ -14,20 +14,15 @@ object ReliabilityReader {
 
     fun read(context: Context): Map<String, Any?> {
         val now = System.currentTimeMillis()
-        val snapshot = AlertStore.readSnapshot(context, AlertStore.ADHAN_PREFS, AlertStore.ADHAN_SNAPSHOT)?.let {
-            try {
-                AlertPlanner.parseAdhanSnapshot(it)
-            } catch (e: Exception) {
-                Log.w(TAG, "read: adhan snapshot unreadable", e)
-                null
-            }
-        }
-        val channelBlocked = AlertPlanner.statusChannels(snapshot?.alerts.orEmpty()).any {
-            runCatching { AlertChannels.isBlocked(context, it) }.getOrDefault(false)
-        }
+        val snapshot = snapshot(context, AlertStore.ADHAN_PREFS, AlertStore.ADHAN_SNAPSHOT, AlertPlanner::parseAdhanSnapshot)
+        val reminders = snapshot(context, AlertStore.REMINDER_PREFS, AlertStore.REMINDER_SNAPSHOT, AlertPlanner::parseReminderSnapshot)
+        val alerts = snapshot?.alerts.orEmpty()
+        val blocked = runCatching {
+            AlertChannels.blocked(context, AlertPlanner.neededChannels(alerts, reminders?.reminders.orEmpty()))
+        }.getOrDefault(emptyMap())
         val os = AlertPlanner.OsState(
             notificationsEnabled = runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(true),
-            channelBlocked = channelBlocked,
+            channelBlocked = AlertPlanner.statusChannels(alerts).any { it in blocked },
             exactAlarmsAllowed = AlertPlanner.exactAlarmsAllowed(Build.VERSION.SDK_INT) { canScheduleExact(context) },
             batteryUnrestricted = runCatching {
                 (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
@@ -49,7 +44,15 @@ object ReliabilityReader {
             snapshotUntil = snapshot?.let { AlertPlanner.snapshotUntil(it.days) },
             missed = missed,
             late = AlertPlanner.lateSince(records, lastCheckedAt),
+            blockedChannels = blocked,
         )
+    }
+
+    private fun <T> snapshot(context: Context, prefs: String, key: String, parse: (String) -> T): T? = try {
+        AlertStore.readSnapshot(context, prefs, key)?.let(parse)
+    } catch (e: Exception) {
+        Log.w(TAG, "read: $key unreadable", e)
+        null
     }
 
     fun ack(context: Context, upTo: Long) {

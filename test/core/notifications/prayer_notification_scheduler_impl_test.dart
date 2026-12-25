@@ -58,8 +58,16 @@ void main() {
     plugin = _MockPlugin();
     scheduler = PrayerNotificationSchedulerImpl(plugin: plugin);
     when(
-      () => plugin.initialize(settings: any(named: 'settings')),
+      () => plugin.initialize(
+        settings: any(named: 'settings'),
+        onDidReceiveNotificationResponse: any(
+          named: 'onDidReceiveNotificationResponse',
+        ),
+      ),
     ).thenAnswer((_) async => true);
+    when(
+      () => plugin.getNotificationAppLaunchDetails(),
+    ).thenAnswer((_) async => null);
     when(
       () => plugin.pendingNotificationRequests(),
     ).thenAnswer((_) async => []);
@@ -144,7 +152,7 @@ void main() {
         notificationDetails: any(named: 'notificationDetails'),
         androidScheduleMode: any(named: 'androidScheduleMode'),
         title: 'Isha',
-        body: "It's time for Isha prayer",
+        body: 'It is time for the Isha prayer',
       ),
     ]);
     final details =
@@ -212,6 +220,7 @@ void main() {
     await scheduler.init();
     stubSchedule();
     await scheduler.scheduleTestNotification(
+      prayer: PrayerName.maghrib,
       alert: const PrayerAlert(sound: PrayerSound.tone),
       localeCode: 'ar',
       delay: const Duration(seconds: 5),
@@ -227,8 +236,8 @@ void main() {
       ),
     ).captured;
     final details = captured[0] as NotificationDetails;
-    expect(captured[1], anyOf('الظهر', 'الجمعة'));
-    expect(captured[2], startsWith('حان موعد صلاة'));
+    expect(captured[1], 'المغرب');
+    expect(captured[2], 'حان وقت صلاة المغرب');
     expect(details.iOS?.sound, isNull);
     expect(details.iOS?.presentSound, isTrue);
   });
@@ -237,6 +246,7 @@ void main() {
     await scheduler.init();
     stubSchedule();
     await scheduler.scheduleTestNotification(
+      prayer: PrayerName.isha,
       alert: const PrayerAlert(sound: PrayerSound.silent),
       localeCode: 'en',
     );
@@ -254,4 +264,37 @@ void main() {
             as NotificationDetails;
     expect(details.iOS?.presentSound, isFalse);
   });
+
+  test(
+    'a tap on an alert is heard, also the one that opened the app',
+    () async {
+      when(
+        () => plugin.getNotificationAppLaunchDetails(),
+      ).thenAnswer((_) async => const NotificationAppLaunchDetails(true));
+      await scheduler.init();
+      var taps = 0;
+      final sub = scheduler.openedAlerts.listen((_) => taps++);
+      await pumpEventQueue();
+      expect(taps, 1);
+      final onTap =
+          verify(
+                () => plugin.initialize(
+                  settings: any(named: 'settings'),
+                  onDidReceiveNotificationResponse: captureAny(
+                    named: 'onDidReceiveNotificationResponse',
+                  ),
+                ),
+              ).captured.single
+              as DidReceiveNotificationResponseCallback;
+      onTap(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+        ),
+      );
+      await pumpEventQueue();
+      expect(taps, 2);
+      await sub.cancel();
+    },
+  );
 }

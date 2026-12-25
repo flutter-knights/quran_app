@@ -133,25 +133,31 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('segments become radio rows at large text', (tester) async {
-    await tester.pumpApp(
-      const _Gallery(),
-      textScale: 2,
-      size: const Size(360, 1900),
+  testWidgets('segments stay a bar while they fit and become radio rows', (
+    tester,
+  ) async {
+    final picked = <int>[];
+    final rows = find.descendant(
+      of: find.byType(AppSegmented<int>),
+      matching: find.byType(RadioRow),
     );
-    expect(
-      find.descendant(
-        of: find.byType(AppSegmented<int>),
-        matching: find.byType(RadioRow),
+    Future<void> pump(List<(int, String)> options) => tester.pumpApp(
+      Scaffold(
+        body: AppSegmented(
+          options: options,
+          selected: 0,
+          onChanged: picked.add,
+        ),
       ),
-      findsNWidgets(2),
+      textScale: 2,
+      size: const Size(360, 700),
     );
+    await pump(const [(0, 'صفحات'), (1, 'تمرير')]);
+    expect(rows, findsNothing);
+    await pump(const [(0, 'صفحات المصحف'), (1, 'تمرير'), (2, 'نص الآيات')]);
+    expect(rows, findsNWidgets(3));
     await tester.tap(find.text('تمرير'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<AppSegmented<int>>(find.byType(AppSegmented<int>)).selected,
-      1,
-    );
+    expect(picked, [1]);
   });
 
   testWidgets('the stepper counts and the search field clears', (tester) async {

@@ -23,7 +23,12 @@ abstract class PrayerNotificationScheduler {
 
   Future<void> cancelAll();
 
+  Stream<void> get openedAlerts;
+
+  Future<void> cancelTestNotification();
+
   Future<void> scheduleTestNotification({
+    required PrayerName prayer,
     required PrayerAlert alert,
     required String localeCode,
     Duration delay,

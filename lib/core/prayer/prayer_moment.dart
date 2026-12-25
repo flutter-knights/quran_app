@@ -12,6 +12,24 @@ DateTime? prayerTimeOn(DateTime day, String? time) {
   return DateTime(day.year, day.month, day.day, hour, minute);
 }
 
+List<PrayerTime>? prayersOn(DateTime day, Map<PrayerName, String> timings) {
+  final result = <PrayerTime>[];
+  for (final prayer in PrayerName.values) {
+    final at = prayerTimeOn(day, timings[prayer]);
+    if (at == null) {
+      if (prayer == PrayerName.sunrise) continue;
+      return null;
+    }
+    result.add((
+      prayer: prayer,
+      at: result.isNotEmpty && at.isBefore(result.last.at)
+          ? DateTime(at.year, at.month, at.day + 1, at.hour, at.minute)
+          : at,
+    ));
+  }
+  return result;
+}
+
 class PrayerMoment extends Equatable {
   const PrayerMoment._({
     required this.now,
@@ -69,12 +87,12 @@ class PrayerMoment extends Equatable {
     final midnight = DateTime(now.year, now.month, now.day);
     DateTime day(int offset) =>
         DateTime(midnight.year, midnight.month, midnight.day + offset);
-    final times = _day(midnight, today);
+    final times = prayersOn(midnight, today);
     if (times == null) return null;
     final all = [
-      ..._day(day(-1), today)!,
+      ...prayersOn(day(-1), today)!,
       ...times,
-      ...?_day(day(1), tomorrow ?? today) ?? _day(day(1), today),
+      ...?prayersOn(day(1), tomorrow ?? today) ?? prayersOn(day(1), today),
     ];
     final ahead = all.indexWhere((t) => t.at.isAfter(now));
     final period = all[ahead - 1];
@@ -107,23 +125,5 @@ class PrayerMoment extends Equatable {
         (to.place - from.place) *
             now.difference(from.at).inSeconds /
             to.at.difference(from.at).inSeconds;
-  }
-
-  static List<PrayerTime>? _day(DateTime day, Map<PrayerName, String> timings) {
-    final result = <PrayerTime>[];
-    for (final prayer in PrayerName.values) {
-      final at = prayerTimeOn(day, timings[prayer]);
-      if (at == null) {
-        if (prayer == PrayerName.sunrise) continue;
-        return null;
-      }
-      result.add((
-        prayer: prayer,
-        at: result.isNotEmpty && at.isBefore(result.last.at)
-            ? DateTime(at.year, at.month, at.day + 1, at.hour, at.minute)
-            : at,
-      ));
-    }
-    return result;
   }
 }

@@ -1,7 +1,6 @@
 package com.example.quran_app
 
 import android.content.Context
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -15,7 +14,7 @@ import io.flutter.plugin.common.MethodChannel
  * Strip routes: enableStrip / disableStrip → PrayerStripController.
  * Adhan routes: scheduleDailyAdhans / scheduleTestAdhan → AdhanScheduler.
  */
-class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+class PrayerStripPlugin(private val taps: OpenedTaps) : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private var channel: MethodChannel? = null
     private var appContext: Context? = null
@@ -25,6 +24,7 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel = MethodChannel(binding.binaryMessenger, CHANNEL).also {
             it.setMethodCallHandler(this)
         }
+        live = this
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -32,6 +32,7 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel?.setMethodCallHandler(null)
         channel = null
         appContext = null
+        if (live === this) live = null
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -44,6 +45,8 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "disableStrip" -> handleDisableStrip(ctx, result)
             "scheduleDailyAdhans" -> handleScheduleDailyAdhans(ctx, call, result)
             "scheduleTestAdhan" -> handleScheduleTestAdhan(ctx, call, result)
+            "cancelTestAdhan" -> runInStore(ctx, result) { TestAdhan.cancel(it) }
+            "takeOpened" -> result.success(taps.take())
             "schedulePrayerReminders" -> handleSchedulePrayerReminders(ctx, call, result)
             "getReliabilityStatus" -> replyFromStore(ctx, result) { ReliabilityReader.read(it) }
             "ackMissed" -> handleAckMissed(ctx, call, result)
@@ -53,7 +56,6 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 SoundPreviewPlayer.stop()
                 result.success(null)
             }
-            "sdkInt" -> result.success(Build.VERSION.SDK_INT)
             else -> result.notImplemented()
         }
     }
@@ -97,10 +99,11 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     ) {
         val args = call.arguments as? Map<*, *>
         val delay = (args?.get("delaySeconds") as? Number)?.toInt() ?: 30
+        val prayer = (args?.get("prayer") as? String) ?: "dhuhr"
         val localeCode = (args?.get("localeCode") as? String) ?: "en"
         val sound = (args?.get("sound") as? String) ?: "adhan"
         val ringInSilent = (args?.get("ringInSilent") as? Boolean) ?: false
-        runInStore(ctx, result) { AdhanScheduler.armTest(it, delay, localeCode, sound, ringInSilent) }
+        runInStore(ctx, result) { TestAdhan.arm(it, delay, prayer, localeCode, sound, ringInSilent) }
     }
 
     private fun handleSchedulePrayerReminders(
@@ -122,12 +125,13 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     private fun handleOpenSystemSettings(ctx: Context, call: MethodCall, result: MethodChannel.Result) {
-        val target = (call.arguments as? Map<*, *>)?.get("target") as? String
+        val args = call.arguments as? Map<*, *>
+        val target = args?.get("target") as? String
         if (target == null) {
             result.error("BAD_ARGS", "Expected {target}", null)
             return
         }
-        result.success(SystemSettingsLauncher.open(ctx, target))
+        result.success(SystemSettingsLauncher.open(ctx, target, args["channel"] as? String))
     }
 
     private fun handleAckMissed(ctx: Context, call: MethodCall, result: MethodChannel.Result) {
@@ -178,7 +182,6 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     private fun replyFromStore(ctx: Context, result: MethodChannel.Result, block: (Context) -> Any?) {
-        val main = Handler(Looper.getMainLooper())
         AlertStore.post(ctx) {
             val outcome = try {
                 Result.success(block(it))
@@ -198,5 +201,16 @@ class PrayerStripPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     companion object {
         const val CHANNEL = "quran_app/notifications"
         private const val TAG = "PrayerStripPlugin"
+
+        private val main by lazy { Handler(Looper.getMainLooper()) }
+        private var live: PrayerStripPlugin? = null
+
+        fun send(method: String, arguments: Map<String, Any>) {
+            main.post { live?.channel?.invokeMethod(method, arguments) }
+        }
+
+        fun open(destination: String) {
+            live?.taps?.offer(destination)?.let { send("opened", mapOf("destination" to it)) }
+        }
     }
 }

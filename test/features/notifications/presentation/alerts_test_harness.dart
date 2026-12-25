@@ -10,6 +10,7 @@ import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_state.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/generated/l10n.dart';
 
@@ -29,11 +30,16 @@ class MemStorage implements Storage {
   Future<void> close() async {}
 }
 
-class MockAlertsSync extends MockCubit<DateTime?> implements AlertsSyncCubit {}
+class MockAlertsSync extends MockCubit<AlertsSyncState>
+    implements AlertsSyncCubit {}
 
 AlertsSyncCubit idleAlertsSync() {
   final sync = MockAlertsSync();
-  whenListen(sync, const Stream<DateTime?>.empty());
+  whenListen(
+    sync,
+    const Stream<AlertsSyncState>.empty(),
+    initialState: const AlertsSyncState(),
+  );
   return sync;
 }
 

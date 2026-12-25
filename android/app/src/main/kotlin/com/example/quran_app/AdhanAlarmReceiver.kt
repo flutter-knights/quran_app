@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import java.text.NumberFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -35,8 +36,9 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
             val ringInSilent = intent.getBooleanExtra(EXTRA_RING_IN_SILENT, false)
             val triggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT, 0L).takeIf { it > 0L } ?: System.currentTimeMillis()
             val label = AlertPlanner.labelKey(prayer, triggerAt, TimeZone.getDefault())
-            AlertChannels.ensureAll(context)
-            deliver(context, prayer, label, localeCode, sound, ringInSilent, AlertPlanner.plays(sound, ringInSilent, isAudibleNow(context)))
+            AlertChannels.ensureAll(context, localeCode)
+            TestAdhan.begin()
+            deliver(context, prayer, label, localeCode, sound, ringInSilent, AlertPlanner.plays(sound, ringInSilent, isAudibleNow(context)), isTest = true)
             return
         }
         try {
@@ -56,7 +58,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         val triggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT, 0L).takeIf { it > 0L } ?: nowWall
         val key = intent.getStringExtra(EXTRA_KEY) ?: AlertPlanner.keyFor(triggerAt, prayer, TimeZone.getDefault())
         val label = AlertPlanner.labelKey(prayer, triggerAt, TimeZone.getDefault())
-        runCatching { AlertChannels.ensureAll(context) }
+        runCatching { AlertChannels.ensureAll(context, localeCode) }
         val audible = runCatching { isAudibleNow(context) }.getOrDefault(false)
         val playing = AlertPlanner.plays(sound, ringInSilent, audible)
         val blocked = runCatching { AlertChannels.isBlocked(context, AlertPlanner.deliveryChannel(sound, playing)) }.getOrDefault(false)
@@ -119,7 +121,16 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
         }
 
-        fun deliver(context: Context, prayer: String, label: String, localeCode: String, sound: String, ringInSilent: Boolean, playing: Boolean) {
+        fun deliver(
+            context: Context,
+            prayer: String,
+            label: String,
+            localeCode: String,
+            sound: String,
+            ringInSilent: Boolean,
+            playing: Boolean,
+            isTest: Boolean = false,
+        ) {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                 Log.w(TAG, "deliver: notifications disabled, skipping $prayer")
                 return
@@ -132,6 +143,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                     putExtra(AdhanPlaybackService.EXTRA_CLIP, AlertPlanner.clipFor(prayer))
                     putExtra(AdhanPlaybackService.EXTRA_LOCALE, localeCode)
                     putExtra(AdhanPlaybackService.EXTRA_RING_IN_SILENT, ringInSilent)
+                    putExtra(EXTRA_TEST, isTest)
                 }
                 try {
                     ContextCompat.startForegroundService(context, serviceIntent)
@@ -140,10 +152,10 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                     Log.w(TAG, "deliver: playback start failed for $prayer, posting text", e)
                 }
             }
-            postAdhanText(context, label, localeCode, sound)
+            postAdhanText(context, label, localeCode, sound, isTest)
         }
 
-        fun postAdhanText(context: Context, label: String, localeCode: String, sound: String) {
+        fun postAdhanText(context: Context, label: String, localeCode: String, sound: String, isTest: Boolean = false) {
             val channel = AlertPlanner.deliveryChannel(sound, false)
             if (AlertChannels.isBlocked(context, channel)) {
                 Log.w(TAG, "postAdhanText: $channel is blocked, nothing posted for $label")
@@ -154,7 +166,8 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 .setSmallIcon(R.drawable.ic_stat_alfurqan)
                 .setContentTitle(title)
                 .setContentText(body)
-                .setContentIntent(AdhanScheduler.openAppIntent(context))
+                .setContentIntent(OpenDestination.TIMES.intent(context))
+                .addExtras(bundleOf(EXTRA_TEST to isTest))
                 .setAutoCancel(true)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -164,10 +177,11 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 else -> builder.setPriority(NotificationCompat.PRIORITY_DEFAULT)
             }
             NotificationManagerCompat.from(context).notify(TEXT_NOTIFICATION_ID, builder.build())
+            if (isTest) TestAdhan.report(TestAdhan.Event.SHOWN)
         }
 
         fun postLate(context: Context, label: String, localeCode: String, lateMinutes: Int) {
-            AlertChannels.ensureAll(context)
+            AlertChannels.ensureAll(context, localeCode)
             val ctx = localizedContext(context, localeCode)
             val prayerName = adhanText(ctx, label).first
             val minutesText = ctx.resources.getQuantityString(
@@ -175,7 +189,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 lateMinutes,
                 NumberFormat.getIntegerInstance(Locale.forLanguageTag(localeCode)).format(lateMinutes),
             )
-            val openPI = AdhanScheduler.openAppIntent(context)
+            val openPI = OpenDestination.STATUS.intent(context)
             val notification = NotificationCompat.Builder(context, AlertChannels.ALERT_SILENT)
                 .setSmallIcon(R.drawable.ic_stat_alfurqan)
                 .setContentTitle(ctx.getString(R.string.prayer_late_title, prayerName, minutesText))

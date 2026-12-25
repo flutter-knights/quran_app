@@ -2135,5 +2135,352 @@
   "recitations_percent": "{percent}%",
   "@recitations_percent": {
     "placeholders": { "percent": { "type": "String" } }
+  },
+  "player_twice": "2 times",
+  "strip_tomorrow": "tomorrow",
+  "strip_current": "current prayer",
+  "search_hint": "Surah, ayah, dhikr or hadith",
+  "search_recent": "Recent searches",
+  "search_recentCleared": "Recent searches cleared",
+  "search_recentRemove": "Remove «{query}» from recent searches",
+  "@search_recentRemove": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "search_kindSurah": "Surah",
+  "search_kindAyah": "Ayah",
+  "search_kindPhrase": "Phrase",
+  "search_kindHadith": "Hadith",
+  "search_kindDhikr": "Dhikr",
+  "search_examples": "What search can find",
+  "search_exampleSurah": "Al Kahf",
+  "search_exampleSurahNote": "The surah, then everything with its name",
+  "search_exampleAyahNote": "One ayah: surah number, then ayah",
+  "search_examplePage": "Page 294",
+  "search_examplePageNote": "A page or a juz of the mushaf",
+  "search_examplePhraseNote": "An Arabic phrase, with or without vowels",
+  "search_byNumber": "Go to a place by number",
+  "search_pad": "Surah and ayah",
+  "search_openSurah": "Open surah",
+  "search_openAyah": "Open ayah",
+  "search_surahNumber": "Surah {number}",
+  "@search_surahNumber": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_theSurahNumber": "Surah {number}",
+  "@search_theSurahNumber": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_startsOnPage": "starts on page {page}",
+  "@search_startsOnPage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "search_pageStart": "Starts at ayah {ayah}",
+  "@search_pageStart": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "search_juzStartsWith": "Starts in Surah {surah}",
+  "@search_juzStartsWith": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "search_surahHas": "Surah {surah} has {ayat}.",
+  "@search_surahHas": {
+    "placeholders": { "surah": { "type": "String" }, "ayat": { "type": "String" } }
+  },
+  "search_ranges": "Pages run from 1 to 604, juz from 1 to 30 and surahs from 1 to 114.",
+  "search_pageRange": "Pages run from 1 to 604.",
+  "search_ayat": "Ayat",
+  "search_showAll": "Show all",
+  "search_showAllOf": "Show all, {group}",
+  "@search_showAllOf": {
+    "placeholders": { "group": { "type": "String" } }
+  },
+  "search_inBooks": "In {books}",
+  "@search_inBooks": {
+    "placeholders": { "books": { "type": "String" } }
+  },
+  "search_booksDone": "{done} of {all} books searched",
+  "@search_booksDone": {
+    "placeholders": { "done": { "type": "String" }, "all": { "type": "String" } }
+  },
+  "search_allFew": "Show all {number} hadith",
+  "@search_allFew": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_allMany": "Show all {count}",
+  "@search_allMany": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "search_hadithOnly": "This phrase is not in the Quran or the adhkar.",
+  "search_arabicAyat": "The ayat are searched in Arabic.",
+  "search_offline": "No internet connection",
+  "search_offlineNote": "The hadith wording needs a connection. Its number and kitab do not.",
+  "search_offlineNoteGrade": "The hadith wording needs a connection. Its number, kitab and grade do not.",
+  "search_offlineEnglish": "Searching the hadith translations needs a connection. Downloaded books are searched without one.",
+  "search_offlineBooks": "Downloaded books can be read in full offline.",
+  "search_bookFailed": "{book} could not be searched",
+  "@search_bookFailed": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "search_otherOrder": "No results in this order",
+  "search_otherOrderNote": "The same words appear in another order.",
+  "search_wordAlone": "The word «{word}» alone",
+  "@search_wordAlone": {
+    "placeholders": { "word": { "type": "String" } }
+  },
+  "search_noWord": "No results for «{word}»",
+  "@search_noWord": {
+    "placeholders": { "word": { "type": "String" } }
+  },
+  "search_noPhrase": "No results for this phrase",
+  "search_searched": "Searched the Quran, the adhkar and the seven hadith books.",
+  "search_closest": "Closest surah name:",
+  "search_searchFor": "Search for «{name}»",
+  "@search_searchFor": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "search_new": "New search",
+  "search_inBook": "In {book}",
+  "@search_inBook": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "search_shownOf": "{shown} of {total}",
+  "@search_shownOf": {
+    "placeholders": { "shown": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "search_noHadith": "No matching hadith",
+  "search_ayatWith": "Ayat with «{words}»",
+  "@search_ayatWith": {
+    "placeholders": { "words": { "type": "String" } }
+  },
+  "search_mushafOrder": "{count}, in mushaf order",
+  "@search_mushafOrder": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "search_moreAyat": "{count} more. Another word narrows the search.",
+  "@search_moreAyat": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "search_hadithTitle": "Matching hadith",
+  "search_filteredEmpty": "No results with this filter",
+  "search_clearFilter": "Remove the filter",
+  "search_slotSurah": "Surah",
+  "search_slotAyah": "Ayah",
+  "search_slotPage": "Page",
+  "search_or": "or",
+  "search_deleteDigit": "Delete digit",
+  "search_allSurahs": "All surahs",
+  "search_kindPage": "Page",
+  "search_kindJuz": "Juz",
+  "search_kindNumber": "Number",
+  "search_openPage": "Open page",
+  "search_openJuz": "Open juz",
+  "search_threePlaces": "Three places numbered {number}",
+  "@search_threePlaces": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_twoPlaces": "Two places numbered {number}",
+  "@search_twoPlaces": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_onePlace": "One place numbered {number}",
+  "@search_onePlace": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "search_ayahByNumbers": "One ayah: surah number, then ayah number, such as {example}",
+  "@search_ayahByNumbers": {
+    "placeholders": { "example": { "type": "String" } }
+  },
+  "search_twoBooks": "2 books",
+  "search_fewWords": "four five six seven eight nine ten",
+  "search_textsNeedNet": "The texts need an internet connection",
+  "search_allBooks": "All books",
+  "search_examplePhrase": "لدنك رحمة",
+  "search_recentRemoved": "Search removed",
+  "search_juzStart": "Starts at ayah {ayah}",
+  "@search_juzStart": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "search_searchAll": "Remove, and search all books",
+  "test_missing": "The alert has not arrived yet",
+  "storage_freed": "{text}. {size} freed",
+  "@storage_freed": {
+    "placeholders": { "text": { "type": "String" }, "size": { "type": "String" } }
+  },
+  "storage_bookWholeName": "{name} complete",
+  "@storage_bookWholeName": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_booksWhole": "{count} complete",
+  "@storage_booksWhole": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "storage_booksWholeTwo": "2 books complete",
+  "storage_bookPartName": "Part of {name}",
+  "@storage_bookPartName": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storage_booksPart": "Parts of {count}",
+  "@storage_booksPart": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "storage_booksPartTwo": "Parts of 2 books",
+  "storage_both": "{whole}. {part}",
+  "@storage_both": {
+    "placeholders": { "whole": { "type": "String" }, "part": { "type": "String" } }
+  },
+  "storage_confirm": "Confirm deleting",
+  "storage_deleteCached": "Delete the ayat kept while listening",
+  "storage_deleteTafsir": "Delete the saved tafsir text",
+  "storage_failed": "The space could not be measured",
+  "about_copyText": "Text of a copied ayah",
+  "about_copyTextFrom": "Tanzil Project, tanzil.net",
+  "share_title": "Share the ayah",
+  "share_format": "Share as",
+  "share_image": "Image",
+  "share_video": "Video",
+  "share_text": "Text",
+  "share_sendImage": "Share the image",
+  "share_sendVideo": "Share the video",
+  "share_sendText": "Share the text",
+  "share_imagePreview": "Image preview: {ayah}",
+  "@share_imagePreview": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_videoPreview": "Video preview: {ayah}",
+  "@share_videoPreview": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_tafsirImage": "Its full text is added under the ayah",
+  "share_tafsirVideo": "As much as the frame holds is added",
+  "share_tafsirLoading": "Loading the tafsir",
+  "share_tafsirOffline": "The tafsir could not load: no internet connection",
+  "share_tafsirNoRoom": "The frame has no room for the tafsir with this ayah",
+  "share_tafsirMissing": "The tafsir of ayah {ayah} could not load",
+  "@share_tafsirMissing": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_tafsirNoRoomFor": "The frame has no room for the tafsir with ayah {ayah}",
+  "@share_tafsirNoRoomFor": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_paper": "Paper",
+  "share_from": "From ayah {ayah}",
+  "@share_from": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_to": "to ayah {ayah}",
+  "@share_to": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_limit": "Limit 60",
+  "share_measuring": "Measuring ayah {ayah}",
+  "@share_measuring": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_tooLong": "Ayah {ayah} takes {duration}, which takes the video past 60 seconds.",
+  "@share_tooLong": {
+    "placeholders": { "ayah": { "type": "String" }, "duration": { "type": "String" } }
+  },
+  "share_tenAyat": "The limit is 10 ayat",
+  "share_surahEnd": "Ayah {ayah} is the last of the surah",
+  "@share_surahEnd": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_longVideo": "Some apps may trim a video longer than 60 seconds.",
+  "share_addAyah": "Add ayah {ayah}",
+  "@share_addAyah": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_removeAyah": "Remove ayah {ayah}",
+  "@share_removeAyah": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "share_backToOptions": "Back to the options",
+  "share_preparing": "Preparing the video",
+  "share_preparingHint": "The app stays open until this is ready, then the share window opens.",
+  "share_ready": "The video is ready",
+  "share_cancelPreparing": "Cancel preparing",
+  "share_stopQuestion": "Stop preparing the video?",
+  "share_stopDetail": "{percent} is done. Closing stops the preparing, and the finished part is not kept.",
+  "@share_stopDetail": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "share_keepPreparing": "Continue preparing",
+  "share_stopAndClose": "Stop and close",
+  "share_prepareFailed": "The video could not be prepared",
+  "share_interrupted": "Preparing stopped when the app was left. The ayat and options are unchanged.",
+  "share_kept": "The ayat and options are unchanged.",
+  "qibla_right": "Right",
+  "qibla_left": "Left",
+  "qibla_behind": "Behind",
+  "qibla_turnPhone": "Turn the phone {degrees} until the line is straight",
+  "@qibla_turnPhone": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_facing": "Facing the Qibla",
+  "qibla_facingBody": "The line is straight and the phone points to Makkah",
+  "qibla_calibrate": "Calibrate",
+  "qibla_calibrateBody": "The compass is not accurate now. Moving the phone along two loops, as drawn, corrects it.",
+  "qibla_restart": "Restart the compass",
+  "qibla_stopped": "The compass stopped sending readings",
+  "qibla_noCompass": "This phone has no compass",
+  "qibla_noCompassBody": "The direction is calculated from the location and is correct without a compass.",
+  "qibla_clockwise": "{degrees} from north, clockwise",
+  "@qibla_clockwise": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_fromNorth": "From north",
+  "qibla_toMakkah": "To Makkah",
+  "qibla_km": "{count} km",
+  "@qibla_km": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "qibla_from": "Calculated from",
+  "qibla_fromPlace": "Calculated from {place}",
+  "@qibla_fromPlace": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "qibla_needsLocation": "The Qibla needs a location",
+  "qibla_needsLocationBody": "The direction is calculated on the phone from the location alone and stays available offline.",
+  "qibla_north": "North",
+  "qibla_northEast": "North-east",
+  "qibla_east": "East",
+  "qibla_southEast": "South-east",
+  "qibla_south": "South",
+  "qibla_southWest": "South-west",
+  "qibla_west": "West",
+  "qibla_northWest": "North-west",
+  "qibla_degreeOne": "1 degree",
+  "qibla_degreeTwo": "2 degrees",
+  "qibla_degreesFew": "{count} degrees",
+  "@qibla_degreesFew": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "qibla_degreesMany": "{count} degrees",
+  "@qibla_degreesMany": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "qibla_drawnRight": "The Qibla is {degrees} to the right of the phone",
+  "@qibla_drawnRight": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_drawnLeft": "The Qibla is {degrees} to the left of the phone",
+  "@qibla_drawnLeft": {
+    "placeholders": { "degrees": { "type": "String" } }
+  },
+  "qibla_drawnFacing": "The line is straight and the Qibla is ahead of the phone",
+  "qibla_drawnLoops": "A path of two joined loops for the phone to follow",
+  "qibla_drawnNothing": "No known direction without a location",
+  "qibla_drawnBearing": "The Qibla is at {degrees}, {side}",
+  "@qibla_drawnBearing": {
+    "placeholders": { "degrees": { "type": "String" }, "side": { "type": "String" } }
+  },
+  "search_onPage": "page {page}",
+  "@search_onPage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "search_inJuz": "juz {juz}",
+  "@search_inJuz": {
+    "placeholders": { "juz": { "type": "String" } }
   }
 }

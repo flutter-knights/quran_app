@@ -54,6 +54,25 @@ class TafsirRepositoryImpl implements TafsirRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, int>> savedBytes() async {
+    try {
+      return Right(await local.bytes());
+    } catch (e) {
+      return Left(Failure.fromException(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> clear() async {
+    try {
+      await local.clear();
+      return const Right(null);
+    } catch (e) {
+      return Left(Failure.fromException(e));
+    }
+  }
+
   Future<List<TafsirModel>> _fetchPage(int page, CancelToken token) async {
     final items = await remote.getPage(page, cancelToken: token);
     await _store(items);

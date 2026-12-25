@@ -6,10 +6,10 @@
     android:viewportHeight="24">
     <!-- Outer circle ring -->
     <path
-        android:fillColor="@color/strip_text_primary"
+        android:fillColor="@color/strip_ink"
         android:pathData="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M12,4 A8,8 0 1 1 12,20 A8,8 0 1 1 12,4 Z" />
     <!-- Inner square -->
     <path
-        android:fillColor="@color/strip_text_primary"
+        android:fillColor="@color/strip_ink"
         android:pathData="M8,8 H16 V16 H8 Z" />
 </vector>

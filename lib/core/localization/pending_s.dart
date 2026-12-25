@@ -1970,4 +1970,335 @@ class PendingS {
   String get player_recitationsTwo => _ar ? 'تلاوتان' : '2 recitations';
   String get recitations_downloading => _ar ? 'جارٍ التنزيل' : 'Downloading';
   String recitations_percent(String percent) => _ar ? '$percent٪' : '$percent%';
+  String get player_twice => _ar ? 'مرتين' : '2 times';
+  String get strip_tomorrow => _ar ? 'غدًا' : 'tomorrow';
+  String get strip_current => _ar ? 'الصلاة الحالية' : 'current prayer';
+  String get search_hint =>
+      _ar ? 'سورة أو آية أو ذكر أو حديث' : 'Surah, ayah, dhikr or hadith';
+  String get search_recent => _ar ? 'عمليات البحث الأخيرة' : 'Recent searches';
+  String get search_recentCleared =>
+      _ar ? 'مُسحت عمليات البحث الأخيرة' : 'Recent searches cleared';
+  String search_recentRemove(String query) => _ar
+      ? 'حذف «$query» من عمليات البحث الأخيرة'
+      : 'Remove «$query» from recent searches';
+  String get search_kindSurah => _ar ? 'سورة' : 'Surah';
+  String get search_kindAyah => _ar ? 'آية' : 'Ayah';
+  String get search_kindPhrase => _ar ? 'عبارة' : 'Phrase';
+  String get search_kindHadith => _ar ? 'حديث' : 'Hadith';
+  String get search_kindDhikr => _ar ? 'ذكر' : 'Dhikr';
+  String get search_examples =>
+      _ar ? 'أمثلة لما يصل إليه البحث' : 'What search can find';
+  String get search_exampleSurah => _ar ? 'الكهف' : 'Al Kahf';
+  String get search_exampleSurahNote => _ar
+      ? 'السورة، ثم كل ما ورد فيه الاسم'
+      : 'The surah, then everything with its name';
+  String get search_exampleAyahNote => _ar
+      ? 'آية بعينها: رقم السورة ثم الآية'
+      : 'One ayah: surah number, then ayah';
+  String get search_examplePage => _ar ? 'صفحة ٢٩٤' : 'Page 294';
+  String get search_examplePageNote =>
+      _ar ? 'صفحة أو جزء من المصحف' : 'A page or a juz of the mushaf';
+  String get search_examplePhraseNote => _ar
+      ? 'عبارة، بتشكيل أو من دونه'
+      : 'An Arabic phrase, with or without vowels';
+  String get search_byNumber =>
+      _ar ? 'الوصول إلى موضع بالأرقام' : 'Go to a place by number';
+  String get search_pad => _ar ? 'سورة وآية' : 'Surah and ayah';
+  String get search_openSurah => _ar ? 'فتح السورة' : 'Open surah';
+  String get search_openAyah => _ar ? 'فتح الآية' : 'Open ayah';
+  String search_surahNumber(String number) =>
+      _ar ? 'سورة $number' : 'Surah $number';
+  String search_theSurahNumber(String number) =>
+      _ar ? 'السورة $number' : 'Surah $number';
+  String search_startsOnPage(String page) =>
+      _ar ? 'تبدأ في صفحة $page' : 'starts on page $page';
+  String search_pageStart(String ayah) =>
+      _ar ? 'تبدأ بالآية $ayah' : 'Starts at ayah $ayah';
+  String search_juzStartsWith(String surah) =>
+      _ar ? 'يبدأ بسورة $surah' : 'Starts in Surah $surah';
+  String search_surahHas(String surah, String ayat) =>
+      _ar ? 'سورة $surah $ayat.' : 'Surah $surah has $ayat.';
+  String get search_ranges => _ar
+      ? 'الصفحات من ١ إلى ٦٠٤، والأجزاء من ١ إلى ٣٠، والسور من ١ إلى ١١٤.'
+      : 'Pages run from 1 to 604, juz from 1 to 30 and surahs from 1 to 114.';
+  String get search_pageRange =>
+      _ar ? 'الصفحات من ١ إلى ٦٠٤.' : 'Pages run from 1 to 604.';
+  String get search_ayat => _ar ? 'الآيات' : 'Ayat';
+  String get search_showAll => _ar ? 'عرض الكل' : 'Show all';
+  String search_showAllOf(String group) =>
+      _ar ? 'عرض الكل، $group' : 'Show all, $group';
+  String search_inBooks(String books) => _ar ? 'في $books' : 'In $books';
+  String search_booksDone(String done, String all) =>
+      _ar ? 'اكتمل البحث في $done من $all' : '$done of $all books searched';
+  String search_allFew(String number) =>
+      _ar ? 'عرض الأحاديث $number' : 'Show all $number hadith';
+  String search_allMany(String count) =>
+      _ar ? 'عرض كل الأحاديث، $count' : 'Show all $count';
+  String get search_hadithOnly => _ar
+      ? 'لم ترد هذه العبارة في المصحف ولا في الأذكار.'
+      : 'This phrase is not in the Quran or the adhkar.';
+  String get search_arabicAyat =>
+      _ar ? 'البحث في نص الآيات بالعربية.' : 'The ayat are searched in Arabic.';
+  String get search_offline =>
+      _ar ? 'لا يوجد اتصال بالإنترنت' : 'No internet connection';
+  String get search_offlineNote => _ar
+      ? 'نص الحديث يحتاج إلى اتصال. الرقم والكتاب متاحان من دونه.'
+      : 'The hadith wording needs a connection. Its number and kitab do not.';
+  String get search_offlineNoteGrade => _ar
+      ? 'نص الحديث يحتاج إلى اتصال. الرقم والكتاب والدرجة متاحة من دونه.'
+      : 'The hadith wording needs a connection. Its number, kitab and grade do not.';
+  String get search_offlineEnglish => _ar
+      ? 'البحث في ترجمة الأحاديث يحتاج إلى اتصال. الكتب المنزّلة يُبحث فيها من دونه.'
+      : 'Searching the hadith translations needs a connection. Downloaded books are searched without one.';
+  String get search_offlineBooks => _ar
+      ? 'الكتب المنزّلة تُقرأ كاملة دون اتصال.'
+      : 'Downloaded books can be read in full offline.';
+  String search_bookFailed(String book) =>
+      _ar ? 'تعذّر البحث في $book' : '$book could not be searched';
+  String get search_otherOrder =>
+      _ar ? 'لا نتائج بهذا الترتيب' : 'No results in this order';
+  String get search_otherOrderNote => _ar
+      ? 'الكلمات نفسها وردت بترتيب آخر.'
+      : 'The same words appear in another order.';
+  String search_wordAlone(String word) =>
+      _ar ? 'كلمة «$word» وحدها' : 'The word «$word» alone';
+  String search_noWord(String word) =>
+      _ar ? 'لا نتائج لكلمة «$word»' : 'No results for «$word»';
+  String get search_noPhrase =>
+      _ar ? 'لا نتائج لهذه العبارة' : 'No results for this phrase';
+  String get search_searched => _ar
+      ? 'شمل البحث المصحف والأذكار وكتب الحديث السبعة.'
+      : 'Searched the Quran, the adhkar and the seven hadith books.';
+  String get search_closest =>
+      _ar ? 'أقرب اسم سورة إليها:' : 'Closest surah name:';
+  String search_searchFor(String name) =>
+      _ar ? 'البحث عن «$name»' : 'Search for «$name»';
+  String get search_new => _ar ? 'بحث جديد' : 'New search';
+  String search_inBook(String book) => _ar ? 'في $book' : 'In $book';
+  String search_shownOf(String shown, String total) =>
+      _ar ? '$shown من $total' : '$shown of $total';
+  String get search_noHadith =>
+      _ar ? 'لا توجد أحاديث مطابقة' : 'No matching hadith';
+  String search_ayatWith(String words) =>
+      _ar ? 'آيات فيها «$words»' : 'Ayat with «$words»';
+  String search_mushafOrder(String count) =>
+      _ar ? '$count بترتيب المصحف' : '$count, in mushaf order';
+  String search_moreAyat(String count) => _ar
+      ? 'بقيت $count. إضافة كلمة أخرى تحدّد البحث.'
+      : '$count more. Another word narrows the search.';
+  String get search_hadithTitle =>
+      _ar ? 'الأحاديث المطابقة' : 'Matching hadith';
+  String get search_filteredEmpty =>
+      _ar ? 'لا نتائج مع هذه التصفية' : 'No results with this filter';
+  String get search_clearFilter => _ar ? 'إزالة التصفية' : 'Remove the filter';
+  String get search_slotSurah => _ar ? 'السورة' : 'Surah';
+  String get search_slotAyah => _ar ? 'الآية' : 'Ayah';
+  String get search_slotPage => _ar ? 'الصفحة' : 'Page';
+  String get search_or => _ar ? 'أو' : 'or';
+  String get search_deleteDigit => _ar ? 'حذف رقم' : 'Delete digit';
+  String get search_allSurahs => _ar ? 'كل السور' : 'All surahs';
+  String get search_kindPage => _ar ? 'صفحة' : 'Page';
+  String get search_kindJuz => _ar ? 'جزء' : 'Juz';
+  String get search_kindNumber => _ar ? 'رقم' : 'Number';
+  String get search_openPage => _ar ? 'فتح الصفحة' : 'Open page';
+  String get search_openJuz => _ar ? 'فتح الجزء' : 'Open juz';
+  String search_threePlaces(String number) =>
+      _ar ? 'ثلاثة مواضع برقم $number' : 'Three places numbered $number';
+  String search_twoPlaces(String number) =>
+      _ar ? 'موضعان برقم $number' : 'Two places numbered $number';
+  String search_onePlace(String number) =>
+      _ar ? 'موضع واحد برقم $number' : 'One place numbered $number';
+  String search_ayahByNumbers(String example) => _ar
+      ? 'آية بعينها: رقم السورة ثم رقم الآية، مثل $example'
+      : 'One ayah: surah number, then ayah number, such as $example';
+  String get search_twoBooks => _ar ? 'كتابين' : '2 books';
+  String get search_fewWords => _ar
+      ? 'الأربعة الخمسة الستة السبعة الثمانية التسعة العشرة'
+      : 'four five six seven eight nine ten';
+  String get search_textsNeedNet => _ar
+      ? 'يلزم اتصال بالإنترنت لعرض النصوص'
+      : 'The texts need an internet connection';
+  String get search_allBooks => _ar ? 'كل الكتب' : 'All books';
+  String get search_examplePhrase => _ar ? 'لدنك رحمة' : 'لدنك رحمة';
+  String get search_recentRemoved => _ar ? 'حُذف البحث' : 'Search removed';
+  String search_juzStart(String ayah) =>
+      _ar ? 'يبدأ بالآية $ayah' : 'Starts at ayah $ayah';
+  String get search_searchAll =>
+      _ar ? 'إزالة، والبحث في كل الكتب' : 'Remove, and search all books';
+  String get test_missing =>
+      _ar ? 'لم يصل التنبيه بعد' : 'The alert has not arrived yet';
+  String storage_freed(String text, String size) =>
+      _ar ? '$text، وتوفّرت مساحة $size' : '$text. $size freed';
+  String storage_bookWholeName(String name) =>
+      _ar ? '$name كاملًا' : '$name complete';
+  String storage_booksWhole(String count) =>
+      _ar ? '$count كاملة' : '$count complete';
+  String get storage_booksWholeTwo =>
+      _ar ? 'كتابان كاملان' : '2 books complete';
+  String storage_bookPartName(String name) =>
+      _ar ? 'جزء من $name' : 'Part of $name';
+  String storage_booksPart(String count) =>
+      _ar ? 'أجزاء من $count' : 'Parts of $count';
+  String get storage_booksPartTwo =>
+      _ar ? 'أجزاء من كتابين' : 'Parts of 2 books';
+  String storage_both(String whole, String part) =>
+      _ar ? '$whole، و$part' : '$whole. $part';
+  String get storage_confirm => _ar ? 'تأكيد الحذف' : 'Confirm deleting';
+  String get storage_deleteCached => _ar
+      ? 'حذف الآيات المحفوظة أثناء الاستماع'
+      : 'Delete the ayat kept while listening';
+  String get storage_deleteTafsir =>
+      _ar ? 'حذف نص التفسير المحفوظ' : 'Delete the saved tafsir text';
+  String get storage_failed =>
+      _ar ? 'تعذّر حساب المساحة' : 'The space could not be measured';
+  String get about_copyText =>
+      _ar ? 'نص الآية عند النسخ' : 'Text of a copied ayah';
+  String get about_copyTextFrom =>
+      _ar ? 'مشروع تنزيل، tanzil.net' : 'Tanzil Project, tanzil.net';
+  String get share_title => _ar ? 'مشاركة الآية' : 'Share the ayah';
+  String get share_format => _ar ? 'نوع المشاركة' : 'Share as';
+  String get share_image => _ar ? 'صورة' : 'Image';
+  String get share_video => _ar ? 'فيديو' : 'Video';
+  String get share_text => _ar ? 'نص' : 'Text';
+  String get share_sendImage => _ar ? 'مشاركة الصورة' : 'Share the image';
+  String get share_sendVideo => _ar ? 'مشاركة الفيديو' : 'Share the video';
+  String get share_sendText => _ar ? 'مشاركة النص' : 'Share the text';
+  String share_imagePreview(String ayah) =>
+      _ar ? 'معاينة الصورة: $ayah' : 'Image preview: $ayah';
+  String share_videoPreview(String ayah) =>
+      _ar ? 'معاينة الفيديو: $ayah' : 'Video preview: $ayah';
+  String get share_tafsirImage => _ar
+      ? 'يُضاف نصه كاملًا تحت الآية'
+      : 'Its full text is added under the ayah';
+  String get share_tafsirVideo =>
+      _ar ? 'يُضاف ما يتسع له الإطار' : 'As much as the frame holds is added';
+  String get share_tafsirLoading =>
+      _ar ? 'جارٍ تحميل التفسير' : 'Loading the tafsir';
+  String get share_tafsirOffline => _ar
+      ? 'تعذّر تحميل التفسير لعدم الاتصال بالإنترنت'
+      : 'The tafsir could not load: no internet connection';
+  String get share_tafsirNoRoom => _ar
+      ? 'لا يتسع الإطار للتفسير مع هذه الآية'
+      : 'The frame has no room for the tafsir with this ayah';
+  String share_tafsirMissing(String ayah) => _ar
+      ? 'تعذّر تحميل تفسير الآية $ayah'
+      : 'The tafsir of ayah $ayah could not load';
+  String share_tafsirNoRoomFor(String ayah) => _ar
+      ? 'لا يتسع الإطار للتفسير مع الآية $ayah'
+      : 'The frame has no room for the tafsir with ayah $ayah';
+  String get share_paper => _ar ? 'الورق' : 'Paper';
+  String share_from(String ayah) => _ar ? 'من الآية $ayah' : 'From ayah $ayah';
+  String share_to(String ayah) => _ar ? 'إلى الآية $ayah' : 'to ayah $ayah';
+  String get share_limit => _ar ? 'الحد ٦٠ ثانية' : 'Limit 60';
+  String share_measuring(String ayah) =>
+      _ar ? 'جارٍ حساب مدة الآية $ayah' : 'Measuring ayah $ayah';
+  String share_tooLong(String ayah, String duration) => _ar
+      ? 'الآية $ayah مدتها $duration، وبها تتجاوز المدة ٦٠ ثانية.'
+      : 'Ayah $ayah takes $duration, which takes the video past 60 seconds.';
+  String get share_tenAyat => _ar ? 'الحد ١٠ آيات' : 'The limit is 10 ayat';
+  String share_surahEnd(String ayah) =>
+      _ar ? 'الآية $ayah آخر السورة' : 'Ayah $ayah is the last of the surah';
+  String get share_longVideo => _ar
+      ? 'قد تقصّ بعض التطبيقات الفيديو الأطول من ٦٠ ثانية.'
+      : 'Some apps may trim a video longer than 60 seconds.';
+  String share_addAyah(String ayah) =>
+      _ar ? 'إضافة الآية $ayah' : 'Add ayah $ayah';
+  String share_removeAyah(String ayah) =>
+      _ar ? 'حذف الآية $ayah' : 'Remove ayah $ayah';
+  String get share_backToOptions =>
+      _ar ? 'العودة إلى الخيارات' : 'Back to the options';
+  String get share_preparing =>
+      _ar ? 'جارٍ تجهيز الفيديو' : 'Preparing the video';
+  String get share_preparingHint => _ar
+      ? 'يبقى التطبيق مفتوحًا حتى يكتمل التجهيز، ثم تُفتح نافذة المشاركة.'
+      : 'The app stays open until this is ready, then the share window opens.';
+  String get share_ready => _ar ? 'اكتمل تجهيز الفيديو' : 'The video is ready';
+  String get share_cancelPreparing =>
+      _ar ? 'إلغاء التجهيز' : 'Cancel preparing';
+  String get share_stopQuestion =>
+      _ar ? 'إيقاف تجهيز الفيديو؟' : 'Stop preparing the video?';
+  String share_stopDetail(String percent) => _ar
+      ? 'اكتمل $percent. إغلاق النافذة يوقف التجهيز، ولا يُحفظ ما اكتمل منه.'
+      : '$percent is done. Closing stops the preparing, and the finished part is not kept.';
+  String get share_keepPreparing =>
+      _ar ? 'متابعة التجهيز' : 'Continue preparing';
+  String get share_stopAndClose =>
+      _ar ? 'إيقاف التجهيز وإغلاق النافذة' : 'Stop and close';
+  String get share_prepareFailed =>
+      _ar ? 'تعذّر تجهيز الفيديو' : 'The video could not be prepared';
+  String get share_interrupted => _ar
+      ? 'توقّف التجهيز عند الخروج من التطبيق. الآيات والخيارات باقية كما هي.'
+      : 'Preparing stopped when the app was left. The ayat and options are unchanged.';
+  String get share_kept => _ar
+      ? 'الآيات والخيارات باقية كما هي.'
+      : 'The ayat and options are unchanged.';
+  String get qibla_right => _ar ? 'اليمين' : 'Right';
+  String get qibla_left => _ar ? 'اليسار' : 'Left';
+  String get qibla_behind => _ar ? 'الخلف' : 'Behind';
+  String qibla_turnPhone(String degrees) => _ar
+      ? 'تدوير الهاتف $degrees حتى يستقيم الخط'
+      : 'Turn the phone $degrees until the line is straight';
+  String get qibla_facing => _ar ? 'في اتجاه القبلة' : 'Facing the Qibla';
+  String get qibla_facingBody => _ar
+      ? 'الخط مستقيم والهاتف نحو مكة المكرمة'
+      : 'The line is straight and the phone points to Makkah';
+  String get qibla_calibrate => _ar ? 'معايرة' : 'Calibrate';
+  String get qibla_calibrateBody => _ar
+      ? 'البوصلة غير دقيقة الآن. تحريك الهاتف على مسار من حلقتين، كما في الرسم، يضبطها.'
+      : 'The compass is not accurate now. Moving the phone along two loops, as drawn, corrects it.';
+  String get qibla_restart =>
+      _ar ? 'إعادة تشغيل البوصلة' : 'Restart the compass';
+  String get qibla_stopped =>
+      _ar ? 'توقفت قراءة البوصلة' : 'The compass stopped sending readings';
+  String get qibla_noCompass =>
+      _ar ? 'لا توجد بوصلة في هذا الهاتف' : 'This phone has no compass';
+  String get qibla_noCompassBody => _ar
+      ? 'الاتجاه محسوب من الموقع، وهو صحيح بلا بوصلة.'
+      : 'The direction is calculated from the location and is correct without a compass.';
+  String qibla_clockwise(String degrees) => _ar
+      ? '$degrees من الشمال، مع عقارب الساعة'
+      : '$degrees from north, clockwise';
+  String get qibla_fromNorth => _ar ? 'من الشمال' : 'From north';
+  String get qibla_toMakkah => _ar ? 'إلى مكة المكرمة' : 'To Makkah';
+  String qibla_km(String count) => _ar ? '$count كم' : '$count km';
+  String get qibla_from => _ar ? 'محسوب من' : 'Calculated from';
+  String qibla_fromPlace(String place) =>
+      _ar ? 'محسوب من $place' : 'Calculated from $place';
+  String get qibla_needsLocation =>
+      _ar ? 'القبلة تحتاج إلى موقع' : 'The Qibla needs a location';
+  String get qibla_needsLocationBody => _ar
+      ? 'يُحسب الاتجاه على الهاتف من الموقع وحده، ويبقى متاحًا بعد ذلك دون اتصال.'
+      : 'The direction is calculated on the phone from the location alone and stays available offline.';
+  String get qibla_north => _ar ? 'شمال' : 'North';
+  String get qibla_northEast => _ar ? 'شمال شرقي' : 'North-east';
+  String get qibla_east => _ar ? 'شرق' : 'East';
+  String get qibla_southEast => _ar ? 'جنوب شرقي' : 'South-east';
+  String get qibla_south => _ar ? 'جنوب' : 'South';
+  String get qibla_southWest => _ar ? 'جنوب غربي' : 'South-west';
+  String get qibla_west => _ar ? 'غرب' : 'West';
+  String get qibla_northWest => _ar ? 'شمال غربي' : 'North-west';
+  String get qibla_degreeOne => _ar ? 'درجة واحدة' : '1 degree';
+  String get qibla_degreeTwo => _ar ? 'درجتان' : '2 degrees';
+  String qibla_degreesFew(String count) =>
+      _ar ? '$count درجات' : '$count degrees';
+  String qibla_degreesMany(String count) =>
+      _ar ? '$count درجة' : '$count degrees';
+  String qibla_drawnRight(String degrees) => _ar
+      ? 'القبلة على بُعد $degrees إلى اليمين من اتجاه الهاتف'
+      : 'The Qibla is $degrees to the right of the phone';
+  String qibla_drawnLeft(String degrees) => _ar
+      ? 'القبلة على بُعد $degrees إلى اليسار من اتجاه الهاتف'
+      : 'The Qibla is $degrees to the left of the phone';
+  String get qibla_drawnFacing => _ar
+      ? 'الخط مستقيم، والقبلة أمام الهاتف'
+      : 'The line is straight and the Qibla is ahead of the phone';
+  String get qibla_drawnLoops => _ar
+      ? 'مسار من حلقتين متصلتين يتحرّك عليه الهاتف'
+      : 'A path of two joined loops for the phone to follow';
+  String get qibla_drawnNothing =>
+      _ar ? 'لا اتجاه معروف بلا موقع' : 'No known direction without a location';
+  String qibla_drawnBearing(String degrees, String side) =>
+      _ar ? 'القبلة عند $degrees، $side' : 'The Qibla is at $degrees, $side';
+  String search_onPage(String page) => _ar ? 'صفحة $page' : 'page $page';
+  String search_inJuz(String juz) => _ar ? 'الجزء $juz' : 'juz $juz';
 }

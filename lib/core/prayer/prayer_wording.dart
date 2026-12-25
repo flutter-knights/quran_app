@@ -91,6 +91,18 @@ class PrayerWording {
     _ => '${digits(n)} $one',
   };
 
+  String seconds(int n) => arabic
+      ? _genitive(n, 'ثانية', 'ثانيتين', 'ثوانٍ')
+      : '$n second${n == 1 ? '' : 's'}';
+
+  String names(Iterable<PrayerName> prayers) {
+    final all = [for (final p in prayers) name(p, friday: false)];
+    if (all.length < 2) return all.join();
+    return arabic
+        ? all.join(' و')
+        : '${all.sublist(0, all.length - 1).join(', ')} and ${all.last}';
+  }
+
   String before(int minutes) => arabic
       ? '${minutes < 3 ? 'ب' : 'بـ'}'
             '${_genitive(minutes, 'دقيقة', 'دقيقتين', 'دقائق')}'

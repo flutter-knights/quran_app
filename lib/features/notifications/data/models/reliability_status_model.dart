@@ -14,6 +14,7 @@ class ReliabilityStatusModel extends ReliabilityStatus {
     super.snapshotUntil,
     super.missed,
     super.late,
+    super.blockedChannels,
   });
 
   factory ReliabilityStatusModel.fromMap(Map<String, Object?> map) {
@@ -37,8 +38,16 @@ class ReliabilityStatusModel extends ReliabilityStatus {
           : null,
       missed: _alerts(map['missed']),
       late: _alerts(map['late']),
+      blockedChannels: _channels(map['blockedChannels']),
     );
   }
+
+  static List<BlockedChannel> _channels(Object? raw) => [
+    if (raw is List)
+      for (final e in raw)
+        if (e case {'id': final String id, 'name': final String name})
+          (id: id, name: name),
+  ];
 
   static List<MissedAlert> _alerts(Object? raw) {
     if (raw is! List) return const [];

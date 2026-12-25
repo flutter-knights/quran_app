@@ -11,9 +11,9 @@ object SystemSettingsLauncher {
 
     private const val TAG = "SystemSettings"
 
-    fun open(context: Context, target: String): Boolean {
+    fun open(context: Context, target: String, channel: String? = null): Boolean {
         val label = runCatching { context.applicationInfo.loadLabel(context.packageManager).toString() }.getOrDefault(context.packageName)
-        for (spec in AlertPlanner.settingsCandidates(target, context.packageName, label, Build.VERSION.SDK_INT)) {
+        for (spec in AlertPlanner.settingsCandidates(target, context.packageName, label, Build.VERSION.SDK_INT, channel)) {
             try {
                 context.startActivity(intentFor(spec))
                 return true

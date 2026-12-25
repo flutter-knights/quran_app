@@ -38,7 +38,9 @@ object AlertPlanner {
     const val ACTION_EXACT_ALARM = "android.settings.REQUEST_SCHEDULE_EXACT_ALARM"
     const val ACTION_EXACT_ALARM_GRANTED = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
     const val ACTION_BATTERY_SETTINGS = "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"
+    const val ACTION_CHANNEL_SETTINGS = "android.settings.CHANNEL_NOTIFICATION_SETTINGS"
     const val EXTRA_APP_PACKAGE = "android.provider.extra.APP_PACKAGE"
+    const val EXTRA_CHANNEL_ID = "android.provider.extra.CHANNEL_ID"
     private const val MIUI_SECURITY = "com.miui.securitycenter"
     private const val MIUI_POWER = "com.miui.powerkeeper"
     private val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
@@ -225,6 +227,9 @@ object AlertPlanner {
     fun statusChannels(alerts: Map<String, AdhanSpec>) =
         alerts.values.flatMap { routeChannels(it.sound) }.toSet() + PLAYBACK_CHANNEL
 
+    fun neededChannels(alerts: Map<String, AdhanSpec>, reminders: Map<String, ReminderSpec>) =
+        statusChannels(alerts) + reminders.values.filter { it.minutes > 0 }.map { reminderChannel(it.reminderSound) }
+
     fun exactAlarmsAllowed(sdk: Int, canScheduleExact: () -> Boolean) = if (sdk >= 31) canScheduleExact() else true
 
     fun rearmOnExactGrant(action: String?, sdk: Int, canScheduleExact: () -> Boolean) =
@@ -234,12 +239,13 @@ object AlertPlanner {
 
     fun statusMap(
         os: OsState, usesAlarmClock: Boolean, scheduledUntil: Long?, snapshotUntil: String?,
-        missed: List<Miss>, late: List<Miss>,
+        missed: List<Miss>, late: List<Miss>, blockedChannels: Map<String, String> = emptyMap(),
     ): Map<String, Any?> {
         fun entries(list: List<Miss>) = list.map { mapOf("prayer" to it.prayer, "at" to it.at, "lateMinutes" to it.lateMinutes) }
         return mapOf(
             "notificationsEnabled" to os.notificationsEnabled,
             "channelBlocked" to os.channelBlocked,
+            "blockedChannels" to blockedChannels.map { (id, name) -> mapOf("id" to id, "name" to name) },
             "exactAlarmsAllowed" to os.exactAlarmsAllowed,
             "batteryUnrestricted" to os.batteryUnrestricted,
             "isXiaomi" to os.isXiaomi,
@@ -251,12 +257,14 @@ object AlertPlanner {
         )
     }
 
-    fun settingsCandidates(target: String, packageName: String, label: String, sdk: Int): List<IntentSpec> {
+    fun settingsCandidates(target: String, packageName: String, label: String, sdk: Int, channel: String? = null): List<IntentSpec> {
+        val notifications = listOf(IntentSpec(ACTION_NOTIFICATION_SETTINGS, null, null, mapOf(EXTRA_APP_PACKAGE to packageName))).filter { sdk >= 26 }
         val battery = IntentSpec(ACTION_BATTERY_SETTINGS, null, null, emptyMap())
         val specific = when (target) {
-            "notifications" ->
-                if (sdk >= 26) listOf(IntentSpec(ACTION_NOTIFICATION_SETTINGS, null, null, mapOf(EXTRA_APP_PACKAGE to packageName)))
-                else emptyList()
+            "notifications" -> notifications
+            "channel" -> listOfNotNull(channel)
+                .filter { sdk >= 26 }
+                .map { IntentSpec(ACTION_CHANNEL_SETTINGS, null, null, mapOf(EXTRA_APP_PACKAGE to packageName, EXTRA_CHANNEL_ID to it)) } + notifications
             "exactAlarm" -> listOf(IntentSpec(ACTION_EXACT_ALARM, packageName, null, emptyMap()))
             "battery" -> listOf(battery)
             "autostart" -> listOf(

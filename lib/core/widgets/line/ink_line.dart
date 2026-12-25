@@ -136,12 +136,14 @@ class SegmentLine extends StatelessWidget {
     required this.count,
     required this.done,
     this.now,
+    this.height = 6,
     this.label,
   });
 
   final int count;
   final int done;
   final int? now;
+  final double height;
   final String? label;
 
   @override
@@ -153,7 +155,7 @@ class SegmentLine extends StatelessWidget {
           if (i > 0) const SizedBox(width: 4),
           Expanded(
             child: Container(
-              height: 6,
+              height: height,
               decoration: BoxDecoration(
                 color: i == now
                     ? colors.now
