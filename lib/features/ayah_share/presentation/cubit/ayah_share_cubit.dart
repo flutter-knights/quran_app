@@ -11,6 +11,7 @@ import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/utils/screen_wake.dart';
 import 'package:quran_app/core/utils/uthmani_text.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_segment.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_stop.dart';
@@ -163,6 +164,7 @@ class AyahShareCubit extends Cubit<AyahShareState> {
       state.copyWith(
         format: ShareFormat.reel,
         reciter: reciter,
+        reelWork: ReelWork.idle,
         reelIssue: ReelIssue.none,
         tafsirNoRoom: () => null,
       ),
@@ -217,7 +219,12 @@ class AyahShareCubit extends Cubit<AyahShareState> {
             reelIssue: ReelIssue.audioFailed,
           ),
         );
-        return _compose();
+        await Future.wait([
+          _compose(),
+          if (_voice != null && state.next == ReelNext.measuring)
+            _measureNext(),
+        ]);
+        return;
       }
       total += audio.duration;
       if (voiced.isNotEmpty && total > reelMaxDuration) break;
@@ -335,11 +342,20 @@ class AyahShareCubit extends Cubit<AyahShareState> {
       return;
     }
     if (path == null) {
-      _settle(state.copyWith(export: ShareExport.failed));
+      _settle(
+        state.copyWith(
+          export: _storageFull(saved)
+              ? ShareExport.storageFull
+              : ShareExport.failed,
+        ),
+      );
       return;
     }
     emit(state.copyWith(sharePath: () => path));
   }
+
+  bool _storageFull(Either<Failure, String> result) =>
+      result.fold((failure) => failure is StorageFullFailure, (_) => false);
 
   void cancelEncode() => _stopEncode(ReelIssue.none);
 
@@ -405,7 +421,9 @@ class AyahShareCubit extends Cubit<AyahShareState> {
         return;
       }
       if (path == null) {
-        _endEncode(ReelIssue.encodeFailed);
+        _endEncode(
+          _storageFull(result) ? ReelIssue.storageFull : ReelIssue.encodeFailed,
+        );
         return;
       }
       emit(state.copyWith(export: ShareExport.sharing, sharePath: () => path));

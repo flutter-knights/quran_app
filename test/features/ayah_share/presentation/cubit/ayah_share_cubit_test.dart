@@ -843,6 +843,42 @@ void main() {
       expect(c.state.canShare, isTrue);
     });
 
+    test('a reciter that fails mid-measure leaves «+» usable', () async {
+      final c = await reelCubit(ayah);
+      final gate = audio.gate = Completer();
+      final opened = c.selectReel(Reciter.alafasy);
+      gate.complete();
+      final measuring = audio.gate = Completer();
+      await pumpEventQueue();
+      expect(c.state.stop, ReelStop.measuring);
+      expect(c.state.reelWork, ReelWork.idle);
+
+      final other = c.selectReel(Reciter.husary);
+      audio.failing.add(ayah);
+      measuring.complete();
+      await Future.wait([opened, other]);
+
+      expect(c.state.reciter, Reciter.alafasy);
+      expect(c.state.reelIssue, ReelIssue.audioFailed);
+      expect(c.state.next, ReelNext.ready);
+      expect(c.state.canAddAyah, isTrue);
+    });
+
+    test('going back to the first reciter while another loads', () async {
+      final c = await reelCubit(ayah);
+      await c.selectReel(Reciter.alafasy);
+      final gate = audio.gate = Completer();
+      final other = c.selectReel(Reciter.husary);
+      final back = c.selectReel(Reciter.alafasy);
+      gate.complete();
+      await Future.wait([other, back]);
+
+      expect(c.state.reciter, Reciter.alafasy);
+      expect(c.state.reelWork, ReelWork.idle);
+      expect(c.state.canShare, isTrue);
+      expect(c.state.canAddAyah, isTrue);
+    });
+
     test('of two reciters chosen in a row the first never lands', () async {
       final c = await reelCubit(ayah);
       await c.selectReel(Reciter.alafasy);

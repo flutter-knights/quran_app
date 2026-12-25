@@ -203,8 +203,14 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
         ),
         BlocListener<AyahShareCubit, AyahShareState>(
           listenWhen: (a, b) =>
-              a.export != b.export && b.export == ShareExport.failed,
-          listener: (_, _) => _snack(s.hadith_shareFailed),
+              a.export != b.export &&
+              (b.export == ShareExport.failed ||
+                  b.export == ShareExport.storageFull),
+          listener: (_, state) => _snack(
+            state.export == ShareExport.failed
+                ? s.hadith_shareFailed
+                : s.boot_full,
+          ),
         ),
         BlocListener<AyahShareCubit, AyahShareState>(
           listenWhen: (a, b) =>
@@ -226,6 +232,7 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
         canPop: !state.encoding && !_choosingReciter,
         onPopInvokedWithResult: _onPop,
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onVerticalDragUpdate: state.encoding
               ? (drag) {
                   if (drag.delta.dy > 0) _ask();
@@ -233,8 +240,9 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
               : null,
           child: AppSheet(
             title: s.share_title,
+            onClose: state.encoding ? _ask : () => Navigator.of(context).pop(),
             scrolls: false,
-            footer: _footer(s, state),
+            footer: KeyedSubtree(key: _shareKey, child: _footer(s, state)),
             child: Stack(
               children: [
                 EaseSize(
@@ -262,9 +270,6 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
 
   Widget _content(BuildContext context, PendingS s, AyahShareState state) {
     final reel = state.format == ShareFormat.reel;
-    final issue = state.reelIssue;
-    final failed =
-        issue == ReelIssue.encodeFailed || issue == ReelIssue.interrupted;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -303,7 +308,7 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
               asking: _asking,
             )
           else ...[
-            if (failed)
+            if (state.prepareFailed)
               Padding(
                 key: _resultKey,
                 padding: const EdgeInsets.fromLTRB(
@@ -316,9 +321,11 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
                   key: const ValueKey('reel-failed'),
                   tone: NoticeTone.error,
                   title: s.share_prepareFailed,
-                  message: issue == ReelIssue.interrupted
-                      ? s.share_interrupted
-                      : s.share_kept,
+                  message: switch (state.reelIssue) {
+                    ReelIssue.interrupted => s.share_interrupted,
+                    ReelIssue.storageFull => '${s.boot_full} ${s.share_kept}',
+                    _ => s.share_kept,
+                  },
                 ),
               ),
             if (_choosingReciter && reel)
@@ -373,11 +380,8 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
             );
     }
     final text = state.format == ShareFormat.text;
-    final retry =
-        state.reelIssue == ReelIssue.encodeFailed ||
-        state.reelIssue == ReelIssue.interrupted;
+    final retry = state.prepareFailed;
     return AppButton(
-      key: _shareKey,
       retry
           ? s.common_retry
           : switch (state.format) {

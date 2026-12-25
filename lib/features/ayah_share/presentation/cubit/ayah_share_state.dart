@@ -4,13 +4,28 @@ enum ShareCardStatus { loading, ready, failed }
 
 enum ShareTafsirStatus { idle, loading, ready, failed, offline }
 
-enum ShareExport { idle, rendering, encoding, sharing, done, failed }
+enum ShareExport {
+  idle,
+  rendering,
+  encoding,
+  sharing,
+  done,
+  failed,
+  storageFull,
+}
 
 enum ShareFormat { image, reel, text }
 
 enum ReelWork { idle, loading, adding }
 
-enum ReelIssue { none, audioFailed, renderFailed, encodeFailed, interrupted }
+enum ReelIssue {
+  none,
+  audioFailed,
+  renderFailed,
+  encodeFailed,
+  storageFull,
+  interrupted,
+}
 
 final class AyahShareState extends Equatable {
   const AyahShareState({
@@ -63,6 +78,13 @@ final class AyahShareState extends Equatable {
 
   bool get busy =>
       locked || export == ShareExport.rendering || reelWork != ReelWork.idle;
+
+  bool get prepareFailed => switch (reelIssue) {
+    ReelIssue.encodeFailed ||
+    ReelIssue.storageFull ||
+    ReelIssue.interrupted => true,
+    _ => false,
+  };
 
   Uint8List? get preview => format == ShareFormat.reel ? frameBytes : cardBytes;
 

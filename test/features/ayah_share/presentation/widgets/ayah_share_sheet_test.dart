@@ -14,6 +14,7 @@ import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ayah_share/presentation/widgets/ayah_share_sheet.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
@@ -30,6 +31,7 @@ import '../../ayah_share_fakes.dart';
 
 const _shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
 const _shareFailed = 'تعذّر فتح نافذة المشاركة';
+const _storageFull = 'مساحة الهاتف ممتلئة. يلزم إخلاء بعض المساحة.';
 const _kahf10 = AyahIdentifier(surah: 18, ayah: 10);
 const _wide = Size(800, 360);
 
@@ -191,6 +193,11 @@ void main() {
 
   Finder sheet() => find.byType(AyahShareSheet);
 
+  Future<void> dragHandle(WidgetTester tester, double by) => tester.dragFrom(
+    tester.getTopLeft(sheet()) + const Offset(40, 10),
+    Offset(0, by),
+  );
+
   Color paperOf(WidgetTester tester) =>
       fakes.renderer.composeCalls.last.colors.background;
 
@@ -280,6 +287,19 @@ void main() {
         find.ancestor(of: find.byType(SnackBar), matching: sheet()),
         findsOneWidget,
       );
+      expect(onPressed(tester, 'مشاركة الصورة'), isNotNull);
+    });
+
+    testWidgets('a full phone is the reason a card cannot be shared', (
+      tester,
+    ) async {
+      await open(tester);
+      fakes.saveCard.completer = Completer()
+        ..complete(const Left(StorageFullFailure('x')));
+      await tap(tester, find.text('مشاركة الصورة'));
+
+      expect(find.text(_storageFull), findsOneWidget);
+      expect(find.text(_shareFailed), findsNothing);
       expect(onPressed(tester, 'مشاركة الصورة'), isNotNull);
     });
   });
@@ -541,6 +561,17 @@ void main() {
       await tap(tester, find.text('فيديو'));
       expect(find.text(Reciter.alafasy.arabicName), findsOneWidget);
     });
+
+    testWidgets('the X closes the sheet while the reciters are open', (
+      tester,
+    ) async {
+      await openVideo(tester);
+      await tap(tester, _key('share-reciter'));
+      await tester.tap(find.byTooltip('إغلاق'));
+      await settle(tester);
+
+      expect(sheet(), findsNothing);
+    });
   });
 
   group('preparing', () {
@@ -568,6 +599,7 @@ void main() {
       ]);
       expect(shared.single['mimeTypes'], ['video/mp4']);
       expect(shared.single['text'], 'سورة الكهف، الآية ١٠');
+      expect(shared.single['originWidth'] as double, greaterThan(0));
       expect(fakes.composeReel.discarded, ['/reels/a.mp4']);
       expect(_key('share-format'), findsOneWidget);
     });
@@ -592,6 +624,7 @@ void main() {
       'back': (tester) => tester.binding.handlePopRoute(),
       'a drag down': (tester) =>
           tester.drag(find.text('مشاركة الآية'), const Offset(0, 400)),
+      'a drag from the handle': (tester) => dragHandle(tester, 400),
       'a tap outside': (tester) => tester.tapAt(const Offset(180, 20)),
     };
     for (final MapEntry(key: name, value: leave) in ways.entries) {
@@ -649,6 +682,12 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await open(tester);
       await tester.drag(find.text('مشاركة الآية'), const Offset(0, 700));
+      await settle(tester);
+      expect(sheet(), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await open(tester);
+      await dragHandle(tester, 700);
       await settle(tester);
       expect(sheet(), findsNothing);
     });
@@ -729,6 +768,25 @@ void main() {
       await tap(tester, _key('share-paper-sepia'));
       expect(_key('reel-failed'), findsNothing);
     });
+
+    testWidgets('a full phone is named, and the retry can work', (
+      tester,
+    ) async {
+      await openVideo(tester);
+      fakes.composeReel.completer = Completer()
+        ..complete(const Left(StorageFullFailure('x')));
+      await tap(tester, find.text('مشاركة الفيديو'));
+
+      expect(
+        find.text('$_storageFull الآيات والخيارات باقية كما هي.'),
+        findsOneWidget,
+      );
+
+      fakes.composeReel.completer = null;
+      await tap(tester, find.text('إعادة المحاولة'));
+      expect(shared, hasLength(1));
+      expect(_key('reel-failed'), findsNothing);
+    });
   });
 
   final scenes = <String, Future<void> Function(WidgetTester, String locale)>{
@@ -768,6 +826,16 @@ void main() {
         find.text(locale == 'ar' ? 'مشاركة الفيديو' : 'Share the video'),
       );
     },
+  };
+
+  scenes['full phone'] = (tester, locale) async {
+    await tap(tester, find.text(locale == 'ar' ? 'فيديو' : 'Video'));
+    fakes.composeReel.completer = Completer()
+      ..complete(const Left(StorageFullFailure('x')));
+    await tap(
+      tester,
+      find.text(locale == 'ar' ? 'مشاركة الفيديو' : 'Share the video'),
+    );
   };
 
   for (final MapEntry(key: name, value: build) in scenes.entries) {

@@ -9,7 +9,7 @@ Before creating ANY widget, check this list. If a match exists, use it. A core w
 
 ## Layout (`layout/`)
 - **AppPage** (`app_page.dart`): the frame of a screen: top bar, safe area, centred `contentWidth` (`title, subtitle, titleWidget, actions, root, big, onBack, bottom, child`). `root: true` drops the back button on a tab root. Give the inner scrollable `primary: true` so a second tap on the tab scrolls it up. **TopBar** is its bar alone, for the few screens that draw their own `Scaffold` (setup).
-- **showAppSheet(context, builder:)** + **AppSheet** (`app_sheet.dart`): every bottom sheet (`title, child, trailing, onBack, footer, scrolls, closable`).
+- **showAppSheet(context, builder:)** + **AppSheet** (`app_sheet.dart`): every bottom sheet (`title, child, trailing, onBack, onClose, footer, scrolls, closable`).
 - **BottomAnchored** (`top, bottom, footer`): `top` and `bottom` spread over the height and scroll when they do not fit; `footer`, the main action, stays under them.
 - **EaseSize** (`child`): eases a change of height. **TabReselect** / **TabReselectScope** (`maybeOf`, `isPageVisible(context)`): a second tap on a tab, and whether this page is the one on screen.
 

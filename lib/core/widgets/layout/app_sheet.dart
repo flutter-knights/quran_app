@@ -32,6 +32,7 @@ class AppSheet extends StatelessWidget {
     required this.child,
     this.trailing,
     this.onBack,
+    this.onClose,
     this.footer,
     this.scrolls = true,
     this.closable = true,
@@ -41,6 +42,7 @@ class AppSheet extends StatelessWidget {
   final Widget child;
   final Widget? trailing;
   final VoidCallback? onBack;
+  final VoidCallback? onClose;
   final Widget? footer;
   final bool scrolls;
   final bool closable;
@@ -98,7 +100,8 @@ class AppSheet extends StatelessWidget {
                       AppIconButton(
                         AppIcons.close,
                         label: s.common_close,
-                        onPressed: () => Navigator.of(context).maybePop(),
+                        onPressed:
+                            onClose ?? () => Navigator.of(context).maybePop(),
                       ),
                   ],
                 ),

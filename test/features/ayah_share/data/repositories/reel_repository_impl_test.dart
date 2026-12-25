@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pro_video_editor/pro_video_editor.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ayah_share/data/repositories/reel_repository_impl.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
@@ -345,6 +346,56 @@ void main() {
 
       expect(result.fold((f) => f, (_) => null), isA<UnknownFailure>());
       expect(root('work/1').existsSync(), isFalse);
+    });
+
+    final fullPhone = <String, Object>{
+      'a file': const FileSystemException('', '', OSError('', 28)),
+      'the Android encoder': PlatformException(
+        code: 'RENDER_ERROR',
+        details: {
+          'domain': 'androidx.media3.transformer.ExportException',
+          'code': 7001,
+          'cause':
+              'java.io.IOException: write failed: ENOSPC (No space left on device)',
+        },
+      ),
+      'the iOS encoder': PlatformException(
+        code: 'RENDER_ERROR',
+        details: {'domain': 'AVFoundationErrorDomain', 'code': -11807},
+      ),
+    };
+    for (final MapEntry(key: name, value: error) in fullPhone.entries) {
+      test('a full phone met by $name has its own failure', () async {
+        editor.pass1Error = error;
+
+        final result = await repo.compose(request());
+
+        expect(result.fold((f) => f, (_) => null), isA<StorageFullFailure>());
+        expect(root('reels').listSync(), isEmpty);
+      });
+    }
+
+    test('a card that meets a full phone has the same failure', () async {
+      final repo = ReelRepositoryImpl(
+        directory: () =>
+            throw const FileSystemException('', '', OSError('', 28)),
+        ios: false,
+      );
+
+      final result = await repo.saveCard(Uint8List(1), 'a.png');
+
+      expect(result.fold((f) => f, (_) => null), isA<StorageFullFailure>());
+    });
+
+    test('another encoder error is not taken for a full phone', () async {
+      editor.pass1Error = PlatformException(
+        code: 'RENDER_ERROR',
+        details: {'code': 7001, 'cause': 'java.lang.RuntimeException: gl'},
+      );
+
+      final result = await repo.compose(request());
+
+      expect(result.fold((f) => f, (_) => null), isA<UnknownFailure>());
     });
 
     test('progress maps pass 1 to 0-0.5 and pass 2 to 0.5-1', () async {
