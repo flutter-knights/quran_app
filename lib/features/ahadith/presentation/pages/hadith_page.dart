@@ -1,4 +1,4 @@
-import 'dart:ui' show clampDouble;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -78,8 +78,8 @@ class _HadithState extends State<_Hadith> {
   late final _cubit = context.read<HadithPageCubit>();
   var _sizing = false;
   var _translating = false;
-  (String, double)? _read;
-  bool? _isWhole;
+  double? _read;
+  (String, bool)? _shape;
   var _returns = false;
 
   HadithBook? get book => _cubit.book;
@@ -110,29 +110,29 @@ class _HadithState extends State<_Hadith> {
   }
 
   bool _onScroll(ScrollUpdateNotification it) {
-    final ScrollMetrics(:pixels, :maxScrollExtent, :axis) = it.metrics;
-    if (axis == Axis.vertical && maxScrollExtent > 0) {
-      _read = (
-        _cubit.state.number,
-        clampDouble(pixels / maxScrollExtent, 0, 1),
-      );
+    final metrics = it.metrics;
+    if (metrics.axis == Axis.vertical) {
+      _read = math.max(0, metrics.pixels) / metrics.contentExtent;
     }
     return false;
   }
 
   bool _onMetrics(ScrollMetricsNotification it) {
-    if (!_returns || it.metrics.axis != Axis.vertical) return false;
+    final metrics = it.metrics;
+    if (!_returns || metrics.axis != Axis.vertical) return false;
     _returns = false;
-    Scrollable.of(
-      it.context,
-    ).position.jumpTo(it.metrics.maxScrollExtent * _read!.$2);
+    Scrollable.of(it.context).position.jumpTo(
+      math.min(_read! * metrics.contentExtent, metrics.maxScrollExtent),
+    );
     return false;
   }
 
-  void _showWhole({required bool whole}) {
-    if (_isWhole == whole) return;
-    _returns = _isWhole != null && _read?.$1 == _cubit.state.number;
-    _isWhole = whole;
+  void _showAs(String number, {required bool whole}) {
+    final shape = (number, whole);
+    if (shape == _shape) return;
+    if (number != _shape?.$1) _read = null;
+    _returns = _read != null;
+    _shape = shape;
   }
 
   String _position(String book, int index, int count) {
@@ -209,8 +209,15 @@ class _HadithState extends State<_Hadith> {
                 ),
               ],
               bottom: _sizing
-                  ? TextSizePanel(
-                      onClose: () => setState(() => _sizing = false),
+                  ? ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: context.lowScreen
+                            ? box.maxHeight * .4
+                            : double.infinity,
+                      ),
+                      child: TextSizePanel(
+                        onClose: () => setState(() => _sizing = false),
+                      ),
                     )
                   : _bottom(state, box.maxHeight),
               child: GestureDetector(
@@ -264,11 +271,12 @@ class _HadithState extends State<_Hadith> {
             );
         final withLine = line != null && room - _lineHeight >= 2 * textLine;
         final whole = tight || room < textLine;
-        _showWhole(whole: whole);
+        _showAs(state.number, whole: whole);
         if (whole) {
           return SingleChildScrollView(
             key: key,
             primary: false,
+            physics: ReflowScrollPhysics(() => _read),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -304,7 +312,7 @@ class _HadithState extends State<_Hadith> {
                       ),
                       child: text,
                     )
-                  : HadithLines(written, key: key),
+                  : HadithLines(written, key: key, read: () => _read),
             ),
           ],
         );

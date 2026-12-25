@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/errors/failure.dart';
@@ -12,6 +13,8 @@ import 'package:quran_app/core/widgets/layout/app_page.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_bookmark.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/hadith_page_cubit.dart';
+import 'package:quran_app/features/ahadith/presentation/cubit/hadith_text_size_cubit.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/hadith_dock.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/hadith_lines.dart';
@@ -472,6 +475,29 @@ void main() {
       expect(shown(tester), hasLength(first.length));
     });
 
+    testWidgets('rests on whole lines after the size changed', (tester) async {
+      final h = await openLong(tester);
+      ScrollPosition position() => tester
+          .state<ScrollableState>(
+            find.descendant(of: view(), matching: find.byType(Scrollable)),
+          )
+          .position;
+      await tester.drag(view(), const Offset(0, -450));
+      await tester.pumpAndSettle();
+      for (final size in [HadithTextSize.large, HadithTextSize.smallest]) {
+        h.size.choose(size);
+        await tester.pumpAndSettle();
+        final passed = position().pixels / line(tester);
+        expect(passed, greaterThan(1));
+        expect(passed, closeTo(passed.roundToDouble(), .01));
+      }
+      await tester.fling(view(), const Offset(0, -900), 4000);
+      await tester.pumpAndSettle();
+      await tester.fling(view(), const Offset(0, -900), 4000);
+      await tester.pumpAndSettle();
+      expect(position().pixels, closeTo(position().maxScrollExtent, .01));
+    });
+
     testWidgets('opens the next one at its top', (tester) async {
       await openLong(tester);
       await tester.drag(view(), const Offset(0, -300));
@@ -847,45 +873,86 @@ void main() {
     });
   }
 
-  testWidgets('turning the phone keeps the place in a long hadith', (
-    tester,
-  ) async {
-    const upright = Size(360, 800);
-    await open(
-      tester,
-      size: upright,
-      given: (h) => h.source.texts
-        ..['10'] = textOf('10', arabic: longText(400))
-        ..['11'] = textOf('11', arabic: longText(400)),
-    );
-    double read() {
-      final position = tester
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('a long hadith keeps its place, at $scale', (tester) async {
+      const upright = Size(360, 800);
+      const onItsSide = Size(800, 360);
+      final h = await open(
+        tester,
+        size: upright,
+        textScale: scale,
+        given: (h) => h.source.texts
+          ..['10'] = textOf('10', arabic: longText(400))
+          ..['11'] = textOf('11', arabic: longText(400)),
+      );
+      ScrollPosition position() => tester
           .stateList<ScrollableState>(find.byType(Scrollable))
           .firstWhere((it) => it.axisDirection == AxisDirection.down)
           .position;
-      return position.pixels / position.maxScrollExtent;
-    }
+      double tall() =>
+          position().maxScrollExtent + position().viewportDimension;
+      double top() => position().pixels / tall();
+      Future<void> turnTo(Size size) async {
+        tester.view.physicalSize = size * tester.view.devicePixelRatio;
+        await tester.pumpAndSettle();
+      }
 
-    Future<void> turnTo(Size size) async {
-      tester.view.physicalSize = size * tester.view.devicePixelRatio;
+      position().jumpTo(tall() * .5);
       await tester.pumpAndSettle();
-    }
+      final before = top();
+      expect(before, closeTo(.5, .02));
+      await turnTo(onItsSide);
+      expect(top(), closeTo(before, .06));
+      await turnTo(upright);
+      expect(top(), closeTo(before, .06));
+      for (final size in HadithTextSize.values.reversed) {
+        h.size.choose(size);
+        await tester.pumpAndSettle();
+        expect(top(), closeTo(before, .06));
+      }
+      h.size.choose(HadithTextSize.medium);
+      await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(HadithLines), const Offset(0, -700));
-    await tester.pumpAndSettle();
-    final before = read();
-    expect(before, inExclusiveRange(.2, .8));
-    await turnTo(const Size(800, 360));
-    expect(find.byType(HadithLines), findsNothing);
-    expect(read(), closeTo(before, .05));
-    await turnTo(upright);
-    expect(read(), closeTo(before, .05));
-    await tester.tap(find.byType(StepButton).last);
-    await tester.pumpAndSettle();
-    expect(read(), 0);
-    await turnTo(const Size(800, 360));
-    expect(read(), 0);
-  });
+      final cubit = tester
+          .element(find.byType(HadithDock).first)
+          .read<HadithPageCubit>();
+      await cubit.goNext();
+      await tester.pumpAndSettle();
+      expect(top(), 0);
+      await cubit.goPrevious();
+      await tester.pumpAndSettle();
+      expect(top(), 0);
+      await turnTo(onItsSide);
+      expect(top(), 0);
+    });
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('on its side over the player the text size leaves the hadith '
+        'in sight, at $scale', (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24);
+      addTearDown(tester.view.reset);
+      await open(
+        tester,
+        size: const Size(800, 360),
+        player: 88,
+        textScale: scale,
+        given: (h) =>
+            h.source.texts['10'] = textOf('10', arabic: longText(150)),
+      );
+      await tester.tap(find.byTooltip('حجم النص'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(TextSizePanel), findsOneWidget);
+      if (scale > 1) return;
+      expect(
+        tester.getRect(find.byType(LowerPanel)).top -
+            tester.getRect(find.byType(HadithText)).top,
+        greaterThanOrEqualTo(lineOf(tester)),
+      );
+    });
+  }
 
   testWidgets('a move closes the text size, and its failure is said', (
     tester,

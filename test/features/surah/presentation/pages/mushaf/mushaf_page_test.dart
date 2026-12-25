@@ -969,6 +969,35 @@ void main() {
       await closeReader(tester);
     });
 
+    for (final fromPlayer in [false, true]) {
+      testWidgets('the way back leads to the one that failed, not to the last '
+          'one heard${fromPlayer ? ', from the player' : ''}', (tester) async {
+        final h = await pumpMushafPage(tester, kahf, reduceMotion: false);
+        h.playback.recite(id(18, 20));
+        await tester.pumpAndSettle();
+        await turn(tester);
+        await turn(tester);
+        h.playback.push(
+          PlaybackState(
+            currentAyah: id(18, 20),
+            requestedAyah: id(18, 21),
+            error: 'boom',
+            failure: PlaybackFailure.offline,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 297);
+        if (fromPlayer) {
+          nowPlayingResume.add(null);
+          await tester.pumpAndSettle();
+        } else {
+          await tap(tester, key('slot-follow'));
+        }
+        expect(h.mushaf.state.currentPage, 296);
+        await closeReader(tester);
+      });
+    }
+
     testWidgets('with a screen reader a failure takes the place of a message '
         'and goes when the voice is back', (tester) async {
       final h = await pumpMushafPage(tester, kahf, accessible: true);

@@ -380,7 +380,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           : _pageOf(heard),
     );
     if (target == null) return;
-    _guided(target, animate: !returning);
+    _guided(target, animate: !returning && !asked);
     if (!returning) _saver.schedule();
   }
 
