@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/features/onboarding/presentation/pages/widgets/setup_parts.dart';
@@ -42,9 +43,9 @@ class LanguageStep extends SetupStep {
         note: s.setup_languageNote,
         children: [
           for (final MapEntry(key: code, value: name) in _names.entries)
-            Localizations.override(
-              context: context,
+            Localizations(
               locale: Locale(code),
+              delegates: GlobalMaterialLocalizations.delegates,
               child: Directionality(
                 textDirection: Directionality.of(context),
                 child: RadioRow(

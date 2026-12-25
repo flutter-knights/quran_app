@@ -22,6 +22,7 @@ import 'package:quran_app/features/onboarding/presentation/pages/onboarding_page
 
 import '../home/presentation/home_harness.dart';
 import '../notifications/presentation/alerts_test_harness.dart' show MemStorage;
+import 'package:quran_app/generated/l10n.dart';
 
 class _MockScheduler extends Mock implements PrayerNotificationScheduler {}
 
@@ -123,6 +124,18 @@ void main() {
   Finder line(String label) => find.bySemanticsLabel(label);
 
   group('language', () {
+    for (final (locale, heading) in [
+      ('ar', 'حديث اليوم'),
+      ('en', 'Hadith of the Day'),
+    ]) {
+      testWidgets('naming both languages leaves the app in $locale', (
+        tester,
+      ) async {
+        await pump(tester, locale: locale);
+        expect(S.current.hadith_of_the_day, heading);
+      });
+    }
+
     testWidgets('marks the language of the phone and applies a tap at once', (
       tester,
     ) async {
