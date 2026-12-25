@@ -80,7 +80,9 @@ class MonthPage extends StatelessWidget {
               ].join(comma),
         child: LayoutBuilder(
           builder: (context, box) {
-            final blocks = context.largeText || box.maxWidth < 360;
+            final blocks =
+                context.largeText ||
+                box.maxWidth < MediaQuery.textScalerOf(context).scale(15) * 24;
             final entries = [
               for (final (i, times) in days.indexed) ...[
                 if (i > 0 && !sameMonth(times, days[i - 1].day!)) times.day!,

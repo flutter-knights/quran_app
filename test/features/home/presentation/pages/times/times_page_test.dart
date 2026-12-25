@@ -16,6 +16,7 @@ import 'package:quran_app/features/home/presentation/cubit/prayer_calendar_cubit
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/times/month_page.dart';
 import 'package:quran_app/features/home/presentation/pages/times/times_page.dart';
+import 'package:quran_app/features/home/presentation/pages/times/widgets/month_grid.dart';
 import 'package:quran_app/features/home/presentation/pages/times/widgets/time_row.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 
@@ -221,6 +222,29 @@ void main() {
       expect(find.text(said), findsNWidgets(times));
     }
   });
+
+  for (final (scale, width, table) in [
+    (1.0, 360.0, true),
+    (1.15, 390.0, false),
+    (1.15, 430.0, true),
+    (1.3, 390.0, false),
+    (1.3, 480.0, true),
+  ]) {
+    testWidgets(
+      'the month at $scale text on $width is ${table ? 'a table' : 'blocks'}',
+      (tester) async {
+        await pump(
+          tester,
+          HomeCubits(),
+          page: const MonthPage(),
+          textScale: scale,
+          size: Size(width, 900),
+        );
+        expect(find.byType(MonthHead), table ? findsOneWidget : findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('after Isha the open day of the month names tomorrow’s Fajr', (
     tester,
