@@ -21,6 +21,7 @@ import 'package:quran_app/features/home/domain/entities/city_country.dart';
 import 'package:quran_app/features/home/domain/usecases/search_cities.dart';
 import 'package:quran_app/features/home/presentation/cubit/city_list_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/utils/place_wording.dart';
 
 class CityPage extends StatelessWidget {
@@ -97,6 +98,9 @@ class _CityViewState extends State<_CityView> {
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
     final state = context.watch<CityListCubit>().state;
+    final timesWait = context.select(
+      (PrayerDayCubit c) => c.state.waitsForConnection,
+    );
     return PopScope(
       canPop: !_pickingCountry,
       onPopInvokedWithResult: (didPop, _) {
@@ -141,6 +145,8 @@ class _CityViewState extends State<_CityView> {
                           hint: s.city_search,
                           onChanged: _search,
                         ),
+                        if (timesWait)
+                          AppText(s.city_timesWait, role: TextRole.caption),
                         AppText(
                           s.city_privacy,
                           role: TextRole.caption,

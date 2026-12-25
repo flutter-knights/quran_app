@@ -59,14 +59,19 @@ class _TestAdhanPageState extends State<TestAdhanPage> {
         false,
   );
 
-  void _start(PrayerName prayer) => context.read<TestAdhanCubit>().start(
-    prayer,
-    alert: _alert(prayer),
-    localeCode: context.langCode,
-    blocked:
-        context.read<ReliabilityCubit>().state.known?.notificationsEnabled ==
-        false,
-  );
+  void _start(PrayerName prayer) {
+    final alert = _alert(prayer);
+    final status = context.read<ReliabilityCubit>().state.known;
+    context.read<TestAdhanCubit>().start(
+      prayer,
+      alert: alert,
+      localeCode: context.langCode,
+      blocked:
+          status != null &&
+          (!status.notificationsEnabled ||
+              status.blockedChannelOf(alert.sound) != null),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -201,6 +206,10 @@ class _Progress extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
     final wording = PrayerWording.of(context);
+    final status = context.watch<ReliabilityCubit>().state.known;
+    final channel = status?.notificationsEnabled == true
+        ? status!.blockedChannelOf(alert.sound)
+        : null;
     final sound = switch (alert.sound) {
       PrayerSound.adhan =>
         defaultTargetPlatform == TargetPlatform.iOS
@@ -220,7 +229,8 @@ class _Progress extends StatelessWidget {
       TestAdhanPhase.arrived => s.test_arrived,
       TestAdhanPhase.missing => s.test_missing,
       TestAdhanPhase.cancelled => s.test_cancelled,
-      TestAdhanPhase.blocked => s.test_blocked,
+      TestAdhanPhase.blocked =>
+        channel == null ? s.test_blocked : s.state_blockedTitle(channel.name),
       TestAdhanPhase.failed => s.test_failed,
     };
     return Column(

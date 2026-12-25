@@ -305,7 +305,7 @@ class _TimesNotReady extends StatelessWidget {
                   : s.times_loadFailed,
               message: failure is NetworkFailure ? null : failure.message,
               tone: NoticeTone.warning,
-              icon: AppIcons.offline,
+              icon: failure is NetworkFailure ? AppIcons.offline : null,
               action: Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
                 child: AppButton(

@@ -13,6 +13,8 @@ class PrayerDayState extends Equatable {
   final Failure? failure;
   final bool loading;
 
+  bool get waitsForConnection => day == null && failure is NetworkFailure;
+
   @override
   List<Object?> get props => [day, moment, failure, loading];
 }

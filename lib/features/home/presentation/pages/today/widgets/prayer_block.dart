@@ -195,7 +195,7 @@ class PrayerBand extends StatelessWidget {
                   spacing: 8,
                   children: [
                     Text(
-                      wording.big(moment),
+                      wording.nameOn(moment.from, moment.now),
                       textScaler: MediaQuery.textScalerOf(
                         context,
                       ).clamp(maxScaleFactor: 1.3),

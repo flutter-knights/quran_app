@@ -1969,5 +1969,7 @@
   "times_otherClockBody": "هذه مواقيت {place} بساعتها، والتنبيه يأتي حين تبلغ ساعة هاتفك الوقت نفسه.",
   "@times_otherClockBody": {
     "placeholders": { "place": { "type": "String" } }
-  }
+  },
+  "setup_timesWait": "الموقع محدَّد. تظهر المواقيت عند توفّر الاتصال.",
+  "city_timesWait": "تظهر المواقيت عند توفّر الاتصال."
 }

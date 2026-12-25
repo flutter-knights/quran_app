@@ -1985,4 +1985,10 @@ class PendingS {
   String times_otherClockBody(String place) => _ar
       ? 'هذه مواقيت $place بساعتها، والتنبيه يأتي حين تبلغ ساعة هاتفك الوقت نفسه.'
       : 'These are the times in $place by its own clock. An alert comes when your phone’s clock shows the same time.';
+  String get setup_timesWait => _ar
+      ? 'الموقع محدَّد. تظهر المواقيت عند توفّر الاتصال.'
+      : 'The location is set. The times appear once there is a connection.';
+  String get city_timesWait => _ar
+      ? 'تظهر المواقيت عند توفّر الاتصال.'
+      : 'The times appear once there is a connection.';
 }

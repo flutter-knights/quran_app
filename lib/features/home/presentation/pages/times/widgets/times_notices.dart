@@ -65,7 +65,7 @@ class TimesNotices extends StatelessWidget {
               ? s.times_staleBody
               : s.times_staleBodyFailed,
           tone: NoticeTone.warning,
-          icon: AppIcons.offline,
+          icon: day.failure is NetworkFailure ? AppIcons.offline : null,
           action: loading
               ? null
               : Padding(

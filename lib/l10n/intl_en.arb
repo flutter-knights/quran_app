@@ -1970,5 +1970,7 @@
   "times_otherClockBody": "These are the times in {place} by its own clock. An alert comes when your phone’s clock shows the same time.",
   "@times_otherClockBody": {
     "placeholders": { "place": { "type": "String" } }
-  }
+  },
+  "setup_timesWait": "The location is set. The times appear once there is a connection.",
+  "city_timesWait": "The times appear once there is a connection."
 }

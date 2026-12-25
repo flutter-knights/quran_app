@@ -8,6 +8,7 @@ import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/utils/place_wording.dart';
 import 'package:quran_app/features/home/domain/entities/location_issue.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
@@ -141,6 +142,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final settings = context.watch<SettingsCubit>().state;
     final place = context.watch<LocationCubit>().state;
     final alerts = context.watch<ReliabilityCubit>().state;
+    final timesWait = context.select(
+      (PrayerDayCubit c) => c.state.waitsForConnection,
+    );
     final sound = _soundOf(settings);
     final blocked = _askedAlerts && sound != null && alerts.blocked;
     final exactAllowed = alerts.known?.exactAlarmsAllowed != false;
@@ -162,6 +166,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       _adhan => AdhanStep(
         sound: sound,
         hasPlace: place.saved != null || place.finding,
+        timesWait: place.saved != null && timesWait,
         asking: _asking,
         stage: _showsExact && !blocked && sound != null
             ? AdhanStage.exact

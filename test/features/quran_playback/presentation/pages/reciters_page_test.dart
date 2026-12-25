@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
-import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
@@ -78,7 +77,7 @@ void main() {
     expect(find.text('الكهف، الآية ١٠ من ١١٠'), findsOneWidget);
   });
 
-  testWidgets('downloaded voices come first without a connection', (
+  testWidgets('voices that work without a connection come first', (
     tester,
   ) async {
     final downloads = {
@@ -86,18 +85,14 @@ void main() {
     };
     final h = await open(tester, downloads: downloads);
     expect(find.text('سورة الكهف منزّلة، مجوَّد'), findsOneWidget);
-    expect(find.text('تعمل دون اتصال'), findsNothing);
-    h.player.show(
-      listening(
-        reciter: Reciter.alafasy,
-      ).copyWith(error: 'x', failure: PlaybackFailure.offline),
-    );
-    await h.still(tester);
     expect(
       tester.getTopLeft(find.text('تعمل دون اتصال')).dy,
       lessThan(tester.getTopLeft(find.text('أكثر من أسلوب')).dy),
     );
     expect(find.text('محمود خليل الحصري'), findsOneWidget);
+    await h.downloads.delete(Reciter.husaryMujawwad, 18);
+    await h.still(tester);
+    expect(find.text('تعمل دون اتصال'), findsNothing);
   });
 
   testWidgets('the choice is one group of radio marks', (tester) async {

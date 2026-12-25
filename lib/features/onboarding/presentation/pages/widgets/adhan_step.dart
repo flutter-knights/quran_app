@@ -15,6 +15,7 @@ class AdhanStep extends SetupStep {
     required this.stage,
     required this.sound,
     required this.hasPlace,
+    required this.timesWait,
     required this.exactAllowed,
     required this.asking,
     required this.onChoose,
@@ -27,6 +28,7 @@ class AdhanStep extends SetupStep {
   final AdhanStage stage;
   final PrayerSound? sound;
   final bool hasPlace;
+  final bool timesWait;
   final bool exactAllowed;
   final bool asking;
   final ValueChanged<PrayerSound?> onChoose;
@@ -87,6 +89,7 @@ class AdhanStep extends SetupStep {
     }
     final note = [
       if (!hasPlace) s.setup_needsPlace,
+      if (timesWait) s.setup_timesWait,
       if (stage == AdhanStage.choice) s.setup_prompt,
     ].join(' ');
     return Column(

@@ -134,6 +134,17 @@ void main() {
     await tester.tap(find.text('حذف التنزيل'));
     await tester.pumpAndSettle();
     expect(h.downloads.log.last, 'delete ${key(17)}');
+    expect(find.text('تعذّر الحذف'), findsNothing);
+  });
+
+  testWidgets('a deletion that fails says so', (tester) async {
+    final h = await open(tester, downloads: mixed);
+    h.downloads.deletes = false;
+    await tester.tap(find.bySemanticsLabel('حذف تنزيل سورة الإسراء'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف التنزيل'));
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر الحذف'), findsOneWidget);
   });
 
   testWidgets('search takes a name, a number, or nothing at all', (

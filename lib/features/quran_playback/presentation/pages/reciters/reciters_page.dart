@@ -6,7 +6,6 @@ import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
-import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
@@ -49,16 +48,12 @@ class _RecitersPageState extends State<RecitersPage> {
       );
     }
     final current = context.select((PlaybackCubit c) => c.state.reciter);
-    final offline =
-        context.select((PlaybackCubit c) => c.state.failure) ==
-        PlaybackFailure.offline;
     final downloads = context.watch<SurahDownloadCubit>().state;
     bool has(Reciter reciter) =>
         downloads.of(reciter, surah) is SurahDownloaded;
     final ready = [
-      if (offline)
-        for (final person in ReciterPerson.values)
-          if (person.recitations.any(has)) person,
+      for (final person in ReciterPerson.values)
+        if (person.recitations.any(has)) person,
     ];
     final rest = ReciterPerson.values.where((p) => !ready.contains(p));
     Widget row(ReciterPerson person) => PersonRow(

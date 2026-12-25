@@ -138,7 +138,8 @@ class _HealthVerdict extends StatelessWidget {
       },
       notes: [
         for (final alert in status.missed)
-          s.missed_name(wording.nameOn(alert.prayer, alert.at)),
+          '${s.missed_name(wording.nameOn(alert.prayer, alert.at))}. '
+              '${s.missed_due(wording.time(alert.at))}',
         for (final alert in status.late)
           if (alert.lateMinutes > 0)
             s.missed_lateBy(

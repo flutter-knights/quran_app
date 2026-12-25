@@ -10,11 +10,13 @@ import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/di/service_locator.dart';
+import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/entities/location_issue.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_request_result.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
@@ -60,6 +62,7 @@ void main() {
     int step = 0,
     LocationState place = const LocationState(issue: LocationIssue.denied),
     ReliabilityState? status,
+    PrayerDayState? day,
     String locale = 'ar',
     String device = 'ar',
     AppLook look = AppLook.light,
@@ -68,7 +71,7 @@ void main() {
   }) async {
     tester.platformDispatcher.localeTestValue = Locale(device);
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-    cubits = HomeCubits();
+    cubits = HomeCubits(day: day);
     cubits.settings
       ..updateSettings(isArabic: locale == 'ar')
       ..updateSetupStep(step);
@@ -295,6 +298,23 @@ void main() {
       await tap(tester, 'نغمة');
       await tap(tester, 'تفعيل النغمة');
       expect(stored()[PrayerName.asr]!.sound, PrayerSound.tone);
+    });
+
+    testWidgets('a place without a connection says that the times wait', (
+      tester,
+    ) async {
+      const waits = 'الموقع محدَّد. تظهر المواقيت عند توفّر الاتصال.';
+      const offline = PrayerDayState(failure: NetworkFailure(''));
+      await pump(
+        tester,
+        step: 2,
+        day: offline,
+        place: const LocationState(saved: cairo),
+      );
+      expect(find.textContaining(waits), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, step: 2, day: offline);
+      expect(find.textContaining(waits), findsNothing);
     });
 
     testWidgets('no alert opens no prompt', (tester) async {

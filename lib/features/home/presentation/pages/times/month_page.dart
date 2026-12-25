@@ -231,7 +231,7 @@ class _MonthTailState extends State<_MonthTail> {
                   ? s.month_notLoaded(name)
                   : s.month_notLoadedOther(name),
               tone: NoticeTone.warning,
-              icon: AppIcons.offline,
+              icon: failure is NetworkFailure ? AppIcons.offline : null,
               action: Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
                 child: AppButton(

@@ -9,7 +9,7 @@ import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/utils/playback_labels.dart';
 
-class PlayerDelete extends StatelessWidget {
+class PlayerDelete extends StatefulWidget {
   const PlayerDelete({
     super.key,
     required this.reciter,
@@ -20,6 +20,28 @@ class PlayerDelete extends StatelessWidget {
   final Reciter reciter;
   final int surah;
   final VoidCallback onDone;
+
+  @override
+  State<PlayerDelete> createState() => _PlayerDeleteState();
+}
+
+class _PlayerDeleteState extends State<PlayerDelete> {
+  var _deleting = false;
+  var _failed = false;
+
+  Future<void> _delete() async {
+    setState(() => _deleting = true);
+    final done = await context.read<SurahDownloadCubit>().delete(
+      widget.reciter,
+      widget.surah,
+    );
+    if (!mounted) return;
+    if (done) return widget.onDone();
+    setState(() {
+      _deleting = false;
+      _failed = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,29 +60,32 @@ class PlayerDelete extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: AppText(
-              s.player_deleteTitle(surahDisplayName(context, surah)),
+              s.player_deleteTitle(surahDisplayName(context, widget.surah)),
               role: TextRole.heading,
               heading: true,
             ),
           ),
           AppText(
-            s.player_deleteBody(reciterName(context, reciter)),
+            s.player_deleteBody(reciterName(context, widget.reciter)),
             color: context.furqan.ink2,
           ),
+          if (_failed)
+            Semantics(
+              liveRegion: true,
+              child: AppText(s.storage_deleteFailed, color: context.furqan.bad),
+            ),
           AppButton(
             s.surahDownload_delete,
             kind: AppButtonKind.dangerSolid,
             expand: true,
-            onPressed: () {
-              context.read<SurahDownloadCubit>().delete(reciter, surah);
-              onDone();
-            },
+            loading: _deleting,
+            onPressed: _delete,
           ),
           AppButton(
             s.common_cancel,
             kind: AppButtonKind.outline,
             expand: true,
-            onPressed: onDone,
+            onPressed: widget.onDone,
           ),
         ],
       ),

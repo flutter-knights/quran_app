@@ -6,6 +6,7 @@ import 'package:quran_app/core/localization/counted.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/feedback/app_dialog.dart';
+import 'package:quran_app/core/widgets/feedback/app_snack.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
@@ -24,6 +25,7 @@ class RecitationRow extends StatelessWidget {
   Future<void> _delete(BuildContext context) async {
     final s = PendingS.of(context);
     final cubit = context.read<SurahDownloadCubit>();
+    final messenger = ScaffoldMessenger.of(context);
     final sure = await confirmDialog(
       context,
       title: s.player_deleteTitle(surahDisplayName(context, surah)),
@@ -31,7 +33,9 @@ class RecitationRow extends StatelessWidget {
       confirm: s.surahDownload_delete,
       destructive: true,
     );
-    if (sure) await cubit.delete(reciter, surah);
+    if (sure && !await cubit.delete(reciter, surah)) {
+      showSnackOn(messenger, s.storage_deleteFailed);
+    }
   }
 
   @override

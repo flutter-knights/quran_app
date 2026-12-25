@@ -55,7 +55,7 @@ class NoTimesNotice extends StatelessWidget {
           _ => failure.message,
         },
         tone: NoticeTone.warning,
-        icon: AppIcons.offline,
+        icon: failure is NetworkFailure ? AppIcons.offline : null,
         action: const _Retry(),
       ),
     );
@@ -91,7 +91,7 @@ class TodayNotices extends StatelessWidget {
               ? s.today_notUpdatedOffline
               : s.today_notUpdated,
           tone: NoticeTone.warning,
-          icon: AppIcons.offline,
+          icon: day.failure is NetworkFailure ? AppIcons.offline : null,
           action: loading ? null : const _Retry(),
         ),
       if (day != null && day.isOnAnotherClock)

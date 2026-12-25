@@ -307,6 +307,19 @@ void main() {
       expect(h.downloads.log, ['delete $key']);
       expect(row, findsOneWidget);
     });
+
+    testWidgets('a deletion that fails says so in the same place', (
+      tester,
+    ) async {
+      final h = await open(tester, downloads: {key: const SurahDownloaded()});
+      h.downloads.deletes = false;
+      await tester.tap(find.byKey(const ValueKey('player-download')));
+      await tester.pumpAndSettle();
+      await tester.tap(_text('حذف التنزيل'));
+      await tester.pumpAndSettle();
+      expect(_text('تعذّر الحذف'), findsOneWidget);
+      expect(_text('حذف التنزيل'), findsOneWidget);
+    });
   });
 
   group('repeat editor', () {

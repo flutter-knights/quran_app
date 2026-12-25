@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
 import 'package:quran_app/features/home/presentation/pages/today/widgets/reading_block.dart';
@@ -274,6 +275,48 @@ void main() {
     expect(find.byType(PrayerBand), findsOneWidget);
     expect(find.text('العصر ٢:٤٣ م'), findsOneWidget);
   });
+
+  testWidgets('before noon the band runs from sunrise to the next prayer', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TodayCubits(categories: allAdhkar, hifz: mulk5, day: dayAt(9, 10)),
+      size: const Size(360, 480),
+    );
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -240),
+    );
+    await tester.pump();
+    Finder inBand(String text) => find.descendant(
+      of: find.byType(PrayerBand),
+      matching: find.textContaining(text),
+    );
+    expect(inBand('الشروق'), findsOneWidget);
+    expect(inBand('الجمعة'), findsOneWidget);
+  });
+
+  for (final (failure, isOffline) in [
+    (const NetworkFailure(''), true),
+    (const TimeoutFailure(''), false),
+  ]) {
+    testWidgets('the icon of ${failure.runtimeType} names its cause', (
+      tester,
+    ) async {
+      final icon = find.byWidgetPredicate(
+        (w) => w is AppIcon && w.icon == AppIcons.offline,
+      );
+      for (final day in [
+        PrayerDayState(failure: failure),
+        dayAt(12, 20, stale: StaleCause.place, failure: failure),
+      ]) {
+        await pump(tester, TodayCubits(day: day));
+        expect(icon, isOffline ? findsOneWidget : findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
 
   testWidgets('large text turns the day line upright', (tester) async {
     await pump(

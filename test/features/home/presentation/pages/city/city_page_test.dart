@@ -15,6 +15,7 @@ import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/repositories/city_repository.dart';
 import 'package:quran_app/features/home/domain/usecases/search_cities.dart';
 import 'package:quran_app/features/home/presentation/cubit/city_list_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/pages/city/city_page.dart';
 
 import '../../../../notifications/presentation/alerts_test_harness.dart'
@@ -100,6 +101,22 @@ void main() {
             as Location;
     expect((chosen.enCountry, chosen.byHand), ('Saudi Arabia', true));
     expect(find.byType(CityPage), findsNothing);
+  });
+
+  testWidgets('without a connection it says that only the times wait', (
+    tester,
+  ) async {
+    const waits = 'تظهر المواقيت عند توفّر الاتصال.';
+    await pump(
+      tester,
+      cubits: HomeCubits(
+        day: const PrayerDayState(failure: NetworkFailure('')),
+      ),
+    );
+    expect(find.text(waits), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester);
+    expect(find.text(waits), findsNothing);
   });
 
   testWidgets('a name that is not there says so', (tester) async {

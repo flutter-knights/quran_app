@@ -123,6 +123,26 @@ void main() {
   });
 
   group('alert status', () {
+    testWidgets('a missed alert is named with its time', (tester) async {
+      await tester.pumpSettings(
+        const AlertStatusPage(),
+        world(
+          okStatus().copyWith(
+            missed: [
+              MissedAlert(
+                prayer: PrayerName.fajr,
+                at: DateTime(2026, 12, 25, 5, 15),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        find.text('لم يصل تنبيه الفجر. كان موعده ٥:١٥ ص.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('working offers a test', (tester) async {
       final opened = await tester.pumpSettings(
         const AlertStatusPage(),
@@ -266,6 +286,25 @@ void main() {
         find.text('لن يعمل الأذان: الإشعارات غير مسموحة.'),
         findsOneWidget,
       );
+      verifyNever(() => schedule(any()));
+    });
+
+    testWidgets('a blocked category is named and sends nothing', (
+      tester,
+    ) async {
+      final cubits = world(
+        okStatus().copyWith(
+          blockedChannels: const [
+            (id: 'prayer_adhan_channel', name: 'الأذان'),
+            (id: 'prayer_alert_tone_v2', name: 'نغمة الصلاة'),
+          ],
+        ),
+      );
+      await tester.pumpSettings(page(), cubits);
+      expect(find.text('تنبيه «نغمة الصلاة» محجوب'), findsOneWidget);
+      await tester.tap(find.text('المغرب'));
+      await tester.pump();
+      expect(find.text('تنبيه «الأذان» محجوب'), findsOneWidget);
       verifyNever(() => schedule(any()));
     });
 

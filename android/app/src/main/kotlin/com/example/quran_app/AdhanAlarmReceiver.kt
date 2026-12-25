@@ -135,6 +135,10 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 Log.w(TAG, "deliver: notifications disabled, skipping $prayer")
                 return
             }
+            if (AlertChannels.isBlocked(context, AlertPlanner.deliveryChannel(sound, playing))) {
+                Log.w(TAG, "deliver: the channel is blocked, skipping $prayer")
+                return
+            }
             if (playing) {
                 val serviceIntent = Intent(context, AdhanPlaybackService::class.java).apply {
                     action = AdhanPlaybackService.ACTION_PLAY

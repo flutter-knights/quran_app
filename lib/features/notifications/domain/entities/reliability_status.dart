@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 
 class MissedAlert extends Equatable {
   final PrayerName prayer;
@@ -61,7 +62,18 @@ class ReliabilityStatus extends Equatable {
        blockedChannels = const [],
        blockedStripChannel = null;
 
+  static const _channelIds = {
+    PrayerSound.adhan: 'prayer_adhan_channel',
+    PrayerSound.tone: 'prayer_alert_tone_v2',
+    PrayerSound.vibrate: 'prayer_alert_vibrate_v2',
+    PrayerSound.silent: 'prayer_alert_silent_v2',
+  };
+
   bool get batteryMatters => isXiaomi || !usesAlarmClock;
+
+  BlockedChannel? blockedChannelOf(PrayerSound sound) => blockedChannels
+      .where((channel) => channel.id == _channelIds[sound])
+      .firstOrNull;
 
   ReliabilityStatus copyWith({
     bool? notificationsEnabled,
