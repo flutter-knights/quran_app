@@ -59,8 +59,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       h.pushed.last.extra,
-      const KitabArgs(bookSlug: 'sahih-muslim', kitabId: 100),
+      const KitabArgs(bookSlug: 'sahih-muslim', kitabId: 100, number: '1'),
     );
+    expect(find.text('نص 1'), findsOneWidget);
+    expect(find.text('نص 0'), findsNothing);
+  });
+
+  testWidgets('a place in the introduction is named so, and opens', (
+    tester,
+  ) async {
+    final h = await open(
+      tester,
+      slug: 'sahih-muslim',
+      given: (h) => h.readAt('sahih-muslim', '0'),
+    );
+    expect(find.text('آخر موضع: المقدمة'), findsOneWidget);
+    await tester.tap(find.text('متابعة القراءة من المقدمة'));
+    await tester.pumpAndSettle();
+    expect(
+      h.pushed.last.extra,
+      const KitabArgs(bookSlug: 'sahih-muslim', kitabId: 100, number: '0'),
+    );
+    expect(find.text('نص 0'), findsOneWidget);
   });
 
   testWidgets('the last place is under its kitab and in the button', (

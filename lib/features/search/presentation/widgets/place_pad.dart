@@ -11,7 +11,6 @@ import 'package:quran_app/core/widgets/type/big_name.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/presentation/utils/pad_state.dart';
 import 'package:quran_app/features/search/presentation/utils/search_words.dart';
-import 'package:quran_app/features/search/presentation/widgets/place_answer.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_index.dart';
 import 'package:quran_app/features/surah/presentation/widgets/mushaf_lines.dart';
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
 import 'package:quran_app/features/tafsir/presentation/widgets/tafsir_panel.dart';
@@ -88,6 +89,40 @@ void main() {
     await tester.tap(key('tafsir-close'));
     await tester.fling(find.text('التفسير الميسر'), const Offset(0, 100), 1000);
     expect(h.calls, ['previous', 'next', 'close', 'close']);
+  });
+
+  for (final locale in ['ar', 'en']) {
+    testWidgets('runs from right to left in $locale', (tester) async {
+      await open(tester, locale: locale);
+      double x(String name) => tester.getCenter(key(name)).dx;
+      expect(x('tafsir-previous'), greaterThan(x('tafsir-next')));
+      expect(x('tafsir-close'), lessThan(180));
+      expect(
+        tester
+            .getCenter(
+              find.descendant(
+                of: key('tafsir-previous'),
+                matching: find.byType(AppIcon),
+              ),
+            )
+            .dx,
+        greaterThan(x('tafsir-previous')),
+      );
+    });
+  }
+
+  testWidgets('its English messages stay English lines', (tester) async {
+    final h = await open(tester, locale: 'en');
+    h.tafsir.push(TafsirFailed(id(18, 10)));
+    await tester.pumpAndSettle();
+    final line = find.text('The server is not answering right now.');
+    expect(Directionality.of(tester.element(line)), TextDirection.ltr);
+  });
+
+  testWidgets('the small steps name where they lead', (tester) async {
+    await open(tester, compact: true);
+    expect(find.byTooltip('الآية السابقة، الآية ٩'), findsOneWidget);
+    expect(find.byTooltip('الآية التالية، مريم ١'), findsOneWidget);
   });
 
   testWidgets('the first ayah has no step back', (tester) async {

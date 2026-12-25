@@ -292,10 +292,6 @@
   "@times_now": {
     "placeholders": { "prayer": { "type": "String" } }
   },
-  "times_fajrAbout": "الفجر غدًا نحو {time}",
-  "@times_fajrAbout": {
-    "placeholders": { "time": { "type": "String" } }
-  },
   "times_loadFailed": "تعذّر تحميل المواقيت",
   "times_loadFailedOffline": "تعذّر تحميل المواقيت لعدم الاتصال بالإنترنت",
   "times_staleTitle": "مواقيت {place}، قبل تغيّر الموقع",
@@ -739,22 +735,6 @@
   "hadith_shareFailed": "تعذّر فتح نافذة المشاركة",
   "hadith_previous": "السابق",
   "hadith_next": "التالي",
-  "hadith_previousLabel": "السابق، الحديث {number}",
-  "@hadith_previousLabel": {
-    "placeholders": { "number": { "type": "String" } }
-  },
-  "hadith_nextLabel": "التالي، الحديث {number}",
-  "@hadith_nextLabel": {
-    "placeholders": { "number": { "type": "String" } }
-  },
-  "hadith_previousKitab": "السابق: {kitab}، الحديث {number}",
-  "@hadith_previousKitab": {
-    "placeholders": { "kitab": { "type": "String" }, "number": { "type": "String" } }
-  },
-  "hadith_nextKitab": "التالي: {kitab}، الحديث {number}",
-  "@hadith_nextKitab": {
-    "placeholders": { "kitab": { "type": "String" }, "number": { "type": "String" } }
-  },
   "hadith_oneFailed": "تعذّر تحميل {hadith}",
   "@hadith_oneFailed": {
     "placeholders": { "hadith": { "type": "String" } }
@@ -1610,10 +1590,6 @@
   "search_hint": "سورة أو آية أو ذكر أو حديث",
   "search_recent": "عمليات البحث الأخيرة",
   "search_recentCleared": "مُسحت عمليات البحث الأخيرة",
-  "search_recentRemove": "حذف «{query}» من عمليات البحث الأخيرة",
-  "@search_recentRemove": {
-    "placeholders": { "query": { "type": "String" } }
-  },
   "search_kindSurah": "سورة",
   "search_kindAyah": "آية",
   "search_kindPhrase": "عبارة",
@@ -1762,7 +1738,6 @@
   "search_textsNeedNet": "يلزم اتصال بالإنترنت لعرض النصوص",
   "search_allBooks": "كل الكتب",
   "search_examplePhrase": "لدنك رحمة",
-  "search_recentRemoved": "حُذف البحث",
   "search_juzStart": "يبدأ بالآية {ayah}",
   "@search_juzStart": {
     "placeholders": { "ayah": { "type": "String" } }

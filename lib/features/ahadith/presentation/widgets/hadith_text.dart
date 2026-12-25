@@ -39,9 +39,12 @@ class HadithExcerpt extends StatelessWidget {
   final String text;
   final int? lines;
 
+  static const _unquoted = 4;
+
   @override
   Widget build(BuildContext context) {
-    final words = excerptOf(text);
+    final quoted = quotedIn(text);
+    final words = quoted ?? readable(text);
     final style = DefaultTextStyle.of(
       context,
     ).style.merge(AppType.snippet).copyWith(color: context.furqan.ink);
@@ -58,7 +61,7 @@ class HadithExcerpt extends StatelessWidget {
         textScaler: scaler,
       ),
     );
-    final lines = this.lines;
+    final lines = this.lines ?? (quoted == null ? _unquoted : null);
     if (lines == null) return show(words);
     return LayoutBuilder(
       builder: (context, box) {

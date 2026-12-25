@@ -9,6 +9,7 @@ import 'package:quran_app/generated/l10n.dart';
 const _marks = '[\u064B-\u0652\u0670]*';
 final _kitabWord = RegExp('^[كک]$_marksت$_marksا$_marksب$_marks\\s+');
 final _between = RegExp(r'\s*,\s*');
+final _bookWord = RegExp(r'\b(Book|Chapter)');
 
 String hadithBookTitle(BuildContext context, String slug) {
   final s = S.of(context);
@@ -24,15 +25,18 @@ String hadithBookTitle(BuildContext context, String slug) {
   };
 }
 
-String kitabName(BuildContext context, Kitab kitab) => context.isArabic
-    ? kitab.chapter.chapterArabic.trim().replaceFirst(_kitabWord, '')
-    : kitab.chapter.chapterEnglish.trim();
+String _arabicName(Kitab kitab) =>
+    kitab.chapter.chapterArabic.trim().replaceFirst(_kitabWord, '');
+
+String kitabName(BuildContext context, Kitab kitab) =>
+    context.isArabic ? _arabicName(kitab) : kitab.chapter.chapterEnglish.trim();
 
 String kitabLabel(BuildContext context, Kitab kitab) {
   final name = kitabName(context, kitab);
-  if (!context.isArabic) return name;
-  final folded = foldName(name);
-  return folded.startsWith('ابواب') || folded.startsWith('مقدم')
+  final arabic = foldName(_arabicName(kitab));
+  return arabic.startsWith('ابواب') ||
+          arabic.startsWith('مقدم') ||
+          name.contains(_bookWord)
       ? name
       : PendingS.of(context).hadith_kitabNamed(name);
 }
@@ -51,16 +55,25 @@ String _listed(BuildContext context, String number) => digits(
   number.split(_between).join(context.isArabic ? '، ' : ', '),
 );
 
+bool isIntro(String number) => number.trim() == '0';
+
 String hadithLabel(BuildContext context, String number) {
   final s = PendingS.of(context);
-  if (number.trim() == '0') return s.hadith_intro;
+  if (isIntro(number)) return s.hadith_intro;
   final listed = _listed(context, number);
   return number.contains(',') ? s.hadith_several(listed) : s.hadith_one(listed);
 }
 
-String hadithInline(BuildContext context, String number) => number.contains(',')
+String hadithInline(BuildContext context, String number) =>
+    number.contains(',') || isIntro(number)
     ? hadithLabel(context, number)
     : PendingS.of(context).hadith_oneInline(_listed(context, number));
+
+String hadithInKitab(BuildContext context, String number, Kitab? kitab) =>
+    joined(context, [
+      if (kitab != null && !isIntro(number)) kitabLabel(context, kitab),
+      hadithInline(context, number),
+    ]);
 
 String placeLabel(
   BuildContext context, {
@@ -69,8 +82,7 @@ String placeLabel(
   Kitab? kitab,
 }) => joined(context, [
   hadithBookTitle(context, bookSlug),
-  if (kitab != null) kitabLabel(context, kitab),
-  hadithInline(context, number),
+  hadithInKitab(context, number, kitab),
 ]);
 
 String sharedHadith(

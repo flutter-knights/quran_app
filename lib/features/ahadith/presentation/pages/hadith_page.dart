@@ -103,11 +103,17 @@ class _HadithState extends State<_Hadith> {
     speed > 0 == rtl ? _cubit.goNext() : _cubit.goPrevious();
   }
 
+  bool _showsTranslation(HadithPageState state) =>
+      _translating && (state.hadith?.englishHadith.trim() ?? '').isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
+    final translation = context.select(
+      (HadithPageCubit cubit) => _showsTranslation(cubit.state),
+    );
     return PopScope(
-      canPop: !_sizing && !_translating,
+      canPop: !_sizing && !translation,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
         setState(() => _sizing ? _sizing = false : _translating = false);
@@ -226,7 +232,7 @@ class _HadithState extends State<_Hadith> {
     final s = PendingS.of(context);
     final hadith = state.hadith;
     final english = hadith?.englishHadith.trim() ?? '';
-    final showsTranslation = _translating && english.isNotEmpty;
+    final showsTranslation = _showsTranslation(state);
     final dock = _Dock(
       state: state,
       actions: showsTranslation
@@ -239,17 +245,19 @@ class _HadithState extends State<_Hadith> {
             ),
     );
     if (!showsTranslation) return dock;
+    final height = MediaQuery.sizeOf(context).height;
+    final alone = context.largeText && height < 700;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * .45,
+            maxHeight: height * (context.largeText && !alone ? .3 : .45),
           ),
           child: LowerPanel(
             title: s.hadith_translationTitle,
             quietTitle: true,
-            last: false,
+            last: alone,
             closeLabel: s.hadith_hideTranslation,
             onClose: () => setState(() => _translating = false),
             child: _Translation(
@@ -259,7 +267,7 @@ class _HadithState extends State<_Hadith> {
             ),
           ),
         ),
-        dock,
+        if (!alone) dock,
       ],
     );
   }
@@ -596,7 +604,7 @@ class _Missed extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppText(
-                    s.hadith_oneFailed(firstNumber(context, number)),
+                    s.hadith_oneFailed(hadithLabel(context, number)),
                     weight: FontWeight.w700,
                   ),
                   AppText(failure.message, role: TextRole.caption),

@@ -169,6 +169,7 @@ class TopBar extends StatelessWidget {
                                 title,
                                 role: TextRole.screenTitle,
                                 heading: true,
+                                maxLines: context.largeText ? 2 : null,
                               ),
                       if (subtitle case final subtitle?)
                         AppText(

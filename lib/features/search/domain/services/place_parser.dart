@@ -67,6 +67,8 @@ const _aroundBooks = {
   'masabih',
 };
 
+const _introduction = {'مقدمه', 'introduction'};
+
 final _apostrophes = RegExp("['’‘ʼ`]");
 final _tokens = RegExp(r'\d+|[^\d\s:/\-–.,،؛()«»]+');
 final _digits = RegExp(r'^\d+$');
@@ -84,12 +86,21 @@ Place? parsePlace(String query, {String? bookSlug}) {
         : words.add(foldName(token));
   }
   if (bookSlug != null) {
-    return words.isEmpty && numbers.length == 1
-        ? HadithPlace(bookSlug, '${numbers.single}')
-        : null;
+    if (words.isEmpty && numbers.length == 1) {
+      return HadithPlace(bookSlug, '${numbers.single}');
+    }
+    final place = parsePlace(query);
+    return place is HadithPlace && place.bookSlug == bookSlug ? place : null;
   }
   if (numbers.isEmpty) {
-    return _named(withoutSurahWord(query));
+    final names = [
+      for (final word in words)
+        if (!_introduction.contains(word.replaceFirst(_article, ''))) word,
+    ];
+    final slug = names.length < words.length ? _book(names) : null;
+    return slug == null
+        ? _named(withoutSurahWord(query))
+        : HadithPlace(slug, '0');
   }
   final kind = words.map((word) => _kinds[word]).nonNulls.firstOrNull;
   final names = [

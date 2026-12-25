@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/errors/failure.dart';
@@ -62,6 +63,49 @@ void main() {
       tester.getTopLeft(find.text('صحيح البخاري')).dy,
       lessThan(tester.getTopLeft(find.text('سنن ابن ماجه')).dy),
     );
+  });
+
+  testWidgets('a long text without quoted words is cut to four lines', (
+    tester,
+  ) async {
+    final words = List.generate(200, (i) => 'كلمة$i').join(' ');
+    await open(
+      tester,
+      given: (h) => h.source.saved = [
+        saved('sahih-bukhari', '1', text: words),
+        saved('sahih-bukhari', '8', text: 'قال «$words»'),
+      ],
+    );
+    final [start, quoted] = tester
+        .widgetList<HadithExcerpt>(find.byType(HadithExcerpt))
+        .map(
+          (excerpt) => find.descendant(
+            of: find.byWidget(excerpt),
+            matching: find.byType(Text),
+          ),
+        )
+        .toList();
+    final shown = tester.widget<Text>(start).data!;
+    expect(shown, endsWith('…'));
+    expect('$words ', startsWith('${shown.substring(0, shown.length - 1)} '));
+    expect(tester.widget<Text>(quoted).data, '«$words»');
+    expect(
+      tester.getSize(quoted).height,
+      greaterThan(tester.getSize(start).height * 3),
+    );
+  });
+
+  testWidgets('the introduction is named so, also when it is removed', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      given: (h) => h.source.saved = [saved('sahih-muslim', '0', text: 'نص')],
+    );
+    expect(find.text('المقدمة'), findsOneWidget);
+    await tester.tap(find.byTooltip('إزالة المقدمة من الأحاديث المحفوظة'));
+    await tester.pumpAndSettle();
+    expect(find.text('أُزيلت المقدمة من الأحاديث المحفوظة'), findsOneWidget);
   });
 
   testWidgets('a row opens its hadith with its text', (tester) async {

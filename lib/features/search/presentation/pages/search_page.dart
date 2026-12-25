@@ -18,6 +18,7 @@ import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/docked_mini_player.dart';
+import 'package:quran_app/features/search/domain/entities/place.dart';
 import 'package:quran_app/features/search/presentation/cubit/hadith_wording_cubit.dart';
 import 'package:quran_app/features/search/presentation/cubit/recent_searches_cubit.dart';
 import 'package:quran_app/features/search/presentation/cubit/search_cubit.dart';
@@ -93,19 +94,38 @@ class _SearchPageState extends State<SearchPage> {
   Future<void> _submit(String text) async {
     final query = text.trim();
     bool answered() => _search.state.answer?.query == query;
-    if (!answered()) await _search.search(query, now: true);
+    final seen = answered();
+    if (!seen) await _search.search(query, now: true);
     if (!mounted || !answered()) return;
+    final state = _search.state;
+    if (seen && _book == null && state.isNothing) {
+      if (state.answer!.closest case final surah?) {
+        return _run(surahDisplayName(context, surah));
+      }
+      if (state.loneWord == null) return _startAgain();
+    }
     _record();
-    opens(context, _search.state.answer!.place)?.call();
+    opens(context, state.answer!.place)?.call();
+  }
+
+  void _startAgain() {
+    _field.clear();
+    _search.search('');
+    _focus.requestFocus();
   }
 
   void _record() {
     if (!mounted || _search.state.isBlank) return;
     final state = _search.state;
-    context.read<RecentSearchesCubit>().record(
-      state.answer!.query,
-      total: state.isCounting ? null : state.total,
-    );
+    final answer = state.answer!;
+    context.read<RecentSearchesCubit>().record(switch (answer.place) {
+      HadithPlace(:final bookSlug, :final number) => hadithName(
+        context,
+        bookSlug,
+        number.split(',').first,
+      ),
+      _ => answer.query,
+    }, total: state.isCounting ? null : state.total);
   }
 
   void _openPad() {
@@ -186,7 +206,7 @@ class _SearchPageState extends State<SearchPage> {
         titleWidget: SearchField(
           controller: _field,
           focusNode: _focus,
-          hint: s.search_hint,
+          hint: _book == null ? s.search_hint : s.search_hintBook,
           autofocus: widget.query.isEmpty,
           onChanged: _search.search,
           onSubmitted: _submit,
@@ -211,10 +231,7 @@ class _SearchPageState extends State<SearchPage> {
                         onOpen: (ayah) => openAyah(context, ayah),
                       )
                     : state.isBlank
-                    ? SearchStart(
-                        onRun: _run,
-                        onPad: _book == null ? _openPad : null,
-                      )
+                    ? SearchStart(bookSlug: _book, onRun: _run, onPad: _openPad)
                     : _book != null && state.answer!.place == null
                     ? _BookResults(
                         state: state,
@@ -226,11 +243,7 @@ class _SearchPageState extends State<SearchPage> {
                         adhkarFirst: widget.adhkarFirst,
                         onOpened: _record,
                         onRun: _run,
-                        onNew: () {
-                          _field.clear();
-                          _search.search('');
-                          _focus.requestFocus();
-                        },
+                        onNew: _startAgain,
                       ),
               ),
             ),

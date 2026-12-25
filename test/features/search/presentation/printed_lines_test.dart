@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
-import 'package:quran_app/features/search/presentation/widgets/place_answer.dart';
+import 'package:quran_app/features/search/presentation/utils/search_words.dart';
 
 import '../../surah/mushaf_bounds_fixture.dart';
 

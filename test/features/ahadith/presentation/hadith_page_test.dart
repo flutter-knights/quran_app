@@ -9,6 +9,7 @@ import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/widgets/controls/app_chip.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_bookmark.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/hadith_lines.dart';
 import 'package:quran_app/features/ahadith/presentation/widgets/hadith_text.dart';
@@ -109,6 +110,19 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('التالي: كتاب العلم'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the step back to the introduction names it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(
+      tester,
+      args: const HadithArgs(bookSlug: 'sahih-muslim', number: '1'),
+      given: (h) => h.source.failure = const NetworkFailure('بلا نت'),
+    );
+    await tester.tap(find.bySemanticsLabel('السابق، المقدمة'));
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر تحميل المقدمة'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -215,6 +229,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('الترجمة الإنجليزية'), findsNothing);
       expect(find.text('نسخ'), findsOneWidget);
+    });
+
+    testWidgets('that closed by itself does not hold the way back', (
+      tester,
+    ) async {
+      final h = await open(
+        tester,
+        given: (h) => h.source.texts['11'] = textOf('11', english: ''),
+      );
+      h.router.push(AppRouter.hadithPath, extra: tenth);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('الترجمة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(StepButton).last);
+      await tester.pumpAndSettle();
+      expect(find.text('الترجمة الإنجليزية'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('نص 11'), findsNothing);
+      expect(find.text('نص 10'), findsOneWidget);
     });
 
     testWidgets('takes at most 45% of the height', (tester) async {
@@ -503,6 +537,44 @@ void main() {
       tester.getTopLeft(find.byType(StepButton).first).dy,
       lessThan(tester.getTopLeft(find.byType(StepButton).last).dy),
     );
+  });
+
+  testWidgets('the longest kitab name leaves room for the hadith at 2.0', (
+    tester,
+  ) async {
+    int length(Kitab kitab) => kitab.chapter.chapterEnglish.length;
+    final kitab = bukhari.kutub.reduce((a, b) => length(b) > length(a) ? b : a);
+    final number = bukhari.entries
+        .firstWhere((entry) => entry.kitabId == kitab.id)
+        .number;
+    final semantics = tester.ensureSemantics();
+    await open(
+      tester,
+      args: HadithArgs(bookSlug: 'sahih-bukhari', number: number),
+      locale: 'en',
+      textScale: 2,
+      size: const Size(360, 640),
+      given: (h) => h.source.texts[number] = textOf(
+        number,
+        arabic: longText(150),
+        english: List.filled(200, 'word').join(' '),
+      ),
+    );
+    await expectUsable(tester);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(RegExp.escape(kitab.chapter.chapterEnglish)),
+      ),
+      findsWidgets,
+    );
+    await tester.tap(find.text('Translation'));
+    await tester.pumpAndSettle();
+    await expectUsable(tester);
+    expect(find.byType(StepButton), findsNothing);
+    await tester.tap(find.byTooltip('Hide the translation'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StepButton), findsNWidgets(2));
+    semantics.dispose();
   });
 
   for (final locale in ['ar', 'en']) {

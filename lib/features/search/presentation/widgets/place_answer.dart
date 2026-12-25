@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran/quran.dart' as quran;
@@ -24,9 +22,6 @@ import 'package:quran_app/features/search/presentation/widgets/tafsir_sheet.dart
 import 'package:quran_app/features/surah/presentation/utils/mushaf_index.dart';
 import 'package:quran_app/features/surah/presentation/utils/surah_caption.dart';
 import 'package:quran_app/features/surah/presentation/widgets/mushaf_lines.dart';
-
-int printedLines(AyahIdentifier ayah) =>
-    min(15, 2 + quran.getVerse(ayah.surah, ayah.ayah).length ~/ 72);
 
 class PlaceAnswer extends StatelessWidget {
   const PlaceAnswer(this.place, {super.key, required this.onOpened});

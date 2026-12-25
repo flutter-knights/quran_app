@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/controls/app_tap.dart';
@@ -24,17 +25,6 @@ class StepButton extends StatelessWidget {
   final bool loading;
   final VoidCallback onTap;
 
-  String _label(PendingS s, String? number, String? kitab) =>
-      switch ((number, kitab)) {
-        (null, _) => isNext ? s.hadith_next : s.hadith_previous,
-        (final number?, null) =>
-          isNext ? s.hadith_nextLabel(number) : s.hadith_previousLabel(number),
-        (final number?, final kitab?) =>
-          isNext
-              ? s.hadith_nextKitab(kitab, number)
-              : s.hadith_previousKitab(kitab, number),
-      };
-
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
@@ -45,6 +35,7 @@ class StepButton extends StatelessWidget {
       final kitab => kitabLabel(context, kitab),
     };
     final word = isNext ? s.hadith_next : s.hadith_previous;
+    final way = kitab == null ? word : '$word: $kitab';
     final off = target == null;
     final fill = isNext ? (off ? c.wash : c.solid) : Colors.transparent;
     final ink = off
@@ -61,11 +52,10 @@ class StepButton extends StatelessWidget {
     final button = Semantics(
       button: true,
       enabled: !off,
-      label: _label(
-        s,
-        target == null ? null : firstNumber(context, target.number),
-        kitab,
-      ),
+      label: joined(context, [
+        way,
+        if (target != null) hadithInline(context, target.number),
+      ]),
       onTap: off ? null : onTap,
       excludeSemantics: true,
       child: AppTap(
@@ -92,7 +82,7 @@ class StepButton extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText(
-                        kitab == null ? word : '$word: $kitab',
+                        way,
                         role: TextRole.caption,
                         weight: FontWeight.w500,
                         color: ink,

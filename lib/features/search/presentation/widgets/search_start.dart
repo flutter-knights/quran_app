@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/config/theme/theme_context.dart';
@@ -25,17 +24,36 @@ import 'package:quran_app/features/search/presentation/widgets/result_heading.da
 import 'package:quran_app/features/surah/presentation/utils/mushaf_index.dart';
 
 class SearchStart extends StatelessWidget {
-  const SearchStart({super.key, required this.onRun, required this.onPad});
+  const SearchStart({
+    super.key,
+    required this.bookSlug,
+    required this.onRun,
+    required this.onPad,
+  });
 
+  final String? bookSlug;
   final ValueChanged<String> onRun;
-  final VoidCallback? onPad;
+  final VoidCallback onPad;
 
   static const _short = 240.0;
 
+  bool _answers(BuildContext context, String query) {
+    final bookSlug = this.bookSlug;
+    if (bookSlug == null) return true;
+    if (parsePlace(query, bookSlug: bookSlug) case HadithPlace(:final number)) {
+      return sl<GetHadithBook>()(bookSlug)?.entryOf(number) != null;
+    }
+    return parsePlace(query) is SurahsPlace? &&
+        _dhikrOf(context, query) == null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final recents = context.watch<RecentSearchesCubit>().state;
-    final strip = onPad == null ? null : _PadStrip(onPad!);
+    final recents = [
+      for (final search in context.watch<RecentSearchesCubit>().state)
+        if (_answers(context, search.query)) search,
+    ];
+    final strip = bookSlug == null ? _PadStrip(onPad) : null;
     return LayoutBuilder(
       builder: (context, box) {
         final docked = box.maxHeight > _short;
@@ -48,9 +66,10 @@ class SearchStart extends StatelessWidget {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: EdgeInsets.zero,
                 children: [
-                  ...recents.isEmpty
-                      ? _examples(context)
-                      : _recents(context, recents),
+                  if (recents.isNotEmpty)
+                    ..._recents(context, recents)
+                  else if (bookSlug == null)
+                    ..._examples(context),
                   if (!docked) ?strip,
                 ],
               ),
@@ -65,20 +84,20 @@ class SearchStart extends StatelessWidget {
   List<Widget> _recents(BuildContext context, List<RecentSearch> recents) {
     final s = PendingS.of(context);
     final cubit = context.read<RecentSearchesCubit>();
-    void undoTo(String message) => showAppSnack(
-      context,
-      message,
-      actionLabel: s.common_undo,
-      onAction: () => cubit.restore(recents),
-    );
     return [
       ResultHeading(
         s.search_recent,
         action: s.common_clear,
         actionLabel: joined(context, [s.common_clear, s.search_recent]),
         onAction: () {
-          cubit.forget();
-          undoTo(s.search_recentCleared);
+          final before = cubit.state;
+          cubit.forget(recents);
+          showAppSnack(
+            context,
+            s.search_recentCleared,
+            actionLabel: s.common_undo,
+            onAction: () => cubit.restore(before),
+          );
         },
       ),
       for (final (i, search) in recents.indexed) ...[
@@ -87,10 +106,6 @@ class SearchStart extends StatelessWidget {
           key: ValueKey(search.query),
           search: search,
           onTap: () => onRun(search.query),
-          onRemove: () {
-            cubit.remove(search);
-            undoTo(s.search_recentRemoved);
-          },
         ),
       ],
     ];
@@ -121,47 +136,41 @@ class SearchStart extends StatelessWidget {
   }
 }
 
+String? _dhikrOf(BuildContext context, String title) {
+  final catalog = context.read<AdhkarCatalogCubit>().state;
+  if (catalog is! AdhkarCatalogLoaded) return null;
+  for (final category in catalog.categories) {
+    for (final dhikr in category.items) {
+      if (dhikr.title.of(context.langCode) == title) {
+        return category.title.of(context.langCode);
+      }
+    }
+  }
+  return null;
+}
+
 class _RecentRow extends StatelessWidget {
-  const _RecentRow({
-    super.key,
-    required this.search,
-    required this.onTap,
-    required this.onRemove,
-  });
+  const _RecentRow({super.key, required this.search, required this.onTap});
 
   final RecentSearch search;
   final VoidCallback onTap;
-  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.furqan;
     final (kind, detail) = _describe(context);
-    return MergeSemantics(
-      child: Semantics(
-        customSemanticsActions: {
-          CustomSemanticsAction(
-            label: PendingS.of(context).search_recentRemove(search.query),
-          ): onRemove,
-        },
-        child: Dismissible(
-          key: ValueKey(search),
-          onDismissed: (_) => onRemove(),
-          background: ColoredBox(color: c.sunken),
-          child: AppRow(
-            title: search.query,
-            subtitle: detail,
-            lead: SizedBox(
-              width: MediaQuery.textScalerOf(context).scale(52).clamp(52, 84),
-              child: Text(
-                kind,
-                style: AppType.heading.scaled(.8).copyWith(color: c.ink2),
-              ),
-            ),
-            onTap: onTap,
-          ),
+    return AppRow(
+      title: search.query,
+      subtitle: detail,
+      lead: SizedBox(
+        width: MediaQuery.textScalerOf(context).scale(52).clamp(52, 84),
+        child: Text(
+          kind,
+          style: AppType.heading
+              .scaled(.8)
+              .copyWith(color: context.furqan.ink2),
         ),
       ),
+      onTap: onTap,
     );
   }
 
@@ -171,7 +180,7 @@ class _RecentRow extends StatelessWidget {
       final total? when total > 0 => Counted.result.of(context, total),
       _ => null,
     };
-    if (_category(context) case final category?) {
+    if (_dhikrOf(context, search.query) case final category?) {
       return (s.search_kindDhikr, category);
     }
     return switch (parsePlace(search.query)) {
@@ -205,19 +214,6 @@ class _RecentRow extends StatelessWidget {
       ),
       SurahsPlace() || null => (s.search_kindPhrase, results),
     };
-  }
-
-  String? _category(BuildContext context) {
-    final catalog = context.read<AdhkarCatalogCubit>().state;
-    if (catalog is! AdhkarCatalogLoaded) return null;
-    for (final category in catalog.categories) {
-      for (final dhikr in category.items) {
-        if (dhikr.title.of(context.langCode) == search.query) {
-          return category.title.of(context.langCode);
-        }
-      }
-    }
-    return null;
   }
 }
 

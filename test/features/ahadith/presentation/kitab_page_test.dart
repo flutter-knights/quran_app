@@ -302,6 +302,33 @@ void main() {
     expect(find.text('المحتويات'), findsOneWidget);
   });
 
+  testWidgets('a panel that an offline book took away does not hold back', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final h = await open(tester);
+    h.source
+      ..gate = gate.future
+      ..failure = const NetworkFailure('بلا نت');
+    h.router.push(
+      AppRouter.kitabPath,
+      extra: const KitabArgs(bookSlug: 'sahih-muslim'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('حجم النص').last);
+    await tester.pump();
+    expect(find.byType(TextSizePanel), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(BookOfflineView), findsOneWidget);
+    expect(find.byType(TextSizePanel), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(BookOfflineView), findsNothing);
+    expect(find.text('نص 8'), findsOneWidget);
+  });
+
   testWidgets('a new text size keeps the hadith under the eye', (tester) async {
     final h = await open(
       tester,

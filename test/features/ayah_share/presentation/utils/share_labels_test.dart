@@ -72,7 +72,7 @@ void main() {
     );
     expect(
       line(_image.copyWith(tafsirStatus: ShareTafsirStatus.failed)),
-      'تعذّر تحميل التفسير',
+      'تعذّر تحميل التفسير. الخادم لا يستجيب الآن.',
     );
     expect(
       line(on.copyWith(includeTafsir: false, tafsirNoRoom: () => _kahf(10))),

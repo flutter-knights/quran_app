@@ -168,6 +168,9 @@ void main() {
       "Jami' al-Tirmidhi 2304": const HadithPlace('al-tirmidhi', '2304'),
       "Sunan an-Nasa'i 5": const HadithPlace('sunan-nasai', '5'),
       'muslim 91': const HadithPlace('sahih-muslim', '91'),
+      'صحيح مسلم، المقدمة': const HadithPlace('sahih-muslim', '0'),
+      'Sahih Muslim, Introduction': const HadithPlace('sahih-muslim', '0'),
+      'المقدمة': null,
     }),
   );
 
@@ -176,7 +179,17 @@ void main() {
       parsePlace('٦٤١٢', bookSlug: 'sahih-bukhari'),
       const HadithPlace('sahih-bukhari', '6412'),
     );
-    expect(parsePlace('الكهف', bookSlug: 'sahih-bukhari'), isNull);
+    expect(
+      parsePlace('صحيح البخاري ٦٤١٢', bookSlug: 'sahih-bukhari'),
+      const HadithPlace('sahih-bukhari', '6412'),
+    );
+    for (final query in ['الكهف', '٢:٢٥٥', 'صحيح مسلم ٥', 'صفحة ٢٩٤']) {
+      expect(
+        parsePlace(query, bookSlug: 'sahih-bukhari'),
+        isNull,
+        reason: query,
+      );
+    }
   });
 
   test(

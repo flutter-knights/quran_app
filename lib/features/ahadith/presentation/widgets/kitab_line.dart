@@ -107,7 +107,8 @@ class KitabLine extends StatelessWidget {
     final first = entries.first.numbers.first;
     final last = entries.last.numbers.last;
     final labels = [
-      (start: 0.0, width: label * 1.4, align: TextAlign.start, number: first),
+      if (first > 0)
+        (start: 0.0, width: label * 1.4, align: TextAlign.start, number: first),
     ];
     var taken = label;
     for (final (:at, :number) in teeth) {

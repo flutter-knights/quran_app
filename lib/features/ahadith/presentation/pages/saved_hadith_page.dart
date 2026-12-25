@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/service_locator.dart';
@@ -204,12 +203,9 @@ class _Saved extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       AppText(
-                        joined(context, [
-                          if (kitab != null) kitabLabel(context, kitab),
-                          kitab == null
-                              ? hadithLabel(context, number)
-                              : hadithInline(context, number),
-                        ]),
+                        kitab == null
+                            ? hadithLabel(context, number)
+                            : hadithInKitab(context, number, kitab),
                         role: TextRole.row,
                         weight: FontWeight.w700,
                       ),
@@ -237,7 +233,7 @@ class _Saved extends StatelessWidget {
           child: AppIconButton(
             AppIcons.save,
             selected: true,
-            label: s.hadith_removeSaved(firstNumber(context, number)),
+            label: s.hadith_removeSaved(hadithInline(context, number)),
             onPressed: () => _remove(context),
           ),
         ),
@@ -252,7 +248,10 @@ class _Saved extends StatelessWidget {
     final s = PendingS.of(context);
     final cubit = context.read<HadithBookmarkCubit>();
     final messenger = ScaffoldMessenger.of(context);
-    final number = firstNumber(context, bookmark.hadithNumber);
+    final number = bookmark.hadithNumber;
+    final said = isIntro(number)
+        ? s.hadith_introRemoved
+        : s.hadith_removed(firstNumber(context, number));
     final removed = await cubit.remove(bookmark);
     if (!messenger.mounted) return;
     if (removed == null) {
@@ -261,7 +260,7 @@ class _Saved extends StatelessWidget {
     }
     showSnackOn(
       messenger,
-      s.hadith_removed(number),
+      said,
       actionLabel: s.common_undo,
       onAction: () async {
         final back = await cubit.restore(removed);

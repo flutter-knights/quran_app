@@ -6,13 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/line/ink_line.dart';
 import 'package:quran_app/core/widgets/type/big_name.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/docked_mini_player.dart';
+import 'package:quran_app/features/search/domain/entities/place.dart';
+import 'package:quran_app/features/search/domain/services/place_parser.dart';
+import 'package:quran_app/features/search/presentation/utils/search_words.dart';
 import 'package:quran_app/features/search/presentation/widgets/hadith_rows.dart';
 import 'package:quran_app/features/search/presentation/widgets/match_text.dart';
 import 'package:quran_app/features/search/presentation/widgets/place_pad.dart';
@@ -20,6 +25,7 @@ import 'package:quran_app/features/search/presentation/widgets/search_results.da
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 import 'package:quran_app/features/surah/presentation/widgets/mushaf_lines.dart';
+import 'package:quran_app/features/tafsir/presentation/widgets/tafsir_panel.dart';
 
 import '../../ahadith/hadith_fixture.dart';
 import 'search_harness.dart';
@@ -99,39 +105,64 @@ void main() {
       expect(h.recentQueries, ['٢:٢٥٥', 'الكهف']);
     });
 
-    testWidgets('a screen reader removes one from its row', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('inside a book only what it can answer is offered', (
+      tester,
+    ) async {
       final h = SearchHarness();
       h.recents
+        ..record('٢:٢٥٥')
         ..record('الكهف')
-        ..record('لدنك رحمة');
-      await h.open(tester);
-      final row = tester.getSemantics(find.text('لدنك رحمة'));
+        ..record('دعاء أصحاب الكهف')
+        ..record('صفحة ٢٩٤')
+        ..record('صحيح مسلم ٥')
+        ..record('٩٩٩٩')
+        ..record('الصحة والفراغ', total: 3)
+        ..record('٦٤١١')
+        ..record('صحيح البخاري ٦٤١٢');
+      await h.open(tester, extra: const HadithSearchScope('sahih-bukhari'));
+      expect(find.text('كلمات من حديث أو رقمه'), findsOneWidget);
+      expect(find.text('سورة أو آية أو ذكر أو حديث'), findsNothing);
       expect(
-        row,
-        isSemantics(
-          label: 'عبارة\nلدنك رحمة',
-          isButton: true,
-          hasTapAction: true,
-          customActions: [
-            const CustomSemanticsAction(
-              label: 'حذف «لدنك رحمة» من عمليات البحث الأخيرة',
-            ),
-          ],
-        ),
+        [
+          for (final row in tester.widgetList<AppRow>(find.byType(AppRow)))
+            row.title,
+        ],
+        ['صحيح البخاري ٦٤١٢', '٦٤١١', 'الصحة والفراغ'],
       );
-      handle.dispose();
+      await tester.tap(find.text('صحيح البخاري ٦٤١٢'));
+      await h.answered(tester);
+      expect(find.byType(HadithMatchRow), findsOneWidget);
     });
 
-    testWidgets('one recent search is removed by a swipe', (tester) async {
+    testWidgets('clearing inside a book leaves the recents it hides', (
+      tester,
+    ) async {
       final h = SearchHarness();
       h.recents
-        ..record('الكهف')
-        ..record('٢:٢٥٥');
-      await h.open(tester);
-      await tester.drag(find.text('٢:٢٥٥'), const Offset(500, 0));
-      await tester.pumpAndSettle();
-      expect(h.recentQueries, ['الكهف']);
+        ..record('٢:٢٥٥')
+        ..record('الصحة والفراغ')
+        ..record('الكهف');
+      await h.open(tester, extra: const HadithSearchScope('sahih-bukhari'));
+      await tester.tap(find.text('مسح'));
+      await settle(tester);
+      expect(h.recentQueries, ['الكهف', '٢:٢٥٥']);
+      expect(find.text('عمليات البحث الأخيرة'), findsNothing);
+      await tester.tap(find.text('تراجع'));
+      await settle(tester);
+      expect(h.recentQueries, ['الكهف', 'الصحة والفراغ', '٢:٢٥٥']);
+    });
+
+    testWidgets('inside a book nothing is offered that it cannot answer', (
+      tester,
+    ) async {
+      final h = SearchHarness();
+      await h.open(tester, extra: const HadithSearchScope('sahih-bukhari'));
+      expect(find.text('أمثلة لما يصل إليه البحث'), findsNothing);
+      expect(find.byType(AppRow), findsNothing);
+      await tester.tap(find.text('في صحيح البخاري'));
+      await h.answered(tester);
+      expect(find.text('أمثلة لما يصل إليه البحث'), findsOneWidget);
+      expect(find.text('سورة أو آية أو ذكر أو حديث'), findsOneWidget);
     });
   });
 
@@ -216,6 +247,87 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('the tafsir shows the printed ayah of each step', (
+      tester,
+    ) async {
+      final h = SearchHarness();
+      await h.open(tester);
+      await h.type(tester, '٢:٢٥٥');
+      await tester.tap(find.text('التفسير'));
+      await settle(tester);
+      final printed = find.descendant(
+        of: find.byType(TafsirPanel),
+        matching: find.byType(MushafLines),
+      );
+      AyahIdentifier shown() => tester.widget<MushafLines>(printed).ayah;
+      expect(shown(), const AyahIdentifier(surah: 2, ayah: 255));
+      expect(
+        tester.getBottomLeft(printed).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.text('شرح 2:255')).dy),
+      );
+      await tester.tap(find.byKey(const ValueKey('tafsir-next')));
+      await settle(tester);
+      expect(shown(), const AyahIdentifier(surah: 2, ayah: 256));
+      expect(find.text('شرح 2:256'), findsOneWidget);
+    });
+
+    testWidgets('a long tafsir scrolls under its ayah when there is room', (
+      tester,
+    ) async {
+      final h = SearchHarness()..tafsir.words = 'شرح طويل ' * 300;
+      await h.open(tester, size: const Size(390, 844));
+      await h.type(tester, '١٨:١٠');
+      await tester.tap(find.text('التفسير'));
+      await settle(tester);
+      final printed = find.descendant(
+        of: find.byType(TafsirPanel),
+        matching: find.byType(MushafLines),
+      );
+      final before = tester.getRect(printed);
+      await tester.drag(
+        find.byKey(const ValueKey('tafsir-text')),
+        const Offset(0, -200),
+      );
+      await settle(tester);
+      expect(tester.getRect(printed), before);
+    });
+
+    for (final (size, scale, ayah) in [
+      (const Size(360, 640), 1.0, '٢:٢٨٢'),
+      (const Size(360, 640), 2.0, '٢:٢٥٥'),
+      (const Size(360, 640), 2.0, '١١٢:١'),
+      (const Size(800, 360), 1.0, '٢:٢٥٥'),
+      (const Size(800, 360), 2.0, '٢:٢٨٢'),
+    ]) {
+      testWidgets('the tafsir of $ayah fits $size at $scale', (tester) async {
+        final handle = tester.ensureSemantics();
+        final h = SearchHarness()..tafsir.words = 'شرح طويل ' * 300;
+        await h.open(tester, size: size, textScale: scale);
+        await h.type(tester, ayah);
+        await reach(tester, find.text('التفسير'));
+        await tester.tap(find.text('التفسير'));
+        await settle(tester);
+        await expectUsable(tester);
+        final sheet = tester.getRect(find.byType(TafsirPanel));
+        if (size.height < 500) {
+          expect(sheet.height, size.height - 60);
+          expect(
+            tester.widget<TafsirPanel>(find.byType(TafsirPanel)).compact,
+            isTrue,
+          );
+        }
+        final text = find.textContaining('شرح طويل');
+        await tester.dragUntilVisible(
+          find.text('المصدر: التفسير الميسر، مجمع الملك فهد').hitTestable(),
+          find.byKey(const ValueKey('tafsir-text')),
+          const Offset(0, -120),
+          maxIteration: 200,
+        );
+        expect(text, findsOneWidget);
+        handle.dispose();
+      });
+    }
+
     testWidgets('an ayah past the end keeps the surah on offer', (
       tester,
     ) async {
@@ -297,6 +409,55 @@ void main() {
         h.pushed.last.extra,
         const HadithArgs(bookSlug: 'sahih-bukhari', number: '6412'),
       );
+      expect(h.recentQueries, ['صحيح البخاري ٦٤١٢']);
+    });
+
+    testWidgets('a number opened inside a book is kept with its book', (
+      tester,
+    ) async {
+      final h = SearchHarness();
+      await h.open(tester, extra: const HadithSearchScope('sahih-bukhari'));
+      await h.type(tester, '٣٠٠');
+      await tester.tap(find.byType(HadithMatchRow));
+      await settle(tester);
+      expect(h.recentQueries, ['صحيح البخاري ٢٩٩']);
+      h.router.pop();
+      await settle(tester);
+      await tester.tap(find.text('في صحيح البخاري'));
+      await h.answered(tester);
+      await h.type(tester, '');
+      expect(find.text('حديث'), findsOneWidget);
+      await tester.tap(find.text('صحيح البخاري ٢٩٩'));
+      await h.answered(tester);
+      await tester.tap(find.byType(HadithMatchRow));
+      await settle(tester);
+      expect(
+        h.pushed.last.extra,
+        const HadithArgs(bookSlug: 'sahih-bukhari', number: '299, 300, 301'),
+      );
+    });
+
+    for (final locale in ['ar', 'en']) {
+      testWidgets('the name of a hadith finds it again in $locale', (
+        tester,
+      ) async {
+        final h = SearchHarness();
+        await h.open(tester, locale: locale);
+        final context = tester.element(find.byType(TextField));
+        for (final slug in hadithBookSlugs) {
+          final name = hadithName(context, slug, '5');
+          expect(parsePlace(name), HadithPlace(slug, '5'), reason: name);
+        }
+      });
+    }
+
+    testWidgets('the introduction is named so and found again', (tester) async {
+      final h = SearchHarness();
+      await h.open(tester, extra: const HadithSearchScope('sahih-muslim'));
+      await h.type(tester, '٠');
+      await tester.tap(find.byType(HadithMatchRow));
+      await settle(tester);
+      expect(h.recentQueries, ['صحيح مسلم، المقدمة']);
     });
   });
 
@@ -498,6 +659,35 @@ void main() {
       await tester.tap(find.text('البحث عن «الكهف»'));
       await h.answered(tester);
       expect(find.text('فتح السورة'), findsOneWidget);
+    });
+
+    testWidgets('the search key does what the solid button does', (
+      tester,
+    ) async {
+      final h = SearchHarness();
+      await h.open(tester);
+      Future<void> key() async {
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await h.answered(tester);
+      }
+
+      await h.type(tester, 'الكهب');
+      await key();
+      expect(find.text('فتح السورة'), findsOneWidget);
+      expect(h.recentQueries, ['الكهف']);
+      await tester.showKeyboard(find.byType(TextField));
+      await h.type(tester, 'خزعبلات قوقلية');
+      await key();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '',
+      );
+      expect(tester.testTextInput.isVisible, isTrue);
+      await h.type(tester, 'خزعبلات الكهف');
+      expect(find.byType(FilledButton), findsNothing);
+      await key();
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(find.text('لا نتائج لهذه العبارة'), findsOneWidget);
     });
 
     testWidgets('no close name: the field is cleared for a new search', (

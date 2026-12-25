@@ -29,12 +29,13 @@ String _tightQuotes(String text) {
   ].join('"');
 }
 
-String excerptOf(String text) {
-  final clean = readable(text);
-  final match = _quoted.firstMatch(clean);
+String? quotedIn(String text) {
+  final match = _quoted.firstMatch(readable(text));
   final words = (match?[1] ?? match?[2])?.trim();
-  return words == null || words.isEmpty ? clean : '«$words»';
+  return words == null || words.isEmpty ? null : '«$words»';
 }
+
+String excerptOf(String text) => quotedIn(text) ?? readable(text);
 
 final _whole = RegExp(
   '(?:صلي )?الله عليه (?:واله )?وسلم|'

@@ -226,14 +226,16 @@ class _ReaderState extends State<_Reader> {
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
+    final offline = context.select(
+      (KitabReaderCubit cubit) => _isUnavailable(cubit.state),
+    );
     return PopScope(
-      canPop: !_sizing,
+      canPop: !_sizing || offline,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) setState(() => _sizing = false);
       },
       child: BlocBuilder<KitabReaderCubit, KitabReaderState>(
         builder: (context, state) {
-          final offline = _isUnavailable(state);
           return ValueListenableBuilder(
             valueListenable: _current,
             builder: (context, current, child) => AppPage(

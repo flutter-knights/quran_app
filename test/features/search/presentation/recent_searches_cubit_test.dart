@@ -36,17 +36,17 @@ void main() {
     expect((RecentSearchesCubit()..record('  ')).state, isEmpty);
   });
 
-  test('one can be removed and a cleared list restored', () {
+  test('those shown are forgotten, and can be restored', () {
     final cubit = RecentSearchesCubit()
       ..record('الكهف')
       ..record('٢:٢٥٥');
-    cubit.remove(cubit.state.first);
-    expect(queries(cubit), ['الكهف']);
     final before = cubit.state;
-    cubit.forget();
+    cubit.forget([before.first]);
+    expect(queries(cubit), ['الكهف']);
+    cubit.forget(before);
     expect(cubit.state, isEmpty);
     cubit.restore(before);
-    expect(queries(cubit), ['الكهف']);
+    expect(queries(cubit), ['٢:٢٥٥', 'الكهف']);
   });
 
   test('survives a restart, and unreadable storage starts empty', () async {

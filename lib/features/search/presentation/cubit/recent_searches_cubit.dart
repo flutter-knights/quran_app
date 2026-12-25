@@ -20,12 +20,10 @@ class RecentSearchesCubit extends HydratedCubit<List<RecentSearch>> {
     );
   }
 
-  void remove(RecentSearch search) => emit([
-    for (final other in state)
-      if (other != search) other,
+  void forget(List<RecentSearch> searches) => emit([
+    for (final search in state)
+      if (!searches.contains(search)) search,
   ]);
-
-  void forget() => emit(const []);
 
   void restore(List<RecentSearch> searches) => emit(searches);
 

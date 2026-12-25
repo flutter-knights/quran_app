@@ -81,14 +81,18 @@ class FakeLastRead extends Cubit<LastRead?> implements LastReadCubit {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _Tafsir implements TafsirRepository {
+class FakeTafsir implements TafsirRepository {
+  String? words;
+
   @override
   Future<Either<Failure, Tafsir>> getAyahTafsir({
     required int surah,
     required int ayah,
     required int page,
     required CancelToken cancelToken,
-  }) async => Right(Tafsir(surah: surah, ayah: ayah, text: 'شرح $surah:$ayah'));
+  }) async => Right(
+    Tafsir(surah: surah, ayah: ayah, text: words ?? 'شرح $surah:$ayah'),
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -117,7 +121,7 @@ class SearchHarness {
       ..registerSingleton<GetMushafPage>(BundledMushafPages())
       ..registerFactory(
         () => TafsirCubit(
-          getAyahTafsir: GetAyahTafsir(_Tafsir()),
+          getAyahTafsir: GetAyahTafsir(tafsir),
           pageService: QuranPageServiceImpl(),
         ),
       );
@@ -128,6 +132,7 @@ class SearchHarness {
   final source = FakeAhadith();
   final playback = FakePlayback();
   final lastRead = FakeLastRead();
+  final tafsir = FakeTafsir();
   final catalog = FakeCatalog();
   late final settings = SettingsCubit();
   final pushed = <({String path, Object? extra})>[];

@@ -88,8 +88,8 @@ class _ContentsState extends State<_Contents> {
     AppRouter.kitabPath,
     extra: KitabArgs(
       bookSlug: book.slug,
-      kitabId: place?.kitabId ?? book.kutub.first.id,
-      number: place?.number,
+      kitabId: place?.kitabId ?? _first.kitabId,
+      number: place?.number ?? _first.number,
     ),
   );
 
@@ -182,7 +182,7 @@ class _ContentsState extends State<_Contents> {
                             firstNumber(context, _first.number),
                           )
                         : s.hadith_continueFrom(
-                            firstNumber(context, place.number),
+                            hadithInline(context, place.number),
                           ),
                     expand: true,
                     onPressed: () => _read(place),
@@ -324,7 +324,8 @@ class _Answer extends StatelessWidget {
       AppRow(
         title: joined(context, [
           hadithLabel(context, entry.number),
-          if (book.kitabOf(entry) case final kitab?) kitabLabel(context, kitab),
+          if (book.kitabOf(entry) case final kitab? when !isIntro(entry.number))
+            kitabLabel(context, kitab),
         ]),
         kufic: true,
         chevron: true,
@@ -356,7 +357,7 @@ class _KitabRow extends StatelessWidget {
     final count = Counted.hadith.of(context, kitab.count);
     final last = switch (place) {
       null => null,
-      final place => s.hadith_lastPlace(firstNumber(context, place.number)),
+      final place => s.hadith_lastPlace(hadithInline(context, place.number)),
     };
     return AppRow(
       number: kitab.number == 0 ? '' : digits(context, kitab.number),

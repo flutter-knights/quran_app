@@ -98,7 +98,7 @@ void main() {
           number: '10',
           kitab: faith,
         ),
-        'Sahih al-Bukhari, Belief, hadith 10',
+        'Sahih al-Bukhari, Book of Belief, hadith 10',
       );
     });
 
@@ -107,7 +107,18 @@ void main() {
       expect(hadithLabel(context, '299, 300, 301'), 'الأحاديث ٢٩٩، ٣٠٠، ٣٠١');
       expect(hadithLabel(context, '2799 , 2800'), 'الأحاديث ٢٧٩٩، ٢٨٠٠');
       expect(firstNumber(context, '299, 300, 301'), '٢٩٩');
-      expect(hadithLabel(context, '0'), 'المقدمة');
+      for (final name in [hadithLabel, hadithInline]) {
+        expect(name(context, '0'), 'المقدمة');
+      }
+      expect(
+        placeLabel(
+          context,
+          bookSlug: 'sahih-muslim',
+          number: '0',
+          kitab: bookOf('sahih-muslim').kutub.first,
+        ),
+        'صحيح مسلم، المقدمة',
+      );
       await open(tester, 'en');
       expect(hadithLabel(context, '299, 300, 301'), 'Hadith 299, 300, 301');
     });
@@ -135,6 +146,21 @@ void main() {
         kitabLabel(context, bookOf('sahih-muslim').kutub.first),
         isNot(startsWith('كتاب')),
       );
+    });
+
+    testWidgets('say Book of in English where Arabic says كتاب', (
+      tester,
+    ) async {
+      await open(tester, 'en');
+      String label(String slug, int number) => kitabLabel(
+        context,
+        bookOf(slug).kutub.firstWhere((kitab) => kitab.number == number),
+      );
+      expect(label('mishkat', 1), 'Book of Faith');
+      expect(label('ibn-e-majah', 9), 'Book of Fasting');
+      expect(label('sahih-muslim', 1), 'The Book of Faith');
+      expect(label('al-tirmidhi', 29), 'Chapter on Medicine');
+      expect(label('sahih-muslim', 0), 'Introduction');
     });
 
     testWidgets('of shared text have the place in Arabic digits', (

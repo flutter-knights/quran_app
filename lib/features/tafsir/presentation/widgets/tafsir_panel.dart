@@ -9,6 +9,9 @@ import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/surah/presentation/utils/ayah_lines.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_grid.dart';
+import 'package:quran_app/features/surah/presentation/widgets/mushaf_lines.dart';
 import 'package:quran_app/features/tafsir/presentation/cubit/tafsir_cubit.dart';
 
 typedef TafsirStep = ({AyahIdentifier ayah, VoidCallback onTap});
@@ -21,6 +24,7 @@ class TafsirPanel extends StatelessWidget {
     required this.next,
     required this.onClose,
     this.title,
+    this.ayahLines = 0,
     this.compact = false,
   });
 
@@ -29,12 +33,16 @@ class TafsirPanel extends StatelessWidget {
   final TafsirStep? next;
   final VoidCallback onClose;
   final String? title;
+  final int ayahLines;
   final bool compact;
+
+  static const _leastLines = 4;
 
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
     final c = context.furqan;
+    final direction = Directionality.of(context);
     final close = AppIconButton(
       AppIcons.close,
       key: const ValueKey('tafsir-close'),
@@ -60,58 +68,111 @@ class TafsirPanel extends StatelessWidget {
             color: c.raised,
             border: Border(top: BorderSide(color: c.ink, width: 2)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: AppSpace.gutter,
-                    end: 6,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(child: _head(context)),
-                      if (compact) ...[
-                        _iconStep(context, previous, back: true),
-                        _iconStep(context, next, back: false),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: AppSpace.gutter,
+                      end: 6,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(child: _head(context)),
+                        if (compact) ...[
+                          _iconStep(context, previous, back: true),
+                          _iconStep(context, next, back: false),
+                        ],
+                        close,
                       ],
-                      close,
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: ClipRect(
-                  child: BlocBuilder<TafsirCubit, TafsirState>(
-                    builder: (context, state) => switch (state) {
-                      TafsirLoaded(ayah: final at, :final tafsir)
-                          when at == ayah =>
-                        _Text(key: ValueKey(ayah), text: tafsir.body),
-                      TafsirFailed(ayah: final at, :final offline)
-                          when at == ayah =>
-                        _Failed(offline: offline),
-                      _ => const _Loading(),
-                    },
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) => _body(context, box, direction),
                   ),
                 ),
-              ),
-              if (!compact)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-                  child: Row(
-                    spacing: AppSpace.s2,
-                    children: [
-                      Expanded(child: _step(context, previous, back: true)),
-                      Expanded(child: _step(context, next, back: false)),
-                    ],
+                if (!compact)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                    child: Row(
+                      spacing: AppSpace.s2,
+                      children: [
+                        Expanded(child: _step(context, previous, back: true)),
+                        Expanded(child: _step(context, next, back: false)),
+                      ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    BoxConstraints box,
+    TextDirection direction,
+  ) {
+    const role = TextRole.body;
+    const inset = EdgeInsets.fromLTRB(AppSpace.gutter, 4, AppSpace.gutter, 8);
+    final line =
+        MediaQuery.textScalerOf(
+          context,
+        ).clamp(maxScaleFactor: role.maxScale).scale(role.style.fontSize!) *
+        role.style.height!;
+    final printed = ayahLines == 0
+        ? null
+        : Padding(
+            padding: inset,
+            child: MushafLines(
+              surah: ayah.surah,
+              ayah: ayah.ayah,
+              maxLines: ayahLines,
+            ),
+          );
+    final height =
+        inset.vertical +
+        AyahLines.heightOf(ayahLines) *
+            (box.maxWidth - inset.horizontal) /
+            mushafColumnWidth;
+    final stays = box.maxHeight - height >= _leastLines * line;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (stays) ?printed,
+        Expanded(
+          child: BlocBuilder<TafsirCubit, TafsirState>(
+            builder: (context, state) {
+              final content = switch (state) {
+                TafsirLoaded(ayah: final at, :final tafsir) when at == ayah =>
+                  _Text(tafsir.body),
+                TafsirFailed(ayah: final at, :final offline) when at == ayah =>
+                  Directionality(
+                    textDirection: direction,
+                    child: _Failed(offline: offline),
+                  ),
+                _ => const _Loading(),
+              };
+              return _Scroll(
+                key: ValueKey(ayah),
+                textKey: content is _Text
+                    ? const ValueKey('tafsir-text')
+                    : null,
+                line: line,
+                children: [if (!stays) ?printed, content],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -148,7 +209,10 @@ class TafsirPanel extends StatelessWidget {
     final s = PendingS.of(context);
     return AppIconButton(
       back ? AppIcons.back : AppIcons.forward,
-      label: back ? s.reader_previousAyah : s.reader_nextAyah,
+      label: joined(context, [
+        back ? s.reader_previousAyah : s.reader_nextAyah,
+        if (step != null) _name(context, step.ayah),
+      ]),
       onPressed: step?.onTap,
     );
   }
@@ -198,16 +262,23 @@ class TafsirPanel extends StatelessWidget {
   }
 }
 
-class _Text extends StatefulWidget {
-  const _Text({super.key, required this.text});
+class _Scroll extends StatefulWidget {
+  const _Scroll({
+    super.key,
+    required this.textKey,
+    required this.line,
+    required this.children,
+  });
 
-  final String text;
+  final Key? textKey;
+  final double line;
+  final List<Widget> children;
 
   @override
-  State<_Text> createState() => _TextState();
+  State<_Scroll> createState() => _ScrollState();
 }
 
-class _TextState extends State<_Text> {
+class _ScrollState extends State<_Scroll> {
   final _scroll = ScrollController();
 
   @override
@@ -217,46 +288,50 @@ class _TextState extends State<_Text> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final role = TextRole.body;
-    final line =
-        MediaQuery.textScalerOf(
-          context,
-        ).clamp(maxScaleFactor: role.maxScale).scale(role.style.fontSize!) *
-        role.style.height!;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final whole = (box.maxHeight / line).floor() * line;
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            height: whole <= 0 ? box.maxHeight : whole,
-            child: Scrollbar(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final whole = (box.maxHeight / widget.line).floor() * widget.line;
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          height: whole <= 0 ? box.maxHeight : whole,
+          child: Scrollbar(
+            controller: _scroll,
+            child: SingleChildScrollView(
+              key: widget.textKey,
               controller: _scroll,
-              child: SingleChildScrollView(
-                key: const ValueKey('tafsir-text'),
-                controller: _scroll,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.gutter,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppText(widget.text, direction: TextDirection.rtl),
-                    AppText(
-                      PendingS.of(context).reader_tafsirSource,
-                      role: TextRole.caption,
-                      color: context.furqan.ink2,
-                    ),
-                  ],
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: widget.children,
               ),
             ),
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
+
+class _Text extends StatelessWidget {
+  const _Text(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppText(text, direction: TextDirection.rtl),
+        AppText(
+          PendingS.of(context).reader_tafsirSource,
+          role: TextRole.caption,
+          color: context.furqan.ink2,
+        ),
+      ],
+    ),
+  );
 }
 
 class _Loading extends StatelessWidget {
@@ -264,8 +339,7 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppSkeleton(
-    child: SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
+    child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,7 +366,7 @@ class _Failed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
       child: Semantics(
         liveRegion: true,

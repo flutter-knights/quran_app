@@ -276,8 +276,6 @@ class PendingS {
   String get times_dayGroup => _ar ? 'اليوم المعروض' : 'Day shown';
   String get times_fajrEnd => _ar ? 'نهاية وقت الفجر' : 'End of Fajr';
   String times_now(String prayer) => _ar ? '$prayer الآن' : '$prayer now';
-  String times_fajrAbout(String time) =>
-      _ar ? 'الفجر غدًا نحو $time' : 'Fajr tomorrow, about $time';
   String get times_loadFailed =>
       _ar ? 'تعذّر تحميل المواقيت' : 'Prayer times could not load';
   String get times_loadFailedOffline => _ar
@@ -719,15 +717,6 @@ class PendingS {
       _ar ? 'تعذّر فتح نافذة المشاركة' : 'The share window could not be opened';
   String get hadith_previous => _ar ? 'السابق' : 'Previous';
   String get hadith_next => _ar ? 'التالي' : 'Next';
-  String hadith_previousLabel(String number) =>
-      _ar ? 'السابق، الحديث $number' : 'Previous, hadith $number';
-  String hadith_nextLabel(String number) =>
-      _ar ? 'التالي، الحديث $number' : 'Next, hadith $number';
-  String hadith_previousKitab(String kitab, String number) => _ar
-      ? 'السابق: $kitab، الحديث $number'
-      : 'Previous: $kitab, hadith $number';
-  String hadith_nextKitab(String kitab, String number) =>
-      _ar ? 'التالي: $kitab، الحديث $number' : 'Next: $kitab, hadith $number';
   String hadith_oneFailed(String hadith) =>
       _ar ? 'تعذّر تحميل $hadith' : '$hadith could not be loaded';
   String get hadith_textUnavailable => _ar
@@ -1640,9 +1629,6 @@ class PendingS {
   String get search_recent => _ar ? 'عمليات البحث الأخيرة' : 'Recent searches';
   String get search_recentCleared =>
       _ar ? 'مُسحت عمليات البحث الأخيرة' : 'Recent searches cleared';
-  String search_recentRemove(String query) => _ar
-      ? 'حذف «$query» من عمليات البحث الأخيرة'
-      : 'Remove «$query» from recent searches';
   String get search_kindSurah => _ar ? 'سورة' : 'Surah';
   String get search_kindAyah => _ar ? 'آية' : 'Ayah';
   String get search_kindPhrase => _ar ? 'عبارة' : 'Phrase';
@@ -1781,7 +1767,6 @@ class PendingS {
       : 'The texts need an internet connection';
   String get search_allBooks => _ar ? 'كل الكتب' : 'All books';
   String get search_examplePhrase => _ar ? 'لدنك رحمة' : 'لدنك رحمة';
-  String get search_recentRemoved => _ar ? 'حُذف البحث' : 'Search removed';
   String search_juzStart(String ayah) =>
       _ar ? 'يبدأ بالآية $ayah' : 'Starts at ayah $ayah';
   String get search_searchAll =>

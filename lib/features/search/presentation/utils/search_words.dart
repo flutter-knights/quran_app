@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
@@ -8,6 +10,9 @@ import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifie
 import 'package:quran_app/features/search/domain/entities/place.dart';
 import 'package:quran_app/features/search/domain/services/search_key.dart';
 import 'package:quran_app/features/surah/presentation/utils/surah_caption.dart';
+
+int printedLines(AyahIdentifier ayah) =>
+    min(15, 2 + quran.getVerse(ayah.surah, ayah.ayah).length ~/ 72);
 
 String surahLine(BuildContext context, int surah) => joined(context, [
   PendingS.of(context).search_surahNumber(surah.toLocalized(context)),
@@ -39,9 +44,13 @@ String ayahLine(BuildContext context, AyahIdentifier ayah) => joined(context, [
   onPage(context, quran.getPageNumber(ayah.surah, ayah.realAyah)),
 ]);
 
-String hadithName(BuildContext context, String bookSlug, String number) =>
-    '${hadithBookTitle(context, bookSlug)} '
-    '${joined(context, number.split(',').map((part) => digits(context, part.trim())))}';
+String hadithName(BuildContext context, String bookSlug, String number) {
+  final book = hadithBookTitle(context, bookSlug);
+  return isIntro(number)
+      ? joined(context, [book, hadithLabel(context, number)])
+      : '$book '
+            '${joined(context, number.split(',').map((part) => digits(context, part.trim())))}';
+}
 
 String numberHeading(BuildContext context, NumberPlace place) {
   final s = PendingS.of(context);

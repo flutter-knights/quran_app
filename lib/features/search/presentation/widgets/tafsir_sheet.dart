@@ -27,7 +27,8 @@ class _TafsirSheet extends StatefulWidget {
 }
 
 class _TafsirSheetState extends State<_TafsirSheet> {
-  static const _share = .6;
+  static const _share = .8;
+  static const _short = 500.0;
 
   late AyahIdentifier _ayah = widget.ayah;
 
@@ -45,17 +46,23 @@ class _TafsirSheetState extends State<_TafsirSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: SizedBox(
-      height: MediaQuery.sizeOf(context).height * _share,
-      child: TafsirPanel(
-        ayah: _ayah,
-        title: ayahName(context, _ayah),
-        previous: _step(-1),
-        next: _step(1),
-        onClose: () => Navigator.of(context).pop(),
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    final short = height < _short;
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: short ? height : height * _share,
+        child: TafsirPanel(
+          ayah: _ayah,
+          title: ayahName(context, _ayah),
+          ayahLines: printedLines(_ayah),
+          previous: _step(-1),
+          next: _step(1),
+          compact: short,
+          onClose: () => Navigator.of(context).pop(),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

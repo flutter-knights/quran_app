@@ -22,7 +22,8 @@ String tafsirLine(BuildContext context, AyahShareState state) {
   return switch (state.tafsirStatus) {
     ShareTafsirStatus.loading => s.share_tafsirLoading,
     ShareTafsirStatus.offline => s.share_tafsirOffline,
-    ShareTafsirStatus.failed => s.reader_tafsirFailed,
+    ShareTafsirStatus.failed =>
+      '${s.reader_tafsirFailed}. ${s.reader_tafsirServer}',
     _ when crowded != null && !state.includeTafsir => s.share_tafsirNoRoom,
     _ when crowded != null => s.share_tafsirNoRoomFor(
       crowded.toLocalized(context),
