@@ -95,7 +95,7 @@ void main() {
         isFriday: true,
         use24Hour: true,
       );
-      expect(en.cells[1].label, "Jumu'ah");
+      expect(en.cells[1].label, "Jumu’ah");
     });
 
     test('nextPrayerIndex matches nextPrayer position in 5-prayer order', () {

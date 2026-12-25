@@ -11,6 +11,7 @@ class AppChip extends StatelessWidget {
     this.icon,
     this.trailingIcon,
     this.enabled = true,
+    this.semanticsLabel,
   });
 
   final String label;
@@ -19,6 +20,7 @@ class AppChip extends StatelessWidget {
   final AppIconData? icon;
   final AppIconData? trailingIcon;
   final bool enabled;
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +65,7 @@ class AppChip extends StatelessWidget {
                     Flexible(
                       child: Text(
                         label,
+                        semanticsLabel: semanticsLabel,
                         style: AppType.label.copyWith(
                           fontSize: 15,
                           fontWeight: selected

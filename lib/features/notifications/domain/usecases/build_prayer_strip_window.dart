@@ -1,11 +1,12 @@
 import 'dart:math';
 
+import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/core/prayer/prayer_moment.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/builders/prayer_strip_state_builder.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_strip_state.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_strip_window.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_render_style.dart';
-import 'package:quran_app/features/notifications/domain/services/next_prayer_resolver.dart';
 
 class BuildPrayerStripWindowParams {
   final String localeCode;
@@ -46,10 +47,8 @@ class BuildPrayerStripWindow {
       // Today resolves "next" against the live clock; future days against
       // their own start so they open on Fajr.
       final resolveAt = i == 0 ? now : date;
-      final nextPrayer = NextPrayerResolver.resolve(
-        timings: pt.timings,
-        now: resolveAt,
-      );
+      final nextPrayer =
+          PrayerMoment.at(resolveAt, pt.timings)?.next ?? PrayerName.fajr;
 
       states.add(
         PrayerStripStateBuilder.build(

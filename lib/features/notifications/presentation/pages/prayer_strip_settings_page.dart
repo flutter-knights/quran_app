@@ -15,7 +15,7 @@ import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/builders/prayer_strip_state_builder.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_strip_state.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
-import 'package:quran_app/features/notifications/domain/services/next_prayer_resolver.dart';
+import 'package:quran_app/core/prayer/prayer_moment.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/android_sdk_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/today_prayer_times_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/today_prayer_times_state.dart';
@@ -173,7 +173,7 @@ PrayerStripState _previewStrip(
   required String Function(String prayerLabel) nextInLabel,
 }) => PrayerStripStateBuilder.build(
   prayerTimes: times,
-  nextPrayer: NextPrayerResolver.resolve(timings: times.timings, now: now),
+  nextPrayer: PrayerMoment.at(now, times.timings)?.next ?? PrayerName.fajr,
   localeCode: localeCode,
   isFriday: now.weekday == DateTime.friday,
   use24Hour: use24Hour,

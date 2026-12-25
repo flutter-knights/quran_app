@@ -34,6 +34,7 @@ class AppSheet extends StatelessWidget {
     this.onBack,
     this.footer,
     this.scrolls = true,
+    this.closable = true,
   });
 
   final String title;
@@ -42,6 +43,7 @@ class AppSheet extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? footer;
   final bool scrolls;
+  final bool closable;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +75,7 @@ class AppSheet extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: onBack == null ? AppSpace.gutter : 8,
-                  end: 8,
+                  end: closable ? 8 : AppSpace.gutter,
                 ),
                 child: Row(
                   spacing: 8,
@@ -92,11 +94,12 @@ class AppSheet extends StatelessWidget {
                       ),
                     ),
                     ?trailing,
-                    AppIconButton(
-                      AppIcons.close,
-                      label: s.common_close,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
+                    if (closable)
+                      AppIconButton(
+                        AppIcons.close,
+                        label: s.common_close,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
                   ],
                 ),
               ),

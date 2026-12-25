@@ -6,6 +6,7 @@ class AdhkarPrefs extends Equatable {
     this.favourites = const [],
     this.textStep = defaultTextStep,
     this.autoAdvance = true,
+    this.vibration = true,
   });
 
   static const textScales = [0.85, 1.0, 1.2, 1.4, 1.6];
@@ -14,6 +15,7 @@ class AdhkarPrefs extends Equatable {
   final List<String> favourites;
   final int textStep;
   final bool autoAdvance;
+  final bool vibration;
 
   double get textScale => textScales[textStep];
 
@@ -21,14 +23,16 @@ class AdhkarPrefs extends Equatable {
     List<String>? favourites,
     int? textStep,
     bool? autoAdvance,
+    bool? vibration,
   }) => AdhkarPrefs(
     favourites: favourites ?? this.favourites,
     textStep: textStep ?? this.textStep,
     autoAdvance: autoAdvance ?? this.autoAdvance,
+    vibration: vibration ?? this.vibration,
   );
 
   @override
-  List<Object?> get props => [favourites, textStep, autoAdvance];
+  List<Object?> get props => [favourites, textStep, autoAdvance, vibration];
 }
 
 class AdhkarPrefsCubit extends HydratedCubit<AdhkarPrefs> {
@@ -45,15 +49,28 @@ class AdhkarPrefsCubit extends HydratedCubit<AdhkarPrefs> {
     ),
   );
 
+  void restoreFavourite(String dhikrId, int index) {
+    if (state.favourites.contains(dhikrId)) return;
+    emit(
+      state.copyWith(
+        favourites: [...state.favourites]
+          ..insert(index.clamp(0, state.favourites.length), dhikrId),
+      ),
+    );
+  }
+
   void setTextStep(int step) => emit(state.copyWith(textStep: step));
 
   void setAutoAdvance(bool value) => emit(state.copyWith(autoAdvance: value));
+
+  void setVibration(bool value) => emit(state.copyWith(vibration: value));
 
   @override
   AdhkarPrefs fromJson(Map<String, dynamic> json) {
     final favourites = json['favourites'];
     final textStep = json['textStep'];
     final autoAdvance = json['autoAdvance'];
+    final vibration = json['vibration'];
     return AdhkarPrefs(
       favourites: [if (favourites is List) ...favourites.whereType<String>()],
       textStep:
@@ -63,6 +80,7 @@ class AdhkarPrefsCubit extends HydratedCubit<AdhkarPrefs> {
           ? textStep
           : AdhkarPrefs.defaultTextStep,
       autoAdvance: autoAdvance is bool ? autoAdvance : true,
+      vibration: vibration is bool ? vibration : true,
     );
   }
 
@@ -71,5 +89,6 @@ class AdhkarPrefsCubit extends HydratedCubit<AdhkarPrefs> {
     'favourites': state.favourites,
     'textStep': state.textStep,
     'autoAdvance': state.autoAdvance,
+    'vibration': state.vibration,
   };
 }

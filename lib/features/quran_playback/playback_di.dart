@@ -5,7 +5,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/quran_playback/domain/services/aya_sequence_service.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';

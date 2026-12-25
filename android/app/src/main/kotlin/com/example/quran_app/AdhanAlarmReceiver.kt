@@ -76,9 +76,10 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
             AlertPlanner.Route.SKIP -> AlertStore.writeRecord(context, key, AlertPlanner.Record(AlertPlanner.Outcome.SKIPPED, triggerAt))
             AlertPlanner.Route.MISSED -> AlertStore.writeRecord(context, key, AlertPlanner.Record(AlertPlanner.Outcome.MISSED, triggerAt))
             AlertPlanner.Route.LATE -> {
-                AlertStore.writeRecord(context, key, AlertPlanner.Record(AlertPlanner.Outcome.LATE, triggerAt))
+                val lateMinutes = ((nowWall - triggerAt) / 60_000L).toInt()
+                AlertStore.writeRecord(context, key, AlertPlanner.Record(AlertPlanner.Outcome.LATE, triggerAt, lateMinutes))
                 try {
-                    postLate(context, label, localeCode, ((nowWall - triggerAt) / 60_000L).toInt())
+                    postLate(context, label, localeCode, lateMinutes)
                 } catch (e: Exception) {
                     Log.e(TAG, "postLate failed for $key", e)
                 }

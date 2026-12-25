@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hugeicons/hugeicons.dart';
 
-import '../../../../../config/theme/palette_context.dart';
-import '../../../../../config/theme/color_scheme.dart';
-import '../../../../../config/theme/typography_styles.dart';
+import '../../../../../config/theme/theme_context.dart';
+import '../../../../../core/helper functions/locale_helpers.dart';
 import '../../../../../core/localization/pending_s.dart';
+import '../../../../../core/widgets/controls/app_row.dart';
+import '../../../../../core/widgets/controls/app_tap.dart';
+import '../../../../../core/widgets/icons/app_icon.dart';
+import '../../../../../core/widgets/layout/app_sheet.dart';
+import '../../../../../core/widgets/type/app_text.dart';
 import '../../../domain/entities/adhkar_category.dart';
+import '../../../domain/entities/dhikr.dart';
 import '../../cubit/adhkar_progress_cubit.dart';
 import '../../utils/adhkar_labels.dart';
-import 'dhikr_row.dart';
 
 class SetListSheet extends StatefulWidget {
   const SetListSheet({
@@ -25,16 +28,9 @@ class SetListSheet extends StatefulWidget {
     BuildContext context,
     AdhkarCategory category,
     int current,
-  ) => showModalBottomSheet(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: context.colorScheme.surface,
-    builder: (_) => FractionallySizedBox(
-      heightFactor: 0.8,
-      child: SetListSheet(category: category, current: current),
-    ),
+  ) => showAppSheet(
+    context,
+    builder: (_) => SetListSheet(category: category, current: current),
   );
 
   @override
@@ -49,59 +45,117 @@ class _SetListSheetState extends State<SetListSheet> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final row = _currentKey.currentContext;
-      if (row != null) Scrollable.ensureVisible(row, alignment: 0.3);
+      if (row != null) Scrollable.ensureVisible(row, alignment: .4);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = PendingS.of(context);
-    final ink = context.palette.primaryInk;
     final progress = context.select(
       (AdhkarProgressCubit c) => c.state[widget.category.id],
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Semantics(
-            header: true,
-            child: Text(s.adhkar_list, style: TS.bold20),
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(
+    return AppSheet(
+      title: PendingS.of(context).adhkar_list,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, dhikr) in widget.category.items.indexed) ...[
+            const RowDivider(),
+            _DhikrRow(
+              key: index == widget.current ? _currentKey : null,
+              number: index + 1,
+              dhikr: dhikr,
+              count: progress?.countOf(dhikr) ?? 0,
+              current: index == widget.current,
+              onTap: () => Navigator.pop(context, index),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DhikrRow extends StatelessWidget {
+  const _DhikrRow({
+    super.key,
+    required this.number,
+    required this.dhikr,
+    required this.count,
+    required this.current,
+    required this.onTap,
+  });
+
+  final int number;
+  final Dhikr dhikr;
+  final int count;
+  final bool current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    final c = context.furqan;
+    final done = count == dhikr.count;
+    final title = dhikr.title.of(context.langCode);
+    final value = count == 0 || done
+        ? timesLabel(context, dhikr.count)
+        : positionLabel(context, count, dhikr.count);
+    final words = AppText(
+      title,
+      role: TextRole.label,
+      weight: current ? FontWeight.w800 : FontWeight.w600,
+    );
+    final amount = AppText(
+      value,
+      weight: FontWeight.w600,
+      color: current ? c.ink : c.ink2,
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      selected: current,
+      label: spokenList(context, [title, done ? s.adhkar_complete : value]),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: AppTap(
+        color: current ? c.sunken : c.sunken.withValues(alpha: 0),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.gutter,
+              vertical: 6,
+            ),
+            child: Row(
+              spacing: 14,
               children: [
-                for (final (index, dhikr) in widget.category.items.indexed)
-                  DhikrRow(
-                    key: index == widget.current ? _currentKey : null,
-                    dhikr: dhikr,
-                    selected: index == widget.current,
-                    onTap: () => Navigator.pop(context, index),
-                    trailing: switch (progress?.countOf(dhikr) ?? 0) {
-                      0 => null,
-                      final count when count == dhikr.count => Semantics(
-                        label: s.adhkar_complete,
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedTick02,
-                          color: ink,
-                          size: 20,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 26),
+                  child: done
+                      ? const AppIcon(AppIcons.check)
+                      : AppText(
+                          number.toLocalized(context),
+                          role: TextRole.row,
+                          color: c.ink2,
+                          align: TextAlign.center,
                         ),
-                      ),
-                      final count => Text(
-                        positionLabel(context, count, dhikr.count),
-                        style: TS.semi14.copyWith(color: ink),
-                      ),
-                    },
-                  ),
-                SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
+                ),
+                Expanded(
+                  child: context.largeText
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [words, amount],
+                        )
+                      : words,
+                ),
+                if (!context.largeText) amount,
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

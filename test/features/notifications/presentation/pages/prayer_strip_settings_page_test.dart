@@ -487,7 +487,7 @@ void main() {
         locale: 'en',
         strip: stripFor(locale: 'en', friday: true),
       );
-      expect(find.text("Jumu'ah"), findsOneWidget);
+      expect(find.text("Jumu’ah"), findsOneWidget);
       expect(find.text('04:59'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

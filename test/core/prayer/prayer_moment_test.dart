@@ -108,9 +108,13 @@ void main() {
     }
   });
 
-  test('the way from the last prayer to the next is a fraction', () {
+  test('the way through the present time is a fraction', () {
     expect(_at(11, 55).progress, 0);
     expect(_at(13, 19).progress, closeTo(.5, .01));
+    expect(_at(6, 1).progress, closeTo(.49, .01));
+    expect((_at(6, 1).from, _at(6, 1).to), (PrayerName.fajr, PrayerName.sunrise));
+    expect((_at(9, 0).from, _at(9, 0).to), (PrayerName.sunrise, PrayerName.dhuhr));
+    expect((_at(23, 0).from, _at(23, 0).to), (PrayerName.isha, PrayerName.fajr));
   });
 
   test('missing or broken times give nothing', () {

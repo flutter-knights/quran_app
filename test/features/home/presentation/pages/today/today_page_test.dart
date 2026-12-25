@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
+import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
+import 'package:quran_app/features/home/domain/entities/location_issue.dart';
+import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
+import 'package:quran_app/features/home/presentation/pages/today/today_page.dart';
+import 'package:quran_app/features/home/presentation/pages/today/widgets/fold_stretch.dart';
+import 'package:quran_app/features/home/presentation/pages/today/widgets/prayer_block.dart';
+import 'package:quran_app/features/home/presentation/pages/today/widgets/upright_day.dart';
+import 'package:quran_app/features/home/presentation/widgets/day_line.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/surah/domain/entities/last_read.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
+
+import '../../../../adhkar/adhkar_fixture.dart';
+import '../../../../notifications/presentation/alerts_test_harness.dart'
+    show MemStorage;
+import '../../today_harness.dart';
+
+void main() {
+  setUpAll(() async {
+    HydratedBloc.storage = MemStorage();
+    registerTodayFallbacks();
+    registerMushafPages();
+    await loadAppFonts();
+  });
+
+  late List<({String path, Object? extra})> opened;
+
+  Future<TodayCubits> pump(
+    WidgetTester tester,
+    TodayCubits cubits, {
+    String locale = 'ar',
+    AppLook look = AppLook.light,
+    double textScale = 1,
+    Size size = const Size(400, 1000),
+  }) async {
+    cubits.settings
+      ..completeOnboarding()
+      ..markAlertsIntroSeen();
+    opened = [];
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const TodayPage()),
+        for (final path in [
+          AppRouter.timesPath,
+          AppRouter.mushafPath,
+          AppRouter.adhkarSessionPath,
+          AppRouter.qiblaPath,
+          AppRouter.searchPath,
+          AppRouter.settingsPath,
+          AppRouter.cityPath,
+        ])
+          GoRoute(
+            path: path,
+            builder: (_, state) {
+              opened.add((path: path, extra: state.extra));
+              return const SizedBox();
+            },
+          ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpRouter(
+      router,
+      above: (_, app) => cubits.provide(app!),
+      locale: locale,
+      look: look,
+      textScale: textScale,
+      size: size,
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    return cubits;
+  }
+
+  testWidgets('names the prayer, what comes next and its alert', (
+    tester,
+  ) async {
+    await pump(tester, TodayCubits());
+    expect(find.byType(PrayerBlock), findsOneWidget);
+    expect(find.text('العصر ٢:٤٣ م، بعد ساعتين و٢٣ دقيقة'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('المواقيت. الآن الجمعة. العصر ٢:٤٣ م.*التنبيه أذان'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(PrayerBlock));
+    await tester.pump();
+    expect(opened.single.path, AppRouter.timesPath);
+  });
+
+  testWidgets('after Fajr the end of its time leads and the next prayer '
+      'follows', (tester) async {
+    await pump(tester, TodayCubits(day: dayAt(5, 50)));
+    expect(find.textContaining('ينتهي وقت الفجر ٦:٤٨ ص'), findsOneWidget);
+    expect(find.textContaining('الصلاة التالية الجمعة'), findsOneWidget);
+  });
+
+  testWidgets('the adhkar due now open their set', (tester) async {
+    await pump(tester, TodayCubits(categories: allAdhkar));
+    await tester.tap(find.text('أذكار بعد الصلاة'));
+    await tester.pump();
+    expect(opened.single.path, AppRouter.adhkarSessionPath);
+    expect(
+      (opened.single.extra! as AdhkarSessionArgs).id,
+      AdhkarCategoryId.afterPrayer,
+    );
+  });
+
+  testWidgets('continue opens the page, play starts from the ayah', (
+    tester,
+  ) async {
+    final cubits = await pump(tester, TodayCubits());
+    expect(find.text('سورة الكهف، الآية ١٠'), findsOneWidget);
+    await tester.tap(find.byTooltip('استماع من الآية ١٠'));
+    verify(
+      () => cubits.playback.playSelected(
+        const AyahIdentifier(surah: 18, ayah: 10),
+      ),
+    ).called(1);
+    await tester.tap(find.text('متابعة القراءة'));
+    await tester.pump();
+    expect((opened.single.extra! as MushafArgs).page, 294);
+  });
+
+  testWidgets('a last read without an ayah names the page, not an ayah', (
+    tester,
+  ) async {
+    await pump(tester, TodayCubits(last: const LastRead(page: 294)));
+    expect(find.text('سورة الكهف'), findsOneWidget);
+    expect(find.textContaining('الآية ١٠'), findsNothing);
+  });
+
+  testWidgets('play goes away while something is playing', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(playing: const AyahIdentifier(surah: 2, ayah: 5)),
+    );
+    expect(find.byTooltip('استماع من الآية ١٠'), findsNothing);
+  });
+
+  testWidgets('the الحفظ marker opens on its ayah', (tester) async {
+    await pump(tester, TodayCubits(hifz: mulk5));
+    await tester.tap(find.text('سورة الملك، الآية ٥'));
+    await tester.pump();
+    expect(opened.single.path, AppRouter.mushafPath);
+  });
+
+  testWidgets('without a location the mushaf leads and one row offers it', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TodayCubits(
+        saved: null,
+        last: null,
+        issue: LocationIssue.denied,
+        day: const PrayerDayState(),
+      ),
+    );
+    expect(find.byType(DayLine), findsNothing);
+    expect(find.text('بدء القراءة'), findsOneWidget);
+    expect(find.byTooltip('القبلة'), findsNothing);
+    await tester.tap(find.text('تظهر بعد تحديد الموقع أو اختيار مدينة'));
+    await tester.pumpAndSettle();
+    expect(find.text('اختيار مدينة'), findsOneWidget);
+  });
+
+  testWidgets('while the location is found a city can be chosen', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TodayCubits(saved: null, finding: true, day: const PrayerDayState()),
+    );
+    expect(find.text('جارٍ تحديد الموقع'), findsOneWidget);
+    await tester.tap(find.text('اختيار مدينة'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(opened.single.path, AppRouter.cityPath);
+  });
+
+  testWidgets('a failed load says why and reading stays', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(day: const PrayerDayState(failure: NetworkFailure('x'))),
+    );
+    expect(find.text('تعذّر تحميل المواقيت'), findsOneWidget);
+    expect(find.textContaining('لا يوجد اتصال بالإنترنت'), findsOneWidget);
+    expect(find.text('متابعة القراءة'), findsOneWidget);
+  });
+
+  testWidgets('times of the previous place name it', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(
+        day: dayAt(
+          12,
+          20,
+          stale: StaleCause.place,
+          place: (ar: 'الإسكندرية', en: 'Alexandria'),
+          failure: const NetworkFailure('x'),
+        ),
+      ),
+    );
+    expect(find.text('مواقيت الإسكندرية، قبل تغيّر الموقع'), findsOneWidget);
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+  });
+
+  testWidgets('blocked notifications are said once and can be dismissed', (
+    tester,
+  ) async {
+    final cubits = await pump(
+      tester,
+      TodayCubits(
+        reliability: ReliabilityLoaded(okStatus(notificationsEnabled: false)),
+      ),
+    );
+    const title = 'الإشعارات غير مسموحة، فلن يصل الأذان';
+    expect(find.text(title), findsOneWidget);
+    expect(find.text('لا يصل'), findsOneWidget);
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsNothing);
+    expect(
+      cubits.settings.state.settingsModel.notificationHintDismissed,
+      isTrue,
+    );
+  });
+
+  testWidgets('the band takes over when the prayer leaves the screen', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TodayCubits(categories: allAdhkar, hifz: mulk5),
+      size: const Size(360, 480),
+    );
+    expect(find.byType(PrayerBand), findsNothing);
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -240),
+    );
+    await tester.pump();
+    expect(find.byType(PrayerBand), findsOneWidget);
+    expect(find.text('العصر ٢:٤٣ م'), findsOneWidget);
+  });
+
+  testWidgets('large text turns the day line upright', (tester) async {
+    await pump(
+      tester,
+      TodayCubits(),
+      textScale: 2,
+      size: const Size(360, 1600),
+    );
+    expect(find.byType(UprightDay), findsOneWidget);
+    expect(find.byType(DayLine), findsNothing);
+  });
+
+  for (final locale in ['ar', 'en']) {
+    for (final look in AppLook.values) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('fits 360 ($locale, ${look.name}, $scale)', (tester) async {
+          await pump(
+            tester,
+            TodayCubits(
+              categories: allAdhkar,
+              hifz: mulk5,
+              day: dayAt(5, 50, stale: StaleCause.method),
+              reliability: ReliabilityLoaded(
+                okStatus(notificationsEnabled: false),
+              ),
+            ),
+            locale: locale,
+            look: look,
+            textScale: scale,
+            size: const Size(360, 640),
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
+  group('FoldStretch.gapFor', () {
+    test('stretches so the fold ends on a block edge', () {
+      expect(
+        FoldStretch.gapFor(500, [
+          (gaps: 2, size: 200),
+          (gaps: 3, size: 280),
+          (gaps: 0, size: 300),
+        ]),
+        4,
+      );
+    });
+
+    test('takes no gap over eight pixels', () {
+      expect(
+        FoldStretch.gapFor(500, [(gaps: 1, size: 200), (gaps: 1, size: 400)]),
+        0,
+      );
+    });
+  });
+}

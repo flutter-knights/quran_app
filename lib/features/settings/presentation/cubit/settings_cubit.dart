@@ -133,6 +133,18 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     emit(SettingsState(state.settingsModel.copyWith(prayerAlerts: next)));
   }
 
+  void setPrayerAlerts(Map<PrayerName, PrayerAlert> alerts) => emit(
+    SettingsState(
+      state.settingsModel.copyWith(
+        prayerAlerts: {
+          ...state.settingsModel.prayerAlerts,
+          for (final MapEntry(:key, :value) in alerts.entries)
+            key: _clamped(value),
+        },
+      ),
+    ),
+  );
+
   void applyAlertToAll({
     required bool enabled,
     PrayerSound? sound,

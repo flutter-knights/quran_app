@@ -1,4 +1,4 @@
-import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/features/notifications/data/datasources/notifications_local_data_source.dart';
 import 'package:quran_app/features/notifications/data/datasources/notifications_native_data_source.dart';

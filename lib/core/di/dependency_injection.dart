@@ -1,5 +1,5 @@
+import 'package:quran_app/core/di/service_locator.dart';
 import 'package:dio/dio.dart';
-import 'package:get_it/get_it.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:quran_app/features/adhkar/adhkar_di.dart';
 import 'package:quran_app/features/ahadith/ahadith_di.dart';
@@ -17,7 +17,7 @@ import '../../features/surah/presentation/pages/mushaf/mushaf_di.dart';
 import '../../features/surah/last_read_di.dart';
 import '../../features/surah/presentation/pages/surah_list/surah_list_di.dart';
 
-final sl = GetIt.instance;
+export 'package:quran_app/core/di/service_locator.dart';
 
 Future<void> initGetIt() async {
   sl.registerLazySingleton<AudioPlayer>(

@@ -3,18 +3,19 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/alerts_prompt_gate.dart';
+import 'package:quran_app/features/notifications/presentation/pages/widgets/reload_status_on_sync.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 import '../../alerts_test_harness.dart';
@@ -45,19 +46,19 @@ void main() {
   final asrLate = MissedAlert(
     prayer: PrayerName.asr,
     at: DateTime(2026, 11, 15, 14, 39),
+    lateMinutes: 40,
   );
   final xiaomiMiss = base.copyWith(isXiaomi: true, missed: [ishaMiss]);
 
-  const missedTitle = 'فاتك تنبيه العشاء';
+  const missedTitle = 'لم يصل تنبيه العشاء';
   const missedBody =
-      'أوقف النظام التطبيق في الخلفية غالبًا. إعدادان على هاتفك يمنعان تكرار ذلك.';
+      'كان موعده ٦:١٦ م.\nأوقف النظام التطبيق في الخلفية غالبًا. إعدادان في الهاتف يمنعان تكرار ذلك.';
   const genericBody =
-      'قد يكون النظام أوقف التطبيق أو أخّره. صفحة حالة التنبيهات تبيّن ما يلزم تغييره.';
+      'كان موعده ٦:١٦ م.\nقد يكون النظام أوقف التطبيق أو أخّره.';
   const upgradeTitle = 'تحسينات في تنبيهات الصلاة';
   const upgradeXiaomi = 'على هواتف شاومي يلزم إعدادان حتى لا يتوقف الأذان.';
   const upgradeExact = 'المنبهات الدقيقة غير مسموحة، فقد يتأخر الأذان.';
-  const upgradeSilent =
-      'يتبع الأذان الآن وضع الهاتف الصامت. لتشغيله رغم الصامت: «يرن حتى في الوضع الصامت» لكل صلاة.';
+  const upgradeSilent = 'يتبع الأذان الآن وضع الهاتف الصامت.';
 
   setUpAll(() async {
     HydratedBloc.storage = MemStorage();
@@ -72,10 +73,8 @@ void main() {
     settings.setXiaomiBatteryConfirmed(true);
     reliability = _MockReliability();
     when(() => reliability.ackMissed(any())).thenAnswer((_) async {});
-    sl.registerFactory<ReliabilityCubit>(() => reliability);
   });
   tearDown(() async {
-    await sl.unregister<ReliabilityCubit>();
     await settings.close();
   });
 
@@ -109,8 +108,9 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, state) =>
-              const AlertsPromptGate(child: Text('home-view')),
+          builder: (context, state) => const ReloadStatusOnSync(
+            child: AlertsPromptGate(child: Text('home-view')),
+          ),
         ),
         GoRoute(
           path: AppRouter.notificationsPath,
@@ -124,11 +124,14 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      alertsRouterApp(
-        settings: settings,
-        router: router,
-        locale: locale,
-        alertsSync: alertsSync,
+      BlocProvider<ReliabilityCubit>.value(
+        value: reliability,
+        child: alertsRouterApp(
+          settings: settings,
+          router: router,
+          locale: locale,
+          alertsSync: alertsSync,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -162,7 +165,7 @@ void main() {
     await pump(tester, [
       ReliabilityLoaded(base.copyWith(late: [asrLate])),
     ]);
-    expect(find.text('تأخّر تنبيه العصر'), findsOneWidget);
+    expect(find.text('تأخّر تنبيه العصر ٤٠ دقيقة'), findsOneWidget);
   });
 
   testWidgets('an unseen intro shows the upgrade sheet first, then the '
@@ -269,7 +272,7 @@ void main() {
       const ReliabilityLoaded(base),
       ReliabilityLoaded(base.copyWith(late: [asrLate])),
     ]);
-    expect(find.text('تأخّر تنبيه العصر'), findsOneWidget);
+    expect(find.text('تأخّر تنبيه العصر ٤٠ دقيقة'), findsOneWidget);
     verify(() => reliability.ackMissed(any())).called(1);
   });
 

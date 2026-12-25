@@ -29,5 +29,13 @@ abstract class PrayerTimesRepository {
     int school = 0,
   });
 
+  Future<Either<Failure, Unit>> loadMonth({
+    required Location location,
+    required int year,
+    required int month,
+    int method = 3,
+    int school = 0,
+  });
+
   Future<PrayerTimes?> getCachedForDate(DateTime date);
 }

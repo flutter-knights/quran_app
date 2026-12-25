@@ -1,5 +1,5 @@
 import '../../core/constants/mushaf_paper.dart';
-import '../../core/di/dependency_injection.dart';
+import 'package:quran_app/core/di/service_locator.dart';
 import '../quran_playback/domain/entities/ayah_identifier.dart';
 import 'data/repositories/reel_repository_impl.dart';
 import 'domain/repositories/reel_repository.dart';

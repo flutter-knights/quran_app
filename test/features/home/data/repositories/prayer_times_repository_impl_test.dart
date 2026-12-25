@@ -177,7 +177,7 @@ void main() {
     });
 
     test(
-      'a dropped write after Isha returns tomorrow\'s day from the fetched list',
+      'a dropped write after Isha still returns today from the fetched list',
       () async {
         stubWrites();
         final now = DateTime.now();
@@ -195,7 +195,7 @@ void main() {
 
         expect(
           result.getOrElse(() => throw Exception('Expected Right')),
-          tomorrow,
+          today,
         );
         verifyNever(() => local.replaceAll(fetched));
       },

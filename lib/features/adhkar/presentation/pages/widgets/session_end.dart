@@ -1,100 +1,194 @@
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
 
-import '../../../../../config/theme/palette_context.dart';
-import '../../../../../config/theme/color_scheme.dart';
-import '../../../../../config/theme/typography_styles.dart';
+import '../../../../../config/theme/theme_context.dart';
+import '../../../../../core/helper functions/locale_helpers.dart';
 import '../../../../../core/localization/pending_s.dart';
+import '../../../../../core/widgets/controls/app_button.dart';
+import '../../../../../core/widgets/controls/app_row.dart';
+import '../../../../../core/widgets/type/app_text.dart';
+import '../../../domain/entities/adhkar_category.dart';
+import '../../../domain/entities/dhikr.dart';
+import '../../../domain/entities/set_progress.dart';
+import '../../utils/adhkar_labels.dart';
+import '../../utils/adhkar_moment_context.dart';
+import 'restart_question.dart';
+import 'set_name.dart';
 
 class SessionEnd extends StatelessWidget {
   const SessionEnd({
     super.key,
     this.titleKey,
-    required this.finished,
-    required this.active,
-    required this.setTitle,
-    required this.onFinishRest,
-    required this.onBackToHub,
-    required this.onRestart,
-    this.nextSet,
+    required this.category,
+    required this.progress,
+    required this.onGoTo,
   });
 
   final Key? titleKey;
-  final bool finished;
-  final bool active;
-  final String setTitle;
-  final VoidCallback onFinishRest;
-  final VoidCallback onBackToHub;
-  final VoidCallback onRestart;
-  final Widget? nextSet;
+  final AdhkarCategory category;
+  final SetProgress? progress;
+  final ValueChanged<Dhikr> onGoTo;
 
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    final scheme = context.colorScheme;
-    final muted = TS.regular16.copyWith(color: scheme.onSurfaceVariant);
-    const buttonSize = Size.fromHeight(48);
-    return AbsorbPointer(
-      absorbing: !active,
-      child: SafeArea(
-        top: false,
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (finished) ...[
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-                      size: 40,
-                      color: context.palette.primaryInk,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  Semantics(
-                    key: titleKey,
-                    container: true,
-                    child: Text(
-                      finished ? s.adhkar_endTitle : s.adhkar_endReached,
-                      textAlign: TextAlign.center,
-                      style: TS.bold24.copyWith(color: scheme.onSurface),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    finished ? setTitle : s.adhkar_endLeft,
-                    textAlign: TextAlign.center,
-                    style: muted,
-                  ),
-                  const SizedBox(height: 28),
-                  if (finished && nextSet != null) ...[
-                    nextSet!,
-                    const SizedBox(height: 16),
-                  ],
-                  FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: buttonSize),
-                    onPressed: finished ? onBackToHub : onFinishRest,
-                    child: Text(
-                      finished ? s.adhkar_backToHub : s.adhkar_finishRest,
-                      style: TS.bold16,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    style: TextButton.styleFrom(minimumSize: buttonSize),
-                    onPressed: finished ? onRestart : onBackToHub,
-                    child: Text(
-                      finished ? s.adhkar_restart : s.adhkar_backToHub,
-                      style: TS.semi16,
-                    ),
-                  ),
-                ],
+    final left = progress?.leftIn(category.items) ?? const [];
+    final moment = context.selectAdhkarMoment();
+    final wording = prayerWording(context);
+    const gutter = EdgeInsets.symmetric(horizontal: AppSpace.gutter);
+    return ListView(
+      primary: false,
+      padding: const EdgeInsets.only(top: 14, bottom: 16),
+      children: [
+        Padding(
+          padding: gutter,
+          child: Semantics(
+            key: titleKey,
+            container: true,
+            child: SetName(category.title),
+          ),
+        ),
+        Padding(
+          padding: gutter.copyWith(top: 10),
+          child: AppText(
+            left.isEmpty ? s.adhkar_endTitle : leftLabel(context, left.length),
+            role: TextRole.title,
+          ),
+        ),
+        if (left.isEmpty &&
+            moment != null &&
+            category.id == AdhkarCategoryId.afterPrayer)
+          Padding(
+            padding: gutter.copyWith(top: 2),
+            child: AppText(
+              s.adhkar_nextTime(
+                wording.nameOn(moment.nextPrayer, moment.nextPrayerAt),
+                wording.time(moment.nextPrayerAt),
               ),
+              color: context.furqan.ink2,
             ),
+          ),
+        if (left.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const RowDivider(),
+          RowGroup(
+            children: [
+              for (final dhikr in left)
+                AppRow(
+                  title: dhikr.title.of(context.langCode),
+                  value: switch (progress!.countOf(dhikr)) {
+                    0 => timesLabel(context, dhikr.count),
+                    final count => positionLabel(context, count, dhikr.count),
+                  },
+                  chevron: true,
+                  onTap: () => onGoTo(dhikr),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class SessionEndButtons extends StatefulWidget {
+  const SessionEndButtons({
+    super.key,
+    required this.finished,
+    required this.active,
+    this.centered = false,
+    required this.next,
+    required this.onStartNext,
+    required this.onFinishRest,
+    required this.onBackToHub,
+    required this.onRestart,
+  });
+
+  final bool finished;
+  final bool active;
+  final bool centered;
+  final AdhkarCategory? next;
+  final VoidCallback onStartNext;
+  final VoidCallback onFinishRest;
+  final VoidCallback onBackToHub;
+  final VoidCallback onRestart;
+
+  @override
+  State<SessionEndButtons> createState() => _SessionEndButtonsState();
+}
+
+class _SessionEndButtonsState extends State<SessionEndButtons> {
+  bool _asking = false;
+
+  void _ask(bool asking) => setState(() => _asking = asking);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PendingS.of(context);
+    final SessionEndButtons(
+      :finished,
+      :next,
+      :onStartNext,
+      :onFinishRest,
+      :onBackToHub,
+      :onRestart,
+    ) = widget;
+    final offersNext = finished && next != null;
+    return AbsorbPointer(
+      absorbing: !widget.active,
+      child: Container(
+        color: context.furqan.page,
+        alignment: widget.centered ? Alignment.center : Alignment.topCenter,
+        child: SingleChildScrollView(
+          primary: false,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.gutter,
+            24,
+            AppSpace.gutter,
+            16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              if (offersNext)
+                AppButton(
+                  s.adhkar_startNamed(next.title.of(context.langCode)),
+                  expand: true,
+                  onPressed: onStartNext,
+                ),
+              if (!finished)
+                AppButton(
+                  s.adhkar_finishRest,
+                  expand: true,
+                  onPressed: onFinishRest,
+                ),
+              AppButton(
+                s.adhkar_backToHub,
+                expand: true,
+                kind: finished && !offersNext
+                    ? AppButtonKind.solid
+                    : AppButtonKind.text,
+                onPressed: onBackToHub,
+              ),
+              if (finished)
+                _asking
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: RestartQuestion(
+                          onRestart: () {
+                            _ask(false);
+                            onRestart();
+                          },
+                          onCancel: () => _ask(false),
+                        ),
+                      )
+                    : AppButton(
+                        s.adhkar_restart,
+                        expand: true,
+                        kind: AppButtonKind.text,
+                        onPressed: () => _ask(true),
+                      ),
+            ],
           ),
         ),
       ),

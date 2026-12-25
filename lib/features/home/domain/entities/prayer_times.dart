@@ -1,4 +1,5 @@
 import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/core/prayer/prayer_moment.dart';
 
 class PrayerTimes {
   final String key;
@@ -10,6 +11,16 @@ class PrayerTimes {
     required this.timings,
     required this.date,
   });
+
+  DateTime? get day {
+    final parts = key.split('-').map(int.tryParse).toList();
+    return parts.length == 3 && !parts.contains(null)
+        ? DateTime(parts[2]!, parts[1]!, parts[0]!)
+        : null;
+  }
+
+  DateTime? at(PrayerName prayer) =>
+      day == null ? null : prayerTimeOn(day!, timings[prayer]);
 }
 
 class Date {

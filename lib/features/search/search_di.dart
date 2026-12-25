@@ -1,4 +1,4 @@
-import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/di/service_locator.dart';
 
 import 'data/quran_browse_service_impl.dart';
 import 'data/quran_search_index_impl.dart';

@@ -105,7 +105,7 @@ void main() {
     );
     expect(
       en.firstWhere((r) => r.id == 1).body,
-      "It's time for Jumu'ah prayer",
+      "It's time for Jumu’ah prayer",
     );
     expect(en.firstWhere((r) => r.id == 2).title, 'Asr');
   });
@@ -325,8 +325,8 @@ void main() {
         localeCode: 'en',
         at: DateTime(2026, 11, 20, 10),
       );
-      expect(request.title, "Jumu'ah");
-      expect(request.body, "It's time for Jumu'ah prayer");
+      expect(request.title, "Jumu’ah");
+      expect(request.body, "It's time for Jumu’ah prayer");
     });
 
     test('follows the chosen sound', () {

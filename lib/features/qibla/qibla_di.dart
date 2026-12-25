@@ -1,4 +1,4 @@
-import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/features/qibla/data/datasources/compass_data_source.dart';
 import 'package:quran_app/features/qibla/data/repositories/compass_repository_impl.dart';
 import 'package:quran_app/features/qibla/domain/repositories/compass_repository.dart';

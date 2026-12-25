@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/hive_config.dart';
 import 'package:quran_app/config/hydrated_bloc_config.dart';
 import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/config/router/app_routes.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/config/theme/app_theme.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
@@ -21,7 +22,11 @@ import 'package:quran_app/features/bookmarks/domain/usecases/migrate_places.dart
 import 'package:quran_app/features/bookmarks/presentation/cubit/fasil_cubit.dart';
 import 'package:quran_app/features/bookmarks/presentation/cubit/saved_ayat_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
+import 'package:quran_app/features/home/presentation/widgets/prayer_day_keeper.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/pages/widgets/reload_status_on_sync.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/surah_download_listener.dart';
@@ -111,8 +116,12 @@ class _AppLoaderState extends State<AppLoader> {
         BlocProvider(create: (_) => sl<AdhkarProgressCubit>()),
         BlocProvider(create: (_) => sl<AdhkarPrefsCubit>()),
         BlocProvider(create: (_) => sl<LocationCubit>(), lazy: false),
+        BlocProvider(create: (_) => sl<PrayerDayCubit>()),
+        BlocProvider(create: (_) => sl<ReliabilityCubit>()),
       ],
-      child: const QuranApp(),
+      child: const PrayerDayKeeper(
+        child: ReloadStatusOnSync(child: QuranApp()),
+      ),
     );
   }
 }
@@ -141,7 +150,7 @@ class _QuranAppState extends State<QuranApp> {
         settings.hasCompletedOnboarding && !settings.showSplashOnLaunch
         ? AppRouter.homePath
         : AppRouter.splashPath;
-    _router = AppRouter.createRouter(initialLocation: initialLocation);
+    _router = createRouter(initialLocation: initialLocation);
     final playback = context.read<PlaybackCubit>();
     _notificationSub = listenNowPlaying(
       AudioService.notificationClicked,

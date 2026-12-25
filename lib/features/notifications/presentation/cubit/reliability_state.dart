@@ -4,6 +4,11 @@ import 'package:quran_app/features/notifications/domain/entities/reliability_sta
 sealed class ReliabilityState extends Equatable {
   const ReliabilityState();
 
+  ReliabilityStatus? get known => null;
+
+  bool get blocked =>
+      known != null && (!known!.notificationsEnabled || known!.channelBlocked);
+
   @override
   List<Object?> get props => const [];
 }
@@ -16,6 +21,9 @@ final class ReliabilityLoaded extends ReliabilityState {
   final ReliabilityStatus status;
 
   const ReliabilityLoaded(this.status);
+
+  @override
+  ReliabilityStatus get known => status;
 
   @override
   List<Object?> get props => [status];

@@ -51,8 +51,12 @@ class PrayerMoment extends Equatable {
   DateTime get changesAt => _following.at;
   Duration get untilChange => changesAt.difference(now);
 
+  PrayerName get from => _period.prayer;
+  PrayerName get to => _following.prayer;
+
   double get progress =>
-      now.difference(lastAt).inSeconds / nextAt.difference(lastAt).inSeconds;
+      now.difference(_period.at).inSeconds /
+      _following.at.difference(_period.at).inSeconds;
 
   @override
   List<Object?> get props => [now, _period, _last, _next, _following];

@@ -1,5 +1,4 @@
 import '../../domain/entities/adhkar_category.dart';
-import '../../domain/entities/adhkar_moment.dart';
 
 class AdhkarReadingArgs {
   const AdhkarReadingArgs({required this.ids, required this.index});
@@ -11,11 +10,11 @@ class AdhkarReadingArgs {
 class AdhkarSessionArgs {
   const AdhkarSessionArgs({
     required this.id,
-    this.moment,
+    this.dhikrId,
     this.fromHub = false,
   });
 
   final AdhkarCategoryId id;
-  final AdhkarMoment? moment;
+  final String? dhikrId;
   final bool fromHub;
 }

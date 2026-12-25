@@ -147,6 +147,9 @@ class LocationCubit extends Cubit<LocationState> {
     try {
       final access = await (_accessCheck = _applyCheck());
       final accessFailure = access.fold((failure) => failure, (_) => null);
+      if (accessFailure == null && !isClosed && state.saved == null) {
+        emit(state.copyWith(finding: true));
+      }
       final result = accessFailure != null || isClosed
           ? left<Failure, Location>(
               accessFailure ??

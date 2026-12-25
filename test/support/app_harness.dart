@@ -17,6 +17,9 @@ const appDelegates = <LocalizationsDelegate<dynamic>>[
   GlobalCupertinoLocalizations.delegate,
 ];
 
+Widget _above(TransitionBuilder? above, Widget app) =>
+    above == null ? app : Builder(builder: (context) => above(context, app));
+
 extension AppHarness on WidgetTester {
   void useScreen(Size size) {
     view
@@ -32,22 +35,27 @@ extension AppHarness on WidgetTester {
     double textScale = 1,
     Size size = phone,
     bool reduceMotion = false,
+    TransitionBuilder? above,
   }) {
     useScreen(size);
     return pumpWidget(
-      MaterialApp(
-        theme: furqanTheme(FurqanColors.of(look)),
-        locale: Locale(locale),
-        supportedLocales: S.delegate.supportedLocales,
-        localizationsDelegates: appDelegates,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(textScale),
-            disableAnimations: reduceMotion,
+      _above(
+        above,
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: furqanTheme(FurqanColors.of(look)),
+          locale: Locale(locale),
+          supportedLocales: S.delegate.supportedLocales,
+          localizationsDelegates: appDelegates,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+              disableAnimations: reduceMotion,
+            ),
+            child: child!,
           ),
-          child: child!,
+          home: home,
         ),
-        home: home,
       ),
     );
   }
@@ -58,20 +66,25 @@ extension AppHarness on WidgetTester {
     AppLook look = AppLook.light,
     double textScale = 1,
     Size size = phone,
+    TransitionBuilder? above,
   }) {
     useScreen(size);
     return pumpWidget(
-      MaterialApp.router(
-        theme: furqanTheme(FurqanColors.of(look)),
-        locale: Locale(locale),
-        supportedLocales: S.delegate.supportedLocales,
-        localizationsDelegates: appDelegates,
-        builder: (context, child) => MediaQuery.withClampedTextScaling(
-          minScaleFactor: textScale,
-          maxScaleFactor: textScale,
-          child: child!,
+      _above(
+        above,
+        MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: furqanTheme(FurqanColors.of(look)),
+          locale: Locale(locale),
+          supportedLocales: S.delegate.supportedLocales,
+          localizationsDelegates: appDelegates,
+          builder: (context, child) => MediaQuery.withClampedTextScaling(
+            minScaleFactor: textScale,
+            maxScaleFactor: textScale,
+            child: child!,
+          ),
+          routerConfig: router,
         ),
-        routerConfig: router,
       ),
     );
   }

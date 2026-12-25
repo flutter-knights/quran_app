@@ -179,27 +179,48 @@ class PrayerTimesRepositoryImpl extends PrayerTimesRepository {
   }) async {
     if (!isCurrent(location, method: method, school: school)) return false;
     if (prayerTimesLocalDataSource.isMonthCached(year, month)) return false;
+    final result = await loadMonth(
+      location: location,
+      year: year,
+      month: month,
+      method: method,
+      school: school,
+    );
+    return result.isRight();
+  }
 
+  @override
+  Future<Either<Failure, Unit>> loadMonth({
+    required Location location,
+    required int year,
+    required int month,
+    int method = 3,
+    int school = 0,
+  }) async {
     final signature = _signature(location, method, school);
     try {
-      final prayerTimesList = await prayerTimeRemoteDataSource
-          .getPrayerTimesList(
-            location,
-            year: year,
-            month: month,
-            method: method,
-            school: school,
-          );
-      return await _locked(() async {
+      final days = await prayerTimeRemoteDataSource.getPrayerTimesList(
+        location,
+        year: year,
+        month: month,
+        method: method,
+        school: school,
+      );
+      final written = await _locked(() async {
         if (!_isLatest(signature) || signatureStore.stored != signature) {
           return false;
         }
-        await prayerTimesLocalDataSource.cache(prayerTimesList);
+        await prayerTimesLocalDataSource.cache(days);
         return true;
       });
+      return written
+          ? const Right(unit)
+          : const Left(UnknownFailure('The location or method changed.'));
+    } on DioException catch (e) {
+      return Left(DioErrorHandler.handle(e));
     } catch (e) {
-      debugPrint('[prayer] preCacheMonth($year-$month) failed: $e');
-      return false;
+      debugPrint('[prayer] loadMonth($year-$month) failed: $e');
+      return Left(UnknownFailure('$e'));
     }
   }
 }

@@ -574,4 +574,754 @@ class PendingS {
   String get theme_dark => _ar ? 'داكن' : 'Dark';
   String get theme_sepia => _ar ? 'ورقي' : 'Sepia';
   String get mushaf_paper_automatic => _ar ? 'تلقائي' : 'Automatic';
+  String prayer_nextAt(String prayer, String time, String after) =>
+      _ar ? '$prayer $time، $after' : '$prayer $time, $after';
+  String prayer_nextIn(String prayer, String after) =>
+      _ar ? '$prayer $after' : '$prayer $after';
+  String prayer_nextInPlace(String prayer, String place, String after) =>
+      _ar ? '$prayer في $place $after' : '$prayer in $place $after';
+  String prayer_fajrEnds(String time, String after) =>
+      _ar ? 'ينتهي وقت الفجر $time، $after' : 'Fajr ends $time, $after';
+  String prayer_begins(String prayer, String time, String after) =>
+      _ar ? 'يدخل وقت $prayer $time، $after' : '$prayer begins $time, $after';
+  String prayer_then(String prayer, String time) =>
+      _ar ? 'الصلاة التالية $prayer $time' : 'Next prayer $prayer $time';
+  String get prayer_fajrTomorrow => _ar ? 'الفجر غدًا' : 'Fajr tomorrow';
+  String prayer_after(String span) => _ar ? 'بعد $span' : 'in $span';
+  String get times_title => _ar ? 'المواقيت' : 'Prayer times';
+  String get times_monthButton =>
+      _ar ? 'مواقيت الشهر' : 'Month of prayer times';
+  String get times_dayGroup => _ar ? 'اليوم المعروض' : 'Day shown';
+  String get times_fajrEnd => _ar ? 'نهاية وقت الفجر' : 'End of Fajr';
+  String times_now(String prayer) => _ar ? '$prayer الآن' : '$prayer now';
+  String times_fajrAbout(String time) =>
+      _ar ? 'الفجر غدًا نحو $time' : 'Fajr tomorrow, about $time';
+  String get times_loadFailed =>
+      _ar ? 'تعذّر تحميل المواقيت' : 'Prayer times could not load';
+  String get times_loadFailedOffline => _ar
+      ? 'تعذّر تحميل المواقيت لعدم الاتصال بالإنترنت'
+      : 'Prayer times could not load without internet';
+  String times_staleTitle(String place) => _ar
+      ? 'مواقيت $place، قبل تغيّر الموقع'
+      : 'Times for $place, before the location changed';
+  String times_stalePlace(String place) =>
+      _ar ? '$place، قبل تغيّر الموقع' : '$place, before the location changed';
+  String get times_staleUnknown =>
+      _ar ? 'مواقيت آخر موقع محفوظ' : 'Times for the last saved location';
+  String get times_staleBody => _ar
+      ? 'تعذّر تحميل مواقيت الموقع الجديد لعدم الاتصال بالإنترنت. التنبيهات تتبع هذه المواقيت إلى حين التحديث.'
+      : 'The new location’s times could not load without internet. Alerts follow these times until they update.';
+  String get times_staleBodyFailed => _ar
+      ? 'تعذّر تحميل مواقيت الموقع الجديد. التنبيهات تتبع هذه المواقيت إلى حين التحديث.'
+      : 'The new location’s times could not load. Alerts follow these times until they update.';
+  String get times_staleLoading => _ar
+      ? 'جارٍ تحميل مواقيت الموقع الجديد. التنبيهات تتبع هذه المواقيت إلى حين التحديث.'
+      : 'Loading the new location’s times. Alerts follow these times until they update.';
+  String get times_staleMethod => _ar
+      ? 'المواقيت بالطريقة السابقة إلى حين التحديث'
+      : 'Times by the previous method until they update';
+  String get times_blockedTitle => _ar
+      ? 'الإشعارات غير مسموحة في الهاتف'
+      : 'Notifications are not allowed on this phone';
+  String get times_blockedBody => _ar
+      ? 'لا يصل أذان ولا تذكير. المواقيت صحيحة، واختيارات التنبيه محفوظة.'
+      : 'No adhan or reminder arrives. The times are correct and the alert choices are kept.';
+  String get times_allow => _ar ? 'السماح بالإشعارات' : 'Allow notifications';
+  String get times_statusUnknown => _ar
+      ? 'تعذّر التحقق من حالة التنبيهات'
+      : 'The alert status could not be checked';
+  String get times_exactDenied => _ar
+      ? 'قد يتأخر الأذان: المنبهات الدقيقة غير مسموحة'
+      : 'The adhan may be late: exact alarms are not allowed';
+  String get times_fix => _ar ? 'حالة التنبيهات' : 'Alert status';
+  String get times_needLocation =>
+      _ar ? 'المواقيت تحتاج إلى موقع' : 'Prayer times need a location';
+  String get times_needLocationBody => _ar
+      ? 'يُستخدم الموقع لحساب المواقيت واتجاه القبلة ومعرفة اسم المدينة، ويُرسل مقرّبًا إلى نحو كيلومتر. المصحف والأذكار والأحاديث المحفوظة تعمل بلا موقع.'
+      : 'The location is used for the prayer times, the qibla and the city name, and is sent rounded to about a kilometre. The mushaf, adhkar and saved hadith work without it.';
+  String get times_qibla => _ar ? 'القبلة' : 'Qibla';
+  String get alert_adhan => _ar ? 'أذان' : 'Adhan';
+  String get alert_tone => _ar ? 'نغمة' : 'Tone';
+  String get alert_vibrate => _ar ? 'اهتزاز' : 'Vibrate';
+  String get alert_silent => _ar ? 'بلا صوت' : 'Silent';
+  String get alert_off => _ar ? 'بلا تنبيه' : 'No alert';
+  String get alert_undelivered => _ar ? 'لا يصل' : 'Not delivered';
+  String alert_title(String prayer) => _ar ? 'تنبيه $prayer' : '$prayer alert';
+  String get alert_fridayReach => _ar
+      ? 'يشمل هذا الاختيار صلاة الظهر كل يوم'
+      : 'This choice also covers Dhuhr on every day';
+  String alert_momentReminder(String time) =>
+      _ar ? 'التذكير $time' : 'Reminder $time';
+  String get alert_atTime => _ar ? 'تنبيه وقت الصلاة' : 'Prayer-time alert';
+  String alert_atTimeOn(String prayer) =>
+      _ar ? 'عند دخول وقت $prayer' : 'When $prayer begins';
+  String alert_atTimeOff(String prayer) => _ar
+      ? 'لا أذان ولا تذكير لصلاة $prayer'
+      : 'No adhan or reminder for $prayer';
+  String get alert_soundGroup => _ar ? 'الصوت' : 'Sound';
+  String get alert_fajrAdhan => _ar ? 'أذان الفجر' : 'Fajr adhan';
+  String get alert_adhanClip => _ar ? 'مقطع من الأذان' : 'Adhan clip';
+  String get alert_toneBody =>
+      _ar ? 'نغمة الإشعارات في الهاتف' : 'The phone’s notification tone';
+  String get alert_silentBody =>
+      _ar ? 'يظهر الإشعار دون صوت' : 'The notification appears without sound';
+  String get alert_previewing => _ar ? 'معاينة الآن' : 'Previewing';
+  String alert_preview(String sound) =>
+      _ar ? 'معاينة: $sound' : 'Preview: $sound';
+  String get alert_previewStop => _ar ? 'إيقاف المعاينة' : 'Stop the preview';
+  String get alert_previewFailed =>
+      _ar ? 'تعذّر تشغيل المعاينة' : 'The preview could not play';
+  String get alert_inSilent =>
+      _ar ? 'يرن حتى في الوضع الصامت' : 'Ring even in silent mode';
+  String get alert_inSilentBody => _ar
+      ? 'بصوت المنبّه، فقد يرن في اجتماع أو في المسجد رغم «عدم الإزعاج».'
+      : 'Uses the alarm volume, so it may ring through Do Not Disturb, in a meeting or at the mosque.';
+  String get alert_adhanOnly =>
+      _ar ? 'متاح مع الأذان فقط' : 'Available with the adhan only';
+  String get alert_reminder =>
+      _ar ? 'تذكير قبل الصلاة' : 'Reminder before prayer';
+  String alert_reminderAt(String prayer, String minutes, String time) => _ar
+      ? 'قبل $prayer $minutes، عند $time'
+      : '$minutes before; the reminder arrives at $time';
+  String alert_reminderBefore(String prayer, String minutes) =>
+      _ar ? 'قبل $prayer $minutes' : '$minutes before $prayer';
+  String alert_chip(String minutes) =>
+      _ar ? 'قبل الصلاة $minutes' : '$minutes before prayer';
+  String get alert_other => _ar ? 'أخرى' : 'Other';
+  String get alert_otherRange =>
+      _ar ? 'من دقيقة إلى ٦٠ دقيقة' : 'From 1 to 60 minutes';
+  String get alert_less => _ar ? 'دقيقة أقل' : 'One minute less';
+  String get alert_more => _ar ? 'دقيقة أكثر' : 'One minute more';
+  String get alert_reminderSound => _ar ? 'صوت التذكير' : 'Reminder sound';
+  String get alert_applyAll =>
+      _ar ? 'تطبيق على كل الصلوات' : 'Apply to all prayers';
+  String get alert_appliedAll =>
+      _ar ? 'طُبِّق على كل الصلوات' : 'Applied to all prayers';
+  String get alert_restOff => _ar
+      ? 'بقية الخيارات متوقفة مع التنبيه'
+      : 'The other options are off with the alert';
+  String get alert_restOffBody => _ar
+      ? 'الاختيارات محفوظة، وتعود كما كانت عند تفعيله.'
+      : 'The choices are kept and return when it is turned on.';
+  String month_notLoaded(String month) => _ar
+      ? 'تعذّر تحميل $month لعدم الاتصال بالإنترنت'
+      : '$month could not load without internet';
+  String month_notLoadedOther(String month) =>
+      _ar ? 'تعذّر تحميل $month' : '$month could not load';
+  String month_and(String a, String b) => _ar ? '$a و$b' : '$a and $b';
+  String get place_title => _ar ? 'الموقع' : 'Location';
+  String get place_uses => _ar
+      ? 'المواقيت والقبلة محسوبتان لهذا الموقع'
+      : 'Prayer times and qibla are calculated for this location';
+  String get place_current => _ar ? 'الموقع الحالي' : 'Current location';
+  String get place_byHand => _ar ? 'مدينة مختارة' : 'Chosen city';
+  String get place_none => _ar ? 'لا موقع محفوظ' : 'No saved location';
+  String get place_update => _ar ? 'تحديث الموقع' : 'Update location';
+  String get place_find => _ar ? 'تحديد الموقع' : 'Use current location';
+  String get place_enable => _ar ? 'تفعيل الموقع' : 'Turn on location';
+  String get place_openSettings => _ar ? 'فتح الإعدادات' : 'Open settings';
+  String get place_openPhoneSettings =>
+      _ar ? 'فتح إعدادات الهاتف' : 'Open phone settings';
+  String get place_choose => _ar ? 'اختيار مدينة' : 'Choose a city';
+  String get place_finding =>
+      _ar ? 'جارٍ تحديد الموقع' : 'Finding the location';
+  String get place_notFound =>
+      _ar ? 'تعذّر تحديد الموقع' : 'The location could not be found';
+  String get place_notFoundKept => _ar
+      ? 'تعذّر تحديد الموقع. بقي الموقع المحفوظ كما هو.'
+      : 'Location not found. The saved one is unchanged.';
+  String get place_denied =>
+      _ar ? 'الوصول إلى الموقع متوقف' : 'Location access is off';
+  String get place_blocked =>
+      _ar ? 'الوصول إلى الموقع غير مسموح' : 'Location access is not allowed';
+  String get place_serviceOff =>
+      _ar ? 'خدمة الموقع متوقفة' : 'Location service is off';
+  String get place_method => _ar ? 'حساب المواقيت' : 'Calculation method';
+  String place_methodAuto(String method) =>
+      _ar ? '$method، تلقائي' : '$method, automatic';
+  String get place_privacy => _ar
+      ? 'يُرسل موقع مقرّب إلى نحو كيلومتر إلى خدمة المواقيت وخدمة أسماء المدن.'
+      : 'An approximate location is sent to the prayer-times and city-name services.';
+  String get city_search => _ar ? 'البحث عن مدينة' : 'Search for a city';
+  String get city_privacy => _ar
+      ? 'تُرسل إحداثيات المدينة وحدها، لا موقع الهاتف.'
+      : 'Only the city coordinates are sent, not the device location.';
+  String get city_country => _ar ? 'الدولة' : 'Country';
+  String get city_none => _ar
+      ? 'لا توجد مدينة بهذا الاسم. تكفي أقرب مدينة كبيرة.'
+      : 'No city with this name. The nearest large city is enough.';
+  String get city_offline => _ar
+      ? 'تظهر المواقيت عند توفّر الاتصال.'
+      : 'The times appear when there is a connection.';
+  String get city_current => _ar ? 'المدينة الحالية' : 'Current city';
+  String get city_failed =>
+      _ar ? 'تعذّر حفظ المدينة' : 'The city could not be saved';
+  String get reader_tafsir => _ar ? 'التفسير' : 'Tafsir';
+  String get reader_save => _ar ? 'حفظ' : 'Save';
+  String get reader_index => _ar ? 'الفهرس' : 'Index';
+  String get reader_player => _ar ? 'المشغّل' : 'Player';
+  String get reader_hint => _ar
+      ? 'الضغط مطوّلًا على الآية لمعناها'
+      : 'A long press on an ayah shows its meaning';
+  String get reader_tafsirSource => _ar
+      ? 'المصدر: التفسير الميسر، مجمع الملك فهد'
+      : 'Source: al-Tafsir al-Muyassar, King Fahd Complex';
+  String get reader_stay => _ar ? 'البقاء هنا' : 'Stay here';
+  String get reader_listenPage =>
+      _ar ? 'استماع إلى الصفحة كاملة' : 'Listen to the whole page';
+  String get reader_tafsirMissing => _ar
+      ? 'تفسير هذه الصفحة غير محفوظ على الهاتف'
+      : 'The tafsir of this page is not stored on the device';
+  String get reader_tafsirOffline => _ar
+      ? 'لا يوجد اتصال بالإنترنت. يُحمَّل التفسير مرة واحدة، ثم يبقى على الهاتف. القراءة والفواصل تعمل دون اتصال.'
+      : 'No internet connection. The tafsir loads once, then stays on the device. Reading and markers work offline.';
+  String get reader_tafsirFailed =>
+      _ar ? 'تعذّر تحميل التفسير' : 'The tafsir could not load';
+  String get reader_tafsirServer =>
+      _ar ? 'الخادم لا يستجيب الآن.' : 'The server is not answering right now.';
+  String reader_pageFailed(String page) =>
+      _ar ? 'تعذّر فتح الصفحة $page' : 'Page $page could not open';
+  String get reader_pageFailedBody => _ar
+      ? 'تعذّرت قراءة ملف الصفحة على هذا الهاتف. بقية الصفحات مفتوحة.'
+      : 'The page file could not be read on this device. The other pages are open.';
+  String reader_pageFailedMarker(String name) => _ar
+      ? 'تعذّرت قراءة ملف الصفحة على هذا الهاتف. فاصل $name في مكانه، وبقية الصفحات مفتوحة.'
+      : 'The page file could not be read on this device. The $name marker is in place and the other pages are open.';
+  String get reader_options => _ar ? 'خيارات الاستماع' : 'Listening options';
+  String reader_place(String surah, String juz) =>
+      _ar ? 'سورة $surah، الجزء $juz' : 'Surah $surah, juz $juz';
+  String reader_pageHizb(String page, String hizb) =>
+      _ar ? 'صفحة $page، الحزب $hizb' : 'Page $page, hizb $hizb';
+  String reader_placeWide(String surah, String page, String juz, String hizb) =>
+      _ar
+      ? 'سورة $surah، صفحة $page، الجزء $juz، الحزب $hizb'
+      : 'Surah $surah, page $page, juz $juz, hizb $hizb';
+  String reader_hizb(String hizb) => _ar ? 'الحزب $hizb' : 'Hizb $hizb';
+  String reader_ayah(String ayah) => _ar ? 'الآية $ayah' : 'Ayah $ayah';
+  String reader_ayahOf(String ayah, String count) =>
+      _ar ? 'الآية $ayah من $count' : 'Ayah $ayah of $count';
+  String reader_basmala(String surah) =>
+      _ar ? 'البسملة، سورة $surah' : 'Basmala, Surah $surah';
+  String get reader_audioLoading =>
+      _ar ? 'تجهيز التلاوة' : 'Preparing the recitation';
+  String reader_audioFailed(String ayah) =>
+      _ar ? 'تعذّر تشغيل الآية $ayah' : 'Ayah $ayah could not play';
+  String get reader_audioOffline => _ar
+      ? 'هذه الآية غير محفوظة على الهاتف، ولا يوجد اتصال بالإنترنت'
+      : 'This ayah is not stored on the device, and there is no internet connection';
+  String get reader_pause => _ar ? 'إيقاف مؤقت' : 'Pause';
+  String get reader_resume => _ar ? 'متابعة الاستماع' : 'Resume listening';
+  String reader_placed(String name, String ayah, String surah) => _ar
+      ? 'وُضع فاصل $name عند الآية $ayah من سورة $surah'
+      : 'The $name marker was placed at ayah $ayah of $surah';
+  String reader_moved(String name, String ayah, String surah) => _ar
+      ? 'نُقل فاصل $name إلى الآية $ayah من سورة $surah'
+      : 'The $name marker was moved to ayah $ayah of $surah';
+  String reader_unplaced(String name, String ayah, String surah) => _ar
+      ? 'أُزيل فاصل $name من الآية $ayah من سورة $surah'
+      : 'The $name marker was removed from ayah $ayah of $surah';
+  String reader_saved(String ayah, String surah) => _ar
+      ? 'حُفظت الآية $ayah من سورة $surah'
+      : 'Ayah $ayah of $surah was saved';
+  String reader_unsaved(String ayah, String surah) => _ar
+      ? 'أُزيلت الآية $ayah من سورة $surah من الآيات المحفوظة'
+      : 'Ayah $ayah of $surah was removed from the saved ayat';
+  String get reader_writeFailed => _ar
+      ? 'تعذّر الحفظ، والموضع السابق كما هو'
+      : 'Could not save, and the old place is kept';
+  String get reader_downloadHint => _ar
+      ? 'تنزيل السورة يتيح الاستماع دون اتصال'
+      : 'Downloading the surah lets it play offline';
+  String get reader_download => _ar ? 'تنزيل' : 'Download';
+  String get reader_share => _ar ? 'مشاركة' : 'Share';
+  String get reader_copy => _ar ? 'نسخ' : 'Copy';
+  String get reader_copiedShort => _ar ? 'نُسخت' : 'Copied';
+  String reader_copied(String ayah, String surah) => _ar
+      ? 'نُسخت الآية $ayah من سورة $surah'
+      : 'Ayah $ayah of $surah was copied';
+  String reader_marker(String name) => _ar ? 'فاصل $name' : '$name marker';
+  String get reader_nowRecited => _ar ? 'تُتلى الآن' : 'Being recited now';
+  String get reader_pageMarker =>
+      _ar ? 'فاصل في هذه الصفحة' : 'Marker on this page';
+  String reader_pageMarkerOn(String names) => _ar
+      ? 'فاصل في هذه الصفحة، فيها $names'
+      : 'Marker on this page, it has $names';
+  String get reader_clearAyah =>
+      _ar ? 'إلغاء تحديد الآية' : 'Clear the selected ayah';
+  String get reader_closeTafsir => _ar ? 'إغلاق التفسير' : 'Close the tafsir';
+  String get reader_previousAyah => _ar ? 'الآية السابقة' : 'Previous ayah';
+  String get reader_nextAyah => _ar ? 'الآية التالية' : 'Next ayah';
+  String get reader_openIndex => _ar ? 'فتح الفهرس' : 'Open the index';
+  String get reader_moreLabel =>
+      _ar ? 'المزيد، مشاركة ونسخ' : 'More, share and copy';
+  String get alert_reminderTime => _ar ? 'وقت التذكير' : 'Reminder time';
+  String get alert_blockedNote => _ar
+      ? 'الإشعارات غير مسموحة في الهاتف'
+      : 'Notifications are not allowed on this phone';
+  String get adhkar_startSet => _ar ? 'بدء الأذكار' : 'Start the adhkar';
+  String get adhkar_continueSet =>
+      _ar ? 'متابعة الأذكار' : 'Continue the adhkar';
+  String adhkar_nowWith(String what) =>
+      _ar ? 'وقتها الآن، $what' : 'Now, $what';
+  String adhkar_from(String prayer) => _ar ? 'من $prayer' : 'From $prayer';
+  String adhkar_dhikrPlace(String position, String total) =>
+      _ar ? 'الذكر $position من $total' : 'Dhikr $position of $total';
+  String adhkar_duaPlace(String position, String total) =>
+      _ar ? 'الدعاء $position من $total' : 'Du\'a $position of $total';
+  String adhkar_dua(String position) =>
+      _ar ? 'الدعاء $position' : 'Du\'a $position';
+  String adhkar_of(String total) => _ar ? 'من $total' : 'of $total';
+  String get adhkar_noLocation => _ar
+      ? 'الموقع غير محدّد، فلا تظهر المواقيت. كل الأذكار متاحة.'
+      : 'The location is not set, so times are not shown. All adhkar are available.';
+  String get adhkar_setLocation => _ar ? 'تحديد الموقع' : 'Set location';
+  String get adhkar_noTimes => _ar
+      ? 'تعذّر تحميل المواقيت. كل الأذكار متاحة.'
+      : 'Prayer times could not load. All adhkar are available.';
+  String get adhkar_unreadable =>
+      _ar ? 'تعذّر فتح الأذكار.' : 'The adhkar could not be opened.';
+  String get adhkar_savedTitle => _ar ? 'الأذكار المحفوظة' : 'Saved adhkar';
+  String get adhkar_savedEmpty =>
+      _ar ? 'لا أذكار محفوظة بعد' : 'No saved adhkar';
+  String get adhkar_savedHint => _ar
+      ? 'زر «حفظ» بجانب كل ذكر ودعاء يضيفه إلى هذه القائمة، والأحدث أولًا.'
+      : 'The Save button beside each dhikr and du\'a adds it to this list, newest first.';
+  String get adhkar_removed =>
+      _ar ? 'أُزيل الذكر من الأذكار المحفوظة' : 'Removed from saved adhkar';
+  String adhkar_removeSaved(String title) => _ar
+      ? 'إزالة $title من الأذكار المحفوظة'
+      : 'Remove $title from saved adhkar';
+  String adhkar_next(String title, String times) =>
+      _ar ? 'التالي: $title، $times' : 'Next: $title, $times';
+  String get adhkar_undoCount =>
+      _ar ? 'التراجع عن آخر عدّ' : 'Undo the last count';
+  String get adhkar_saveDhikr => _ar ? 'حفظ الذكر' : 'Save the dhikr';
+  String adhkar_completeAfter(String total) =>
+      _ar ? '$total تمّ' : '$total, complete';
+  String adhkar_virtueFrom(String source) =>
+      _ar ? 'الفضل، $source' : 'Virtue, $source';
+  String get adhkar_oneLeft =>
+      _ar ? 'بقي ذكر لم يكتمل عدّه' : 'One dhikr is not fully counted';
+  String get adhkar_twoLeft =>
+      _ar ? 'بقي ذكران لم يكتمل عدّهما' : 'Two dhikr are not fully counted';
+  String adhkar_someLeft(String dhikr) =>
+      _ar ? 'بقيت $dhikr لم يكتمل عدّها' : '$dhikr are not fully counted';
+  String adhkar_nextTime(String prayer, String time) => _ar
+      ? 'يحين وقتها التالي بعد صلاة $prayer، $time.'
+      : 'Its next time is after the $prayer prayer, $time.';
+  String adhkar_startNamed(String set) => _ar ? 'بدء $set' : 'Start $set';
+  String adhkar_countIn(String set) => _ar ? 'العدّ في $set' : 'Count in $set';
+  String get adhkar_vibration => _ar ? 'الاهتزاز' : 'Vibration';
+  String get adhkar_vibrationBody => _ar
+      ? 'خفيف مع كل عدّ، وأقوى عند الاكتمال'
+      : 'Light on each count, stronger when complete';
+  String get adhkar_clearsCounts =>
+      _ar ? 'يمسح العدّ في هذه الأذكار' : 'Clears the counts in this set';
+  String adhkar_sizeStep(String step, String total) =>
+      _ar ? 'الحجم $step من $total' : 'Size $step of $total';
+  String get adhkar_copyDhikr => _ar ? 'نسخ الذكر' : 'Copy the dhikr';
+  String get adhkar_needsInternet => _ar
+      ? 'قراءة الحديث كاملًا تحتاج إلى اتصال بالإنترنت، إلا في الكتب المنزّلة.'
+      : 'Reading the full hadith needs an internet connection, except in downloaded books.';
+  String get adhkar_hadithOffline => _ar
+      ? 'تعذّر فتح الحديث لعدم الاتصال بالإنترنت.'
+      : 'The hadith could not be opened: no internet connection.';
+  String get adhkar_previous => _ar ? 'السابق' : 'Previous';
+  String get adhkar_following => _ar ? 'التالي' : 'Next';
+  String hadith_join(String first, String second) =>
+      _ar ? '$first، $second' : '$first, $second';
+  String hadith_countInBook(String hadith, String books) =>
+      _ar ? '$hadith في $books' : '$hadith in $books';
+  String get hadith_downloaded => _ar ? 'منزّل' : 'downloaded';
+  String hadith_percent(String value) => _ar ? '$value٪' : '$value%';
+  String hadith_downloading(String percent) =>
+      _ar ? 'جارٍ التنزيل، $percent' : 'Downloading, $percent';
+  String get hadith_downloadStarting =>
+      _ar ? 'يبدأ التنزيل' : 'The download is starting';
+  String get hadith_downloadFailed =>
+      _ar ? 'لم يكتمل التنزيل' : 'Download did not finish';
+  String hadith_kitabNamed(String name) => _ar ? 'كتاب $name' : '$name';
+  String hadith_one(String number) => _ar ? 'الحديث $number' : 'Hadith $number';
+  String hadith_oneInline(String number) =>
+      _ar ? 'الحديث $number' : 'hadith $number';
+  String hadith_several(String numbers) =>
+      _ar ? 'الأحاديث $numbers' : 'Hadith $numbers';
+  String get hadith_continue => _ar ? 'متابعة القراءة' : 'Continue reading';
+  String hadith_lastPlace(String number) =>
+      _ar ? 'آخر موضع: الحديث $number' : 'Last place: hadith $number';
+  String hadith_continueFrom(String number) => _ar
+      ? 'متابعة القراءة من الحديث $number'
+      : 'Continue reading from hadith $number';
+  String hadith_startFrom(String number) =>
+      _ar ? 'القراءة من الحديث $number' : 'Read from hadith $number';
+  String get hadith_jumpField =>
+      _ar ? 'اسم كتاب أو رقم حديث' : 'Book name or hadith number';
+  String get hadith_jumpNoMatch => _ar
+      ? 'لا كتاب بهذا الاسم ولا حديث بهذا الرقم'
+      : 'No book with this name and no hadith with this number';
+  String get hadith_onDevice =>
+      _ar ? 'منزّل على هذا الهاتف' : 'Downloaded on this device';
+  String get hadith_cancelDownload =>
+      _ar ? 'إلغاء التنزيل' : 'Cancel the download';
+  String get hadith_textsUnavailable =>
+      _ar ? 'النصوص غير متاحة الآن' : 'The texts are not available now';
+  String get hadith_offlineNotDownloaded => _ar
+      ? 'لا يوجد اتصال بالإنترنت، وهذا الكتاب غير منزّل على هذا الهاتف.'
+      : 'No internet connection, and this book is not downloaded on this device.';
+  String get hadith_availableNow => _ar ? 'المتاح الآن' : 'Available now';
+  String get hadith_openedBefore =>
+      _ar ? 'ما سبق فتحه من نصوصه' : 'The texts already opened';
+  String hadith_wholeBook(String count) =>
+      _ar ? 'منزّل كاملًا، $count' : 'Fully downloaded, $count';
+  String hadith_contentsOf(String book) =>
+      _ar ? 'محتويات $book' : 'Contents of $book';
+  String get hadith_contentsHint => _ar
+      ? 'أسماء الكتب وأعداد أحاديثها'
+      : 'Book names and their hadith counts';
+  String get hadith_saved => _ar ? 'الأحاديث المحفوظة' : 'Saved hadith';
+  String get hadith_contents => _ar ? 'المحتويات' : 'Contents';
+  String get hadith_textSize => _ar ? 'حجم النص' : 'Text size';
+  String hadith_kitabLine(String book, String number, String count) =>
+      _ar ? '$book، الكتاب $number، $count' : '$book, book $number, $count';
+  String hadith_shownOf(String shown, String total) =>
+      _ar ? '$shown من $total' : '$shown of $total';
+  String get hadith_loadFailed =>
+      _ar ? 'تعذّر تحميل النصوص' : 'The texts could not be loaded';
+  String hadith_loadStopped(String number) => _ar
+      ? 'توقّف التحميل بعد الحديث $number'
+      : 'Loading stopped after hadith $number';
+  String hadith_loadStoppedBefore(String number) => _ar
+      ? 'توقّف التحميل قبل الحديث $number'
+      : 'Loading stopped before hadith $number';
+  String get hadith_loadKept => _ar
+      ? 'كل ما سبق تحميله متاح للقراءة، وموضع القراءة محفوظ.'
+      : 'Everything already loaded can be read, and the reading place is kept.';
+  String hadith_bookEnd(String book) => _ar ? 'نهاية $book' : 'End of $book';
+  String get hadith_textMissing => _ar
+      ? 'نص هذا الحديث غير متوفر في المصدر'
+      : 'The text of this hadith is not in the source';
+  String get hadith_filterEmpty =>
+      _ar ? 'لا أحاديث بهذه التصفية' : 'No hadith with this filter';
+  String get hadith_clearFilter => _ar ? 'مسح التصفية' : 'Clear the filter';
+  String get hadith_filter => _ar ? 'تصفية' : 'Filter';
+  String get hadith_grade => _ar ? 'الدرجة' : 'Grade';
+  String get hadith_kitab => _ar ? 'الكتاب' : 'Book';
+  String get hadith_allKutub => _ar ? 'كل الكتب' : 'All books';
+  String get hadith_kitabField =>
+      _ar ? 'اسم الكتاب أو رقمه' : 'Book name or number';
+  String get hadith_noKitab =>
+      _ar ? 'لا كتاب بهذا الاسم' : 'No book with this name';
+  String get hadith_gradeAll => _ar ? 'الكل' : 'All';
+  String get hadith_gradeSahih => _ar ? 'صحيح' : 'Sound';
+  String get hadith_gradeHasan => _ar ? 'حسن' : 'Good';
+  String get hadith_gradeDaeef => _ar ? 'ضعيف' : 'Weak';
+  String hadith_inKitab(String hadith, String kitab) =>
+      _ar ? '$hadith في $kitab' : '$hadith in $kitab';
+  String hadith_kitabNumbered(String number, String name) =>
+      _ar ? '$number. $name' : '$number. $name';
+  String hadith_positionLine(String book, String index, String count) =>
+      _ar ? '$book، $index من $count' : '$book, $index of $count';
+  String hadith_position(String index, String count, String kitab) => _ar
+      ? 'الحديث $index من $count في $kitab'
+      : 'Hadith $index of $count in $kitab';
+  String get hadith_bookContents => _ar ? 'محتويات الكتاب' : 'Book contents';
+  String get hadith_translation => _ar ? 'الترجمة' : 'Translation';
+  String get hadith_translationTitle =>
+      _ar ? 'الترجمة الإنجليزية' : 'English translation';
+  String get hadith_hideTranslation =>
+      _ar ? 'إخفاء الترجمة' : 'Hide the translation';
+  String get hadith_noTranslation =>
+      _ar ? 'لا ترجمة لهذا الحديث' : 'No translation for this hadith';
+  String get hadith_save => _ar ? 'حفظ' : 'Save';
+  String get hadith_savedWord => _ar ? 'محفوظ' : 'Saved';
+  String get hadith_copy => _ar ? 'نسخ' : 'Copy';
+  String get hadith_share => _ar ? 'مشاركة' : 'Share';
+  String get hadith_saveFailed =>
+      _ar ? 'تعذّر حفظ الحديث' : 'The hadith could not be saved';
+  String get hadith_removeFailed => _ar
+      ? 'تعذّرت إزالة الحديث من المحفوظات'
+      : 'The hadith could not be removed from the saved ones';
+  String get hadith_copied => _ar ? 'نُسخ نص الحديث' : 'Hadith text copied';
+  String get hadith_shareFailed =>
+      _ar ? 'تعذّر فتح نافذة المشاركة' : 'The share window could not be opened';
+  String get hadith_previous => _ar ? 'السابق' : 'Previous';
+  String get hadith_next => _ar ? 'التالي' : 'Next';
+  String hadith_previousLabel(String number) =>
+      _ar ? 'السابق، الحديث $number' : 'Previous, hadith $number';
+  String hadith_nextLabel(String number) =>
+      _ar ? 'التالي، الحديث $number' : 'Next, hadith $number';
+  String hadith_previousKitab(String kitab, String number) => _ar
+      ? 'السابق: $kitab، الحديث $number'
+      : 'Previous: $kitab, hadith $number';
+  String hadith_nextKitab(String kitab, String number) =>
+      _ar ? 'التالي: $kitab، الحديث $number' : 'Next: $kitab, hadith $number';
+  String hadith_oneFailed(String number) =>
+      _ar ? 'تعذّر تحميل الحديث $number' : 'Hadith $number could not be loaded';
+  String get hadith_textUnavailable => _ar
+      ? 'نص هذا الحديث غير متاح الآن'
+      : 'The text of this hadith is not available now';
+  String hadith_downloadTitle(String book) =>
+      _ar ? 'تنزيل $book' : 'Download $book';
+  String hadith_downloadIntro(String count) => _ar
+      ? 'كل نصوص الكتاب وترجمتها الإنجليزية، $count، على هذا الهاتف.'
+      : 'All its texts with the English translation, $count, on this device.';
+  String get hadith_factOffline => _ar
+      ? 'القراءة والبحث دون اتصال'
+      : 'Reading and search without a connection';
+  String get hadith_factOfflineMore =>
+      _ar ? 'في كل ما في هذا الكتاب' : 'In everything this book holds';
+  String get hadith_factSize =>
+      _ar ? 'الحجم غير معروف قبل التنزيل' : 'Size unknown before the download';
+  String get hadith_factSizeMore => _ar
+      ? 'المساحة المستخدمة تظهر بعد اكتماله'
+      : 'The space used shows when it is complete';
+  String get hadith_factOpen =>
+      _ar ? 'التنزيل يجري والتطبيق مفتوح' : 'It runs while the app is open';
+  String get hadith_factOpenMore => _ar
+      ? 'وإن انقطع، فإعادة المحاولة تُكمل ما بقي'
+      : 'If it stops, trying again fetches the rest';
+  String get hadith_factDelete =>
+      _ar ? 'الحذف متاح في أي وقت' : 'It can be deleted at any time';
+  String get hadith_factDeleteMore => _ar
+      ? 'من التنزيلات والمساحة، في الإعدادات'
+      : 'From downloads and storage, in settings';
+  String get hadith_downloadBook => _ar ? 'تنزيل الكتاب' : 'Download the book';
+  String get hadith_downloadNeedsNet => _ar
+      ? 'يلزم اتصال بالإنترنت لبدء التنزيل'
+      : 'An internet connection is needed to start the download';
+  String get hadith_noSpace => _ar ? 'المساحة لا تكفي' : 'Not enough space';
+  String hadith_downloadDone(String book) =>
+      _ar ? 'اكتمل تنزيل $book' : '$book is downloaded';
+  String hadith_removeSaved(String number) => _ar
+      ? 'إزالة الحديث $number من الأحاديث المحفوظة'
+      : 'Remove hadith $number from saved hadith';
+  String hadith_removed(String number) => _ar
+      ? 'أُزيل الحديث $number من الأحاديث المحفوظة'
+      : 'Hadith $number removed from saved hadith';
+  String get hadith_savedEmpty =>
+      _ar ? 'لا أحاديث محفوظة بعد' : 'No saved hadith yet';
+  String get hadith_savedEmptyMore => _ar
+      ? 'زر «حفظ» أسفل نص كل حديث يضيفه إلى هذه القائمة، والمحفوظ يُقرأ دون اتصال.'
+      : 'The "Save" button under each hadith adds it to this list, and saved ones open offline.';
+  String get hadith_booksTitle => _ar ? 'كتب الحديث' : 'Hadith books';
+  String get hadith_needsNet => _ar
+      ? 'نص هذا الحديث يحتاج إلى اتصال'
+      : 'The text of this hadith needs a connection';
+  String get hadith_sizeSmallest => _ar ? 'أصغر' : 'Smallest';
+  String get hadith_sizeSmall => _ar ? 'صغير' : 'Small';
+  String get hadith_sizeMedium => _ar ? 'متوسط' : 'Medium';
+  String get hadith_sizeLarge => _ar ? 'كبير' : 'Large';
+  String get hadith_sizeLargest => _ar ? 'أكبر' : 'Largest';
+  String get hadith_sizeNote => _ar
+      ? 'يسري على نصوص الحديث وترجمتها.'
+      : 'Applies to hadith texts and their translation.';
+  String get adhkar_inWords3 => _ar ? 'ثلاث مرات' : 'Three times';
+  String get adhkar_inWords7 => _ar ? 'سبع مرات' : 'Seven times';
+  String get adhkar_inWords33 =>
+      _ar ? 'ثلاثًا وثلاثين مرة' : 'Thirty-three times';
+  String get adhkar_inWords34 =>
+      _ar ? 'أربعًا وثلاثين مرة' : 'Thirty-four times';
+  String get adhkar_inWords100 => _ar ? 'مئة مرة' : 'A hundred times';
+  String today_dateTitle(String weekday, String hijri) =>
+      _ar ? '$weekday، $hijri هـ' : '$weekday, $hijri AH';
+  String today_datePlace(String date, String place) =>
+      _ar ? '$date، $place' : '$date, $place';
+  String today_openPlace(String text) =>
+      _ar ? '$text، الموقع' : '$text, location';
+  String get today_times => _ar ? 'المواقيت' : 'Prayer times';
+  String get today_timesNeedPlace => _ar
+      ? 'تظهر بعد تحديد الموقع أو اختيار مدينة'
+      : 'Shown after finding the location or choosing a city';
+  String get today_loadingTimes =>
+      _ar ? 'جارٍ تحميل المواقيت' : 'Loading prayer times';
+  String today_now(String prayer) => _ar ? 'الآن $prayer' : 'Now $prayer';
+  String today_alertIs(String alert) =>
+      _ar ? 'التنبيه $alert' : 'alert: $alert';
+  String get today_notUpdatedOffline => _ar
+      ? 'لم تُحدَّث لعدم الاتصال بالإنترنت'
+      : 'Not updated: no internet connection';
+  String get today_notUpdated => _ar ? 'لم تُحدَّث بعد' : 'Not updated yet';
+  String get today_staleMethod => _ar
+      ? 'مواقيت بحساب المواقيت السابقة'
+      : 'Times by the previous calculation';
+  String get today_offlineBody => _ar
+      ? 'لا يوجد اتصال بالإنترنت. القراءة والأذكار متاحتان من دونه.'
+      : 'No internet connection. Reading and adhkar work without it.';
+  String get today_slowBody => _ar
+      ? 'استغرق الخادم وقتًا طويلًا في الرد.'
+      : 'The server took too long to respond.';
+  String get today_blocked => _ar
+      ? 'الإشعارات غير مسموحة، فلن يصل الأذان'
+      : 'Notifications are not allowed, so the adhan will not arrive';
+  String get today_allow => _ar ? 'السماح' : 'Allow';
+  String get today_continue => _ar ? 'متابعة القراءة' : 'Continue reading';
+  String get today_start => _ar ? 'بدء القراءة' : 'Start reading';
+  String today_listenFrom(String ayah) =>
+      _ar ? 'استماع من الآية $ayah' : 'Listen from ayah $ayah';
+  String today_listenSurah(String surah) =>
+      _ar ? 'استماع إلى سورة $surah' : 'Listen to Surah $surah';
+  String today_surahAyah(String surah, String ayah) =>
+      _ar ? 'سورة $surah، الآية $ayah' : 'Surah $surah, ayah $ayah';
+  String today_page(String page) => _ar ? 'صفحة $page' : 'Page $page';
+  String today_leadPlace(String ayah, String page, String juz) => _ar
+      ? 'الآية $ayah، صفحة $page، الجزء $juz'
+      : 'Ayah $ayah, page $page, juz $juz';
+  String today_startPlace(String ayat, String page) =>
+      _ar ? '$ayat، صفحة $page' : '$ayat, page $page';
+  String missed_name(String prayer) =>
+      _ar ? 'لم يصل تنبيه $prayer' : 'The $prayer alert did not arrive';
+  String missed_lateBy(String prayer, String minutes) => _ar
+      ? 'تأخّر تنبيه $prayer $minutes'
+      : 'The $prayer alert was $minutes late';
+  String missed_due(String time) =>
+      _ar ? 'كان موعده $time.' : 'It was due at $time.';
+  String get missed_reason => _ar
+      ? 'قد يكون النظام أوقف التطبيق أو أخّره.'
+      : 'The system may have stopped or delayed the app.';
+  String get missed_reasonXiaomi => _ar
+      ? 'أوقف النظام التطبيق في الخلفية غالبًا. إعدادان في الهاتف يمنعان تكرار ذلك.'
+      : 'The system most likely stopped the app in the background. Two settings on this phone prevent it.';
+  String get missed_where => _ar
+      ? 'تبيّن صفحة حالة التنبيهات ما يلزم تغييره.'
+      : 'The alert status page shows what to change.';
+  String get missed_fixNow => _ar ? 'إصلاح الآن' : 'Fix now';
+  String get missed_later => _ar ? 'لاحقًا' : 'Later';
+  String get upg_silentNow => _ar
+      ? 'يتبع الأذان الآن وضع الهاتف الصامت.'
+      : 'The adhan now follows the phone’s silent mode.';
+  String marker_titleAyah(String place) =>
+      _ar ? 'وضع فاصل عند $place' : 'Place a marker at $place';
+  String marker_titlePage(String page) =>
+      _ar ? 'وضع فاصل في صفحة $page' : 'Place a marker on page $page';
+  String get marker_onThisAyah => _ar ? 'على هذه الآية' : 'On this ayah';
+  String get marker_noPlace =>
+      _ar ? 'بلا موضع في المصحف' : 'No place in the mushaf';
+  String get marker_put => _ar ? 'وضع هنا' : 'Place here';
+  String get marker_loadFailed =>
+      _ar ? 'تعذّر تحميل الفواصل' : 'The markers could not load';
+  String marker_removeNamed(String name) =>
+      _ar ? 'إزالة فاصل $name' : 'Remove the $name marker';
+  String marker_goTo(String place) =>
+      _ar ? 'انتقال إلى $place' : 'Go to $place';
+  String marker_moveNamed(String name, String place) =>
+      _ar ? 'نقل فاصل $name إلى $place' : 'Move the $name marker to $place';
+  String marker_putNamed(String name, String place) =>
+      _ar ? 'وضع فاصل $name عند $place' : 'Place the $name marker at $place';
+  String marker_movedDay(String page, String day) =>
+      _ar ? 'صفحة $page، نُقل $day' : 'Page $page, moved $day';
+  String marker_hereOnPage(String page) =>
+      _ar ? 'صفحة $page، على هذه الآية' : 'Page $page, on this ayah';
+  String get places_dayToday => _ar ? 'اليوم' : 'today';
+  String get places_dayYesterday => _ar ? 'أمس' : 'yesterday';
+  String places_dayOn(String date) => _ar ? 'في $date' : 'on $date';
+  String places_dayAt(String day, String time) =>
+      _ar ? '$day عند $time' : '$day at $time';
+  String get places_howToPlace => _ar
+      ? 'ضغطة مطوّلة على آية، ثم «فاصل»'
+      : 'Long press an ayah, then Marker';
+  String get places_nonePlaced => _ar
+      ? 'ثلاثة فواصل، لم يوضع أي منها بعد.'
+      : 'Three markers, none placed yet.';
+  String get places_noneSaved =>
+      _ar ? 'لا آيات محفوظة بعد.' : 'No saved ayat yet.';
+  String get places_fromPage => _ar
+      ? 'من الصفحة: ضغطة مطوّلة على آية، ثم'
+      : 'From the page: a long press on an ayah, then';
+  String get places_fasilMeans => _ar
+      ? 'علامة باسمها، تُنقل مع القراءة'
+      : 'A named mark that moves with the reading';
+  String get places_saveMeans =>
+      _ar ? 'تُضاف إلى الآيات المحفوظة' : 'Added to the saved ayat';
+  String get places_loadFailed => _ar
+      ? 'تعذّر عرض الفواصل والآيات المحفوظة'
+      : 'The markers and saved ayat could not be shown';
+  String get places_loadFailedBody => _ar
+      ? 'لم يُحذف منها شيء، وهي باقية على الهاتف. وضع فاصل أو حفظ آية متوقّف إلى أن تُعرض من جديد.'
+      : 'Nothing was deleted, and they are still on the device. Placing a marker or saving an ayah waits until they show again.';
+  String places_renameNamed(String name) =>
+      _ar ? 'تسمية فاصل $name' : 'Rename the $name marker';
+  String get places_nameField => _ar ? 'اسم الفاصل' : 'Marker name';
+  String places_emptyName(String name) => _ar
+      ? 'الاسم الفارغ يعيد الاسم الأصلي «$name».'
+      : 'An empty name restores the original name “$name”.';
+  String get places_apply => _ar ? 'تطبيق' : 'Apply';
+  String get places_notSaved => _ar
+      ? 'تعذّر الحفظ، وبقي الموضع السابق كما هو.'
+      : 'Could not save. The old place stays as it was.';
+  String places_optionsOf(String name) =>
+      _ar ? 'خيارات $name' : 'Options for $name';
+  String get places_start => _ar ? 'بدء القراءة' : 'Start reading';
+  String get places_mushafStart =>
+      _ar ? 'أول المصحف' : 'The start of the mushaf';
+  String places_pageJuz(String page, String juz) =>
+      _ar ? 'صفحة $page، الجزء $juz' : 'Page $page, juz $juz';
+  String places_pageOf(String place, String page) =>
+      _ar ? '$place، صفحة $page' : '$place, page $page';
+  String get index_current => _ar ? 'الحالية' : 'Current';
+  String get index_field =>
+      _ar ? 'رقم صفحة أو اسم سورة' : 'Page number or surah name';
+  String get index_surahs => _ar ? 'السور' : 'Surahs';
+  String get index_juz => _ar ? 'الأجزاء' : 'Juz';
+  String index_stay(String page) =>
+      _ar ? 'البقاء في صفحة $page' : 'Stay on page $page';
+  String get index_range =>
+      _ar ? 'أرقام الصفحات من ١ إلى ٦٠٤' : 'Page numbers run from 1 to 604';
+  String get index_noSurah =>
+      _ar ? 'لا سورة بهذا الاسم' : 'No surah with this name';
+  String get index_searchQuran => _ar ? 'بحث في القرآن' : 'Search the Quran';
+  String index_match(String surah, String page, String juz) =>
+      _ar ? '$surah، صفحة $page، الجزء $juz' : '$surah, page $page, juz $juz';
+  String get index_line => _ar ? 'الموضع في المصحف' : 'Place in the mushaf';
+  String index_flag(String name, String page) =>
+      _ar ? 'فاصل $name، صفحة $page' : '$name marker, page $page';
+  String get index_sections => _ar ? 'أقسام المصحف' : 'Sections of the mushaf';
+  String index_surahLine(String surah, String page) =>
+      _ar ? '$surah، صفحة $page' : '$surah, page $page';
+  String index_revealed(String place, String ayat) =>
+      _ar ? '$place، $ayat' : '$place, $ayat';
+  String get display_paperAuto =>
+      _ar ? 'ورق المصحف: تلقائي' : 'Paper: automatic';
+  String display_paperNamed(String name) =>
+      _ar ? 'ورق المصحف: $name' : 'Paper: $name';
+  String get display_paperAutoHint => _ar
+      ? 'كريمي مع الفاتح، ليلي مع الداكن، سيبيا مع الورقي'
+      : 'Cream with the light look, night with the dark look, sepia with the sepia look';
+  String get display_brightness => _ar ? 'السطوع' : 'Brightness';
+  String get display_page => _ar ? 'صفحة' : 'Page';
+  String get display_scroll => _ar ? 'تمرير' : 'Scroll';
+  String get display_onLongPress =>
+      _ar ? 'عند الضغط مطوّلًا على الآية' : 'On a long press on an ayah';
+  String get display_landscape => _ar
+      ? 'الوضع الأفقي يعرض الصفحات بالتمرير دائمًا'
+      : 'Landscape always shows the pages by scrolling';
+  String mushafTab_place(String ayah, String count) => _ar
+      ? 'موضع القراءة، الآية $ayah من $count'
+      : 'Reading place, ayah $ayah of $count';
+  String mushafTab_reciting(String ayah) =>
+      _ar ? 'تُتلى الآن، الآية $ayah' : 'Being recited, ayah $ayah';
+  String get mushafTab_failed =>
+      _ar ? 'تعذّر عرض السور' : 'The surahs could not be shown';
+  String get mushafTab_failedBody => _ar
+      ? 'متابعة القراءة تفتح الصفحة كما هي.'
+      : 'Continue reading still opens the page.';
+  String get mushafTab_downloads =>
+      _ar ? 'تنزيل التلاوات' : 'Recitation downloads';
+  String mushafTab_play(String surah) =>
+      _ar ? 'استماع سورة $surah' : 'Listen to Surah $surah';
+  String mushafTab_openJuz(String juz) =>
+      _ar ? 'عرض أرباع الجزء $juz' : 'Show the quarters of juz $juz';
+  String get mushafTab_quarter => _ar ? 'ربع الحزب' : 'Quarter of the hizb';
+  String get mushafTab_half => _ar ? 'نصف الحزب' : 'Half of the hizb';
+  String get mushafTab_three =>
+      _ar ? 'ثلاثة أرباع الحزب' : 'Three quarters of the hizb';
+  String mushafTab_span(String first, String last, String page) =>
+      _ar ? '$first إلى $last، صفحة $page' : '$first to $last, page $page';
+  String mushafTab_here(String place) =>
+      _ar ? 'موضع القراءة، $place' : 'Reading place, $place';
+  String get common_settings => _ar ? 'الإعدادات' : 'Settings';
+  String adhkar_dhikrAt(String position) =>
+      _ar ? 'الذكر $position' : 'Dhikr $position';
+  String today_weekday(String weekday) => _ar ? '$weekday،' : '$weekday,';
+  String today_hijri(String date) => _ar ? '$date هـ' : '$date AH';
+  String get hadith_intro => _ar ? 'المقدمة' : 'Introduction';
 }

@@ -38,6 +38,7 @@ class _AppShellState extends State<AppShell> {
     );
     return TabReselectScope(
       reselect: _reselect,
+      current: ModalRoute.of(context)?.isCurrent ?? true,
       child: Scaffold(
         body: wide
             ? Row(

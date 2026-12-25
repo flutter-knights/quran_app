@@ -9,7 +9,7 @@ import '../../../../config/theme/color_scheme.dart';
 import '../../../../config/theme/paper_colors.dart';
 import '../../../../config/theme/typography_styles.dart';
 import '../../../../core/constants/mushaf_paper.dart';
-import '../../../../core/di/dependency_injection.dart';
+import 'package:quran_app/core/di/service_locator.dart';
 import '../../../../core/helper functions/locale_helpers.dart';
 import '../../../../core/localization/pending_s.dart';
 import '../../../../core/widgets/design/action_buttons_row.dart';

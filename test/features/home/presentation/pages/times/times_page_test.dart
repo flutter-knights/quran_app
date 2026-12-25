@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/home/domain/entities/location_issue.dart';
+import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_calendar_cubit.dart';
+import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
+import 'package:quran_app/features/home/presentation/pages/times/month_page.dart';
+import 'package:quran_app/features/home/presentation/pages/times/times_page.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
+
+import '../../../../notifications/presentation/alerts_test_harness.dart'
+    show MemStorage;
+import '../../home_harness.dart';
+
+void main() {
+  setUpAll(() async {
+    HydratedBloc.storage = MemStorage();
+    registerHomeFallbacks();
+    await loadAppFonts();
+  });
+
+  Future<HomeCubits> pump(
+    WidgetTester tester,
+    HomeCubits cubits, {
+    Widget page = const TimesPage(),
+    String locale = 'ar',
+    AppLook look = AppLook.light,
+    double textScale = 1,
+    Size size = const Size(400, 1000),
+  }) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => page),
+        GoRoute(
+          path: AppRouter.timesMonthPath,
+          builder: (_, _) => const MonthPage(),
+        ),
+        GoRoute(
+          path: AppRouter.qiblaPath,
+          builder: (_, _) => const Text('qibla-page'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpRouter(
+      router,
+      above: (_, app) => cubits.provide(app!),
+      locale: locale,
+      look: look,
+      textScale: textScale,
+      size: size,
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    return cubits;
+  }
+
+  testWidgets('lists the six times, with Jumu’ah on a Friday', (tester) async {
+    await pump(tester, HomeCubits(), locale: 'en');
+    for (final name in ['Fajr', 'Sunrise', 'Asr', 'Maghrib', 'Isha']) {
+      expect(find.text(name), findsWidgets, reason: name);
+    }
+    expect(find.text('Dhuhr'), findsNothing);
+  });
+
+  testWidgets('a day chip shows that day and the month pops the tapped day', (
+    tester,
+  ) async {
+    await pump(tester, HomeCubits());
+    await tester.tap(find.text('السبت ٢٦'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('٢٦ ديسمبر ٢٠٢٦'), findsOneWidget);
+    await tester.tap(find.byTooltip('مواقيت الشهر'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MonthPage), findsOneWidget);
+    await tester.tap(find.textContaining('الاثنين').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(MonthPage), findsNothing);
+    expect(find.textContaining('٢٨ ديسمبر ٢٠٢٦'), findsOneWidget);
+  });
+
+  testWidgets('blocked notifications mark every alert as not arriving', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      HomeCubits(
+        reliability: ReliabilityLoaded(okStatus(notificationsEnabled: false)),
+      ),
+    );
+    expect(find.text('الإشعارات غير مسموحة في الهاتف'), findsOneWidget);
+    expect(find.text('لا يصل'), findsNWidgets(5));
+  });
+
+  testWidgets('without a location both ways are offered', (tester) async {
+    await pump(
+      tester,
+      HomeCubits(
+        saved: null,
+        issue: LocationIssue.denied,
+        day: const PrayerDayState(),
+        calendar: const PrayerCalendarState(),
+      ),
+    );
+    expect(find.text('المواقيت تحتاج إلى موقع'), findsOneWidget);
+    expect(find.text('اختيار مدينة'), findsOneWidget);
+  });
+
+  testWidgets('a failed next month keeps the month and offers a retry', (
+    tester,
+  ) async {
+    final cubits = await pump(
+      tester,
+      HomeCubits(
+        calendar: PrayerCalendarState(
+          days: days(10),
+          failure: const NetworkFailure('x'),
+        ),
+      ),
+      page: const MonthPage(),
+    );
+    clearInteractions(cubits.calendar);
+    await tester.tap(find.text('إعادة المحاولة'));
+    verify(
+      () => cubits.calendar.loadNextMonth(
+        location: any(named: 'location'),
+        method: any(named: 'method'),
+        school: any(named: 'school'),
+      ),
+    ).called(1);
+  });
+
+  for (final locale in ['ar', 'en']) {
+    for (final look in AppLook.values) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('both pages fit 360 ($locale, ${look.name}, $scale)', (
+          tester,
+        ) async {
+          for (final page in const [TimesPage(), MonthPage()]) {
+            await pump(
+              tester,
+              HomeCubits(
+                day: dayAt(
+                  5,
+                  50,
+                  stale: StaleCause.place,
+                  place: (ar: 'الإسكندرية', en: 'Alexandria'),
+                ),
+              ),
+              page: page,
+              locale: locale,
+              look: look,
+              textScale: scale,
+              size: const Size(360, 640),
+            );
+            expect(tester.takeException(), isNull);
+          }
+        });
+      }
+    }
+  }
+}

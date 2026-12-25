@@ -129,7 +129,7 @@ class ReliabilityRulesTest {
         assertEquals(true, map["usesAlarmClock"])
         assertEquals(1_763_000_000_000L, map["scheduledUntil"])
         assertEquals("2026-12-31", map["snapshotUntil"])
-        assertEquals(listOf(mapOf("prayer" to "isha", "at" to 1_762_900_000_000L)), map["missed"])
+        assertEquals(listOf(mapOf("prayer" to "isha", "at" to 1_762_900_000_000L, "lateMinutes" to 0)), map["missed"])
         assertEquals(emptyList<Any>(), map["late"])
         assertTrue(map["missed"] is List<*>)
     }

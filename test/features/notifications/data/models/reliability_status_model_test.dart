@@ -24,6 +24,7 @@ void main() {
         {
           'prayer': 'fajr',
           'at': DateTime(2026, 11, 15, 4, 58).millisecondsSinceEpoch,
+          'lateMinutes': 40,
         },
       ],
     });
@@ -33,7 +34,11 @@ void main() {
     );
     expect(
       s.late.single,
-      MissedAlert(prayer: PrayerName.fajr, at: DateTime(2026, 11, 15, 4, 58)),
+      MissedAlert(
+        prayer: PrayerName.fajr,
+        at: DateTime(2026, 11, 15, 4, 58),
+        lateMinutes: 40,
+      ),
     );
     expect(s.scheduledUntil, DateTime(2026, 11, 21, 18, 16));
     expect(s.snapshotUntil, DateTime(2026, 12, 31));

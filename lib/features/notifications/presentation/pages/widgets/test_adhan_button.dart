@@ -5,7 +5,7 @@ import 'package:quran_app/config/theme/palette_context.dart';
 import 'package:quran_app/config/theme/color_scheme.dart';
 import 'package:quran_app/config/theme/typography_styles.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/usecases/schedule_test_adhan.dart';

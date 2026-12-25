@@ -1,89 +1,133 @@
-import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'dart:async';
 
-import '../../../../config/theme/color_scheme.dart';
-import '../../../../config/theme/typography_styles.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../config/router/app_router.dart';
+import '../../../../config/theme/theme_context.dart';
+import '../../../../core/localization/counted.dart';
 import '../../../../core/localization/pending_s.dart';
-import '../../../../core/widgets/design/app_screen_app_bar.dart';
+import '../../../../core/widgets/controls/app_row.dart';
+import '../../../../core/widgets/controls/search_field.dart';
+import '../../../../core/widgets/feedback/state_view.dart';
+import '../../../../core/widgets/icons/app_icon.dart';
+import '../../../../core/widgets/layout/app_page.dart';
 import '../../domain/usecases/search_adhkar.dart';
 import '../cubit/adhkar_catalog_cubit.dart';
+import '../utils/adhkar_args.dart';
 import 'widgets/adhkar_catalog_view.dart';
-import 'widgets/adhkar_empty.dart';
-import 'widgets/dhikr_list.dart';
+import 'widgets/dhikr_tile.dart';
 
 class AdhkarSearchPage extends StatelessWidget {
   const AdhkarSearchPage({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.colorScheme.surface,
-    body: SafeArea(
-      child: Column(
-        children: [
-          AppScreenAppBar(title: PendingS.of(context).adhkar_search),
-          Expanded(
-            child: AdhkarCatalogView(
-              builder: (_, catalog) => _SearchBody(catalog: catalog),
-            ),
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => AdhkarCatalogView(
+    page: (child) =>
+        AppPage(title: PendingS.of(context).adhkar_search, child: child),
+    builder: (_, catalog) => _Search(catalog: catalog),
   );
 }
 
-class _SearchBody extends StatefulWidget {
-  const _SearchBody({required this.catalog});
+class _Search extends StatefulWidget {
+  const _Search({required this.catalog});
 
   final AdhkarCatalogLoaded catalog;
 
   @override
-  State<_SearchBody> createState() => _SearchBodyState();
+  State<_Search> createState() => _SearchState();
 }
 
-class _SearchBodyState extends State<_SearchBody> {
+class _SearchState extends State<_Search> {
+  static const _pause = Duration(milliseconds: 600);
+
   late final _search = SearchAdhkar(widget.catalog.categories);
-  String _query = '';
+  final _query = TextEditingController();
+  List<DhikrHit> _hits = const [];
+  String _spoken = '';
+  Timer? _typing;
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _changed(String query) {
+    _typing?.cancel();
+    setState(() {
+      _hits = _search(query);
+      _spoken = '';
+    });
+    if (query.trim().isEmpty) return;
+    _typing = Timer(
+      _pause,
+      () => setState(
+        () => _spoken = _hits.isEmpty
+            ? PendingS.of(context).adhkar_searchEmpty
+            : Counted.result.of(context, _hits.length),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    final scheme = context.colorScheme;
-    final hits = _search(_query);
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: TextField(
-            autofocus: true,
-            onChanged: (query) => setState(() => _query = query),
-            textInputAction: TextInputAction.search,
-            style: TS.regular16.copyWith(color: scheme.onSurface),
-            decoration: InputDecoration(
-              hintText: s.adhkar_searchHint,
-              hintStyle: TS.regular14.copyWith(color: scheme.onSurfaceVariant),
-              prefixIcon: Padding(
-                padding: const EdgeInsets.all(14),
-                child: HugeIcon(
-                  icon: HugeIcons.strokeRoundedSearch01,
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
+    final ids = [for (final hit in _hits) hit.dhikr.id];
+    return AppPage(
+      title: s.adhkar_search,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              4,
+              AppSpace.gutter,
+              12,
+            ),
+            child: SearchField(
+              controller: _query,
+              hint: s.adhkar_searchHint,
+              autofocus: true,
+              onChanged: _changed,
             ),
           ),
-        ),
-        Expanded(
-          child: _query.trim().isEmpty
-              ? const SizedBox.shrink()
-              : hits.isEmpty
-              ? AdhkarEmpty(
-                  icon: HugeIcons.strokeRoundedSearch01,
-                  title: s.adhkar_searchEmpty,
-                )
-              : DhikrList(hits: hits),
-        ),
-      ],
+          Semantics(
+            container: true,
+            liveRegion: true,
+            label: _spoken,
+            child: const SizedBox(width: double.infinity, height: 1),
+          ),
+          Expanded(
+            child: _hits.isEmpty
+                ? _query.text.trim().isEmpty
+                      ? const SizedBox.shrink()
+                      : StateView(
+                          icon: AppIcons.search,
+                          title: s.adhkar_searchEmpty,
+                        )
+                : ListView.separated(
+                    primary: true,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.paddingOf(context).bottom + 12,
+                    ),
+                    itemCount: _hits.length,
+                    separatorBuilder: (_, _) => const RowDivider(),
+                    itemBuilder: (context, index) => DhikrTile(
+                      hit: _hits[index],
+                      showCategory: true,
+                      onTap: () => context.push(
+                        AppRouter.adhkarReadingPath,
+                        extra: AdhkarReadingArgs(ids: ids, index: index),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -31,9 +31,9 @@ void main() {
     expect(locationReloadNeeded(bare, cairo), isTrue);
   });
 
-  test('a name-only fill-in does not reload', () {
+  test('a name filled in later reloads, so the times carry it', () {
     final bare = Location(latitude: 30, longitude: 31, enCountry: 'Egypt');
-    expect(locationReloadNeeded(bare, cairo), isFalse);
+    expect(locationReloadNeeded(bare, cairo), isTrue);
   });
 
   test('a null current does not reload', () {

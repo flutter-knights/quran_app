@@ -767,5 +767,799 @@
   "theme_light": "Light",
   "theme_dark": "Dark",
   "theme_sepia": "Sepia",
-  "mushaf_paper_automatic": "Automatic"
+  "mushaf_paper_automatic": "Automatic",
+  "prayer_nextAt": "{prayer} {time}, {after}",
+  "@prayer_nextAt": {
+    "placeholders": { "prayer": { "type": "String" }, "time": { "type": "String" }, "after": { "type": "String" } }
+  },
+  "prayer_nextIn": "{prayer} {after}",
+  "@prayer_nextIn": {
+    "placeholders": { "prayer": { "type": "String" }, "after": { "type": "String" } }
+  },
+  "prayer_nextInPlace": "{prayer} in {place} {after}",
+  "@prayer_nextInPlace": {
+    "placeholders": { "prayer": { "type": "String" }, "place": { "type": "String" }, "after": { "type": "String" } }
+  },
+  "prayer_fajrEnds": "Fajr ends {time}, {after}",
+  "@prayer_fajrEnds": {
+    "placeholders": { "time": { "type": "String" }, "after": { "type": "String" } }
+  },
+  "prayer_begins": "{prayer} begins {time}, {after}",
+  "@prayer_begins": {
+    "placeholders": { "prayer": { "type": "String" }, "time": { "type": "String" }, "after": { "type": "String" } }
+  },
+  "prayer_then": "Next prayer {prayer} {time}",
+  "@prayer_then": {
+    "placeholders": { "prayer": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "prayer_fajrTomorrow": "Fajr tomorrow",
+  "prayer_after": "in {span}",
+  "@prayer_after": {
+    "placeholders": { "span": { "type": "String" } }
+  },
+  "times_title": "Prayer times",
+  "times_monthButton": "Month of prayer times",
+  "times_dayGroup": "Day shown",
+  "times_fajrEnd": "End of Fajr",
+  "times_now": "{prayer} now",
+  "@times_now": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "times_fajrAbout": "Fajr tomorrow, about {time}",
+  "@times_fajrAbout": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "times_loadFailed": "Prayer times could not load",
+  "times_loadFailedOffline": "Prayer times could not load without internet",
+  "times_staleTitle": "Times for {place}, before the location changed",
+  "@times_staleTitle": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "times_stalePlace": "{place}, before the location changed",
+  "@times_stalePlace": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "times_staleUnknown": "Times for the last saved location",
+  "times_staleBody": "The new location’s times could not load without internet. Alerts follow these times until they update.",
+  "times_staleBodyFailed": "The new location’s times could not load. Alerts follow these times until they update.",
+  "times_staleLoading": "Loading the new location’s times. Alerts follow these times until they update.",
+  "times_staleMethod": "Times by the previous method until they update",
+  "times_blockedTitle": "Notifications are not allowed on this phone",
+  "times_blockedBody": "No adhan or reminder arrives. The times are correct and the alert choices are kept.",
+  "times_allow": "Allow notifications",
+  "times_statusUnknown": "The alert status could not be checked",
+  "times_exactDenied": "The adhan may be late: exact alarms are not allowed",
+  "times_fix": "Alert status",
+  "times_needLocation": "Prayer times need a location",
+  "times_needLocationBody": "The location is used for the prayer times, the qibla and the city name, and is sent rounded to about a kilometre. The mushaf, adhkar and saved hadith work without it.",
+  "times_qibla": "Qibla",
+  "alert_adhan": "Adhan",
+  "alert_tone": "Tone",
+  "alert_vibrate": "Vibrate",
+  "alert_silent": "Silent",
+  "alert_off": "No alert",
+  "alert_undelivered": "Not delivered",
+  "alert_title": "{prayer} alert",
+  "@alert_title": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "alert_fridayReach": "This choice also covers Dhuhr on every day",
+  "alert_momentReminder": "Reminder {time}",
+  "@alert_momentReminder": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "alert_atTime": "Prayer-time alert",
+  "alert_atTimeOn": "When {prayer} begins",
+  "@alert_atTimeOn": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "alert_atTimeOff": "No adhan or reminder for {prayer}",
+  "@alert_atTimeOff": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "alert_soundGroup": "Sound",
+  "alert_fajrAdhan": "Fajr adhan",
+  "alert_adhanClip": "Adhan clip",
+  "alert_toneBody": "The phone’s notification tone",
+  "alert_silentBody": "The notification appears without sound",
+  "alert_previewing": "Previewing",
+  "alert_preview": "Preview: {sound}",
+  "@alert_preview": {
+    "placeholders": { "sound": { "type": "String" } }
+  },
+  "alert_previewStop": "Stop the preview",
+  "alert_previewFailed": "The preview could not play",
+  "alert_inSilent": "Ring even in silent mode",
+  "alert_inSilentBody": "Uses the alarm volume, so it may ring through Do Not Disturb, in a meeting or at the mosque.",
+  "alert_adhanOnly": "Available with the adhan only",
+  "alert_reminder": "Reminder before prayer",
+  "alert_reminderAt": "{minutes} before; the reminder arrives at {time}",
+  "@alert_reminderAt": {
+    "placeholders": { "prayer": { "type": "String" }, "minutes": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "alert_reminderBefore": "{minutes} before {prayer}",
+  "@alert_reminderBefore": {
+    "placeholders": { "prayer": { "type": "String" }, "minutes": { "type": "String" } }
+  },
+  "alert_chip": "{minutes} before prayer",
+  "@alert_chip": {
+    "placeholders": { "minutes": { "type": "String" } }
+  },
+  "alert_other": "Other",
+  "alert_otherRange": "From 1 to 60 minutes",
+  "alert_less": "One minute less",
+  "alert_more": "One minute more",
+  "alert_reminderSound": "Reminder sound",
+  "alert_applyAll": "Apply to all prayers",
+  "alert_appliedAll": "Applied to all prayers",
+  "alert_restOff": "The other options are off with the alert",
+  "alert_restOffBody": "The choices are kept and return when it is turned on.",
+  "month_notLoaded": "{month} could not load without internet",
+  "@month_notLoaded": {
+    "placeholders": { "month": { "type": "String" } }
+  },
+  "month_notLoadedOther": "{month} could not load",
+  "@month_notLoadedOther": {
+    "placeholders": { "month": { "type": "String" } }
+  },
+  "month_and": "{a} and {b}",
+  "@month_and": {
+    "placeholders": { "a": { "type": "String" }, "b": { "type": "String" } }
+  },
+  "place_title": "Location",
+  "place_uses": "Prayer times and qibla are calculated for this location",
+  "place_current": "Current location",
+  "place_byHand": "Chosen city",
+  "place_none": "No saved location",
+  "place_update": "Update location",
+  "place_find": "Use current location",
+  "place_enable": "Turn on location",
+  "place_openSettings": "Open settings",
+  "place_openPhoneSettings": "Open phone settings",
+  "place_choose": "Choose a city",
+  "place_finding": "Finding the location",
+  "place_notFound": "The location could not be found",
+  "place_notFoundKept": "Location not found. The saved one is unchanged.",
+  "place_denied": "Location access is off",
+  "place_blocked": "Location access is not allowed",
+  "place_serviceOff": "Location service is off",
+  "place_method": "Calculation method",
+  "place_methodAuto": "{method}, automatic",
+  "@place_methodAuto": {
+    "placeholders": { "method": { "type": "String" } }
+  },
+  "place_privacy": "An approximate location is sent to the prayer-times and city-name services.",
+  "city_search": "Search for a city",
+  "city_privacy": "Only the city coordinates are sent, not the device location.",
+  "city_country": "Country",
+  "city_none": "No city with this name. The nearest large city is enough.",
+  "city_offline": "The times appear when there is a connection.",
+  "city_current": "Current city",
+  "city_failed": "The city could not be saved",
+  "reader_tafsir": "Tafsir",
+  "reader_save": "Save",
+  "reader_index": "Index",
+  "reader_player": "Player",
+  "reader_hint": "A long press on an ayah shows its meaning",
+  "reader_tafsirSource": "Source: al-Tafsir al-Muyassar, King Fahd Complex",
+  "reader_stay": "Stay here",
+  "reader_listenPage": "Listen to the whole page",
+  "reader_tafsirMissing": "The tafsir of this page is not stored on the device",
+  "reader_tafsirOffline": "No internet connection. The tafsir loads once, then stays on the device. Reading and markers work offline.",
+  "reader_tafsirFailed": "The tafsir could not load",
+  "reader_tafsirServer": "The server is not answering right now.",
+  "reader_pageFailed": "Page {page} could not open",
+  "@reader_pageFailed": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "reader_pageFailedBody": "The page file could not be read on this device. The other pages are open.",
+  "reader_pageFailedMarker": "The page file could not be read on this device. The {name} marker is in place and the other pages are open.",
+  "@reader_pageFailedMarker": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "reader_options": "Listening options",
+  "reader_place": "Surah {surah}, juz {juz}",
+  "@reader_place": {
+    "placeholders": { "surah": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "reader_pageHizb": "Page {page}, hizb {hizb}",
+  "@reader_pageHizb": {
+    "placeholders": { "page": { "type": "String" }, "hizb": { "type": "String" } }
+  },
+  "reader_placeWide": "Surah {surah}, page {page}, juz {juz}, hizb {hizb}",
+  "@reader_placeWide": {
+    "placeholders": { "surah": { "type": "String" }, "page": { "type": "String" }, "juz": { "type": "String" }, "hizb": { "type": "String" } }
+  },
+  "reader_hizb": "Hizb {hizb}",
+  "@reader_hizb": {
+    "placeholders": { "hizb": { "type": "String" } }
+  },
+  "reader_ayah": "Ayah {ayah}",
+  "@reader_ayah": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "reader_ayahOf": "Ayah {ayah} of {count}",
+  "@reader_ayahOf": {
+    "placeholders": { "ayah": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "reader_basmala": "Basmala, Surah {surah}",
+  "@reader_basmala": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "reader_audioLoading": "Preparing the recitation",
+  "reader_audioFailed": "Ayah {ayah} could not play",
+  "@reader_audioFailed": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "reader_audioOffline": "This ayah is not stored on the device, and there is no internet connection",
+  "reader_pause": "Pause",
+  "reader_resume": "Resume listening",
+  "reader_placed": "The {name} marker was placed at ayah {ayah} of {surah}",
+  "@reader_placed": {
+    "placeholders": { "name": { "type": "String" }, "ayah": { "type": "String" }, "surah": { "type": "String" } }
+  },
+  "reader_moved": "The {name} marker was moved to ayah {ayah} of {surah}",
+  "@reader_moved": {
+    "placeholders": { "name": { "type": "String" }, "ayah": { "type": "String" }, "surah": { "type": "String" } }
+  },
+  "reader_unplaced": "The {name} marker was removed from ayah {ayah} of {surah}",
+  "@reader_unplaced": {
+    "placeholders": { "name": { "type": "String" }, "ayah": { "type": "String" }, "surah": { "type": "String" } }
+  },
+  "reader_saved": "Ayah {ayah} of {surah} was saved",
+  "@reader_saved": {
+    "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }
+  },
+  "reader_unsaved": "Ayah {ayah} of {surah} was removed from the saved ayat",
+  "@reader_unsaved": {
+    "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }
+  },
+  "reader_writeFailed": "Could not save, and the old place is kept",
+  "reader_downloadHint": "Downloading the surah lets it play offline",
+  "reader_download": "Download",
+  "reader_share": "Share",
+  "reader_copy": "Copy",
+  "reader_copiedShort": "Copied",
+  "reader_copied": "Ayah {ayah} of {surah} was copied",
+  "@reader_copied": {
+    "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }
+  },
+  "reader_marker": "{name} marker",
+  "@reader_marker": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "reader_nowRecited": "Being recited now",
+  "reader_pageMarker": "Marker on this page",
+  "reader_pageMarkerOn": "Marker on this page, it has {names}",
+  "@reader_pageMarkerOn": {
+    "placeholders": { "names": { "type": "String" } }
+  },
+  "reader_clearAyah": "Clear the selected ayah",
+  "reader_closeTafsir": "Close the tafsir",
+  "reader_previousAyah": "Previous ayah",
+  "reader_nextAyah": "Next ayah",
+  "reader_openIndex": "Open the index",
+  "reader_moreLabel": "More, share and copy",
+  "alert_reminderTime": "Reminder time",
+  "alert_blockedNote": "Notifications are not allowed on this phone",
+  "adhkar_startSet": "Start the adhkar",
+  "adhkar_continueSet": "Continue the adhkar",
+  "adhkar_nowWith": "Now, {what}",
+  "@adhkar_nowWith": {
+    "placeholders": { "what": { "type": "String" } }
+  },
+  "adhkar_from": "From {prayer}",
+  "@adhkar_from": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "adhkar_dhikrPlace": "Dhikr {position} of {total}",
+  "@adhkar_dhikrPlace": {
+    "placeholders": { "position": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "adhkar_duaPlace": "Du'a {position} of {total}",
+  "@adhkar_duaPlace": {
+    "placeholders": { "position": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "adhkar_dua": "Du'a {position}",
+  "@adhkar_dua": {
+    "placeholders": { "position": { "type": "String" } }
+  },
+  "adhkar_of": "of {total}",
+  "@adhkar_of": {
+    "placeholders": { "total": { "type": "String" } }
+  },
+  "adhkar_noLocation": "The location is not set, so times are not shown. All adhkar are available.",
+  "adhkar_setLocation": "Set location",
+  "adhkar_noTimes": "Prayer times could not load. All adhkar are available.",
+  "adhkar_unreadable": "The adhkar could not be opened.",
+  "adhkar_savedTitle": "Saved adhkar",
+  "adhkar_savedEmpty": "No saved adhkar",
+  "adhkar_savedHint": "The Save button beside each dhikr and du'a adds it to this list, newest first.",
+  "adhkar_removed": "Removed from saved adhkar",
+  "adhkar_removeSaved": "Remove {title} from saved adhkar",
+  "@adhkar_removeSaved": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "adhkar_next": "Next: {title}, {times}",
+  "@adhkar_next": {
+    "placeholders": { "title": { "type": "String" }, "times": { "type": "String" } }
+  },
+  "adhkar_undoCount": "Undo the last count",
+  "adhkar_saveDhikr": "Save the dhikr",
+  "adhkar_completeAfter": "{total}, complete",
+  "@adhkar_completeAfter": {
+    "placeholders": { "total": { "type": "String" } }
+  },
+  "adhkar_virtueFrom": "Virtue, {source}",
+  "@adhkar_virtueFrom": {
+    "placeholders": { "source": { "type": "String" } }
+  },
+  "adhkar_oneLeft": "One dhikr is not fully counted",
+  "adhkar_twoLeft": "Two dhikr are not fully counted",
+  "adhkar_someLeft": "{dhikr} are not fully counted",
+  "@adhkar_someLeft": {
+    "placeholders": { "dhikr": { "type": "String" } }
+  },
+  "adhkar_nextTime": "Its next time is after the {prayer} prayer, {time}.",
+  "@adhkar_nextTime": {
+    "placeholders": { "prayer": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "adhkar_startNamed": "Start {set}",
+  "@adhkar_startNamed": {
+    "placeholders": { "set": { "type": "String" } }
+  },
+  "adhkar_countIn": "Count in {set}",
+  "@adhkar_countIn": {
+    "placeholders": { "set": { "type": "String" } }
+  },
+  "adhkar_vibration": "Vibration",
+  "adhkar_vibrationBody": "Light on each count, stronger when complete",
+  "adhkar_clearsCounts": "Clears the counts in this set",
+  "adhkar_sizeStep": "Size {step} of {total}",
+  "@adhkar_sizeStep": {
+    "placeholders": { "step": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "adhkar_copyDhikr": "Copy the dhikr",
+  "adhkar_needsInternet": "Reading the full hadith needs an internet connection, except in downloaded books.",
+  "adhkar_hadithOffline": "The hadith could not be opened: no internet connection.",
+  "adhkar_previous": "Previous",
+  "adhkar_following": "Next",
+  "hadith_join": "{first}, {second}",
+  "@hadith_join": {
+    "placeholders": { "first": { "type": "String" }, "second": { "type": "String" } }
+  },
+  "hadith_countInBook": "{hadith} in {books}",
+  "@hadith_countInBook": {
+    "placeholders": { "hadith": { "type": "String" }, "books": { "type": "String" } }
+  },
+  "hadith_downloaded": "downloaded",
+  "hadith_percent": "{value}%",
+  "@hadith_percent": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "hadith_downloading": "Downloading, {percent}",
+  "@hadith_downloading": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "hadith_downloadStarting": "The download is starting",
+  "hadith_downloadFailed": "Download did not finish",
+  "hadith_kitabNamed": "{name}",
+  "@hadith_kitabNamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "hadith_one": "Hadith {number}",
+  "@hadith_one": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_oneInline": "hadith {number}",
+  "@hadith_oneInline": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_several": "Hadith {numbers}",
+  "@hadith_several": {
+    "placeholders": { "numbers": { "type": "String" } }
+  },
+  "hadith_continue": "Continue reading",
+  "hadith_lastPlace": "Last place: hadith {number}",
+  "@hadith_lastPlace": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_continueFrom": "Continue reading from hadith {number}",
+  "@hadith_continueFrom": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_startFrom": "Read from hadith {number}",
+  "@hadith_startFrom": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_jumpField": "Book name or hadith number",
+  "hadith_jumpNoMatch": "No book with this name and no hadith with this number",
+  "hadith_onDevice": "Downloaded on this device",
+  "hadith_cancelDownload": "Cancel the download",
+  "hadith_textsUnavailable": "The texts are not available now",
+  "hadith_offlineNotDownloaded": "No internet connection, and this book is not downloaded on this device.",
+  "hadith_availableNow": "Available now",
+  "hadith_openedBefore": "The texts already opened",
+  "hadith_wholeBook": "Fully downloaded, {count}",
+  "@hadith_wholeBook": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "hadith_contentsOf": "Contents of {book}",
+  "@hadith_contentsOf": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "hadith_contentsHint": "Book names and their hadith counts",
+  "hadith_saved": "Saved hadith",
+  "hadith_contents": "Contents",
+  "hadith_textSize": "Text size",
+  "hadith_kitabLine": "{book}, book {number}, {count}",
+  "@hadith_kitabLine": {
+    "placeholders": { "book": { "type": "String" }, "number": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "hadith_shownOf": "{shown} of {total}",
+  "@hadith_shownOf": {
+    "placeholders": { "shown": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "hadith_loadFailed": "The texts could not be loaded",
+  "hadith_loadStopped": "Loading stopped after hadith {number}",
+  "@hadith_loadStopped": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_loadStoppedBefore": "Loading stopped before hadith {number}",
+  "@hadith_loadStoppedBefore": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_loadKept": "Everything already loaded can be read, and the reading place is kept.",
+  "hadith_bookEnd": "End of {book}",
+  "@hadith_bookEnd": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "hadith_textMissing": "The text of this hadith is not in the source",
+  "hadith_filterEmpty": "No hadith with this filter",
+  "hadith_clearFilter": "Clear the filter",
+  "hadith_filter": "Filter",
+  "hadith_grade": "Grade",
+  "hadith_kitab": "Book",
+  "hadith_allKutub": "All books",
+  "hadith_kitabField": "Book name or number",
+  "hadith_noKitab": "No book with this name",
+  "hadith_gradeAll": "All",
+  "hadith_gradeSahih": "Sound",
+  "hadith_gradeHasan": "Good",
+  "hadith_gradeDaeef": "Weak",
+  "hadith_inKitab": "{hadith} in {kitab}",
+  "@hadith_inKitab": {
+    "placeholders": { "hadith": { "type": "String" }, "kitab": { "type": "String" } }
+  },
+  "hadith_kitabNumbered": "{number}. {name}",
+  "@hadith_kitabNumbered": {
+    "placeholders": { "number": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "hadith_positionLine": "{book}, {index} of {count}",
+  "@hadith_positionLine": {
+    "placeholders": { "book": { "type": "String" }, "index": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "hadith_position": "Hadith {index} of {count} in {kitab}",
+  "@hadith_position": {
+    "placeholders": { "index": { "type": "String" }, "count": { "type": "String" }, "kitab": { "type": "String" } }
+  },
+  "hadith_bookContents": "Book contents",
+  "hadith_translation": "Translation",
+  "hadith_translationTitle": "English translation",
+  "hadith_hideTranslation": "Hide the translation",
+  "hadith_noTranslation": "No translation for this hadith",
+  "hadith_save": "Save",
+  "hadith_savedWord": "Saved",
+  "hadith_copy": "Copy",
+  "hadith_share": "Share",
+  "hadith_saveFailed": "The hadith could not be saved",
+  "hadith_removeFailed": "The hadith could not be removed from the saved ones",
+  "hadith_copied": "Hadith text copied",
+  "hadith_shareFailed": "The share window could not be opened",
+  "hadith_previous": "Previous",
+  "hadith_next": "Next",
+  "hadith_previousLabel": "Previous, hadith {number}",
+  "@hadith_previousLabel": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_nextLabel": "Next, hadith {number}",
+  "@hadith_nextLabel": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_previousKitab": "Previous: {kitab}, hadith {number}",
+  "@hadith_previousKitab": {
+    "placeholders": { "kitab": { "type": "String" }, "number": { "type": "String" } }
+  },
+  "hadith_nextKitab": "Next: {kitab}, hadith {number}",
+  "@hadith_nextKitab": {
+    "placeholders": { "kitab": { "type": "String" }, "number": { "type": "String" } }
+  },
+  "hadith_oneFailed": "Hadith {number} could not be loaded",
+  "@hadith_oneFailed": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_textUnavailable": "The text of this hadith is not available now",
+  "hadith_downloadTitle": "Download {book}",
+  "@hadith_downloadTitle": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "hadith_downloadIntro": "All its texts with the English translation, {count}, on this device.",
+  "@hadith_downloadIntro": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "hadith_factOffline": "Reading and search without a connection",
+  "hadith_factOfflineMore": "In everything this book holds",
+  "hadith_factSize": "Size unknown before the download",
+  "hadith_factSizeMore": "The space used shows when it is complete",
+  "hadith_factOpen": "It runs while the app is open",
+  "hadith_factOpenMore": "If it stops, trying again fetches the rest",
+  "hadith_factDelete": "It can be deleted at any time",
+  "hadith_factDeleteMore": "From downloads and storage, in settings",
+  "hadith_downloadBook": "Download the book",
+  "hadith_downloadNeedsNet": "An internet connection is needed to start the download",
+  "hadith_noSpace": "Not enough space",
+  "hadith_downloadDone": "{book} is downloaded",
+  "@hadith_downloadDone": {
+    "placeholders": { "book": { "type": "String" } }
+  },
+  "hadith_removeSaved": "Remove hadith {number} from saved hadith",
+  "@hadith_removeSaved": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_removed": "Hadith {number} removed from saved hadith",
+  "@hadith_removed": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "hadith_savedEmpty": "No saved hadith yet",
+  "hadith_savedEmptyMore": "The \"Save\" button under each hadith adds it to this list, and saved ones open offline.",
+  "hadith_booksTitle": "Hadith books",
+  "hadith_needsNet": "The text of this hadith needs a connection",
+  "hadith_sizeSmallest": "Smallest",
+  "hadith_sizeSmall": "Small",
+  "hadith_sizeMedium": "Medium",
+  "hadith_sizeLarge": "Large",
+  "hadith_sizeLargest": "Largest",
+  "hadith_sizeNote": "Applies to hadith texts and their translation.",
+  "adhkar_inWords3": "Three times",
+  "adhkar_inWords7": "Seven times",
+  "adhkar_inWords33": "Thirty-three times",
+  "adhkar_inWords34": "Thirty-four times",
+  "adhkar_inWords100": "A hundred times",
+  "today_dateTitle": "{weekday}, {hijri} AH",
+  "@today_dateTitle": {
+    "placeholders": { "weekday": { "type": "String" }, "hijri": { "type": "String" } }
+  },
+  "today_datePlace": "{date}, {place}",
+  "@today_datePlace": {
+    "placeholders": { "date": { "type": "String" }, "place": { "type": "String" } }
+  },
+  "today_openPlace": "{text}, location",
+  "@today_openPlace": {
+    "placeholders": { "text": { "type": "String" } }
+  },
+  "today_times": "Prayer times",
+  "today_timesNeedPlace": "Shown after finding the location or choosing a city",
+  "today_loadingTimes": "Loading prayer times",
+  "today_now": "Now {prayer}",
+  "@today_now": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "today_alertIs": "alert: {alert}",
+  "@today_alertIs": {
+    "placeholders": { "alert": { "type": "String" } }
+  },
+  "today_notUpdatedOffline": "Not updated: no internet connection",
+  "today_notUpdated": "Not updated yet",
+  "today_staleMethod": "Times by the previous calculation",
+  "today_offlineBody": "No internet connection. Reading and adhkar work without it.",
+  "today_slowBody": "The server took too long to respond.",
+  "today_blocked": "Notifications are not allowed, so the adhan will not arrive",
+  "today_allow": "Allow",
+  "today_continue": "Continue reading",
+  "today_start": "Start reading",
+  "today_listenFrom": "Listen from ayah {ayah}",
+  "@today_listenFrom": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "today_listenSurah": "Listen to Surah {surah}",
+  "@today_listenSurah": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "today_surahAyah": "Surah {surah}, ayah {ayah}",
+  "@today_surahAyah": {
+    "placeholders": { "surah": { "type": "String" }, "ayah": { "type": "String" } }
+  },
+  "today_page": "Page {page}",
+  "@today_page": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "today_leadPlace": "Ayah {ayah}, page {page}, juz {juz}",
+  "@today_leadPlace": {
+    "placeholders": { "ayah": { "type": "String" }, "page": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "today_startPlace": "{ayat}, page {page}",
+  "@today_startPlace": {
+    "placeholders": { "ayat": { "type": "String" }, "page": { "type": "String" } }
+  },
+  "missed_name": "The {prayer} alert did not arrive",
+  "@missed_name": {
+    "placeholders": { "prayer": { "type": "String" } }
+  },
+  "missed_lateBy": "The {prayer} alert was {minutes} late",
+  "@missed_lateBy": {
+    "placeholders": { "prayer": { "type": "String" }, "minutes": { "type": "String" } }
+  },
+  "missed_due": "It was due at {time}.",
+  "@missed_due": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "missed_reason": "The system may have stopped or delayed the app.",
+  "missed_reasonXiaomi": "The system most likely stopped the app in the background. Two settings on this phone prevent it.",
+  "missed_where": "The alert status page shows what to change.",
+  "missed_fixNow": "Fix now",
+  "missed_later": "Later",
+  "upg_silentNow": "The adhan now follows the phone’s silent mode.",
+  "marker_titleAyah": "Place a marker at {place}",
+  "@marker_titleAyah": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "marker_titlePage": "Place a marker on page {page}",
+  "@marker_titlePage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "marker_onThisAyah": "On this ayah",
+  "marker_noPlace": "No place in the mushaf",
+  "marker_put": "Place here",
+  "marker_loadFailed": "The markers could not load",
+  "marker_removeNamed": "Remove the {name} marker",
+  "@marker_removeNamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "marker_goTo": "Go to {place}",
+  "@marker_goTo": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "marker_moveNamed": "Move the {name} marker to {place}",
+  "@marker_moveNamed": {
+    "placeholders": { "name": { "type": "String" }, "place": { "type": "String" } }
+  },
+  "marker_putNamed": "Place the {name} marker at {place}",
+  "@marker_putNamed": {
+    "placeholders": { "name": { "type": "String" }, "place": { "type": "String" } }
+  },
+  "marker_movedDay": "Page {page}, moved {day}",
+  "@marker_movedDay": {
+    "placeholders": { "page": { "type": "String" }, "day": { "type": "String" } }
+  },
+  "marker_hereOnPage": "Page {page}, on this ayah",
+  "@marker_hereOnPage": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "places_dayToday": "today",
+  "places_dayYesterday": "yesterday",
+  "places_dayOn": "on {date}",
+  "@places_dayOn": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "places_dayAt": "{day} at {time}",
+  "@places_dayAt": {
+    "placeholders": { "day": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "places_howToPlace": "Long press an ayah, then Marker",
+  "places_nonePlaced": "Three markers, none placed yet.",
+  "places_noneSaved": "No saved ayat yet.",
+  "places_fromPage": "From the page: a long press on an ayah, then",
+  "places_fasilMeans": "A named mark that moves with the reading",
+  "places_saveMeans": "Added to the saved ayat",
+  "places_loadFailed": "The markers and saved ayat could not be shown",
+  "places_loadFailedBody": "Nothing was deleted, and they are still on the device. Placing a marker or saving an ayah waits until they show again.",
+  "places_renameNamed": "Rename the {name} marker",
+  "@places_renameNamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "places_nameField": "Marker name",
+  "places_emptyName": "An empty name restores the original name “{name}”.",
+  "@places_emptyName": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "places_apply": "Apply",
+  "places_notSaved": "Could not save. The old place stays as it was.",
+  "places_optionsOf": "Options for {name}",
+  "@places_optionsOf": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "places_start": "Start reading",
+  "places_mushafStart": "The start of the mushaf",
+  "places_pageJuz": "Page {page}, juz {juz}",
+  "@places_pageJuz": {
+    "placeholders": { "page": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "places_pageOf": "{place}, page {page}",
+  "@places_pageOf": {
+    "placeholders": { "place": { "type": "String" }, "page": { "type": "String" } }
+  },
+  "index_current": "Current",
+  "index_field": "Page number or surah name",
+  "index_surahs": "Surahs",
+  "index_juz": "Juz",
+  "index_stay": "Stay on page {page}",
+  "@index_stay": {
+    "placeholders": { "page": { "type": "String" } }
+  },
+  "index_range": "Page numbers run from 1 to 604",
+  "index_noSurah": "No surah with this name",
+  "index_searchQuran": "Search the Quran",
+  "index_match": "{surah}, page {page}, juz {juz}",
+  "@index_match": {
+    "placeholders": { "surah": { "type": "String" }, "page": { "type": "String" }, "juz": { "type": "String" } }
+  },
+  "index_line": "Place in the mushaf",
+  "index_flag": "{name} marker, page {page}",
+  "@index_flag": {
+    "placeholders": { "name": { "type": "String" }, "page": { "type": "String" } }
+  },
+  "index_sections": "Sections of the mushaf",
+  "index_surahLine": "{surah}, page {page}",
+  "@index_surahLine": {
+    "placeholders": { "surah": { "type": "String" }, "page": { "type": "String" } }
+  },
+  "index_revealed": "{place}, {ayat}",
+  "@index_revealed": {
+    "placeholders": { "place": { "type": "String" }, "ayat": { "type": "String" } }
+  },
+  "display_paperAuto": "Paper: automatic",
+  "display_paperNamed": "Paper: {name}",
+  "@display_paperNamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "display_paperAutoHint": "Cream with the light look, night with the dark look, sepia with the sepia look",
+  "display_brightness": "Brightness",
+  "display_page": "Page",
+  "display_scroll": "Scroll",
+  "display_onLongPress": "On a long press on an ayah",
+  "display_landscape": "Landscape always shows the pages by scrolling",
+  "mushafTab_place": "Reading place, ayah {ayah} of {count}",
+  "@mushafTab_place": {
+    "placeholders": { "ayah": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "mushafTab_reciting": "Being recited, ayah {ayah}",
+  "@mushafTab_reciting": {
+    "placeholders": { "ayah": { "type": "String" } }
+  },
+  "mushafTab_failed": "The surahs could not be shown",
+  "mushafTab_failedBody": "Continue reading still opens the page.",
+  "mushafTab_downloads": "Recitation downloads",
+  "mushafTab_play": "Listen to Surah {surah}",
+  "@mushafTab_play": {
+    "placeholders": { "surah": { "type": "String" } }
+  },
+  "mushafTab_openJuz": "Show the quarters of juz {juz}",
+  "@mushafTab_openJuz": {
+    "placeholders": { "juz": { "type": "String" } }
+  },
+  "mushafTab_quarter": "Quarter of the hizb",
+  "mushafTab_half": "Half of the hizb",
+  "mushafTab_three": "Three quarters of the hizb",
+  "mushafTab_span": "{first} to {last}, page {page}",
+  "@mushafTab_span": {
+    "placeholders": { "first": { "type": "String" }, "last": { "type": "String" }, "page": { "type": "String" } }
+  },
+  "mushafTab_here": "Reading place, {place}",
+  "@mushafTab_here": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "common_settings": "Settings",
+  "adhkar_dhikrAt": "Dhikr {position}",
+  "@adhkar_dhikrAt": {
+    "placeholders": { "position": { "type": "String" } }
+  },
+  "today_weekday": "{weekday},",
+  "@today_weekday": {
+    "placeholders": { "weekday": { "type": "String" } }
+  },
+  "today_hijri": "{date} AH",
+  "@today_hijri": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "hadith_intro": "Introduction"
 }

@@ -5,13 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/utils/screen_wake.dart';
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
-import 'package:quran_app/features/adhkar/domain/entities/adhkar_moment.dart';
 import 'package:quran_app/features/adhkar/domain/entities/set_progress.dart';
 import 'package:quran_app/features/adhkar/presentation/pages/adhkar_session_page.dart';
-import 'package:quran_app/features/adhkar/presentation/pages/widgets/counting_zone.dart';
-import 'package:quran_app/features/adhkar/presentation/pages/widgets/dhikr_leaf.dart';
-import 'package:quran_app/features/adhkar/presentation/pages/widgets/dhikr_row.dart';
-import 'package:quran_app/features/adhkar/presentation/pages/widgets/dhikr_text.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/count_marks.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/count_zone.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/dhikr_view.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/restart_question.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/session_tools.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/set_bars.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/set_list_sheet.dart';
+import 'package:quran_app/features/adhkar/presentation/pages/widgets/source_sheet.dart';
 import 'package:quran_app/features/adhkar/presentation/utils/adhkar_args.dart';
 
 import '../adhkar_fixture.dart';
@@ -27,19 +30,20 @@ class RecordingWake extends ScreenWake {
 const ms = Duration(milliseconds: 1);
 
 void main() {
-  setUpAll(loadAdhkarFonts);
+  setUpAll(loadAppFonts);
 
   final evening = adhkarCategory(AdhkarCategoryId.evening);
   final tasbih = adhkarCategory(AdhkarCategoryId.tasbih);
   final afterPrayer = adhkarCategory(AdhkarCategoryId.afterPrayer);
-  final zone = find.byType(CountingZone);
+  final zone = find.byType(CountZone);
 
   Future<AdhkarHarness> open(
     WidgetTester tester,
     AdhkarCategory category, {
     int at = 0,
     bool fromHub = true,
-    AdhkarMoment? moment,
+    String? dhikrId,
+    DateTime? now,
     ScreenWake? wake,
     Size size = const Size(360, 740),
     double textScale = 1,
@@ -47,7 +51,7 @@ void main() {
     MediaQueryData Function(MediaQueryData)? media,
     void Function(AdhkarHarness)? before,
   }) async {
-    final harness = AdhkarHarness();
+    final harness = AdhkarHarness(now: now);
     if (at > 0) harness.progress.moveTo(category.id, category.items[at]);
     before?.call(harness);
     await harness.pump(
@@ -56,7 +60,7 @@ void main() {
         args: AdhkarSessionArgs(
           id: category.id,
           fromHub: fromHub,
-          moment: moment,
+          dhikrId: dhikrId,
         ),
         screenWake: wake ?? RecordingWake(),
       ),
@@ -86,6 +90,14 @@ void main() {
       await tester.pump(ms * 16);
     }
   }
+
+  Future<void> swipe(WidgetTester tester, {bool back = false}) => tester
+      .flingFrom(const Offset(180, 200), Offset(back ? -300 : 300, 0), 1200);
+
+  Finder listed(AdhkarCategory category, int index) => find.descendant(
+    of: find.byType(SetListSheet),
+    matching: find.text(category.items[index].title.ar),
+  );
 
   int firstWhere(AdhkarCategory category, bool Function(int index) test) =>
       [for (var i = 0; i < category.items.length; i++) i].firstWhere(test);
@@ -252,13 +264,84 @@ void main() {
       );
     });
 
-    testWidgets('the zone keeps one height for every count', (tester) async {
-      final heights = <double>{};
+    testWidgets('every repeated dhikr has one zone, a one-time a short bar', (
+      tester,
+    ) async {
       for (final index in [0, threes, beforeOnce]) {
         await open(tester, evening, at: index);
-        heights.add(tester.getSize(zone).height);
+        expect(tester.getSize(zone).height, closeTo(740 * .45, .1));
       }
-      expect(heights, hasLength(1));
+      await open(tester, evening, at: beforeOnce + 1);
+      expect(tester.getSize(zone).height, CountZone.barHeight);
+      expect(find.text('مرة واحدة'), findsOneWidget);
+      expect(find.text('لمسة بعد القراءة'), findsOneWidget);
+    });
+
+    testWidgets('it starts in words, then shows the count and a dot for each', (
+      tester,
+    ) async {
+      await open(tester, evening, at: threes);
+      expect(find.text('ثلاث مرات'), findsOneWidget);
+      expect(find.text('العدّ باللمس'), findsOneWidget);
+      await tapZone(tester, 2);
+      expect(find.text('٢'), findsOneWidget);
+      expect(find.text('من ٣'), findsOneWidget);
+      final marks = tester.widget<CountMarks>(find.byType(CountMarks));
+      expect((marks.total, marks.count), (3, 2));
+    });
+
+    testWidgets('a complete zone names the next dhikr and its times', (
+      tester,
+    ) async {
+      final start = firstWhere(
+        afterPrayer,
+        (i) => afterPrayer.items[i].count == 33,
+      );
+      await open(tester, afterPrayer, at: start);
+      await tapZone(tester, 33);
+      expect(find.text('تمّ'), findsOneWidget);
+      expect(
+        find.text('التالي: ${afterPrayer.items[start + 1].title.ar}، ٣٣ مرة'),
+        findsOneWidget,
+      );
+      await rest(tester);
+    });
+
+    testWidgets('vibration can be switched off', (tester) async {
+      final pulses = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') pulses.add(call);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final harness = await open(tester, evening, at: threes);
+      await tapZone(tester);
+      expect(pulses, hasLength(1));
+      harness.prefs.setVibration(false);
+      await tapZone(tester, 2);
+      await rest(tester);
+      expect(pulses, hasLength(1));
+    });
+
+    testWidgets('it can open on one dhikr of the set', (tester) async {
+      await open(
+        tester,
+        evening,
+        at: threes,
+        dhikrId: evening.items[beforeOnce].id,
+      );
+      expect(
+        find.text(_position(beforeOnce + 1, evening.items.length)),
+        findsOneWidget,
+      );
     });
   });
 
@@ -267,7 +350,7 @@ void main() {
       await open(tester, evening, at: threes);
       await tapZone(tester, 3);
       await tester.pump(ms * 100);
-      await tester.fling(find.byType(PageView), const Offset(300, 0), 1200);
+      await swipe(tester);
       await rest(tester);
       expect(
         find.text(_position(threes + 2, evening.items.length)),
@@ -280,16 +363,21 @@ void main() {
     ) async {
       await open(tester, evening, at: threes);
       await tapZone(tester, 3);
-      await tester.tap(find.bySemanticsLabel('قائمة الأذكار'));
+      await tester.tap(find.byTooltip('قائمة الأذكار'));
       await rest(tester);
       expect(
         find.text(_position(threes + 1, evening.items.length)),
         findsOneWidget,
       );
-      final row = find.byType(DhikrRow).at(threes);
-      expect(tester.widget<DhikrRow>(row).selected, isTrue);
-      expect(tester.widget<DhikrRow>(row).trailing, isNotNull);
-      await tester.tap(find.byType(DhikrRow).at(threes + 2));
+      expect(
+        tester.getSemantics(listed(evening, threes)),
+        isSemantics(
+          label: '${evening.items[threes].title.ar}، تمّ',
+          isSelected: true,
+          isButton: true,
+        ),
+      );
+      await tester.tap(listed(evening, threes + 2));
       await rest(tester);
       expect(
         find.text(_position(threes + 3, evening.items.length)),
@@ -307,7 +395,7 @@ void main() {
       await open(tester, afterPrayer, at: start);
       await tapZone(tester, 33);
       await tester.pump(ms * 290);
-      await tester.tap(find.bySemanticsLabel('قائمة الأذكار'));
+      await tester.tap(find.byTooltip('قائمة الأذكار'));
       await rest(tester);
       expect(
         find.text(_position(start + 1, afterPrayer.items.length)),
@@ -392,7 +480,8 @@ void main() {
         tester.getSize(_words(evening, threes)).height,
         greaterThan(before),
       );
-      expect(find.text('٢ من ٣'), findsOneWidget);
+      expect(find.text('من ٣'), findsOneWidget);
+      expect(find.text('٢'), findsOneWidget);
     });
 
     testWidgets('progress dropped under an open session goes to the first', (
@@ -409,16 +498,12 @@ void main() {
   });
 
   group('undo', () {
-    TextButton button(WidgetTester tester) => tester.widget(
-      find.ancestor(
-        of: find.text('تراجع'),
-        matching: find.byWidgetPredicate((w) => w is TextButton),
-      ),
-    );
+    bool canUndo(WidgetTester tester) =>
+        tester.widget<SessionTools>(find.byType(SessionTools)).onUndo != null;
 
     testWidgets('takes one off and is off at zero', (tester) async {
       final harness = await open(tester, evening, at: threes);
-      expect(button(tester).onPressed, isNull);
+      expect(canUndo(tester), isFalse);
       await tapZone(tester, 2);
       await tester.tap(find.text('تراجع'));
       await tester.pumpAndSettle();
@@ -461,13 +546,13 @@ void main() {
       await tester.tap(find.text('تراجع'));
       await tester.pumpAndSettle();
       expect(countOf(harness, evening, threes), 0);
-      expect(button(tester).onPressed, isNull);
+      expect(canUndo(tester), isFalse);
     });
   });
 
   group('the end', () {
     Future<void> toEnd(WidgetTester tester) async {
-      await tester.fling(find.byType(PageView), const Offset(300, 0), 1200);
+      await swipe(tester);
       await tester.pumpAndSettle();
     }
 
@@ -539,7 +624,7 @@ void main() {
 
       final length = evening.items.length;
       for (var i = 0; i < 2; i++) {
-        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1200);
+        await swipe(tester, back: true);
         await rest(tester);
       }
       expect(find.text(_position(length - 1, length)), findsOneWidget);
@@ -572,7 +657,12 @@ void main() {
       );
       expect(evening.items.last.count, greaterThan(0));
       await toEnd(tester);
-      expect(find.text('وصلت إلى آخر الأذكار'), findsOneWidget);
+      expect(
+        find.text('بقي ${_digits(evening.items.length - 1)} ذكرًا'),
+        findsNothing,
+      );
+      expect(find.textContaining('لم يكتمل عدّها'), findsOneWidget);
+      expect(find.text(evening.items.first.title.ar), findsOneWidget);
       expect(harness.progress.state[evening.id]!.finishedAt, isNull);
       await tester.pump(ms * 700);
       await tester.tap(find.text('متابعة ما بقي'));
@@ -586,14 +676,11 @@ void main() {
       final harness = await open(
         tester,
         afterPrayer,
-        moment: AdhkarMoment.at(
-          DateTime(2026, 12, 24, 15, 10),
-          cairoTimes.timings,
-        ),
+        now: DateTime(2026, 12, 24, 15, 10),
         before: (h) => h.progress.finish(afterPrayer.id),
       );
       await tester.pump(ms * 700);
-      await tester.tap(find.text('أذكار المساء'));
+      await tester.tap(find.text('بدء أذكار المساء'));
       await tester.pumpAndSettle();
       expect(harness.pushed.single.path, AppRouter.adhkarSessionPath);
       expect(
@@ -609,41 +696,69 @@ void main() {
   });
 
   group('restart', () {
-    Future<void> choose(WidgetTester tester) async {
-      await tester.tap(find.bySemanticsLabel('خيارات القراءة'));
-      await tester.pump(ms * 200);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('البدء من جديد'));
-      await tester.pump(ms * 200);
+    Finder inQuestion(String text) => find.descendant(
+      of: find.byType(RestartQuestion),
+      matching: find.text(text),
+    );
+
+    Future<void> openOptions(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('خيارات القراءة'));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('asks when something is counted', (tester) async {
+    testWidgets('asks in the sheet before clearing', (tester) async {
       final harness = await open(tester, evening, at: threes);
       await tapZone(tester);
-      await choose(tester);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      await tester.tap(find.text('إلغاء'));
+      await openOptions(tester);
+      await tester.tap(find.text('البدء من جديد'));
+      await tester.pumpAndSettle();
+      expect(inQuestion('سيُمسح العدّ في هذه الأذكار.'), findsOneWidget);
+      await tester.tap(inQuestion('إلغاء'));
       await tester.pumpAndSettle();
       expect(countOf(harness, evening, threes), 1);
-      await choose(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.widgetWithText(TextButton, 'البدء من جديد'),
-        ),
-      );
+      await tester.tap(find.text('البدء من جديد'));
+      await tester.pumpAndSettle();
+      await tester.tap(inQuestion('البدء من جديد'));
       await rest(tester);
       expect(countOf(harness, evening, threes), 0);
       expect(find.text(_position(1, evening.items.length)), findsOneWidget);
     });
 
-    testWidgets('does not ask when nothing is counted', (tester) async {
+    testWidgets('is not offered when nothing is counted', (tester) async {
       await open(tester, evening, at: threes);
-      await choose(tester);
-      expect(find.byType(AlertDialog), findsNothing);
+      await openOptions(tester);
+      expect(find.text('الانتقال التلقائي'), findsOneWidget);
+      expect(find.text('البدء من جديد'), findsNothing);
+    });
+
+    testWidgets('from the end asks in place', (tester) async {
+      final harness = await open(
+        tester,
+        evening,
+        before: (h) => h.progress.finish(evening.id),
+      );
+      await tester.pump(ms * 700);
+      await tester.tap(find.text('البدء من جديد'));
+      await tester.pumpAndSettle();
+      expect(harness.progress.state[evening.id]!.finishedAt, isNotNull);
+      await tester.tap(inQuestion('البدء من جديد'));
+      await rest(tester);
+      expect(harness.progress.state[evening.id]?.finishedAt, isNull);
       expect(find.text(_position(1, evening.items.length)), findsOneWidget);
     });
+  });
+
+  testWidgets('recitation shows a pause button and nothing else', (
+    tester,
+  ) async {
+    final harness = await open(tester, evening, at: threes);
+    expect(find.byTooltip('إيقاف مؤقت'), findsNothing);
+    harness.playback.play();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('إيقاف مؤقت'));
+    await tester.pumpAndSettle();
+    expect(harness.playback.state.isPlaying, isFalse);
+    expect(find.byTooltip('إيقاف مؤقت'), findsNothing);
   });
 
   group('screen reader', () {
@@ -664,7 +779,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('reading order is source, favourite, undo, zone', (
+    testWidgets('reading order is text, undo, source, save, zone', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -674,12 +789,12 @@ void main() {
           if (node.label.isNotEmpty || node.tooltip.isNotEmpty)
             node.label.isEmpty ? node.tooltip : node.label,
       ];
-      final zoneLabel = evening.items[threes].title.ar;
       final order = [
-        labels.indexWhere((label) => label.startsWith('المصدر')),
-        labels.indexOf('حفظ'),
-        labels.indexOf('تراجع'),
-        labels.lastIndexOf(zoneLabel),
+        labels.indexWhere((label) => label.startsWith('الذكر ')),
+        labels.indexOf('التراجع عن آخر عدّ'),
+        labels.indexWhere((label) => label.startsWith('المصدر، ')),
+        labels.indexOf('حفظ الذكر'),
+        labels.indexOf(evening.items[threes].title.ar),
       ];
       expect(order, everyElement(greaterThan(0)));
       expect(order, [...order]..sort());
@@ -716,17 +831,17 @@ void main() {
         focused.clear();
       }
 
-      await tester.fling(find.byType(PageView), const Offset(300, 0), 1200);
+      await swipe(tester);
       await expectFocusOn(_words(evening, threes + 1));
-      await tester.tap(find.bySemanticsLabel('قائمة الأذكار'));
+      await tester.tap(find.byTooltip('قائمة الأذكار'));
       await frames(tester);
-      await tester.tap(find.byType(DhikrRow).at(threes - 1));
+      await tester.tap(listed(evening, threes - 1));
       await expectFocusOn(_words(evening, threes - 1));
       final pager = tester.widget<PageView>(find.byType(PageView)).controller!;
       pager.jumpToPage(evening.items.length - 1);
       await expectFocusOn(_words(evening, evening.items.length - 1));
-      await tester.fling(find.byType(PageView), const Offset(300, 0), 1200);
-      await expectFocusOn(find.text('تمّ بحمد الله'));
+      await swipe(tester);
+      await expectFocusOn(find.bySemanticsLabel('أذكار المساء'));
       handle.dispose();
     });
 
@@ -793,13 +908,49 @@ void main() {
   });
 
   group('layout', () {
-    testWidgets('landscape puts the zone beside the leaf', (tester) async {
+    testWidgets('landscape puts the zone beside the text, at full height', (
+      tester,
+    ) async {
       await open(tester, evening, at: threes, size: const Size(740, 360));
-      expect(tester.takeException(), isNull);
-      final leaf = tester.getRect(find.byType(DhikrLeaf).first);
+      final text = tester.getRect(find.byType(DhikrView).first);
       final hand = tester.getRect(zone);
-      expect(hand.right, lessThanOrEqualTo(leaf.left + 1));
-      expect(hand.width, closeTo(296, 1));
+      expect(hand.right + 12, lessThanOrEqualTo(text.left + 1));
+      expect(hand.height, 360);
+      expect(hand.width, closeTo(740 * .45, 1));
+      expect(tester.getRect(find.byType(SessionTools)).left, text.left);
+    });
+
+    testWidgets('undo, source and save sit above a dead band', (tester) async {
+      await open(tester, evening, at: threes);
+      expect(
+        tester.getRect(zone).top -
+            tester.getRect(find.byType(SessionTools)).bottom,
+        12,
+      );
+    });
+
+    testWidgets('a bar for every dhikr, the current one marked', (
+      tester,
+    ) async {
+      await open(tester, evening, at: threes);
+      final bars = tester.widget<SetBars>(find.byType(SetBars));
+      expect(bars.filled, hasLength(evening.items.length));
+      expect(bars.current, threes);
+    });
+
+    testWidgets('large text moves the source under the dhikr', (tester) async {
+      await open(tester, evening, at: threes, textScale: 2);
+      final source = find.byType(SourceLink);
+      expect(source, findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(SessionTools), matching: source),
+        findsNothing,
+      );
+      expect(tester.getSize(zone).height, closeTo(740 * .45, .1));
+      await tester.ensureVisible(source);
+      await tester.tap(source);
+      await tester.pumpAndSettle();
+      expect(find.byType(SourceSheet), findsOneWidget);
     });
 
     testWidgets('the longest text of every set fits', (tester) async {
@@ -854,11 +1005,11 @@ String _digits(int value) => [
 ].join();
 
 String _position(int position, int total) =>
-    '${_digits(position)} من ${_digits(total)}';
+    'الذكر ${_digits(position)} من ${_digits(total)}';
 
 Finder _words(AdhkarCategory category, int index) => find
     .descendant(
       of: find.byKey(GlobalObjectKey(category.items[index])),
-      matching: find.byType(DhikrText),
+      matching: find.byType(DhikrWords),
     )
     .first;

@@ -4,11 +4,16 @@ import 'package:quran_app/core/constants/prayer_name.dart';
 class MissedAlert extends Equatable {
   final PrayerName prayer;
   final DateTime at;
+  final int lateMinutes;
 
-  const MissedAlert({required this.prayer, required this.at});
+  const MissedAlert({
+    required this.prayer,
+    required this.at,
+    this.lateMinutes = 0,
+  });
 
   @override
-  List<Object?> get props => [prayer, at];
+  List<Object?> get props => [prayer, at, lateMinutes];
 }
 
 class ReliabilityStatus extends Equatable {

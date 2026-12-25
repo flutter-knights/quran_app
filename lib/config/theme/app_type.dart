@@ -1,4 +1,3 @@
-
 import 'package:flutter/painting.dart';
 
 enum TextRole {
@@ -146,6 +145,7 @@ abstract final class AppType {
 extension AppTypeX on TextStyle {
   TextStyle get tabular => copyWith(
     fontFeatures: [...?fontFeatures, const FontFeature.tabularFigures()],
+    wordSpacing: fontSize == null ? null : fontSize! * -.38,
   );
   TextStyle weight(FontWeight weight) => copyWith(fontWeight: weight);
   TextStyle scaled(double factor) => copyWith(fontSize: fontSize! * factor);

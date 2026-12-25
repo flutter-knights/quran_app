@@ -11,6 +11,15 @@ const cairo = Location(
   enCountry: 'Egypt',
 );
 
+const makkah = Location(
+  latitude: 21.4225,
+  longitude: 39.8262,
+  city: 'مكة المكرمة',
+  enCity: 'Makkah',
+  country: 'السعودية',
+  enCountry: 'Saudi Arabia',
+);
+
 const fridayTimings = {
   PrayerName.fajr: '05:15',
   PrayerName.sunrise: '06:48',

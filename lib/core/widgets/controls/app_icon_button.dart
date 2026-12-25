@@ -11,6 +11,7 @@ class AppIconButton extends StatelessWidget {
     this.selected,
     this.tonal = false,
     this.color,
+    this.size,
   }) : _play = 0;
 
   const AppIconButton.play(
@@ -22,6 +23,7 @@ class AppIconButton extends StatelessWidget {
   }) : selected = null,
        tonal = false,
        color = null,
+       size = null,
        _play = large ? 76 : 52;
 
   final AppIconData icon;
@@ -30,6 +32,7 @@ class AppIconButton extends StatelessWidget {
   final bool? selected;
   final bool tonal;
   final Color? color;
+  final double? size;
   final double _play;
 
   @override
@@ -42,7 +45,10 @@ class AppIconButton extends StatelessWidget {
         tooltip: label,
         onPressed: onPressed,
         style: ButtonStyle(
-          fixedSize: solid ? WidgetStatePropertyAll(Size.square(_play)) : null,
+          fixedSize: switch (solid ? _play : size) {
+            final side? => WidgetStatePropertyAll(Size.square(side)),
+            _ => null,
+          },
           backgroundColor: solid
               ? WidgetStateProperty.resolveWith(
                   (s) => s.contains(WidgetState.disabled) ? c.wash : c.solid,

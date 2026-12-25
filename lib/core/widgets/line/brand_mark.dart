@@ -27,9 +27,7 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.furqan;
     return SvgPicture.string(
-      _word
-          ? wordSvg(colors.ink, colors.now)
-          : markSvg(colors.ink, colors.now),
+      _word ? wordSvg(colors.ink, colors.now) : markSvg(colors.ink, colors.now),
       width: size,
       height: _word ? size * 186 / 502 : size,
       semanticsLabel: label,

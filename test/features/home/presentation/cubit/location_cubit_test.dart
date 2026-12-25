@@ -134,6 +134,52 @@ void main() {
 
   void advance(Duration by) => clock = clock.add(by);
 
+  group('finding', () {
+    test(
+      'is on while the first place is looked for, off with the result',
+      () async {
+        final gate = Completer<Either<Failure, Location>>();
+        when(() => fix(any())).thenAnswer((_) => gate.future);
+        final cubit = build();
+        final running = cubit.refresh();
+        await pumpEventQueue();
+        expect(cubit.state.finding, isTrue);
+        gate.complete(Right(named));
+        await running;
+        expect(cubit.state.finding, isFalse);
+        expect(cubit.state.saved, named);
+      },
+    );
+
+    test('is off after a failed search', () async {
+      fixReturns(const Left(timeout));
+      final cubit = build();
+      await cubit.refresh();
+      expect(cubit.state.finding, isFalse);
+      expect(cubit.state.issue, LocationIssue.unavailable);
+    });
+
+    test('stays off when access is denied', () async {
+      checkFails(denied);
+      final cubit = build();
+      final states = <LocationState>[];
+      final sub = cubit.stream.listen(states.add);
+      await cubit.refresh();
+      await sub.cancel();
+      expect(states.where((s) => s.finding), isEmpty);
+    });
+
+    test('stays off while a saved place is refreshed', () async {
+      when(() => getSaved()).thenReturn(named);
+      final cubit = build();
+      final states = <LocationState>[];
+      final sub = cubit.stream.listen(states.add);
+      await cubit.refresh();
+      await sub.cancel();
+      expect(states.where((s) => s.finding), isEmpty);
+    });
+  });
+
   group('rule 1: one in flight', () {
     test('two refresh calls run one fix', () async {
       final cubit = build();

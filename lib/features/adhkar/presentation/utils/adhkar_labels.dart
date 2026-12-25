@@ -1,25 +1,44 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran/quran.dart' as quran;
 
 import '../../../../core/helper functions/locale_helpers.dart';
 import '../../../../core/helper functions/numeral_helpers.dart';
+import '../../../../core/localization/counted.dart';
 import '../../../../core/localization/pending_s.dart';
+import '../../../../core/prayer/prayer_wording.dart';
 import '../../../../generated/l10n.dart';
-import '../../../ahadith/presentation/pages/widgets/books_list_view.dart';
+import '../../../ahadith/presentation/utils/hadith_names.dart';
+import '../../../settings/presentation/cubit/settings_cubit.dart';
+import '../../domain/entities/adhkar_category.dart';
 import '../../domain/entities/dhikr.dart';
 
 String timesInWords(BuildContext context, int count) {
   final s = PendingS.of(context);
   return switch (count) {
     1 => s.adhkar_times_1,
-    3 => s.adhkar_times_3,
-    7 => s.adhkar_times_7,
-    33 => s.adhkar_times_33,
-    34 => s.adhkar_times_34,
-    100 => s.adhkar_times_100,
-    _ => s.adhkar_times(count.toLocalized(context)),
+    3 => s.adhkar_inWords3,
+    7 => s.adhkar_inWords7,
+    33 => s.adhkar_inWords33,
+    34 => s.adhkar_inWords34,
+    100 => s.adhkar_inWords100,
+    _ => Counted.time.of(context, count),
   };
 }
+
+String timesLabel(BuildContext context, int count) => count == 1
+    ? PendingS.of(context).adhkar_times_1
+    : Counted.time.of(context, count);
+
+String repeatsLabel(BuildContext context, int count) => context.isArabic
+    ? timesLabel(context, count)
+    : timesInWords(context, count);
+
+String itemsLabel(BuildContext context, AdhkarCategory category) =>
+    (category.id.isSet ? Counted.dhikr : Counted.dua).of(
+      context,
+      category.items.length,
+    );
 
 String positionLabel(BuildContext context, int position, int total) =>
     PendingS.of(context).adhkar_position(
@@ -27,8 +46,35 @@ String positionLabel(BuildContext context, int position, int total) =>
       total.toLocalized(context),
     );
 
+String placeLabel(
+  BuildContext context,
+  AdhkarCategoryId id,
+  int position,
+  int total,
+) {
+  final s = PendingS.of(context);
+  final place = id.isSet ? s.adhkar_dhikrPlace : s.adhkar_duaPlace;
+  return place(position.toLocalized(context), total.toLocalized(context));
+}
+
+String leftLabel(BuildContext context, int count) {
+  final s = PendingS.of(context);
+  return switch (count) {
+    1 => s.adhkar_oneLeft,
+    2 => s.adhkar_twoLeft,
+    _ => s.adhkar_someLeft(Counted.dhikr.of(context, count)),
+  };
+}
+
 String spokenList(BuildContext context, List<String> parts) =>
     parts.join(context.isArabic ? '، ' : ', ');
+
+PrayerWording prayerWording(BuildContext context) => PrayerWording.of(
+  context,
+  use24Hour: context.select(
+    (SettingsCubit c) => c.state.settingsModel.is24HourFormat,
+  ),
+);
 
 String hadithLabel(BuildContext context, HadithRef ref) =>
     '${hadithBookTitle(context, ref.bookSlug)} '
@@ -49,6 +95,14 @@ String passageLabel(BuildContext context, List<DhikrVerse> passage) {
     passage.last.ayah.toLocalized(context),
   );
 }
+
+String quranLabel(BuildContext context, Dhikr dhikr) => spokenList(context, [
+  for (final passage in dhikr.passages) passageLabel(context, passage),
+  if (dhikr.passages case [
+    final passage,
+  ] when passage.length == quran.getVerseCount(passage.first.surah))
+    Counted.ayah.of(context, passage.length),
+]);
 
 String sourceLabel(BuildContext context, Dhikr dhikr) => switch (dhikr.source) {
   final source? => hadithLabel(context, source),

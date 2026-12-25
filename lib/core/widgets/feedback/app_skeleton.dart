@@ -3,6 +3,8 @@ import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+export 'package:skeletonizer/skeletonizer.dart' show Bone;
+
 class AppSkeleton extends StatelessWidget {
   const AppSkeleton({super.key, this.enabled = true, required this.child});
 

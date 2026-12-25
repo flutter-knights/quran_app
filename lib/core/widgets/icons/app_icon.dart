@@ -33,7 +33,7 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: HugeIcon(
-      icon: filled ? _fill(icon.paths) : icon.paths,
+      icon: filled || icon.solid ? _fill(icon.paths) : icon.paths,
       size: size,
       color: color ?? IconTheme.of(context).color,
       strokeWidth: bold ? 2 : null,

@@ -54,8 +54,8 @@ object AlertPlanner {
     data class ReminderSnapshot(val days: List<Day>, val reminders: Map<String, ReminderSpec>, val localeCode: String, val legacy: Boolean)
     data class PlannedAlarm(val key: String, val prayer: String, val requestCode: Int, val triggerAt: Long, val prayerAt: Long, val nextAt: Long)
     data class ArmedEntry(val triggerAt: Long, val armedAt: Long)
-    data class Record(val outcome: Outcome, val triggerAt: Long)
-    data class Miss(val prayer: String, val at: Long)
+    data class Record(val outcome: Outcome, val triggerAt: Long, val lateMinutes: Int = 0)
+    data class Miss(val prayer: String, val at: Long, val lateMinutes: Int = 0)
     data class Slot(val requestCode: Int, val key: String, val triggerAt: Long)
     data class SlotPlan(val cancel: List<Int>, val slots: List<Slot>)
     data class IntentSpec(val action: String?, val pkg: String?, val cls: String?, val extras: Map<String, String>)
@@ -216,7 +216,7 @@ object AlertPlanner {
 
     fun lateSince(records: Map<String, Record>, lastCheckedAt: Long) =
         records.filter { (_, r) -> r.outcome == Outcome.LATE && r.triggerAt > lastCheckedAt }
-            .map { (k, r) -> Miss(k.substringAfter('/'), r.triggerAt) }
+            .map { (k, r) -> Miss(k.substringAfter('/'), r.triggerAt, r.lateMinutes) }
             .sortedByDescending { it.at }
 
     fun isXiaomi(manufacturer: String?, brand: String?) =
@@ -236,7 +236,7 @@ object AlertPlanner {
         os: OsState, usesAlarmClock: Boolean, scheduledUntil: Long?, snapshotUntil: String?,
         missed: List<Miss>, late: List<Miss>,
     ): Map<String, Any?> {
-        fun entries(list: List<Miss>) = list.map { mapOf("prayer" to it.prayer, "at" to it.at) }
+        fun entries(list: List<Miss>) = list.map { mapOf("prayer" to it.prayer, "at" to it.at, "lateMinutes" to it.lateMinutes) }
         return mapOf(
             "notificationsEnabled" to os.notificationsEnabled,
             "channelBlocked" to os.channelBlocked,
@@ -338,12 +338,12 @@ object AlertPlanner {
 
     fun encodeRecords(records: Map<String, Record>): String {
         val obj = JSONObject()
-        for ((k, r) in records) obj.put(k, JSONObject().put("outcome", r.outcome.name).put("triggerAt", r.triggerAt))
+        for ((k, r) in records) obj.put(k, JSONObject().put("outcome", r.outcome.name).put("triggerAt", r.triggerAt).put("lateMinutes", r.lateMinutes))
         return obj.toString()
     }
 
     fun decodeRecords(json: String?): Map<String, Record> = decodeEntries(json) { e ->
-        Record(Outcome.valueOf(e.getString("outcome")), e.getLong("triggerAt"))
+        Record(Outcome.valueOf(e.getString("outcome")), e.getLong("triggerAt"), e.optInt("lateMinutes"))
     }
 
     fun encodeSlots(slots: List<Slot>): String {

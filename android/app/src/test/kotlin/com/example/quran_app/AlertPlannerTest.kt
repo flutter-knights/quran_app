@@ -270,6 +270,16 @@ class AlertPlannerTest {
         assertEquals(listOf(Miss("asr", trigger), Miss("dhuhr", ms("2026-11-15T11:41"))), AlertPlanner.lateSince(records, 0))
     }
 
+    @Test fun lateMinutes_reachTheStatusAndSurviveStorage() {
+        val stored = AlertPlanner.encodeRecords(mapOf("2026-11-15/asr" to Record(Outcome.LATE, trigger, 40)))
+        assertEquals(listOf(Miss("asr", trigger, 40)), AlertPlanner.lateSince(AlertPlanner.decodeRecords(stored), 0))
+    }
+
+    @Test fun recordsOf140_readWithoutLateMinutes() {
+        val old = """{"2026-11-15/asr":{"outcome":"LATE","triggerAt":$trigger}}"""
+        assertEquals(mapOf("2026-11-15/asr" to Record(Outcome.LATE, trigger, 0)), AlertPlanner.decodeRecords(old))
+    }
+
     @Test fun prune_drops48hOld() {
         val now = ms("2026-11-17T15:00")
         val armed = mapOf(

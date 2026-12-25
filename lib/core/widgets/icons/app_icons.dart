@@ -3,10 +3,11 @@ import 'package:hugeicons/hugeicons.dart';
 typedef IconPaths = List<List<dynamic>>;
 
 class AppIconData {
-  const AppIconData(this.paths, {this.mirrors = false});
+  const AppIconData(this.paths, {this.mirrors = false, this.solid = false});
 
   final IconPaths paths;
   final bool mirrors;
+  final bool solid;
 }
 
 abstract final class AppIcons {
@@ -55,8 +56,8 @@ abstract final class AppIcons {
   static const vibrate = AppIconData(HugeIcons.strokeRoundedSmartPhone01);
   static const mute = AppIconData(HugeIcons.strokeRoundedVolumeOff);
   static const volume = AppIconData(HugeIcons.strokeRoundedVolumeLow);
-  static const play = AppIconData(HugeIcons.strokeRoundedPlay);
-  static const pause = AppIconData(HugeIcons.strokeRoundedPause);
+  static const play = AppIconData(HugeIcons.strokeRoundedPlay, solid: true);
+  static const pause = AppIconData(HugeIcons.strokeRoundedPause, solid: true);
   static const next = AppIconData(HugeIcons.strokeRoundedNext, mirrors: true);
   static const prev = AppIconData(
     HugeIcons.strokeRoundedPrevious,
@@ -91,7 +92,7 @@ abstract final class AppIcons {
   static const error = AppIconData(HugeIcons.strokeRoundedAlertCircle);
   static const info = AppIconData(HugeIcons.strokeRoundedInformationCircle);
   static const more = AppIconData(HugeIcons.strokeRoundedMoreVertical);
-  static const undo = AppIconData(HugeIcons.strokeRoundedUndo03, mirrors: true);
+  static const undo = AppIconData(HugeIcons.strokeRoundedUndo03);
   static const refresh = AppIconData(HugeIcons.strokeRoundedRefresh);
   static const delete = AppIconData(HugeIcons.strokeRoundedDelete02);
   static const edit = AppIconData(HugeIcons.strokeRoundedEdit02);
@@ -132,7 +133,7 @@ abstract final class AppIcons {
   static const plus = AppIconData(HugeIcons.strokeRoundedAdd01);
   static const storage = AppIconData(HugeIcons.strokeRoundedLayers01);
   static const quote = AppIconData(HugeIcons.strokeRoundedQuoteDown);
-  static const stop = AppIconData(HugeIcons.strokeRoundedStop);
+  static const stop = AppIconData(HugeIcons.strokeRoundedStop, solid: true);
   static const phone = AppIconData(HugeIcons.strokeRoundedSmartPhone01);
   static const compass = AppIconData(HugeIcons.strokeRoundedCompass);
 }
