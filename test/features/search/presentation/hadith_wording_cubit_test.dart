@@ -50,7 +50,7 @@ void main() {
     source.failure = const TimeoutFailure('late');
     cubit.want(book, entryOf(book, two));
     await pumpEventQueue();
-    expect(cubit.state.missing, {(book, two)});
+    expect(cubit.state.missing, {(book, two): const TimeoutFailure('late')});
     expect(cubit.state.failure, const TimeoutFailure('late'));
     source.failure = null;
     await cubit.retry();
@@ -86,8 +86,12 @@ void main() {
     source.absent.add(one);
     cubit.want(book, entryOf(book, one));
     await pumpEventQueue();
-    expect(cubit.state.missing, {(book, one)});
+    expect(cubit.state.missing, {(book, one): null});
     expect(cubit.state.failure, isNull);
+    source.failure = const NetworkFailure('');
+    cubit.want(book, entryOf(book, two));
+    await pumpEventQueue();
+    expect(cubit.state.missing, {(book, one): null, (book, two): isNotNull});
   });
 
   test('a check names the lost connection, a later one clears it', () async {

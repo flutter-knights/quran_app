@@ -32,7 +32,10 @@ class _DailyHadithBlockState extends State<DailyHadithBlock> {
   void initState() {
     super.initState();
     _cubit.load();
-    _lifecycle = AppLifecycleListener(onResume: _cubit.load);
+    _lifecycle = AppLifecycleListener(
+      onResume: _cubit.load,
+      onPause: _cubit.pause,
+    );
   }
 
   @override

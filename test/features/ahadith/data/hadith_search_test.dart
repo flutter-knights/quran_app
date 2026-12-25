@@ -7,6 +7,7 @@ import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_
 import 'package:quran_app/features/ahadith/data/repositories/ahadith_repository_impl.dart';
 import 'package:quran_app/features/ahadith/data/repositories/ahadith_search_repository_impl.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_matches.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_page.dart';
@@ -79,6 +80,40 @@ void main() {
     },
   );
 
+  group('a phrase', () {
+    final said = bundledTexts('sahih-bukhari')['1']!.split('"')[1];
+    final [first, second, ...] = said.split('،');
+
+    for (final (where, words) in [
+      ('over a comma', '$first $second'),
+      ('in quotes', '«$first»'),
+      ('with a full stop', '"$first".'),
+      ('with vowels and wide spaces', first.trim().replaceAll(' ', 'ِ  ')),
+    ]) {
+      test('is found $where', () async {
+        final matches = await found(words);
+        expect(matches.entries.map((e) => e.number), contains('1'));
+        expect(matches.total, matches.entries.length);
+      });
+    }
+
+    test('is counted in every book that has its words in this order', () async {
+      String letters(String text) =>
+          text.replaceAll(RegExp('[^\u0621-\u063A\u0641-\u064A]+'), ' ');
+      for (final slug in hadithBookSlugs) {
+        final matches = await found('$first $second', slug: slug);
+        expect(
+          {for (final e in matches.entries) e.number},
+          {
+            for (final MapEntry(:key, :value) in bundledTexts(slug).entries)
+              if (letters(value).contains(letters('$first $second'))) key,
+          },
+          reason: slug,
+        );
+      }
+    });
+  });
+
   test('a grade narrows the matches', () async {
     final weak = await found(
       'الصلاة',
@@ -93,6 +128,9 @@ void main() {
     expect((await found('قسطنطينوس')).total, 0);
     expect((await found('   ')).total, 0);
     expect((await found('ً')).total, 0);
+    expect((await found('«،»')).total, 0);
+    expect((await found('...')).total, 0);
+    expect(source.asked, isEmpty);
   });
 
   test('an index that cannot be read is a failure, not zero', () async {
@@ -133,8 +171,34 @@ void main() {
       final matches = await found('WORDS', slug: 'al-tirmidhi');
       expect(matches.total, 3956);
       expect(source.asked, isEmpty);
+      expect((await found('“words.”', slug: 'al-tirmidhi')).total, 3956);
     },
   );
+
+  test('English words are found on a full phone', () async {
+    local = AhadithLocalDataSource(hadithBox: FullPhone(local.hadithBox));
+    search = open();
+    source.found = HadithPage(
+      ahadithList: [textOf('8', english: 'prayer')],
+      currentPage: 1,
+      lastPage: true,
+      total: 1,
+    );
+    expect((await found('prayer')).entries.single.number, '8');
+    expect(local.text('sahih-bukhari', '8'), isNotNull);
+  });
+
+  test('quotes around English words are not sent to the source', () async {
+    source.found = const HadithPage(
+      ahadithList: [],
+      currentPage: 1,
+      lastPage: true,
+    );
+    await found(' “Allah\'s prayer, now.” ');
+    expect(source.asked, [
+      "sahih-bukhari search Allah's prayer, now null null 1",
+    ]);
+  });
 
   test('English words without a connection say why', () async {
     source.error = offline;

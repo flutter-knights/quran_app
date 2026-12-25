@@ -85,6 +85,22 @@ void main() {
     expect((await today())?.slug, second.bookSlug);
   });
 
+  test('is shown on a full phone, and again without a connection', () async {
+    final full = FullPhone(days);
+    repository = DailyHadithRepositoryImpl(
+      local: DailyHadithLocalDataSource(box: full),
+      ahadith: AhadithRepositoryImpl(
+        local: AhadithLocalDataSource(hadithBox: FullPhone(cache)),
+        remote: source,
+        catalog: hadithCatalog,
+      ),
+      catalog: hadithCatalog,
+    );
+    expect((await today())?.slug, first.bookSlug);
+    source.error = offline;
+    expect((await today())?.slug, first.bookSlug);
+  });
+
   test('says why it is missing', () async {
     source.error = offline;
     final result = await repository.getDailyHadith(date);

@@ -29,7 +29,7 @@ class HadithBookmarkRepositoryImpl implements HadithBookmarkRepository {
   Future<Either<Failure, Unit>> keepLocalTexts() => _guard(() async {
     for (final SavedHadith(:bookmark, :hadith) in dataSource.getAll()) {
       if (hadith != null) continue;
-      final text = _local(bookmark);
+      final text = texts.storedText(bookmark.bookSlug, bookmark.hadithNumber);
       if (text != null) await dataSource.keepText(bookmark, text);
     }
     return unit;

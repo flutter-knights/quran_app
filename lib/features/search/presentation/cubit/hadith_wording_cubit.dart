@@ -17,7 +17,7 @@ class HadithWordingState extends Equatable {
   });
 
   final Map<HadithId, Hadith> texts;
-  final Set<HadithId> missing;
+  final Map<HadithId, Failure?> missing;
   final Failure? failure;
 
   @override
@@ -44,7 +44,7 @@ class HadithWordingCubit extends Cubit<HadithWordingState> {
   Future<void> check() async {
     final reachable = await _source();
     if (isClosed) return;
-    if (!reachable) return _fail(const NetworkFailure(''), const {});
+    if (!reachable) return _fail(const NetworkFailure(''));
     if (state.missing.isNotEmpty) return retry();
     emit(HadithWordingState(texts: state.texts));
   }
@@ -57,15 +57,15 @@ class HadithWordingCubit extends Cubit<HadithWordingState> {
   Future<void> _askAgain(Map<HadithId, Hadith> texts) async {
     final waiting = state.missing;
     emit(HadithWordingState(texts: texts));
-    await Future.wait([for (final id in waiting) _fetch(id, _asked[id]!)]);
+    await Future.wait([for (final id in waiting.keys) _fetch(id, _asked[id]!)]);
   }
 
   Future<void> _fetch(HadithId id, HadithEntry entry) async {
     final loaded = await _load(id.$1, [entry]);
     if (isClosed) return;
-    await loaded.fold((failure) async => _fail(failure, {id}), (texts) async {
+    await loaded.fold((failure) async => _fail(failure, id), (texts) async {
       final text = texts[entry.number];
-      if (text == null) return _fail(null, {id});
+      if (text == null) return _fail(null, id);
       if (state.failure is! NetworkFailure) return _show({id: text});
       await _askAgain({...state.texts, id: text});
     });
@@ -79,10 +79,10 @@ class HadithWordingCubit extends Cubit<HadithWordingState> {
     ),
   );
 
-  void _fail(Failure? failure, Set<HadithId> missing) => emit(
+  void _fail(Failure? failure, [HadithId? id]) => emit(
     HadithWordingState(
       texts: state.texts,
-      missing: {...state.missing, ...missing},
+      missing: {...state.missing, ?id: failure},
       failure: failure ?? state.failure,
     ),
   );

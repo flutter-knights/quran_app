@@ -52,7 +52,9 @@ class AhadithRepositoryImpl implements AhadithRepository {
       for (final page in {
         for (final e in _missing(bookSlug, entries)) e.page,
       }) {
-        await _fetchPage(bookSlug, page);
+        try {
+          await _fetchPage(bookSlug, page);
+        } on FileSystemException catch (_) {}
       }
       for (final entry in _missing(bookSlug, entries)) {
         await _fetchHadith(bookSlug, entry.number);

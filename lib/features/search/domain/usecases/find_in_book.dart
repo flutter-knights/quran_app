@@ -50,10 +50,7 @@ class FindInBook {
           hasMore: matches.hasMore,
         );
       }
-      final words = {
-        for (final word in query.split(RegExp(r'\s+')))
-          if (!isShortWord(searchKey(word))) word,
-      };
+      final words = longWords(query);
       if (words.length < 2 || !hasArabic(query)) return const BookAnswer();
       final counts = <String, int>{};
       Set<HadithEntry>? common;

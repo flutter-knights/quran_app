@@ -98,6 +98,20 @@ void main() {
       expect(words('الكهف الفتية'), ['18:10']);
       expect(words('الكهف قوقل'), isEmpty);
     });
+
+    test('gives them in the order of the mushaf', () {
+      for (final query in ['كافر مؤمن', 'وارث الأرض', 'ساجد قائم']) {
+        final found = index.allOf(searchKey(query).split(' '));
+        expect(found.length, greaterThan(1), reason: query);
+        expect(
+          found,
+          [...found]..sort(
+            (a, b) => a.surah == b.surah ? a.ayah - b.ayah : a.surah - b.surah,
+          ),
+          reason: query,
+        );
+      }
+    });
   });
 
   group('every ayah that v1.4.0 found', () {

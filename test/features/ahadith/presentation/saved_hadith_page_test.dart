@@ -131,6 +131,23 @@ void main() {
     expect(find.text('نص هذا الحديث يحتاج إلى اتصال'), findsOneWidget);
   });
 
+  testWidgets('a text the source does not have or give says so', (
+    tester,
+  ) async {
+    final h = await open(
+      tester,
+      given: (h) => h.source
+        ..saved = [saved('sahih-bukhari', '10')]
+        ..absent.add('10'),
+    );
+    expect(find.text('نص هذا الحديث غير متوفر في المصدر'), findsOneWidget);
+    h.source.failure = const ServerFailure('الخادم لا يجيب');
+    await h.bookmarks.loadTexts();
+    await tester.pumpAndSettle();
+    expect(find.text('الخادم لا يجيب'), findsOneWidget);
+    expect(find.text('نص هذا الحديث يحتاج إلى اتصال'), findsNothing);
+  });
+
   testWidgets('a list that could not be read is not empty, it is retried', (
     tester,
   ) async {

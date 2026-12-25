@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dartz/dartz.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/daily_hadith_local_data_source.dart';
@@ -41,7 +43,9 @@ class DailyHadithRepositoryImpl implements DailyHadithRepository {
         final hadith = found.getOrElse(() => null);
         if (hadith == null || hadith.arabicHadith.trim().isEmpty) continue;
         final model = HadithHiveModel.fromEntity(hadith, 0, bookSlug);
-        await local.put(key, model);
+        try {
+          await local.put(key, model);
+        } on FileSystemException catch (_) {}
         return Right(_dressed(model));
       }
       return const Left(UnknownFailure('No daily hadith could be resolved.'));

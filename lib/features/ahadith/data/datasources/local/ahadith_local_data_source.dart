@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:hive_ce/hive.dart';
 import 'package:quran_app/features/ahadith/data/models/hadith_hive_model.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
@@ -11,6 +13,7 @@ class AhadithLocalDataSource {
   static const _textsBetweenYields = 400;
 
   late final Map<String, _BookKeys> _books = _scan();
+  final _unstored = <String, Map<String, Hadith>>{};
 
   Map<String, _BookKeys> _scan() {
     final books = <String, _BookKeys>{};
@@ -41,7 +44,10 @@ class AhadithLocalDataSource {
 
   int textsOf(String bookSlug) => _books[bookSlug]?.keys.length ?? 0;
 
-  Hadith? text(String bookSlug, String number) {
+  Hadith? text(String bookSlug, String number) =>
+      storedText(bookSlug, number) ?? _unstored[bookSlug]?[number];
+
+  Hadith? storedText(String bookSlug, String number) {
     final key = _books[bookSlug]?.keys[number];
     return key == null ? null : hadithBox.get(key)?.toEntity();
   }
@@ -58,7 +64,7 @@ class AhadithLocalDataSource {
       for (final hadith in page.ahadithList)
         '${bookSlug}_${number}_${hadith.hadithNumber}$last': hadith,
     });
-    await hadithBox.deleteAll([
+    await _delete([
       for (final hadith in page.ahadithList)
         if (hadithBox.containsKey(_looseKey(bookSlug, hadith.hadithNumber)))
           _looseKey(bookSlug, hadith.hadithNumber),
@@ -68,12 +74,15 @@ class AhadithLocalDataSource {
   static String _looseKey(String bookSlug, String number) =>
       '${bookSlug}_${_looseTextsPage}_$number';
 
-  Future<void> cacheTexts(String bookSlug, List<Hadith> texts) =>
-      _put(bookSlug, _looseTextsPage, {
+  Future<void> cacheTexts(String bookSlug, List<Hadith> texts) async {
+    try {
+      await _put(bookSlug, _looseTextsPage, {
         for (final hadith in texts)
-          if (text(bookSlug, hadith.hadithNumber) == null)
+          if (storedText(bookSlug, hadith.hadithNumber) == null)
             _looseKey(bookSlug, hadith.hadithNumber): hadith,
       });
+    } on FileSystemException catch (_) {}
+  }
 
   Future<void> _put(
     String bookSlug,
@@ -81,10 +90,20 @@ class AhadithLocalDataSource {
     Map<String, Hadith> texts,
   ) async {
     if (texts.isEmpty) return;
-    await hadithBox.putAll({
-      for (final MapEntry(:key, :value) in texts.entries)
-        key: HadithHiveModel.fromEntity(value, page, bookSlug),
-    });
+    try {
+      await _write(
+        () => hadithBox.putAll({
+          for (final MapEntry(:key, :value) in texts.entries)
+            key: HadithHiveModel.fromEntity(value, page, bookSlug),
+        }),
+        isDone: () => texts.keys.every(hadithBox.containsKey),
+      );
+    } catch (_) {
+      _unstored.putIfAbsent(bookSlug, () => {}).addAll({
+        for (final hadith in texts.values) hadith.hadithNumber: hadith,
+      });
+      rethrow;
+    }
     final book = _books.putIfAbsent(bookSlug, _BookKeys.new)..bytes = null;
     for (final MapEntry(:key, :value) in texts.entries) {
       book.add(page, value.hadithNumber, key);
@@ -111,14 +130,34 @@ class AhadithLocalDataSource {
       for (final key in hadithBox.keys)
         if (key.toString().startsWith('${bookSlug}_')) key,
     ];
-    await hadithBox.deleteAll(keys);
+    await (keys.length == hadithBox.length ? hadithBox.clear() : _delete(keys));
     _books.remove(bookSlug);
-    await hadithBox.compact();
+    _unstored.remove(bookSlug);
+    await _write(hadithBox.compact, isDone: () => true);
   }
 
   Future<void> deleteAll() async {
     await hadithBox.clear();
     _books.clear();
+    _unstored.clear();
+  }
+
+  Future<void> _delete(List<Object?> keys) => _write(
+    () => hadithBox.deleteAll(keys),
+    isDone: () => !keys.any(hadithBox.containsKey),
+  );
+
+  Future<void> _write(
+    Future<void> Function() write, {
+    required bool Function() isDone,
+  }) async {
+    try {
+      await write();
+    } catch (_) {
+      if (!isDone()) rethrow;
+      final halfCopy = File('${hadithBox.path}c');
+      if (halfCopy.existsSync()) halfCopy.deleteSync();
+    }
   }
 
   static int _sizeOf(HadithHiveModel model) =>

@@ -1,0 +1,23 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
+
+void main() {
+  test('letters and digits stay, the rest is one space', () {
+    expect(hadithSearchKey(' «كتب،  وكتب»\n(١٢).'), 'كتب وكتب ١٢');
+    expect(hadithSearchKey('One;two\u00A0\u200F3'), 'one two 3');
+    expect(hadithSearchKey('\uFD3Eكتب\uFD3F\uFEFF'), 'كتب');
+    expect(hadithSearchKey('«،»…'), isEmpty);
+    expect(hadithSearchKey(''), isEmpty);
+  });
+
+  test('marks and apostrophes go without a gap', () {
+    expect(hadithSearchKey('كَـتَّبٰ\u0653'), 'كتب');
+    expect(hadithSearchKey("Allah's Da`eef Qur’an ʿ"), 'allahs daeef quran');
+  });
+
+  test('spellings of one letter are one', () {
+    expect(hadithSearchKey('أإآٱا'), 'ااااا');
+    expect(hadithSearchKey('ةى'), 'هي');
+    expect(hadithSearchKey('Zayd ĀḤÉ'), 'zayd āḥé');
+  });
+}

@@ -65,8 +65,8 @@ class _HadithMatchRowState extends State<HadithMatchRow> {
     final (text, failure, missing) = context.select(
       (HadithWordingCubit cubit) => (
         cubit.state.texts[id],
-        cubit.state.failure,
-        cubit.state.missing.contains(id),
+        cubit.state.missing[id],
+        cubit.state.missing.containsKey(id),
       ),
     );
     final title = AppText(

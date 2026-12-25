@@ -5,6 +5,7 @@ import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/di/service_locator.dart';
+import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/localization/counted.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/widgets/controls/app_button.dart';
@@ -216,8 +217,12 @@ class _Saved extends StatelessWidget {
                         HadithExcerpt(words)
                       else if (hadith != null)
                         _note(context, s.hadith_textMissing)
-                      else if (state.withoutText.contains(bookmark))
-                        _note(context, s.hadith_needsNet)
+                      else if (state.withoutText.containsKey(bookmark))
+                        _note(context, switch (state.withoutText[bookmark]) {
+                          null => s.hadith_textMissing,
+                          NetworkFailure() => s.hadith_needsNet,
+                          final failure => failure.message,
+                        })
                       else
                         const HadithTextSkeleton(lines: 2, height: 34),
                     ],

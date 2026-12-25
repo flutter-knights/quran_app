@@ -16,6 +16,7 @@ final _prefix = RegExp('(?<!\\S)(?:[وفبكلس]$_marks)+(?=$_alef)');
 final _article = RegExp('(?<!\\S)$_alef$_marksل$_marks(?=$_alef)');
 final _innerAlef = RegExp('(?<=\\S)(?:$_alef|\u0670)');
 final _alefAfterPrefix = RegExp('^([وفبكلس]+)ا');
+final _betweenWords = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);
 final _joinedCall = RegExp(r'^يا(?=\S)');
 
 bool isShortWord(String word) => word.length <= 2;
@@ -36,6 +37,11 @@ String textKey(String text) => normalizeArabic(
 ).replaceAll(_join, '').replaceAll(_hamzaOnLetter, 'ء');
 
 String searchKey(String text) => textKey(text).replaceAll(softAlef, '');
+
+Set<String> longWords(String query) => {
+  for (final word in query.replaceAll(_apostrophes, '').split(_betweenWords))
+    if (!isShortWord(searchKey(word))) word,
+};
 
 Set<String> keyForms(String query) {
   final key = searchKey(query);

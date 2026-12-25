@@ -123,6 +123,21 @@ void main() {
       expect(found('بد'), contains(1));
     });
 
+    test('ignores brackets, commas and dashes', () {
+      for (final book in hadithCatalog.books) {
+        for (final kitab in book.kutub) {
+          for (final name in [
+            kitab.chapter.chapterArabic,
+            kitab.chapter.chapterEnglish,
+          ]) {
+            final typed = name.replaceAll(RegExp(r'[(),\-]+ *| +(?=,)'), ' ');
+            expect(searchKutub(book.kutub, typed), contains(kitab));
+            expect(searchKutub(book.kutub, '«$name»'), contains(kitab));
+          }
+        }
+      }
+    });
+
     test('takes a kitab number in either digits', () {
       expect(found('٢').first, 2);
       expect(found('2'), found('٢'));

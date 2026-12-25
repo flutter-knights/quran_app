@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/errors/failure.dart';
 import '../../domain/entities/hadith.dart';
 import '../../domain/entities/hadith_bookmark.dart';
 
@@ -14,7 +15,7 @@ class HadithBookmarkState extends Equatable {
 
   final Set<HadithBookmark> bookmarks;
   final Map<HadithBookmark, Hadith> texts;
-  final Set<HadithBookmark> withoutText;
+  final Map<HadithBookmark, Failure?> withoutText;
   final bool loaded;
   final String? error;
 
@@ -23,7 +24,7 @@ class HadithBookmarkState extends Equatable {
   HadithBookmarkState copyWith({
     Set<HadithBookmark>? bookmarks,
     Map<HadithBookmark, Hadith>? texts,
-    Set<HadithBookmark>? withoutText,
+    Map<HadithBookmark, Failure?>? withoutText,
     bool? loaded,
     String? error,
   }) => HadithBookmarkState(

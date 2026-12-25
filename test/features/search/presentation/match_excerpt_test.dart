@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/features/search/presentation/utils/match_excerpt.dart';
 
+import '../../ahadith/hadith_fixture.dart';
+
 void main() {
   String excerpt(String text, String query) {
     final (:words, :matched, :cut) = matchExcerpt(text, query);
@@ -27,6 +29,31 @@ void main() {
   test('never starts inside a salutation', () {
     final text = '$narrators صلى الله عليه وسلم و ز ح ط ي ك ل كلمة';
     expect(excerpt(text, 'كلمة'), startsWith('…صلى الله عليه وسلم'));
+  });
+
+  group('the words of a phrase are marked', () {
+    final text = bundledTexts('sahih-bukhari')['1']!;
+    final [first, second, ...] = text.split('"')[1].split('،');
+    String markedBy(String query) {
+      final (:words, :matched, cut: _) = matchExcerpt(text, query);
+      return [
+        for (final (i, word) in words.indexed)
+          if (matched.contains(i)) word,
+      ].join(' ');
+    }
+
+    test('over a comma', () {
+      final both = '"${first.trim()}، ${second.trim()}،';
+      expect(markedBy('$first $second'), both);
+      expect(markedBy('«$first،$second»'), both);
+    });
+
+    test('when the query has marks and wide spaces', () {
+      final one = '"${first.trim()}،';
+      expect(markedBy('«${first.trim()}»'), one);
+      expect(markedBy('" $first ".'), one);
+      expect(markedBy(first.trim().replaceAll(' ', 'ِ  ')), one);
+    });
   });
 
   test('without a match it is the quoted words', () {

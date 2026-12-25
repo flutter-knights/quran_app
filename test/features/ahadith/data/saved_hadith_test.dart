@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/errors/exceptions.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_data_source.dart';
@@ -21,6 +24,8 @@ const three = HadithBookmark(
   hadithNumber: '299, 300, 301',
 );
 const weak = HadithBookmark(bookSlug: 'ibn-e-majah', hadithNumber: '1437');
+
+class _FullBox extends Mock implements Box<List> {}
 
 class _FullPhone extends HadithBookmarkLocalDataSource {
   _FullPhone({required super.box});
@@ -111,6 +116,17 @@ void main() {
       expect(cache.length, 1);
     });
 
+    test('does not stop a deletion for a text that is not stored', () async {
+      final texts = AhadithLocalDataSource(hadithBox: FullPhone(cache));
+      repository = HadithBookmarkRepositoryImpl(
+        dataSource: _FullPhone(box: box),
+        texts: texts,
+      );
+      await texts.cacheTexts('sahih-bukhari', [textOf('9')]);
+      expect((await saved()).first.hadith!.arabicHadith, 'نص 9');
+      expect((await repository.keepLocalTexts()).isRight(), isTrue);
+    });
+
     test('ignores broken entries', () async {
       await box.put('all', ['sahih-bukhari:9', 'garbage', 'muslim:', 42]);
       expect(await bookmarks(), [nine]);
@@ -172,6 +188,18 @@ void main() {
     await repository.keepText(weak, textOf('1437'));
     expect((await saved()).single.hadith, isNotNull);
     expect(box.containsKey(weak.storageKey), isFalse);
+  });
+
+  test('one that finds no space is not saved and says so', () async {
+    final full = _FullBox();
+    when(() => full.put(any(), any())).thenThrow(const FileSystemException());
+    repository = HadithBookmarkRepositoryImpl(
+      dataSource: HadithBookmarkLocalDataSource(box: full),
+      texts: AhadithLocalDataSource(hadithBox: FullPhone(cache)),
+    );
+    final result = await repository.save(nine, hadith: textOf('9'));
+    expect(result.fold((f) => f, (_) => null), isA<CacheFailure>());
+    expect(await bookmarks(), isEmpty);
   });
 
   test('a write that fails says so', () async {

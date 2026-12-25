@@ -9,8 +9,6 @@ import 'package:quran_app/features/search/domain/services/place_parser.dart';
 import 'package:quran_app/features/search/domain/services/search_key.dart';
 import 'package:quran_app/features/search/domain/services/surah_names.dart';
 
-final _spaces = RegExp(r'\s+');
-
 class FindAnswer {
   FindAnswer({
     required Future<AyahIndex> ayat,
@@ -56,10 +54,7 @@ class FindAnswer {
       );
     }
     final otherAyat = index.allOf(parts);
-    final words = {
-      for (final word in query.split(_spaces))
-        if (!isShortWord(searchKey(word))) word,
-    };
+    final words = longWords(query);
     final otherAdhkar = _everyWord(adhkar, words);
     return SearchAnswer(
       query: query,

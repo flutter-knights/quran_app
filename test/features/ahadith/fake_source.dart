@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -70,6 +71,67 @@ class FakeSource extends AhadithRemoteDataSource {
     return found!;
   }
 }
+
+Never _noSpace() => throw const FileSystemException('', '', OSError('', 28));
+
+class FullPhone extends Fake implements Box<HadithHiveModel> {
+  FullPhone(this._box);
+
+  final Box<HadithHiveModel> _box;
+
+  @override
+  Iterable<dynamic> get keys => _box.keys;
+
+  @override
+  int get length => _box.length;
+
+  @override
+  String? get path => _box.path;
+
+  @override
+  Future<int> clear() => _box.clear();
+
+  @override
+  bool containsKey(dynamic key) => _box.containsKey(key);
+
+  @override
+  HadithHiveModel? get(dynamic key, {HadithHiveModel? defaultValue}) =>
+      _box.get(key);
+
+  @override
+  Future<void> put(dynamic key, HadithHiveModel value) async => _noSpace();
+
+  @override
+  Future<void> putAll(Map<dynamic, HadithHiveModel> entries) async =>
+      _noSpace();
+}
+
+class _HalfCopy extends Fake implements File {
+  _HalfCopy(this._file);
+
+  final File _file;
+
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async {
+    _file.writeAsBytesSync([0]);
+    return _noSpace();
+  }
+
+  @override
+  bool existsSync() => _file.existsSync();
+
+  @override
+  void deleteSync({bool recursive = false}) => _file.deleteSync();
+}
+
+Future<T> withoutSpaceForACopy<T>(Future<T> Function() run) =>
+    IOOverrides.runZoned(
+      run,
+      createFile: (path) {
+        final file = Zone.root.run(() => File(path));
+        return path.endsWith('.hivec') ? _HalfCopy(file) : file;
+      },
+    );
 
 Future<Directory> openHive() async {
   final folder = Directory.systemTemp.createTempSync('hadith_test');

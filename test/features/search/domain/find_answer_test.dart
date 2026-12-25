@@ -60,6 +60,13 @@ void main() {
     expect(answer.words['لدنك'], (ayat: 6, adhkar: 3));
   });
 
+  test('words in quotes are counted without them', () async {
+    final answer = await world.findAnswer('«رحمة، من لدنك».');
+    expect(answer.reordered, isTrue);
+    expect(answer.words.keys, ['رحمة', 'لدنك']);
+    expect(answer.adhkar, hasLength(2));
+  });
+
   test('a hamza on its letter is found in another order too', () async {
     final answer = await world.findAnswer('القائمة التامة');
     expect(answer.reordered, isTrue);

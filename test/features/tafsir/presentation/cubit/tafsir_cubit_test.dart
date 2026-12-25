@@ -108,7 +108,9 @@ void main() {
     expect(cubit.state, TafsirLoaded(a, _tafsir(1, 1)));
   });
 
-  test('offline it asks again by itself until it is left', () async {
+  testWidgets('offline it asks again by itself until it is left', (
+    tester,
+  ) async {
     final offline = TafsirCubit(
       getAyahTafsir: GetAyahTafsir(repo),
       pageService: _PageService(),
@@ -116,25 +118,25 @@ void main() {
     );
     final states = <TafsirState>[];
     final sub = offline.stream.listen(states.add);
-    final future = offline.load(a);
+    unawaited(offline.load(a));
     repo.pending[0].complete(const Left(NetworkFailure('offline')));
-    await future;
-    await Future<void>.delayed(const Duration(milliseconds: 30));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
     expect(repo.requests, hasLength(2));
     expect(offline.state, const TafsirFailed(a, offline: true));
     repo.pending[1].complete(const Left(NetworkFailure('offline')));
-    await pumpEventQueue();
+    await tester.pump();
     offline.cancel();
-    await offline.retry();
-    await Future<void>.delayed(const Duration(milliseconds: 30));
+    unawaited(offline.retry());
+    await tester.pump(const Duration(milliseconds: 30));
     expect(repo.requests, hasLength(2));
-    await sub.cancel();
+    unawaited(sub.cancel());
     expect(states, const [
       TafsirLoading(a),
       TafsirFailed(a, offline: true),
       TafsirIdle(),
     ]);
-    await offline.close();
+    unawaited(offline.close());
   });
 
   test('ayah 0 loads nothing', () async {

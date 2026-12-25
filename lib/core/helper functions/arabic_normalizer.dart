@@ -9,7 +9,7 @@
 /// imports (safe for the domain layer).
 ///
 /// Scope: the Quran search feature. (The hadith search path has its own
-/// normalizer in AhadithHelpers.cleanArabicQuery; the two are intentionally
+/// normalizer in hadithSearchKey; the two are intentionally
 /// separate.)
 String normalizeArabic(String input) {
   final stripped = StringBuffer();

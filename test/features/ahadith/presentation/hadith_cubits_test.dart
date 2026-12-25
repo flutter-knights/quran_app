@@ -446,7 +446,7 @@ void main() {
     test('say which text needs a connection, then try again', () async {
       ahadith.failure = offline;
       await cubit.loadTexts();
-      expect(cubit.state.withoutText, {ten});
+      expect(cubit.state.withoutText, {ten: offline});
       ahadith.failure = null;
       await cubit.loadTexts();
       expect(cubit.state.withoutText, isEmpty);
@@ -468,7 +468,7 @@ void main() {
       ahadith.absent.add('10');
       expect(await cubit.restore(removed!), isTrue);
       await pumpEventQueue();
-      expect(cubit.state.withoutText, {ten});
+      expect(cubit.state.withoutText, {ten: null});
     });
 
     test('put back while the texts are loading get theirs too', () async {

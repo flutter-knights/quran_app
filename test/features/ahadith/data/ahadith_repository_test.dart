@@ -227,6 +227,99 @@ void main() {
     });
   });
 
+  group('a book deleted without space for a smaller file', () {
+    Future<void> delete(String bookSlug) async => right(
+      await withoutSpaceForACopy(() => repository.deleteBook(bookSlug)),
+    );
+
+    setUp(() async {
+      await repository.getTexts('sahih-bukhari', [bukhari.entryOf('8')!]);
+      await repository.getTexts('ibn-e-majah', [ibnMajah.entryOf('8')!]);
+      source.asked.clear();
+    });
+
+    test('is gone, and its texts are asked for again', () async {
+      await delete('sahih-bukhari');
+      expect(repository.hasTexts('sahih-bukhari'), isFalse);
+      expect(
+        right(await repository.booksSpace()).single.bookSlug,
+        'ibn-e-majah',
+      );
+      final texts = await repository.getTexts('sahih-bukhari', [
+        bukhari.entryOf('8')!,
+      ]);
+      expect(right(texts).keys, ['8']);
+      expect(source.asked, ['sahih-bukhari page 1']);
+    });
+
+    test('leaves no half copy that takes the last space', () async {
+      await delete('sahih-bukhari');
+      expect(File('${box.path}c').existsSync(), isFalse);
+    });
+
+    test('gives its space back when it is the last one', () async {
+      await delete('sahih-bukhari');
+      expect(File(box.path!).lengthSync(), greaterThan(0));
+      await delete('ibn-e-majah');
+      expect(File(box.path!).lengthSync(), 0);
+    });
+  });
+
+  group('on a full phone', () {
+    setUp(() {
+      repository = AhadithRepositoryImpl(
+        local: AhadithLocalDataSource(hadithBox: FullPhone(box)),
+        remote: source,
+        catalog: hadithCatalog,
+        retryDelay: Duration.zero,
+      );
+    });
+
+    test('a page is read, and again without a connection', () async {
+      final entries = bukhari.entriesOf(kitabId: faith.id);
+      Future<Iterable<String>> read() async =>
+          right(await repository.getTexts('sahih-bukhari', entries)).keys;
+      expect(await read(), entries.map((e) => e.number));
+      source.error = offline;
+      expect(await read(), entries.map((e) => e.number));
+      expect(repository.localTexts('sahih-bukhari', ['8']).keys, ['8']);
+      expect(repository.hasTexts('sahih-bukhari'), isFalse);
+      expect(source.asked, ['sahih-bukhari page 1']);
+    });
+
+    test('one hadith is read, and again without a connection', () async {
+      Future<Hadith?> read() async => right(
+        await repository.getHadithByNumber(
+          bookSlug: 'sahih-bukhari',
+          hadithNumber: '9',
+        ),
+      );
+      expect((await read())?.hadithNumber, '9');
+      source.error = offline;
+      expect((await read())?.hadithNumber, '9');
+    });
+
+    test('a download still says that the space ended', () async {
+      final reading = repository.getTexts('al-tirmidhi', [
+        bookOf('al-tirmidhi').entries.first,
+      ]);
+      final step = await repository.downloadBook('al-tirmidhi').single;
+      expect(step.fold((f) => f, (_) => null), isA<StorageFullFailure>());
+      expect(right(await reading), hasLength(1));
+      final again = await repository.downloadBook('al-tirmidhi').single;
+      expect(again.fold((f) => f, (_) => null), isA<StorageFullFailure>());
+    });
+
+    test('a deleted book is not read from memory', () async {
+      await repository.getHadithByNumber(
+        bookSlug: 'sahih-bukhari',
+        hadithNumber: '9',
+      );
+      right(await repository.deleteBook('sahih-bukhari'));
+      expect(repository.localTexts('sahih-bukhari', ['9']), isEmpty);
+    });
+  });
+
   group('what version 1.4.0 cached', () {
     setUp(() async {
       await box.putAll({

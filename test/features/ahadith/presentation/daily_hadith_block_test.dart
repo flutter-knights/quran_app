@@ -115,6 +115,44 @@ void main() {
     expect(find.text('نص 11'), findsOneWidget);
   });
 
+  testWidgets('a new day brings its own while the app stays open', (
+    tester,
+  ) async {
+    final h = await open(tester);
+    h.source.today = '11';
+    h.now = DateTime(2026, 5, 29, 23, 59, 59);
+    await tester.pump(const Duration(hours: 1, minutes: 59));
+    await tester.pumpAndSettle();
+    expect(find.text('نص 10'), findsOneWidget);
+    h.now = DateTime(2026, 5, 30);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('نص 11'), findsOneWidget);
+    h.source.today = '12';
+    h.now = DateTime(2026, 5, 31);
+    await tester.pump(const Duration(days: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('نص 12'), findsOneWidget);
+  });
+
+  testWidgets('nothing is asked for at midnight while the app is away', (
+    tester,
+  ) async {
+    final h = await open(tester);
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    h.now = DateTime(2026, 5, 30, 0, 5);
+    await tester.pump(const Duration(hours: 3));
+    expect(h.source.days, hasLength(1));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    resumeApp(tester);
+    await tester.pumpAndSettle();
+    expect(h.source.days, hasLength(2));
+  });
+
   testWidgets('one that could not be loaded comes when the app is back', (
     tester,
   ) async {

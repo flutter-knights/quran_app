@@ -66,7 +66,7 @@ class AyahIndex {
       if (common.isEmpty) return const [];
       common = common.intersection(_withWord(word));
     }
-    return [for (final at in common) _ayat[at]];
+    return [for (final at in common.toList()..sort()) _ayat[at]];
   }
 
   Set<int> _withWord(String word) =>

@@ -120,7 +120,7 @@ class HadithBookmarkCubit extends Cubit<HadithBookmarkState> {
 
   HadithBookmark? get _unanswered => state.bookmarks
       .where((b) => !state.texts.containsKey(b))
-      .where((b) => !state.withoutText.contains(b))
+      .where((b) => !state.withoutText.containsKey(b))
       .firstOrNull;
 
   Future<void> _fillTexts() async {
@@ -133,10 +133,17 @@ class HadithBookmarkCubit extends Cubit<HadithBookmarkState> {
         hadithNumber: bookmark.hadithNumber,
       );
       if (isClosed) return;
-      final hadith = result.fold((_) => null, (hadith) => hadith);
+      final (hadith, failure) = result.fold(
+        (failure) => (null, failure),
+        (hadith) => (hadith, null),
+      );
       if (!state.contains(bookmark)) continue;
       if (hadith == null) {
-        emit(state.copyWith(withoutText: {...state.withoutText, bookmark}));
+        emit(
+          state.copyWith(
+            withoutText: {...state.withoutText, bookmark: failure},
+          ),
+        );
         continue;
       }
       emit(state.copyWith(texts: {...state.texts, bookmark: hadith}));

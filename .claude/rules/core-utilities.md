@@ -9,7 +9,7 @@ Check here before writing a helper. Keep these free of widgets and feature impor
 
 ## Helper functions (`core/helper functions/`, with a space; imported as `helper%20functions`)
 - **`normalizeArabic(String)`** (`arabic_normalizer.dart`): strips diacritics and folds letter variants for Quran search; apply it to both the query and the index. Pure Dart, safe in domain.
-- **`AhadithHelpers`** (`ahadith_helpers.dart`): `cleanArabicQuery` (hadith search's own normalizer, kept separate on purpose), `isArabic(text)`.
+- **`AhadithHelpers`** (`ahadith_helpers.dart`): `isArabic(text)`. Hadith search has its own normalizer, `hadithSearchKey` in `lib/features/ahadith/domain/services/`, kept separate on purpose.
 - **`roundCoordinate(double)`** (`coordinate_helpers.dart`): rounds a latitude or longitude to 2 decimals (about 1 km); apply it to coordinates before they leave the device for a third-party API.
 - **`surahHasBasmala(surah)`** (`basmala_helpers.dart`): true for every surah except 1 and 9. **`verseWithoutBasmala(surah, ayah)`** (same file): the `quran` package's verse (`quran-1.4.1/`, simple script) without the basmala it puts before ayah 1, for the search index and the adhkar passages. An ayah copied or shared uses `uthmaniText`.
 - **`String.toIndicNumerals(localeCode)`** (`numeral_helpers.dart`) and **`Object.toLocalized(context)`** (`locale_helpers.dart`): ASCII → Arabic-Indic digits when the locale is Arabic. Never hand-roll the digit map again. **`toAsciiDigits(String)`** folds Arabic-Indic digits back before parsing user input.

@@ -12,6 +12,7 @@ import 'package:quran_app/features/ahadith/domain/entities/hadith_failures.dart'
 import 'package:quran_app/features/ahadith/domain/entities/hadith_matches.dart';
 import 'package:quran_app/features/ahadith/domain/repositories/ahadith_search_repository.dart';
 import 'package:quran_app/features/ahadith/domain/repositories/hadith_catalog_repository.dart';
+import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
 
 const _gradeInTheSource = {
   HadithStatus.sahih: 'Sahih',
@@ -19,10 +20,19 @@ const _gradeInTheSource = {
   HadithStatus.daeef: 'Da`eef',
 };
 
-List<int> _holding(({List<String> texts, String words}) wanted) => [
+final _aroundWords = RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
+
+typedef _Wanted = ({List<String> texts, String key});
+
+List<int> _holding(_Wanted wanted) => [
   for (final (i, text) in wanted.texts.indexed)
-    if (text.toLowerCase().contains(wanted.words)) i,
+    if (text.contains(wanted.key)) i,
 ];
+
+List<int> _holdingInEnglish(_Wanted wanted) => _holding((
+  texts: wanted.texts.map(hadithSearchKey).toList(),
+  key: wanted.key,
+));
 
 class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
   AhadithSearchRepositoryImpl({
@@ -47,21 +57,20 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
   }) async {
     final book = catalog.book(bookSlug);
     final words = query.trim();
-    if (book == null || words.isEmpty) {
+    final key = hadithSearchKey(words);
+    if (book == null || key.isEmpty) {
       return const Right(HadithMatches(total: 0, entries: []));
     }
     if (AhadithHelpers.isArabic(words)) {
-      return _inIndex(book, AhadithHelpers.cleanArabicQuery(words), (
-        grade: grade,
-        kitabId: kitabId,
-      ));
+      return _inIndex(book, key, (grade: grade, kitabId: kitabId));
     }
     if (local.textsOf(bookSlug) >= book.count) {
       return Right(
         await _matching(
           book.entriesOf(kitabId: kitabId, grade: grade),
           (entry) => local.text(bookSlug, entry.number)?.englishHadith,
-          words.toLowerCase(),
+          key,
+          _holdingInEnglish,
         ),
       );
     }
@@ -70,10 +79,9 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
 
   Future<Either<Failure, HadithMatches>> _inIndex(
     HadithBook book,
-    String words,
+    String key,
     ({HadithStatus? grade, int? kitabId}) filter,
   ) async {
-    if (words.isEmpty) return const Right(HadithMatches(total: 0, entries: []));
     final texts = await index.open(book.slug);
     if (texts == null) {
       return Left(HadithIndexFailure(PendingS.current.failure_unexpected));
@@ -82,7 +90,8 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
       await _matching(
         book.entriesOf(kitabId: filter.kitabId, grade: filter.grade),
         (entry) => texts[entry.number]?.text,
-        words,
+        key,
+        _holding,
       ),
     );
   }
@@ -90,11 +99,12 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
   Future<HadithMatches> _matching(
     List<HadithEntry> entries,
     String? Function(HadithEntry) textOf,
-    String words,
+    String key,
+    List<int> Function(_Wanted) search,
   ) async {
-    final found = await compute(_holding, (
+    final found = await compute(search, (
       texts: [for (final entry in entries) textOf(entry) ?? ''],
-      words: words,
+      key: key,
     ));
     return HadithMatches(
       total: found.length,
@@ -111,7 +121,7 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
   ) async {
     try {
       final found = await remote.searchEnglish(
-        words,
+        words.replaceAll(_aroundWords, ''),
         book.slug,
         status: _gradeInTheSource[grade],
         chapterNumber: book.kitab(kitabId)?.number,

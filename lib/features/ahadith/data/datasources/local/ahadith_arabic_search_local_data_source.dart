@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
 
 class ArabicIndexEntry {
   final String text;
@@ -15,11 +16,11 @@ class ArabicIndexEntry {
 
 ArabicIndexEntry parseIndexValue(dynamic value) => value is Map
     ? ArabicIndexEntry(
-        text: '${value['t'] ?? ''}',
+        text: hadithSearchKey('${value['t'] ?? ''}'),
         chapterId: int.tryParse('${value['c']}'),
         status: HadithStatus.parse(value['s']),
       )
-    : ArabicIndexEntry(text: '$value');
+    : ArabicIndexEntry(text: hadithSearchKey('$value'));
 
 Map<String, ArabicIndexEntry> decodeArabicIndex(Uint8List xzBytes) {
   final json = utf8.decode(XZDecoder().decodeBytes(xzBytes, verify: true));
