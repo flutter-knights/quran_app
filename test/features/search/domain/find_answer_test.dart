@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/search/domain/entities/place.dart';
 
 import '../search_fakes.dart';
@@ -58,6 +59,28 @@ void main() {
     expect(answer.adhkar, hasLength(2));
     expect(answer.words.keys, ['رحمة', 'لدنك']);
     expect(answer.words['لدنك'], (ayat: 6, adhkar: 3));
+  });
+
+  test('a word of three letters with an alef is not a particle', () async {
+    final answer = await world.findAnswer('نار جنة');
+    expect(answer.reordered, isTrue);
+    expect(answer.ayat, contains(const AyahIdentifier(surah: 59, ayah: 20)));
+    expect(answer.words.keys, ['نار', 'جنة']);
+    final water = await world.findAnswer('ماء سماء');
+    expect(water.ayat, contains(const AyahIdentifier(surah: 2, ayah: 22)));
+    expect(
+      water.ayat,
+      isNot(contains(const AyahIdentifier(surah: 2, ayah: 29))),
+    );
+  });
+
+  test('another order holds every word, short ones too', () async {
+    final answer = await world.findAnswer('بيت حج');
+    expect(answer.reordered, isTrue);
+    expect(answer.ayat, contains(const AyahIdentifier(surah: 2, ayah: 158)));
+    expect(answer.words.keys, ['بيت']);
+    expect((await world.findAnswer('رحمة قوقل من لدنك')).adhkar, isEmpty);
+    expect((await world.findAnswer('يد في من')).adhkar, isEmpty);
   });
 
   test('words in quotes are counted without them', () async {

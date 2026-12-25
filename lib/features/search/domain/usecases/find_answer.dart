@@ -36,11 +36,11 @@ class FindAnswer {
         ? index.phrase(query)
         : const <AyahIdentifier>[];
     final hits = adhkar?.call(query) ?? const [];
-    final parts = {...key.split(' ')}.toList();
+    final words = wordsOf(query);
     if (place != null ||
         ayat.isNotEmpty ||
         hits.isNotEmpty ||
-        parts.length < 2) {
+        words.length < 2) {
       return SearchAnswer(
         query: query,
         place: place,
@@ -53,8 +53,7 @@ class FindAnswer {
             : null,
       );
     }
-    final otherAyat = index.allOf(parts);
-    final words = longWords(query);
+    final otherAyat = index.allOf(words);
     final otherAdhkar = _everyWord(adhkar, words);
     return SearchAnswer(
       query: query,
@@ -64,7 +63,7 @@ class FindAnswer {
       adhkarFailed: adhkar == null,
       reordered: otherAyat.isNotEmpty || otherAdhkar.isNotEmpty,
       words: {
-        for (final word in words)
+        for (final word in longWords(query))
           word: (
             ayat: index.phrase(word).length,
             adhkar: adhkar?.call(word).length ?? 0,
@@ -80,8 +79,10 @@ class FindAnswer {
     return entry == null ? null : HadithPlace(place.bookSlug, entry.number);
   }
 
-  List<DhikrHit> _everyWord(SearchAdhkar? adhkar, Set<String> words) {
-    if (adhkar == null || words.length < 2) return const [];
+  List<DhikrHit> _everyWord(SearchAdhkar? adhkar, List<String> words) {
+    if (adhkar == null || words.every((word) => isShortWord(textKey(word)))) {
+      return const [];
+    }
     return words
         .map((word) => adhkar(word).toSet())
         .reduce((all, hits) => all.intersection(hits))

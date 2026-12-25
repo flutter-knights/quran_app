@@ -56,6 +56,14 @@ void main() {
     });
   });
 
+  test('a quote mark between two words and one sign are read as words', () {
+    expect(excerpt('قال كلمة‘وأخرى ثم', 'كلمة وأخرى'), 'قال [كلمة‘وأخرى] ثم');
+    expect(
+      excerpt('قال صلى الله عليه وسلم ثم', 'قال ﷺ'),
+      '[قال] [صلى] [الله] [عليه] [وسلم] ثم',
+    );
+  });
+
   test('without a match it is the quoted words', () {
     expect(
       excerpt('$narrators قال «أول الكلام» ثم سكت', 'لا شيء'),

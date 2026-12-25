@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
+import 'package:quran_app/core/constants/hadith_constants.dart';
 import 'package:quran_app/features/ahadith/domain/entities/chapter.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
 
@@ -76,6 +79,10 @@ class HadithBook {
     for (final grade in HadithStatus.values)
       if (kutub.any((k) => k.countOf(grade) > 0)) grade,
   ];
+
+  int get pages => (count / kPageLimit).ceil();
+
+  int countOnPage(int page) => min(kPageLimit, count - (page - 1) * kPageLimit);
 
   Kitab? kitab(int? id) => _kutubById[id];
 

@@ -8,7 +8,10 @@ import 'package:quran_app/features/search/domain/services/search_key.dart';
 final _letter = RegExp('[\u0621-\u064A\u0671]');
 final _spaces = RegExp(r'\s+');
 final _soft = softAlef.codeUnitAt(0);
+final _space = ' '.codeUnitAt(0);
 final _alef = 'ا'.codeUnitAt(0);
+final _lam = 'ل'.codeUnitAt(0);
+final _particles = 'وفبكل'.codeUnits;
 
 List<String> ayahWords(AyahIdentifier ayah) {
   final words = <String>[];
@@ -69,14 +72,23 @@ class AyahIndex {
     return [for (final at in common.toList()..sort()) _ayat[at]];
   }
 
-  Set<int> _withWord(String word) =>
-      _withAny(isShortWord(word) ? {' $word '} : keyForms(word));
+  Set<int> _withWord(String word) => isShortWord(searchKey(word))
+      ? {..._with('${textKey(word)} ', startsWord: true)}
+      : _withAny(keyForms(word));
+
+  bool _startsWord(int at) {
+    final before = _text[at - 1];
+    if (before == _space) return true;
+    final second = _text[at - 2];
+    return second == _space && _particles.contains(before) ||
+        before == _lam && (second == _alef || second == _lam);
+  }
 
   Set<int> _withAny(Set<String> keys) => {
     for (final key in keys) ..._with(key),
   };
 
-  List<int> _with(String key) {
+  List<int> _with(String key, {bool startsWord = false}) {
     if (key.isEmpty) return const [];
     final wanted = Uint16List.fromList(key.codeUnits);
     final first = wanted.first;
@@ -95,7 +107,7 @@ class AyahIndex {
             break;
           }
         }
-        if (same < wanted.length) continue;
+        if (same < wanted.length || startsWord && !_startsWord(at)) continue;
         found.add(ayah);
         break;
       }

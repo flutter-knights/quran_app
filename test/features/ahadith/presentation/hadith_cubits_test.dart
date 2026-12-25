@@ -170,6 +170,25 @@ void main() {
       expect(cubit.state.of('mishkat'), BookDownload.done);
     });
 
+    test('about a book that lacks texts goes on as unfinished', () async {
+      await HydratedBloc.storage.write('DownloadBookCubit', {
+        'downloadedBooks': ['sahih-muslim', 'mishkat'],
+        'unfinishedBooks': ['al-tirmidhi'],
+      });
+      for (final slug in ['sahih-muslim', 'mishkat', 'al-tirmidhi']) {
+        ahadith.cached[slug] = {'1': textOf('1')};
+      }
+      ahadith.cut.add('mishkat');
+      final cubit = ahadith.downloads();
+      addTearDown(cubit.close);
+      expect(cubit.state.of('sahih-muslim'), BookDownload.done);
+      expect(cubit.state.of('mishkat'), BookDownload.failed);
+      expect(cubit.state.of('al-tirmidhi'), BookDownload.done);
+      cubit.downloadBook(bookSlug: 'mishkat');
+      await pumpEventQueue();
+      expect(cubit.state.of('mishkat'), BookDownload.done);
+    });
+
     test('that is broken starts from nothing', () async {
       await HydratedBloc.storage.write('DownloadBookCubit', {
         'downloadedBooks': 'odd',

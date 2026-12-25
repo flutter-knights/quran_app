@@ -103,15 +103,22 @@ class DownloadBookCubit extends HydratedCubit<DownloadBookState> {
   }
 
   @override
-  DownloadBookState fromJson(Map<String, dynamic> json) => DownloadBookState(
-    downloadedBooks: _slugs(
-      json['downloadedBooks'],
-    ).where(localTexts.anyOf).toList(),
-    failed: {for (final slug in _slugs(json['unfinishedBooks'])) slug: null},
-  );
+  DownloadBookState fromJson(Map<String, dynamic> json) {
+    final known = {
+      ..._slugs(json['downloadedBooks']).where(localTexts.anyOf),
+      ..._slugs(json['unfinishedBooks']),
+    };
+    return DownloadBookState(
+      downloadedBooks: known.where(localTexts.allOf).toList(),
+      failed: {
+        for (final slug in known)
+          if (!localTexts.allOf(slug)) slug: null,
+      },
+    );
+  }
 
   static List<String> _slugs(Object? raw) =>
-      raw is List ? raw.whereType<String>().toSet().toList() : const [];
+      raw is List ? raw.whereType<String>().toList() : const [];
 
   @override
   Map<String, dynamic> toJson(DownloadBookState state) => {

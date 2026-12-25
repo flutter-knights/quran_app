@@ -1,46 +1,57 @@
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:quran_app/features/ahadith/data/models/hadith_hive_model.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_page.dart';
 
 class AhadithLocalDataSource {
   AhadithLocalDataSource({required this.hadithBox});
   final Box<HadithHiveModel> hadithBox;
 
+  static const noSpaceLeft = 28;
   static const _looseTextsPage = 0;
-  static const _textsBetweenYields = 400;
+  static const _textsPerStep = 400;
+  static const _short = 'of';
 
-  late final Map<String, _BookKeys> _books = _scan();
+  late Map<String, _BookKeys> _books = _scan();
   final _unstored = <String, Map<String, Hadith>>{};
+  final _deletions = <String, int>{};
+  var _clearings = 0;
 
   Map<String, _BookKeys> _scan() {
     final books = <String, _BookKeys>{};
     for (final key in hadithBox.keys) {
-      if (_parse(key.toString()) case (
-        :final slug,
-        :final page,
-        :final number,
-      )) {
-        books.putIfAbsent(slug, _BookKeys.new).add(page, number, key);
-      }
+      _know(books, '$key');
     }
     return books;
   }
 
-  static ({String slug, int page, String number})? _parse(String key) {
+  static void _know(Map<String, _BookKeys> books, String key) {
     final parts = key.split('_');
-    if (parts.length < 3) return null;
+    if (parts.length < 3) return;
     final page = int.tryParse(parts[1]);
-    if (page == null) return null;
-    return (slug: parts[0], page: page, number: parts[2]);
+    if (page == null) return;
+    books
+        .putIfAbsent(parts[0], _BookKeys.new)
+        .add(page, parts[2], key, sent: _sentIn(parts.last));
   }
 
-  bool hasPage(String bookSlug, int page) =>
-      _books[bookSlug]?.pages.contains(page) ?? false;
+  static int? _sentIn(String end) => end.startsWith(_short)
+      ? int.tryParse(end.substring(_short.length))
+      : null;
 
-  int pagesOf(String bookSlug) => _books[bookSlug]?.pages.length ?? 0;
+  int deletionsOf(String bookSlug) => _clearings + (_deletions[bookSlug] ?? 0);
+
+  bool hasPage(HadithBook book, int page) =>
+      _books[book.slug]?.hasPage(page, book.countOnPage(page)) ?? false;
+
+  bool isWhole(HadithBook book) => Iterable.generate(
+    book.pages,
+    (i) => i + 1,
+  ).every((page) => hasPage(book, page));
 
   int textsOf(String bookSlug) => _books[bookSlug]?.keys.length ?? 0;
 
@@ -58,25 +69,41 @@ class AhadithLocalDataSource {
     }
   }
 
-  Future<void> cachePage(HadithPage page, int number, String bookSlug) async {
-    final last = page.lastPage ? '_last' : '';
-    await _put(bookSlug, number, {
-      for (final hadith in page.ahadithList)
-        '${bookSlug}_${number}_${hadith.hadithNumber}$last': hadith,
+  Future<void> cachePage(
+    HadithPage page,
+    int number,
+    HadithBook book, {
+    required int deletions,
+  }) async {
+    final texts = {
+      for (final hadith in page.ahadithList) hadith.hadithNumber: hadith,
+    };
+    final end = texts.length < book.countOnPage(number)
+        ? '_$_short${texts.length}'
+        : page.lastPage
+        ? '_last'
+        : '';
+    await _put(book.slug, number, deletions, {
+      for (final MapEntry(:key, :value) in texts.entries)
+        '${book.slug}_${number}_$key$end': value,
     });
     await _delete([
-      for (final hadith in page.ahadithList)
-        if (hadithBox.containsKey(_looseKey(bookSlug, hadith.hadithNumber)))
-          _looseKey(bookSlug, hadith.hadithNumber),
+      for (final number in texts.keys)
+        if (hadithBox.containsKey(_looseKey(book.slug, number)))
+          _looseKey(book.slug, number),
     ]);
   }
 
   static String _looseKey(String bookSlug, String number) =>
       '${bookSlug}_${_looseTextsPage}_$number';
 
-  Future<void> cacheTexts(String bookSlug, List<Hadith> texts) async {
+  Future<void> cacheTexts(
+    String bookSlug,
+    List<Hadith> texts, {
+    required int deletions,
+  }) async {
     try {
-      await _put(bookSlug, _looseTextsPage, {
+      await _put(bookSlug, _looseTextsPage, deletions, {
         for (final hadith in texts)
           if (storedText(bookSlug, hadith.hadithNumber) == null)
             _looseKey(bookSlug, hadith.hadithNumber): hadith,
@@ -87,9 +114,13 @@ class AhadithLocalDataSource {
   Future<void> _put(
     String bookSlug,
     int page,
+    int deletions,
     Map<String, Hadith> texts,
   ) async {
     if (texts.isEmpty) return;
+    if (deletionsOf(bookSlug) != deletions) {
+      return _keepInMemory(bookSlug, texts.values);
+    }
     try {
       await _write(
         () => hadithBox.putAll({
@@ -99,16 +130,17 @@ class AhadithLocalDataSource {
         isDone: () => texts.keys.every(hadithBox.containsKey),
       );
     } catch (_) {
-      _unstored.putIfAbsent(bookSlug, () => {}).addAll({
-        for (final hadith in texts.values) hadith.hadithNumber: hadith,
-      });
+      _keepInMemory(bookSlug, texts.values);
       rethrow;
     }
-    final book = _books.putIfAbsent(bookSlug, _BookKeys.new)..bytes = null;
-    for (final MapEntry(:key, :value) in texts.entries) {
-      book.add(page, value.hadithNumber, key);
+    for (final key in texts.keys) {
+      _know(_books, key);
     }
   }
+
+  void _keepInMemory(String bookSlug, Iterable<Hadith> texts) => _unstored
+      .putIfAbsent(bookSlug, () => {})
+      .addAll({for (final hadith in texts) hadith.hadithNumber: hadith});
 
   Future<int> bytesOf(String bookSlug) async {
     final book = _books[bookSlug];
@@ -116,7 +148,7 @@ class AhadithLocalDataSource {
     if (book.bytes case final known?) return known;
     var bytes = 0;
     for (final (i, key) in [...book.keys.values].indexed) {
-      if (i % _textsBetweenYields == _textsBetweenYields - 1) {
+      if (i % _textsPerStep == _textsPerStep - 1) {
         await Future<void>.delayed(Duration.zero);
       }
       final model = hadithBox.get(key);
@@ -126,23 +158,47 @@ class AhadithLocalDataSource {
   }
 
   Future<void> deleteBook(String bookSlug) async {
-    final keys = [
+    _deletions.update(bookSlug, (count) => count + 1, ifAbsent: () => 1);
+    _unstored.remove(bookSlug);
+    final keys = {
       for (final key in hadithBox.keys)
         if (key.toString().startsWith('${bookSlug}_')) key,
-    ];
-    await (keys.length == hadithBox.length ? hadithBox.clear() : _delete(keys));
+    };
+    try {
+      await (keys.length == hadithBox.length
+          ? hadithBox.clear()
+          : _delete(keys));
+    } on FileSystemException catch (e) {
+      if (e.osError?.errorCode != noSpaceLeft) rethrow;
+      await _rewriteWithout(keys);
+    }
     _books.remove(bookSlug);
-    _unstored.remove(bookSlug);
     await _write(hadithBox.compact, isDone: () => true);
   }
 
-  Future<void> deleteAll() async {
-    await hadithBox.clear();
-    _books.clear();
-    _unstored.clear();
+  Future<void> _rewriteWithout(Set<Object?> keys) async {
+    final kept = {
+      for (final key in hadithBox.keys)
+        if (!keys.contains(key)) key: hadithBox.get(key)!,
+    };
+    try {
+      await hadithBox.clear();
+      for (final step in kept.entries.slices(_textsPerStep)) {
+        await hadithBox.putAll(Map.fromEntries(step));
+      }
+    } finally {
+      _books = _scan();
+    }
   }
 
-  Future<void> _delete(List<Object?> keys) => _write(
+  Future<void> deleteAll() async {
+    _clearings++;
+    _unstored.clear();
+    await hadithBox.clear();
+    _books.clear();
+  }
+
+  Future<void> _delete(Iterable<Object?> keys) => _write(
     () => hadithBox.deleteAll(keys),
     isDone: () => !keys.any(hadithBox.containsKey),
   );
@@ -182,16 +238,22 @@ class AhadithLocalDataSource {
 }
 
 class _BookKeys {
-  final keys = <String, Object>{};
-  final pages = <int>{};
+  final keys = <String, String>{};
+  final _onPage = <int, Set<String>>{};
+  final _sent = <int, int>{};
   int? bytes;
 
-  void add(int page, String number, Object key) {
+  bool hasPage(int page, int count) =>
+      (_onPage[page]?.length ?? 0) >= (_sent[page] ?? count);
+
+  void add(int page, String number, String key, {int? sent}) {
+    bytes = null;
     if (page == AhadithLocalDataSource._looseTextsPage) {
       keys.putIfAbsent(number, () => key);
       return;
     }
-    pages.add(page);
     keys[number] = key;
+    _onPage.putIfAbsent(page, () => {}).add(number);
+    if (sent != null) _sent[page] = sent;
   }
 }

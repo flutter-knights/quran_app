@@ -19,5 +19,15 @@ void main() {
     expect(hadithSearchKey('أإآٱا'), 'ااااا');
     expect(hadithSearchKey('ةى'), 'هي');
     expect(hadithSearchKey('Zayd ĀḤÉ'), 'zayd āḥé');
+    expect(hadithSearchKey('کتبی ہۃ'), 'كتبي هه');
+    expect(
+      hadithSearchKey('قالﷺكتب'),
+      hadithSearchKey('قال صلى الله عليه وسلم كتب'),
+    );
+  });
+
+  test('a quote mark after an Arabic letter ends the word', () {
+    expect(hadithSearchKey('كتبَ‘وكتب’ ‘كتب'), 'كتب وكتب كتب');
+    expect(hadithSearchKey('Qur‘an'), 'quran');
   });
 }

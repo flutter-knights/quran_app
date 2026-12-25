@@ -9,4 +9,6 @@ class GetLocalHadithTexts {
       _repository.localTexts(bookSlug, numbers);
 
   bool anyOf(String bookSlug) => _repository.hasTexts(bookSlug);
+
+  bool allOf(String bookSlug) => _repository.hasWholeBook(bookSlug);
 }

@@ -122,7 +122,7 @@ void main() {
         dataSource: _FullPhone(box: box),
         texts: texts,
       );
-      await texts.cacheTexts('sahih-bukhari', [textOf('9')]);
+      await texts.cacheTexts('sahih-bukhari', [textOf('9')], deletions: 0);
       expect((await saved()).first.hadith!.arabicHadith, 'نص 9');
       expect((await repository.keepLocalTexts()).isRight(), isTrue);
     });

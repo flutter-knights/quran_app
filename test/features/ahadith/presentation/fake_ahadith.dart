@@ -40,6 +40,7 @@ class FakeAhadith
   final asked = <String>[];
   final cached = <String, Map<String, Hadith>>{};
   final texts = <String, Hadith>{};
+  final cut = <String>{};
   final deleted = <String>[];
   final days = <DateTime>[];
   final keptTexts = <HadithBookmark>[];
@@ -90,6 +91,10 @@ class FakeAhadith
 
   @override
   bool hasTexts(String bookSlug) => cached[bookSlug]?.isNotEmpty ?? false;
+
+  @override
+  bool hasWholeBook(String bookSlug) =>
+      hasTexts(bookSlug) && !cut.contains(bookSlug);
 
   @override
   Future<Either<Failure, Map<String, Hadith>>> getTexts(

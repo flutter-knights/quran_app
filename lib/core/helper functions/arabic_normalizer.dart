@@ -29,10 +29,16 @@ String normalizeArabic(String input) {
         stripped.writeCharCode(0x0627); // ا
         break;
       case 0x0649: // ى
+      case 0x06CC:
         stripped.writeCharCode(0x064A); // ي
         break;
       case 0x0629: // ة
+      case 0x06C1:
+      case 0x06C3:
         stripped.writeCharCode(0x0647); // ه
+        break;
+      case 0x06A9:
+        stripped.writeCharCode(0x0643);
         break;
       default:
         stripped.writeCharCode(rune);

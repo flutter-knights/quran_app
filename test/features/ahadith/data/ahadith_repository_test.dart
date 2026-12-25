@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dartz/dartz.dart';
@@ -65,8 +66,24 @@ void main() {
       final entries = bukhari.entriesOf(kitabId: faith.id);
       final texts = repository.getTexts('sahih-bukhari', entries);
       await repository.deleteBook('sahih-bukhari');
-      await texts;
-      expect(box.keys, isNot(contains('sahih-bukhari_1_8')));
+      expect(right(await texts).keys, entries.map((e) => e.number));
+      expect(box.keys, isEmpty);
+      expect(repository.hasTexts('sahih-bukhari'), isFalse);
+      expect(source.asked, ['sahih-bukhari page 1']);
+    });
+
+    test('asked for one by one after their book is deleted are not '
+        'kept', () async {
+      source
+        ..absent.add('9')
+        ..gate = Future.value();
+      final texts = repository.getTexts(
+        'sahih-bukhari',
+        bukhari.entries.take(200).toList(),
+      );
+      await repository.deleteBook('sahih-bukhari');
+      expect(right(await texts), hasLength(199));
+      expect(box.keys, isEmpty);
     });
 
     test('fail with the real cause and lose nothing', () async {
@@ -94,7 +111,7 @@ void main() {
       expect(source.asked, ['sahih-bukhari page 1', 'sahih-bukhari hadith 9']);
     });
 
-    test('missing from a cached page are asked for by number', () async {
+    test('missing from a page that was cut short bring all of it', () async {
       await box.put(
         'sahih-bukhari_1_8',
         storedByOldVersion('sahih-bukhari', '8'),
@@ -104,8 +121,8 @@ void main() {
         await repository.getTexts('sahih-bukhari', [bukhari.entryOf('9')!]),
       );
       expect(texts.keys, ['9']);
-      expect(source.asked, ['sahih-bukhari hadith 9']);
-      expect(box.containsKey('sahih-bukhari_0_9'), isTrue);
+      expect(source.asked, ['sahih-bukhari page 1']);
+      expect(box.keys.where((k) => '$k'.contains('_1_')), hasLength(100));
     });
   });
 
@@ -194,6 +211,111 @@ void main() {
       );
       expect(source.asked, hasLength(1));
     });
+
+    Future<bool> isWhole() async =>
+        right(await repository.booksSpace()).single.complete;
+
+    Future<void> restart() async {
+      await box.close();
+      box = await Hive.openBox('ahadithCache');
+      source.asked.clear();
+      repository = open();
+    }
+
+    test('asks again for a page that was cut while it was written', () async {
+      await download();
+      final file = File(box.path!);
+      await box.close();
+      final cut = await file.open(mode: FileMode.append);
+      await cut.truncate(file.lengthSync() - 1000);
+      await cut.close();
+      box = await Hive.openBox('ahadithCache');
+      source.asked.clear();
+      repository = open();
+      final stored = right(await repository.booksSpace()).single;
+      expect(stored.texts, inExclusiveRange(3900, 3956));
+      expect(stored.complete, isFalse);
+
+      final steps = await download();
+      expect(right(steps.last).progress, 100);
+      expect(source.asked, ['al-tirmidhi page 40']);
+      final space = right(await repository.booksSpace()).single;
+      expect(space.texts, 3956);
+      expect(space.complete, isTrue);
+    });
+
+    test('is whole without a hadith that the source does not have', () async {
+      source.absent.addAll(['9', '3950']);
+      expect(right((await download()).last).progress, 100);
+      for (var i = 0; i < 2; i++) {
+        expect(await isWhole(), isTrue);
+        await restart();
+        await download();
+        expect(source.asked, isEmpty);
+      }
+      source.error = offline;
+      final texts = right(
+        await repository.getTexts(
+          'al-tirmidhi',
+          bookOf('al-tirmidhi').entries.where((e) => e.page == 1).toList(),
+        ),
+      );
+      expect(texts, hasLength(99));
+    });
+
+    test('is not whole when such a page was cut', () async {
+      source.absent.add('9');
+      await download();
+      await box.delete(
+        box.keys.firstWhere((k) => '$k'.startsWith('al-tirmidhi_1_')),
+      );
+      await restart();
+      expect(await isWhole(), isFalse);
+      await download();
+      expect(source.asked, ['al-tirmidhi page 1']);
+      expect(await isWhole(), isTrue);
+    });
+
+    test('that got nothing for a page does not end as whole', () async {
+      final last = bookOf('al-tirmidhi').entries.where((e) => e.page == 40);
+      source.absent.addAll(last.map((e) => e.number));
+      final steps = await download();
+      expect(source.asked, hasLength(40));
+      expect(steps.last.isLeft(), isTrue);
+      expect(await isWhole(), isFalse);
+    });
+
+    test('started right after a deletion does not skip the page that was on '
+        'its way', () async {
+      final gate = Completer<void>();
+      source.gate = gate.future;
+      final before = repository.downloadBook('al-tirmidhi').listen((_) {});
+      await pumpEventQueue();
+      expect(source.asked, ['al-tirmidhi page 1']);
+      unawaited(before.cancel());
+      right(await repository.deleteBook('al-tirmidhi'));
+      final steps = download();
+      await pumpEventQueue();
+      gate.complete();
+      expect(right((await steps).last).progress, 100);
+      expect(await isWhole(), isTrue);
+      expect(open().localTexts('al-tirmidhi', ['1']), hasLength(1));
+    });
+
+    test('that tries again after its book was deleted keeps nothing', () async {
+      final gate = Completer<void>();
+      source
+        ..gate = gate.future
+        ..failingOnce.add(1);
+      final before = repository.downloadBook('al-tirmidhi').listen((_) {});
+      await pumpEventQueue();
+      unawaited(before.cancel());
+      right(await repository.deleteBook('al-tirmidhi'));
+      gate.complete();
+      await pumpEventQueue();
+      expect(source.asked, hasLength(2));
+      expect(box.keys, isEmpty);
+    });
   });
 
   group('space', () {
@@ -266,13 +388,56 @@ void main() {
   });
 
   group('on a full phone', () {
-    setUp(() {
-      repository = AhadithRepositoryImpl(
-        local: AhadithLocalDataSource(hadithBox: FullPhone(box)),
-        remote: source,
-        catalog: hadithCatalog,
-        retryDelay: Duration.zero,
-      );
+    AhadithRepositoryImpl full({int errorCode = 28}) => AhadithRepositoryImpl(
+      local: AhadithLocalDataSource(
+        hadithBox: FullPhone(box, errorCode: errorCode),
+      ),
+      remote: source,
+      catalog: hadithCatalog,
+      retryDelay: Duration.zero,
+    );
+
+    setUp(() => repository = full());
+
+    group('with two books', () {
+      late Set<Object?> others;
+
+      setUp(() async {
+        await open().downloadBook('al-tirmidhi').drain<void>();
+        await open().getTexts('sahih-bukhari', [bukhari.entryOf('8')!]);
+        others = {
+          for (final key in box.keys)
+            if ('$key'.startsWith('al-tirmidhi')) key,
+        };
+        repository = full();
+      });
+
+      test('one can be deleted, and the other stays whole', () async {
+        right(await repository.deleteBook('sahih-bukhari'));
+        for (var i = 0; i < 2; i++) {
+          final left = right(await repository.booksSpace()).single;
+          expect(left.bookSlug, 'al-tirmidhi');
+          expect(left.texts, 3956);
+          expect(left.complete, isTrue);
+          expect(box.keys.toSet(), others);
+          expect(
+            repository.localTexts('al-tirmidhi', ['1'])['1']!.arabicHadith,
+            'نص 1',
+          );
+          await box.close();
+          box = await Hive.openBox('ahadithCache');
+          repository = open();
+        }
+      });
+
+      test('nothing is touched when the write fails for another '
+          'reason', () async {
+        repository = full(errorCode: 5);
+        final result = await repository.deleteBook('sahih-bukhari');
+        expect(result.fold((f) => f, (_) => null), isA<CacheFailure>());
+        expect(box, hasLength(4056));
+        expect(right(await repository.booksSpace()), hasLength(2));
+      });
     });
 
     test('a page is read, and again without a connection', () async {
@@ -361,6 +526,18 @@ void main() {
       await repository.downloadBook('sahih-bukhari').drain<void>();
       expect(source.asked, hasLength(71));
       expect(right(await repository.booksSpace()).single.complete, isTrue);
+    });
+
+    test('is asked for again when a page was cut', () async {
+      source.error = null;
+      await box.deleteAll(['sahih-bukhari_1_8', 'sahih-bukhari_73_6722_last']);
+      expect(box, hasLength(174));
+      repository = open();
+      await repository.downloadBook('sahih-bukhari').drain<void>();
+      expect(source.asked, hasLength(73));
+      final space = right(await repository.booksSpace()).single;
+      expect(space.complete, isTrue);
+      expect(space.texts, 7276);
     });
   });
 

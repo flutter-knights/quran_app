@@ -189,6 +189,8 @@ void main() {
     test('are the closest words when the order differs', () {
       expect(matched(18, 10, 'رحمة من لدنك'), searchKey('من لدنك رحمة'));
       expect(matched(3, 8, 'رحمة من لدنك'), searchKey('من لدنك رحمة'));
+      expect(matched(59, 20, 'جنة نار'), searchKey('النار الجنة'));
+      expect(matched(2, 22, 'ماء سماء'), searchKey('السماء ماء'));
     });
 
     test('are the word behind an article or a particle', () {

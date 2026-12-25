@@ -20,18 +20,26 @@ const _gradeInTheSource = {
   HadithStatus.daeef: 'Da`eef',
 };
 
+const _latinPunctuation = {'،': ',', '؛': ';', '؟': '?'};
+
+final _arabicPunctuation = RegExp('[${_latinPunctuation.keys.join()}]');
 final _aroundWords = RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
 
-typedef _Wanted = ({List<String> texts, String key});
+typedef _Wanted = ({List<String> texts, String key, bool wholeWord});
 
-List<int> _holding(_Wanted wanted) => [
-  for (final (i, text) in wanted.texts.indexed)
-    if (text.contains(wanted.key)) i,
-];
+List<int> _holding(_Wanted wanted) {
+  final (:texts, :key, :wholeWord) = wanted;
+  final forms = wholeForms(key);
+  return [
+    for (final (i, text) in texts.indexed)
+      if (wholeWord ? forms.any(' $text '.contains) : text.contains(key)) i,
+  ];
+}
 
 List<int> _holdingInEnglish(_Wanted wanted) => _holding((
   texts: wanted.texts.map(hadithSearchKey).toList(),
   key: wanted.key,
+  wholeWord: false,
 ));
 
 class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
@@ -54,6 +62,7 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
     HadithStatus? grade,
     int? kitabId,
     int page = 1,
+    bool wholeWord = false,
   }) async {
     final book = catalog.book(bookSlug);
     final words = query.trim();
@@ -61,10 +70,10 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
     if (book == null || key.isEmpty) {
       return const Right(HadithMatches(total: 0, entries: []));
     }
-    if (AhadithHelpers.isArabic(words)) {
-      return _inIndex(book, key, (grade: grade, kitabId: kitabId));
+    if (AhadithHelpers.isArabic(key)) {
+      return _inIndex(book, key, wholeWord, (grade: grade, kitabId: kitabId));
     }
-    if (local.textsOf(bookSlug) >= book.count) {
+    if (local.isWhole(book)) {
       return Right(
         await _matching(
           book.entriesOf(kitabId: kitabId, grade: grade),
@@ -80,6 +89,7 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
   Future<Either<Failure, HadithMatches>> _inIndex(
     HadithBook book,
     String key,
+    bool wholeWord,
     ({HadithStatus? grade, int? kitabId}) filter,
   ) async {
     final texts = await index.open(book.slug);
@@ -92,6 +102,7 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
         (entry) => texts[entry.number]?.text,
         key,
         _holding,
+        wholeWord: wholeWord,
       ),
     );
   }
@@ -100,11 +111,13 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
     List<HadithEntry> entries,
     String? Function(HadithEntry) textOf,
     String key,
-    List<int> Function(_Wanted) search,
-  ) async {
+    List<int> Function(_Wanted) search, {
+    bool wholeWord = false,
+  }) async {
     final found = await compute(search, (
       texts: [for (final entry in entries) textOf(entry) ?? ''],
       key: key,
+      wholeWord: wholeWord,
     ));
     return HadithMatches(
       total: found.length,
@@ -119,15 +132,25 @@ class AhadithSearchRepositoryImpl implements AhadithSearchRepository {
     int? kitabId,
     int page,
   ) async {
+    final deletions = local.deletionsOf(book.slug);
     try {
       final found = await remote.searchEnglish(
-        words.replaceAll(_aroundWords, ''),
+        words
+            .replaceAllMapped(
+              _arabicPunctuation,
+              (mark) => _latinPunctuation[mark[0]]!,
+            )
+            .replaceAll(_aroundWords, ''),
         book.slug,
         status: _gradeInTheSource[grade],
         chapterNumber: book.kitab(kitabId)?.number,
         page: page,
       );
-      await local.cacheTexts(book.slug, found.ahadithList);
+      await local.cacheTexts(
+        book.slug,
+        found.ahadithList,
+        deletions: deletions,
+      );
       return Right(
         HadithMatches(
           total: found.total,

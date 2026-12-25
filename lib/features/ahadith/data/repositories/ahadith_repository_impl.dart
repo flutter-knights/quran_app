@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
-import 'package:quran_app/core/constants/hadith_constants.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_local_data_source.dart';
@@ -28,13 +27,17 @@ class AhadithRepositoryImpl implements AhadithRepository {
   final Duration retryDelay;
 
   static const _triesPerPage = 3;
-  static const _noSpaceLeft = 28;
 
   final _pagesOnTheWay = <String, Future<void>>{};
-  final _deletions = <String, int>{};
 
   @override
   bool hasTexts(String bookSlug) => local.textsOf(bookSlug) > 0;
+
+  @override
+  bool hasWholeBook(String bookSlug) => switch (catalog.book(bookSlug)) {
+    final book? => local.isWhole(book),
+    null => false,
+  };
 
   @override
   Map<String, Hadith> localTexts(String bookSlug, Iterable<String> numbers) => {
@@ -48,16 +51,22 @@ class AhadithRepositoryImpl implements AhadithRepository {
     String bookSlug,
     List<HadithEntry> entries,
   ) async {
+    final deletions = local.deletionsOf(bookSlug);
     try {
+      final book = catalog.book(bookSlug)!;
       for (final page in {
         for (final e in _missing(bookSlug, entries)) e.page,
       }) {
         try {
-          await _fetchPage(bookSlug, page);
+          await _fetchPage(book, page, deletions);
         } on FileSystemException catch (_) {}
       }
       for (final entry in _missing(bookSlug, entries)) {
-        await _fetchHadith(bookSlug, entry.number);
+        try {
+          await _fetchHadith(bookSlug, entry.number, deletions);
+        } catch (_) {
+          if (!local.hasPage(book, entry.page)) rethrow;
+        }
       }
       return Right(localTexts(bookSlug, entries.map((e) => e.number)));
     } catch (e) {
@@ -74,7 +83,7 @@ class AhadithRepositoryImpl implements AhadithRepository {
         catalog.book(bookSlug)?.entryOf(hadithNumber)?.number ?? hadithNumber;
     try {
       if (local.text(bookSlug, number) == null) {
-        await _fetchHadith(bookSlug, number);
+        await _fetchHadith(bookSlug, number, local.deletionsOf(bookSlug));
       }
       final text = local.text(bookSlug, number);
       return Right(text == null ? null : _withChapter(text, bookSlug));
@@ -87,16 +96,23 @@ class AhadithRepositoryImpl implements AhadithRepository {
   Stream<Either<Failure, DownloadProgress>> downloadBook(
     String bookSlug,
   ) async* {
-    final pages = _pagesOf(bookSlug);
-    for (var page = 1; page <= pages; page++) {
-      final failure = await _fetchPatiently(bookSlug, page);
+    final book = catalog.book(bookSlug)!;
+    final deletions = local.deletionsOf(bookSlug);
+    for (var page = 1; page <= book.pages; page++) {
+      final failure = await _fetchPatiently(book, page, deletions);
       if (failure != null) {
         yield Left(failure);
         return;
       }
       yield Right(
-        DownloadProgress(bookSlug: bookSlug, progress: page * 100 ~/ pages),
+        DownloadProgress(
+          bookSlug: bookSlug,
+          progress: page * 100 ~/ book.pages,
+        ),
       );
+    }
+    if (!local.isWhole(book)) {
+      yield Left(UnknownFailure(PendingS.current.failure_unexpected));
     }
   }
 
@@ -104,13 +120,13 @@ class AhadithRepositoryImpl implements AhadithRepository {
   Future<Either<Failure, List<HadithBookSpace>>> booksSpace() async {
     try {
       return Right([
-        for (final HadithBook(:slug) in catalog.books)
-          if (hasTexts(slug))
+        for (final book in catalog.books)
+          if (hasTexts(book.slug))
             HadithBookSpace(
-              bookSlug: slug,
-              bytes: await local.bytesOf(slug),
-              texts: local.textsOf(slug),
-              complete: local.pagesOf(slug) >= _pagesOf(slug),
+              bookSlug: book.slug,
+              bytes: await local.bytesOf(book.slug),
+              texts: local.textsOf(book.slug),
+              complete: local.isWhole(book),
             ),
       ]);
     } catch (e) {
@@ -119,24 +135,14 @@ class AhadithRepositoryImpl implements AhadithRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> deleteBook(String bookSlug) {
-    _forget(bookSlug);
-    return _delete(() => local.deleteBook(bookSlug));
-  }
+  Future<Either<Failure, Unit>> deleteBook(String bookSlug) =>
+      _delete(() => local.deleteBook(bookSlug));
 
   @override
-  Future<Either<Failure, Unit>> deleteAllBooks() {
-    for (final book in catalog.books) {
-      _forget(book.slug);
-    }
-    return _delete(local.deleteAll);
-  }
+  Future<Either<Failure, Unit>> deleteAllBooks() => _delete(local.deleteAll);
 
   @override
   Future<bool> isSourceReachable() => remote.isReachable();
-
-  void _forget(String bookSlug) =>
-      _deletions.update(bookSlug, (count) => count + 1, ifAbsent: () => 1);
 
   Future<Either<Failure, Unit>> _delete(Future<void> Function() write) async {
     try {
@@ -147,18 +153,19 @@ class AhadithRepositoryImpl implements AhadithRepository {
     }
   }
 
-  int _pagesOf(String bookSlug) =>
-      ((catalog.book(bookSlug)?.count ?? 0) / kPageLimit).ceil();
-
   List<HadithEntry> _missing(String bookSlug, List<HadithEntry> entries) => [
     for (final entry in entries)
       if (local.text(bookSlug, entry.number) == null) entry,
   ];
 
-  Future<Failure?> _fetchPatiently(String bookSlug, int page) async {
+  Future<Failure?> _fetchPatiently(
+    HadithBook book,
+    int page,
+    int deletions,
+  ) async {
     for (var tries = 1; ; tries++) {
       try {
-        await _fetchPage(bookSlug, page);
+        await _fetchPage(book, page, deletions);
         return null;
       } catch (e) {
         final failure = _failureOf(e);
@@ -170,25 +177,29 @@ class AhadithRepositoryImpl implements AhadithRepository {
     }
   }
 
-  Future<void> _fetchPage(String bookSlug, int page) {
-    if (local.hasPage(bookSlug, page)) return Future.value();
-    return _pagesOnTheWay['$bookSlug $page'] ??= () async {
-      final deletions = _deletions[bookSlug];
+  Future<void> _fetchPage(HadithBook book, int page, int deletions) {
+    if (local.hasPage(book, page)) return Future.value();
+    final key = '${book.slug} $page $deletions';
+    return _pagesOnTheWay[key] ??= () async {
       try {
-        final texts = await remote.getAhadithPage(page, bookSlug);
-        if (_deletions[bookSlug] != deletions) return;
-        await local.cachePage(texts, page, bookSlug);
+        final texts = await remote.getAhadithPage(page, book.slug);
+        await local.cachePage(texts, page, book, deletions: deletions);
       } on DioException catch (e) {
         if (e.response?.statusCode != 404) rethrow;
       } finally {
-        _pagesOnTheWay.remove('$bookSlug $page');
+        _pagesOnTheWay.remove(key);
       }
     }();
   }
 
-  Future<void> _fetchHadith(String bookSlug, String number) async {
+  Future<void> _fetchHadith(
+    String bookSlug,
+    String number,
+    int deletions,
+  ) async {
     final text = await remote.getHadith(number, bookSlug);
-    if (text != null) await local.cacheTexts(bookSlug, [text]);
+    if (text == null) return;
+    await local.cacheTexts(bookSlug, [text], deletions: deletions);
   }
 
   Hadith _withChapter(Hadith hadith, String bookSlug) => hadith.copyWith(
@@ -196,7 +207,9 @@ class AhadithRepositoryImpl implements AhadithRepository {
   );
 
   Failure _failureOf(Object error) => switch (error) {
-    FileSystemException(osError: OSError(errorCode: _noSpaceLeft)) =>
+    FileSystemException(
+      osError: OSError(errorCode: AhadithLocalDataSource.noSpaceLeft),
+    ) =>
       StorageFullFailure(PendingS.current.hadith_noSpace),
     _ => Failure.fromException(error),
   };

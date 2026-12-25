@@ -22,7 +22,9 @@ class FakeSource extends AhadithRemoteDataSource {
   final asked = <String>[];
   final absent = <String>{};
   final failing = <int>{};
+  final failingOnce = <int>{};
   Object? error;
+  Future<void>? gate;
   HadithPage? found;
 
   void _ask(String what) {
@@ -36,7 +38,8 @@ class FakeSource extends AhadithRemoteDataSource {
   @override
   Future<HadithPage> getAhadithPage(int page, String bookSlug) async {
     _ask('$bookSlug page $page');
-    if (failing.contains(page)) throw offline;
+    await gate;
+    if (failing.contains(page) || failingOnce.remove(page)) throw offline;
     final book = bookOf(bookSlug);
     return HadithPage(
       ahadithList: [
@@ -68,16 +71,24 @@ class FakeSource extends AhadithRemoteDataSource {
     int page = 1,
   }) async {
     _ask('$bookSlug search $query $status $chapterNumber $page');
+    await gate;
     return found!;
   }
 }
 
-Never _noSpace() => throw const FileSystemException('', '', OSError('', 28));
+Never _noSpace([int code = 28]) =>
+    throw FileSystemException('', '', OSError('', code));
 
 class FullPhone extends Fake implements Box<HadithHiveModel> {
-  FullPhone(this._box);
+  FullPhone(this._box, {this.errorCode = 28});
 
   final Box<HadithHiveModel> _box;
+  final int errorCode;
+  var _full = true;
+
+  void _write() {
+    if (_full) _noSpace(errorCode);
+  }
 
   @override
   Iterable<dynamic> get keys => _box.keys;
@@ -89,7 +100,13 @@ class FullPhone extends Fake implements Box<HadithHiveModel> {
   String? get path => _box.path;
 
   @override
-  Future<int> clear() => _box.clear();
+  Future<int> clear() {
+    _full = _box.isEmpty;
+    return _box.clear();
+  }
+
+  @override
+  Future<void> compact() => _box.compact();
 
   @override
   bool containsKey(dynamic key) => _box.containsKey(key);
@@ -99,11 +116,19 @@ class FullPhone extends Fake implements Box<HadithHiveModel> {
       _box.get(key);
 
   @override
-  Future<void> put(dynamic key, HadithHiveModel value) async => _noSpace();
+  Future<void> put(dynamic key, HadithHiveModel value) => putAll({key: value});
 
   @override
-  Future<void> putAll(Map<dynamic, HadithHiveModel> entries) async =>
-      _noSpace();
+  Future<void> putAll(Map<dynamic, HadithHiveModel> entries) async {
+    _write();
+    await _box.putAll(entries);
+  }
+
+  @override
+  Future<void> deleteAll(Iterable<dynamic> keys) async {
+    _write();
+    await _box.deleteAll(keys);
+  }
 }
 
 class _HalfCopy extends Fake implements File {

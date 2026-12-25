@@ -10,6 +10,8 @@ abstract class AhadithRepository {
 
   bool hasTexts(String bookSlug);
 
+  bool hasWholeBook(String bookSlug);
+
   Future<Either<Failure, Map<String, Hadith>>> getTexts(
     String bookSlug,
     List<HadithEntry> entries,

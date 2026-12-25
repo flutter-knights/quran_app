@@ -464,6 +464,9 @@ void main() {
         ..hadith('رحمة', {
           'abu-dawood': [abu[0].number, abu[1].number],
         })
+        ..hadith('من', {
+          'abu-dawood': [for (final entry in abu.take(4)) entry.number],
+        })
         ..hadith('لدنك', {
           'abu-dawood': [abu[1].number, abu[2].number, abu[3].number],
         });

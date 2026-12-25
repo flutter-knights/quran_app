@@ -1,3 +1,4 @@
+import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/usecases/search_hadith_book.dart';
 import 'package:quran_app/features/search/domain/entities/book_answer.dart';
@@ -50,8 +51,11 @@ class FindInBook {
           hasMore: matches.hasMore,
         );
       }
-      final words = longWords(query);
-      if (words.length < 2 || !hasArabic(query)) return const BookAnswer();
+      final words = wordsOf(query);
+      if (words.length < 2 || !words.every(AhadithHelpers.isArabic)) {
+        return const BookAnswer();
+      }
+      final long = longWords(query);
       final counts = <String, int>{};
       Set<HadithEntry>? common;
       for (final word in words) {
@@ -59,8 +63,9 @@ class FindInBook {
         final entries = (await _search(
           bookSlug: bookSlug,
           query: word,
+          wholeWord: !long.contains(word),
         )).fold((_) => const <HadithEntry>[], (found) => found.entries);
-        counts[word] = entries.length;
+        if (long.contains(word)) counts[word] = entries.length;
         common = common?.intersection(entries.toSet()) ?? entries.toSet();
       }
       return BookAnswer(reordered: common!.toList(), words: counts);

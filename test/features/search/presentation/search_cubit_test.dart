@@ -126,6 +126,7 @@ void main() {
       ..has('رحمة', {
         'sahih-bukhari': [a, b],
       })
+      ..has('من', {'sahih-bukhari': bukhariFive})
       ..has('لدنك', {
         'sahih-bukhari': [b, c],
       });

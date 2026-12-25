@@ -48,6 +48,7 @@ class FakeHadithSearch implements AhadithSearchRepository {
     HadithStatus? grade,
     int? kitabId,
     int page = 1,
+    bool wholeWord = false,
   }) async {
     asked.add('$bookSlug $query${page == 1 ? '' : ' $page'}');
     await gates[bookSlug]?.future;

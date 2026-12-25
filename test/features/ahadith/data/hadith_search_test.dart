@@ -114,6 +114,29 @@ void main() {
     });
   });
 
+  test('one sign, or letters of another keyboard, find the same', () async {
+    final written = await found('رسول الله صلى الله عليه وسلم');
+    expect(written.total, greaterThan(1000));
+    for (final query in [
+      'رسول الله ﷺ',
+      'رسول اللهﷺ',
+      'رسول الله صلی الله علیه وسلم',
+    ]) {
+      expect((await found(query)).total, written.total, reason: query);
+    }
+  });
+
+  test('a letter of another keyboard in the text is found', () async {
+    expect(bundledTexts('sahih-muslim')['5358'], contains('بالوحی'));
+    final matches = await found('بالوحي', slug: 'sahih-muslim');
+    expect(matches.entries.map((e) => e.number), contains('5358'));
+  });
+
+  test('two words with a quote mark between them are two', () async {
+    final matches = await found('أهل البدع والدليل', slug: 'sahih-muslim');
+    expect([for (final e in matches.entries) e.number], contains('1'));
+  });
+
   test('a grade narrows the matches', () async {
     final weak = await found(
       'الصلاة',
@@ -174,6 +197,63 @@ void main() {
       expect((await found('“words.”', slug: 'al-tirmidhi')).total, 3956);
     },
   );
+
+  test('a book that lacks a page is searched at the source, and one that '
+      'lacks what the source lacks on the phone', () async {
+    final repository = AhadithRepositoryImpl(
+      local: local,
+      remote: source..absent.add('9'),
+      catalog: hadithCatalog,
+    );
+    await repository.downloadBook('al-tirmidhi').drain<void>();
+    source.asked.clear();
+    expect((await found('words', slug: 'al-tirmidhi')).total, 3955);
+    expect(source.asked, isEmpty);
+
+    final box = local.hadithBox;
+    await box.delete(box.keys.first);
+    local = AhadithLocalDataSource(hadithBox: box);
+    search = open();
+    source.found = const HadithPage(
+      ahadithList: [],
+      currentPage: 1,
+      lastPage: true,
+      total: 3956,
+    );
+    expect((await found('words', slug: 'al-tirmidhi')).total, 3956);
+    expect(source.asked, hasLength(1));
+  });
+
+  test(
+    'English words found while their book is deleted are not kept',
+    () async {
+      source.found = HadithPage(
+        ahadithList: [textOf('8', english: 'prayer')],
+        currentPage: 1,
+        lastPage: true,
+        total: 1,
+      );
+      final matches = found('prayer');
+      await local.deleteBook('sahih-bukhari');
+      expect((await matches).entries.single.number, '8');
+      expect(local.text('sahih-bukhari', '8'), isNotNull);
+      expect(local.hadithBox.keys, isEmpty);
+    },
+  );
+
+  test('Arabic punctuation does not make English words Arabic', () async {
+    source.found = const HadithPage(
+      ahadithList: [],
+      currentPage: 1,
+      lastPage: true,
+    );
+    await found('prayer؟');
+    await found('Umar، Ali؛ prayer');
+    expect(source.asked, [
+      'sahih-bukhari search prayer null null 1',
+      'sahih-bukhari search Umar, Ali; prayer null null 1',
+    ]);
+  });
 
   test('English words are found on a full phone', () async {
     local = AhadithLocalDataSource(hadithBox: FullPhone(local.hadithBox));

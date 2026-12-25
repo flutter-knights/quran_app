@@ -17,6 +17,10 @@ void main() {
       expect(normalizeArabic('إلى'), 'الي');
       expect(normalizeArabic('سورة'), 'سوره');
     });
+    test('takes the letters of a Persian keyboard', () {
+      expect(normalizeArabic('کتاب علی'), normalizeArabic('كتاب علي'));
+      expect(normalizeArabic('صلاۃ'), normalizeArabic('صلاة'));
+    });
     test('removes tatweel', () {
       expect(normalizeArabic('الـلـه'), 'الله');
     });

@@ -10,6 +10,7 @@ abstract class AhadithSearchRepository {
     HadithStatus? grade,
     int? kitabId,
     int page = 1,
+    bool wholeWord = false,
   });
 
   void dispose();
