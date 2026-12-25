@@ -17,13 +17,13 @@ void main() {
   Future<BuildContext> context(
     WidgetTester tester, {
     String locale = 'ar',
-    bool use12Hours = true,
+    bool use24Hours = false,
   }) async {
     await tester.pumpApp(
       const Text('here'),
       locale: locale,
       above: (context, child) => BlocProvider<SettingsCubit>.value(
-        value: FakePlaybackSettings(use12Hours: use12Hours),
+        value: FakePlaybackSettings(use24Hours: use24Hours),
         child: child!,
       ),
     );
@@ -63,7 +63,7 @@ void main() {
   });
 
   testWidgets('the time follows the chosen clock', (tester) async {
-    final here = await context(tester, use12Hours: false);
+    final here = await context(tester, use24Hours: true);
     expect(playbackStatus(here, timed).text, contains('١٣:٢٠'));
   });
 

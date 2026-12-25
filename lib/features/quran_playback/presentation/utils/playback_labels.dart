@@ -108,15 +108,14 @@ String? sleepStatus(BuildContext context, PlaybackState state) {
   }
   final length = state.sleepTimer?.length;
   if (length == null) return null;
-  final use24Hour = !context
-      .read<SettingsCubit>()
-      .state
-      .settingsModel
-      .isFormat12Hours;
   return s.player_sleepAt(
     PrayerWording.of(
       context,
-      use24Hour: use24Hour,
+      use24Hour: context
+          .read<SettingsCubit>()
+          .state
+          .settingsModel
+          .is24HourFormat,
     ).time(state.sleepAt ?? DateTime.now().add(length)),
   );
 }

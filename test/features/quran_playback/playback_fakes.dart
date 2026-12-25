@@ -134,13 +134,13 @@ class FakePlaybackRepo implements QuranPlaybackRepo {
 class FakePlaybackSettings extends Cubit<SettingsState>
     implements SettingsCubit {
   FakePlaybackSettings({
-    bool use12Hours = true,
+    bool use24Hours = false,
     double speed = 1,
     Reciter reciter = Reciter.alafasy,
   }) : super(
          SettingsState(
            SettingsModel(
-             isFormat12Hours: use12Hours,
+             isFormat12Hours: use24Hours,
              isArabic: true,
              playbackSpeed: speed,
              defaultReciter: reciter,
