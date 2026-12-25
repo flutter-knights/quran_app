@@ -14,12 +14,12 @@ GoRouter, built once in `main.dart` by `createRouter(initialLocation:)` (`lib/co
 ## Tabs and root routes
 - `StatefulShellRoute.indexedStack` with `AppShell` (`app_shell.dart`) and four branches in this order: اليوم (`homePath`), المصحف (`surahListPath`), الأذكار (`adhkarPath`), الحديث (`booksPath`). The shell draws `Sections` (a bar at the bottom, or at the side from `AppSpace.wide`) and `MiniPlayer`.
 - A page that belongs to a tab is a route in that branch and keeps the bar. A page read or used at full height (mushaf, hadith, kitab, adhkar reading and session, city, reciters, search) is a root route outside the shell.
-- Back on a tab root other than اليوم goes to اليوم (`tabRoot: true` → `BackToToday`). A second tap on the open tab scrolls it up, then returns to its first page.
+- Back on the first page of a tab other than اليوم goes to اليوم: the `PopScope` around the shell in `app_shell.dart` does it, also for Android's predictive back. A second tap on the open tab scrolls it up, then returns to its first page.
 
 ## Transitions
 - Every route uses a `pageBuilder`, never a bare `builder:`. Use `_fadePage(builder: …)`, or `_dockedPage((context, state) => …)` for a root route that needs the mini player (it wraps the page in `WithMiniPlayer`).
 - Both are the same 200 ms `easeInOut` fade. Don't add a per-route timing; change the helper to change every screen. Only onboarding keeps its own `GoTransitions.fade` (450 ms).
-- `test/config/router/app_router_test.dart` pins this: two `GoTransitions` uses, every other route through the helpers, the order of the tabs, three `tabRoot: true`, and the mushaf route's two cubits.
+- `test/config/router/app_router_test.dart` pins this: two `GoTransitions` uses, every other route through the helpers, the order of the tabs, and the mushaf route's two cubits.
 
 ## Startup and notification taps
 - There is no splash route: `AppStart` shows `SplashPage` before the router exists, then the app opens on `homePath`, or `onboardingPath` on a first run.

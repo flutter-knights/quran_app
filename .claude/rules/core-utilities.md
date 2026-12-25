@@ -31,7 +31,7 @@ Check here before writing a helper. Keep these free of widgets and feature impor
 - **`DioErrorHandler.handle`**, **`GeolocatorErrorHandler.handle`** (`core/utils/`): exception → `Failure`.
 
 ## Services (`core/utils/`, `core/notifications/`)
-- **`uthmaniText(surah, ayah)`** (`uthmani_text.dart`): the ayah as text for copying and sharing, from the Tanzil file `assets/quran/uthmani.txt`. The licence forbids changing the text and asks for credit, which the About page and `config/app_licences.dart` give.
+- **`uthmaniText(surah, ayah)`** (`uthmani_text.dart`): the ayah as text for copying and sharing, from the Tanzil file `assets/quran/uthmani.txt`. For several ayat call `loadUthmaniText()` once and use the function it returns. The licence forbids changing the text and asks for credit, which the About page and `config/app_licences.dart` give.
 - **`ScreenWake`** (`screen_wake.dart`): `hold(owner, on:)` keeps the screen on through `wakelock_plus` while any owner holds it; `set(on)` is the raw switch. Neither throws.
 - **`calculationMethodForCountry`** and **`ownMethodOf`** (`calculation_method_for_country.dart`): the prayer method a country uses.
 - **`PrayerNotificationScheduler`** (`core/notifications/`): `init()` runs when `AppScope` starts; on iOS `scheduleAlerts` schedules the per-prayer adhans and reminders planned by `planIosAlerts` (`features/notifications/data/services/ios_alert_plan.dart`, pure and tested) and returns the last adhan time. Android scheduling is native.
