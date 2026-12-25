@@ -792,6 +792,52 @@ void main() {
     });
   }
 
+  testWidgets('a failed move is announced with its cause', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final h = await open(tester);
+    h.source.failure = const NetworkFailure('بلا نت');
+    await tester.tap(find.byType(StepButton).last);
+    await tester.pumpAndSettle();
+    expect(
+      find.semantics.byPredicate(
+        (node) =>
+            node.flagsCollection.isLiveRegion &&
+            node.label.contains('تعذّر تحميل الحديث ١١') &&
+            node.label.contains('بلا نت'),
+      ),
+      findsOne,
+    );
+    expect(find.bySemanticsLabel('إعادة المحاولة'), findsOneWidget);
+    expect(find.byTooltip('إغلاق'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  for (final locale in ['ar', 'en']) {
+    testWidgets('on its side a line of the hadith stays over the translation, '
+        '$locale', (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+      addTearDown(tester.view.reset);
+      await open(
+        tester,
+        locale: locale,
+        size: const Size(800, 360),
+        given: (h) => h.source.texts['10'] = textOf(
+          '10',
+          arabic: longText(150),
+          english: List.filled(200, 'word').join(' '),
+        ),
+      );
+      await tester.tap(find.text(locale == 'ar' ? 'الترجمة' : 'Translation'));
+      await tester.pumpAndSettle();
+      final text = tester.getRect(find.byType(HadithText));
+      expect(
+        tester.getRect(find.byType(LowerPanel)).top - text.top,
+        greaterThanOrEqualTo(lineOf(tester)),
+      );
+    });
+  }
+
   testWidgets('a move closes the text size, and its failure is said', (
     tester,
   ) async {

@@ -139,6 +139,21 @@ void main() {
     await closeReader(tester);
   });
 
+  testWidgets('a failure meanwhile is said, and the passage stays', (
+    tester,
+  ) async {
+    final h = await pick(tester);
+    h.playback.fail();
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر تشغيل الآية ١٠'), findsOneWidget);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+    expect(h.playback.retryCalls, 1);
+    expect(key('pick-apply'), findsOneWidget);
+    expect(find.text('من الآية ١٠ إلى الآية ١٣'), findsOneWidget);
+    await closeReader(tester);
+  });
+
   testWidgets('another surah stops at the end of this one and says why', (
     tester,
   ) async {

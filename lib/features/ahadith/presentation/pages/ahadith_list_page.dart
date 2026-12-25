@@ -106,6 +106,10 @@ class _ContentsState extends State<_Contents> {
     final kutub = searchKutub(book.kutub, query);
     final searching = query.trim().isNotEmpty;
     final low = context.lowScreen;
+    final inline =
+        low &&
+        (!context.largeText ||
+            MediaQuery.sizeOf(context).width >= AppSpace.wide);
     final field = SearchField(
       controller: _query,
       hint: s.hadith_jumpField,
@@ -177,15 +181,15 @@ class _ContentsState extends State<_Contents> {
               vertical: low ? 4 : 12,
             ),
             child: Flex(
-              direction: low ? Axis.horizontal : Axis.vertical,
+              direction: inline ? Axis.horizontal : Axis.vertical,
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: low
+              crossAxisAlignment: inline
                   ? CrossAxisAlignment.center
                   : CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                low ? Expanded(child: field) : field,
-                if (!searching) low ? Flexible(child: read) : read,
+                inline ? Expanded(child: field) : field,
+                if (!searching) inline ? Flexible(child: read) : read,
               ],
             ),
           ),

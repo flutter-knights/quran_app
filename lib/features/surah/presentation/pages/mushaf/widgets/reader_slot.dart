@@ -1071,8 +1071,16 @@ class _Away extends StatelessWidget {
   final int? jumpFrom;
   final SlotActions actions;
 
+  static const _whoFlex = 2;
+  static const _buttonFlex = 3;
+  static const _besideWho = 52 + 2 * 4;
+  static const _whoPadding = 10;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _row(context, box.maxWidth));
+
+  Widget _row(BuildContext context, double width) {
     final s = PendingS.of(context);
     final failure = _failureOf(context, context.watch<PlaybackCubit>().state);
     final (title, subtitle) =
@@ -1081,7 +1089,19 @@ class _Away extends StatelessWidget {
           s.reader_ayah(ayah.realAyah.toLocalized(context)),
           s.mushaf_pageNumber(page.toLocalized(context)),
         );
-    final stacked = context.largeText;
+    final whoWidth =
+        (width - _besideWho) * _whoFlex / (_whoFlex + _buttonFlex) -
+        _whoPadding;
+    final stacked =
+        context.largeText ||
+        failure != null &&
+            !fitsLines(
+              context,
+              title,
+              TextRole.label,
+              lines: 2,
+              width: whoWidth,
+            );
     final who = _Who(
       title,
       subtitle,
@@ -1124,8 +1144,8 @@ class _Away extends StatelessWidget {
             spacing: 4,
             children: [
               const _PlayCircle(),
-              Expanded(flex: 2, child: who),
-              Flexible(flex: 3, child: button),
+              Expanded(flex: _whoFlex, child: who),
+              Flexible(flex: _buttonFlex, child: button),
             ],
           );
   }

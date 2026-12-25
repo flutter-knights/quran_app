@@ -163,6 +163,10 @@ class _LastPlace extends StatelessWidget {
     final HadithPlace(:bookSlug, :kitabId, :number) = place;
     final kitab = sl<GetHadithBook>()(bookSlug)?.kitab(kitabId);
     final low = context.lowScreen;
+    final inline =
+        low &&
+        (!context.largeText ||
+            MediaQuery.sizeOf(context).width >= AppSpace.wide);
     final text = context.largeText || low
         ? null
         : sl<GetLocalHadithTexts>()(bookSlug, [number])[number]?.arabicHadith;
@@ -173,7 +177,7 @@ class _LastPlace extends StatelessWidget {
     );
     final button = AppButton(
       PendingS.of(context).hadith_continue,
-      expand: !low,
+      expand: !inline,
       onPressed: () => context.push(
         AppRouter.kitabPath,
         extra: KitabArgs(bookSlug: bookSlug, kitabId: kitabId, number: number),
@@ -185,7 +189,7 @@ class _LastPlace extends StatelessWidget {
         horizontal: AppSpace.gutter,
         vertical: low ? 4 : 12,
       ),
-      child: low
+      child: inline
           ? Row(
               spacing: 12,
               children: [

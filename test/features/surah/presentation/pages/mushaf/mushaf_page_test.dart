@@ -19,6 +19,7 @@ import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/presentation/pages/widgets/marker_sheet.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
+import 'package:quran_app/features/quran_playback/domain/services/quran_page_service.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/player_sheet.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
@@ -920,8 +921,49 @@ void main() {
       expect(find.text('تعذّر تشغيل الآية ٩'), findsOneWidget);
       await tester.tap(find.text('إعادة المحاولة'));
       await tester.pumpAndSettle();
+      expect(h.playback.retryCalls, 1);
       expect(find.text('تعذّر تشغيل الآية ٩'), findsNothing);
       expect(h.mushaf.state.selectedAyah, id(18, 9));
+      await closeReader(tester);
+    });
+
+    testWidgets('the way back leads to an ayah that failed too', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await turn(tester);
+      h.playback.fail();
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 295);
+      await tap(tester, key('slot-follow'));
+      expect(h.mushaf.state.currentPage, 294);
+      await closeReader(tester);
+    });
+
+    testWidgets('with a screen reader a failure takes the place of a message '
+        'and goes when the voice is back', (tester) async {
+      final h = await pumpMushafPage(tester, kahf, accessible: true);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await tap(tester, key('head-marker'));
+      await tap(tester, key('marker-put-wird'));
+      expect(find.text('تراجع'), findsOneWidget);
+      h.playback.fail();
+      await tester.pumpAndSettle();
+      expect(find.text('تعذّر تشغيل الآية ٩'), findsOneWidget);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      expect(find.text('تعذّر تشغيل الآية ٩'), findsNothing);
+      h.mushaf.select(id(18, 10));
+      await tester.pumpAndSettle();
+      h.playback.fail();
+      await tester.pumpAndSettle();
+      expect(find.text('تعذّر تشغيل الآية ٩'), findsOneWidget);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      expect(find.text('تعذّر تشغيل الآية ٩'), findsNothing);
       await closeReader(tester);
     });
 
@@ -964,6 +1006,14 @@ void main() {
           await tester.pumpAndSettle();
           expect(h.mushaf.state.currentPage, 294);
           expect(h.mushaf.state.selectedAyah, heard);
+          await tap(tester, key('head-close'));
+          expect(h.mushaf.state.currentPage, 294);
+          h.playback.sound();
+          await tester.pumpAndSettle();
+          expect(
+            h.mushaf.state.currentPage,
+            QuranPageServiceImpl().getPageForAyah(failed.surah, failed.ayah),
+          );
           await closeReader(tester);
         },
       );
@@ -1979,6 +2029,9 @@ void main() {
           );
           await tester.pumpAndSettle();
           whole(tester, slot, 'failed');
+          await turn(tester);
+          expect(key('slot-follow'), findsOneWidget);
+          whole(tester, slot, 'failed away');
           await closeReader(tester);
         });
       }

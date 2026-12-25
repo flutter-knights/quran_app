@@ -229,7 +229,7 @@ object AlertPlanner {
         listOf(manufacturer, brand).any { it?.lowercase(Locale.ROOT) in XIAOMI_BRANDS }
 
     fun statusChannels(alerts: Map<String, AdhanSpec>) =
-        alerts.values.flatMap { routeChannels(it.sound) }.toSet() + PLAYBACK_CHANNEL
+        alerts.values.flatMap { routeChannels(it.sound) }.toSet()
 
     val ALERT_CHANNELS = setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL, ALERT_VIBRATE_CHANNEL, ALERT_SILENT_CHANNEL)
 

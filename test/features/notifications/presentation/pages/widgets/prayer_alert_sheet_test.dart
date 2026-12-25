@@ -252,6 +252,35 @@ void main() {
       ).called(1);
     });
 
+    for (final reminds in [true, false]) {
+      testWidgets('of reminders is named when the reminder is on: $reminds', (
+        tester,
+      ) async {
+        final cubits = await open(
+          tester,
+          cubits: HomeCubits(
+            reliability: ReliabilityLoaded(
+              okStatus(
+                blockedChannels: const [
+                  (id: 'prayer_reminder_tone_v2', name: 'تذكيرات الصلاة'),
+                ],
+              ),
+            ),
+          ),
+          alert: PrayerAlert(reminderEnabled: reminds),
+        );
+        if (!reminds) return expect(find.byType(Notice), findsNothing);
+        expect(find.text('تنبيه «تذكيرات الصلاة» محجوب'), findsOneWidget);
+        await tester.tap(find.text('فتح الإعداد'));
+        verify(
+          () => cubits.reliability.openSettings(
+            SystemSettingsTarget.channel,
+            channel: 'prayer_reminder_tone_v2',
+          ),
+        ).called(1);
+      });
+    }
+
     testWidgets('says nothing where the alert does not use it', (tester) async {
       await open(tester, cubits: blocked());
       expect(find.byType(Notice), findsNothing);

@@ -97,7 +97,7 @@ class ReliabilityRulesTest {
         val alerts = mapOf("asr" to AdhanSpec("tone", false))
         val reminders = mapOf("asr" to ReminderSpec(10, "tone"), "isha" to ReminderSpec(0, "silent"), "fajr" to ReminderSpec(5, "vibrate"))
         assertEquals(
-            setOf("prayer_alert_tone_v2", "prayer_adhan_channel", "prayer_reminder_tone_v2", "prayer_reminder_channel"),
+            setOf("prayer_alert_tone_v2", "prayer_reminder_tone_v2", "prayer_reminder_channel"),
             AlertPlanner.neededChannels(alerts, reminders),
         )
         assertEquals(AlertPlanner.statusChannels(alerts), AlertPlanner.neededChannels(alerts, emptyMap()))
@@ -120,14 +120,14 @@ class ReliabilityRulesTest {
         assertEquals(1_200L, AlertPlanner.ackCheckpoint(900L, 1_200L))
     }
 
-    @Test fun statusChannelsUnionRoutesWithPlayback() {
+    @Test fun statusChannelsAreOnlyTheRoutesOfTheAlerts() {
         val alerts = mapOf("fajr" to AdhanSpec("vibrate", false), "isha" to AdhanSpec("silent", false))
         assertEquals(
-            setOf("prayer_alert_vibrate_v2", "prayer_alert_silent_v2", "prayer_adhan_channel"),
+            setOf("prayer_alert_vibrate_v2", "prayer_alert_silent_v2"),
             AlertPlanner.statusChannels(alerts),
         )
         assertEquals(setOf("prayer_adhan_channel", "prayer_alert_tone_v2"), AlertPlanner.statusChannels(mapOf("asr" to AdhanSpec("adhan", true))))
-        assertEquals(setOf("prayer_adhan_channel"), AlertPlanner.statusChannels(emptyMap()))
+        assertEquals(emptySet<String>(), AlertPlanner.statusChannels(emptyMap()))
     }
 
     @Test fun exactAlarmsAllowedByApiLevel() {

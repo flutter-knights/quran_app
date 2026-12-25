@@ -106,6 +106,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   late final int _memoryBefore;
   late final List<StreamSubscription<void>> _subs;
   Timer? _noticeTimer;
+  SlotNotice? _failed;
   int? _streamed;
 
   late final _router = GoRouter.of(context).routerDelegate;
@@ -164,10 +165,9 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _subs = [
       nowPlayingResume.stream.listen((_) {
         if (!_isShown) return;
-        _mushaf
-          ..clearSelection()
-          ..resumeFollow();
+        _mushaf.clearSelection();
         _endPick();
+        _goToVoice();
       }),
       _playback.stream.listen((_) => _onAsked()),
       _mushaf.stream.map((s) => s.currentPage).distinct().listen((page) {
@@ -359,7 +359,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _land(turn);
   }
 
-  void _follow({bool returning = false}) {
+  void _follow({bool returning = false, bool asked = false}) {
     final state = _mushaf.state;
     final selected = state.selectedAyah;
     final waits =
@@ -369,6 +369,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (waits) return;
     final reciting = _mushaf.playingPage;
     if (reciting == state.currentPage) return _mushaf.resumeFollow();
+    if (_playback.state.error != null && !asked) return;
     final target = nextFollowAction(
       followPlayback: state.followPlayback,
       currentPage: state.currentPage,
@@ -377,6 +378,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (target == null) return;
     _guided(target, animate: !returning);
     if (!returning) _saver.schedule();
+  }
+
+  void _goToVoice() {
+    _mushaf.resumeFollow();
+    if (_playback.state.error != null) _follow(asked: true);
   }
 
   bool _isAtVoice(AyahIdentifier ayah) =>
@@ -412,12 +418,19 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       _controls.value = state.nowPlaying == null;
 
   void _onFailure(PlaybackState state) {
+    if (state.error == null) {
+      if (_failed != null && _notice.value == _failed) _hush();
+      return;
+    }
     _controls.value = false;
-    final isSaid = _picking.value == null && _mushaf.state.selectedAyah == null;
+    final stays =
+        _notice.value != null && MediaQuery.accessibleNavigationOf(context);
+    final isSaid =
+        _picking.value == null && _mushaf.state.selectedAyah == null && !stays;
     if (isSaid || !_isShown) return;
     final s = PendingS.of(context);
     _say(
-      SlotNotice(
+      _failed = SlotNotice(
         s.reader_audioFailed(
           state.displayedAyah?.realAyah.toLocalized(context) ?? '',
         ),
@@ -840,7 +853,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     onCopy: _copy,
     onPlayer: _openPlayer,
     onSkip: _skip,
-    onFollow: _mushaf.resumeFollow,
+    onFollow: _goToVoice,
     onReturn: _jump,
     onStay: _mushaf.stay,
     onHintSeen: _endHint,
@@ -1320,7 +1333,7 @@ class _Listeners extends StatelessWidget {
         listener: (_, state) => onStreamed(state),
       ),
       BlocListener<PlaybackCubit, PlaybackState>(
-        listenWhen: (a, b) => a.error == null && b.error != null,
+        listenWhen: (a, b) => (a.error == null) != (b.error == null),
         listener: (_, state) => onFailure(state),
       ),
       BlocListener<PlaybackCubit, PlaybackState>(

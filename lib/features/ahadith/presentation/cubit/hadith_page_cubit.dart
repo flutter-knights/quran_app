@@ -41,7 +41,7 @@ class HadithPageCubit extends Cubit<HadithPageState> {
   }
 
   Future<void> load() async {
-    if (state.hadith != null || state.loading) return;
+    if (state.hadith != null || state.loading || state.movingTo != null) return;
     final HadithPageState(:number, :entry) = state;
     emit(HadithPageState(number: number, entry: entry, loading: true));
     final result = await getHadith(bookSlug: bookSlug, hadithNumber: number);

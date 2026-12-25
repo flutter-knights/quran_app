@@ -9,8 +9,7 @@ sealed class ReliabilityState extends Equatable {
 
   bool get blocked => known?.notificationsEnabled == false;
 
-  bool delivers(PrayerSound sound) =>
-      !blocked && known?.blockedChannelOf(sound) == null;
+  bool delivers(PrayerSound sound) => known?.delivers(sound) ?? true;
 
   @override
   List<Object?> get props => const [];

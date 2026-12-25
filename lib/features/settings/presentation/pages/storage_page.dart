@@ -160,13 +160,14 @@ class _StoragePageState extends State<StoragePage> {
     }
   }
 
+  String? _known(int bytes) => bytes == 0 ? null : sizeLabel(context, bytes);
+
   Widget _line(_Item item) {
     final texts = _texts(context, item);
-    final size = sizeLabel(context, item.bytes);
     if (item == _asked) {
       return StorageQuestion(
         question: texts.ask,
-        size: size,
+        size: sizeLabel(context, item.bytes),
         deleting: item == _deleting,
         onDelete: () => _delete(item),
         onCancel: () => setState(() => _asked = null),
@@ -221,7 +222,7 @@ class _StoragePageState extends State<StoragePage> {
           complete ? s.storage_bookWhole : s.storage_bookPart,
         _ => null,
       },
-      size: size,
+      size: _known(item.bytes),
       deleteLabel: texts.spoken,
       onDelete: _deleting == null ? ask : null,
     );
@@ -257,7 +258,7 @@ class _StoragePageState extends State<StoragePage> {
         SettingRow(
           title: title,
           subtitle: subtitle,
-          value: sizeLabel(context, bytes),
+          value: _known(bytes),
           expanded: open,
           onTap: () => _toggle(key),
         ),

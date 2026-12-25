@@ -408,6 +408,20 @@ void main() {
       expect(cubit.state.missed, isNull);
     });
 
+    test('a retry while it moves on does not bring it back', () async {
+      final cubit = page('10');
+      ahadith.failure = const NetworkFailure('x');
+      await cubit.load();
+      ahadith.failure = null;
+      final gate = Completer<void>();
+      ahadith.gate = gate.future;
+      final moved = cubit.goNext();
+      final loaded = cubit.load();
+      gate.complete();
+      await (moved, loaded).wait;
+      expect(cubit.state.number, '11');
+    });
+
     test('keeps the cause when it cannot be loaded', () async {
       final cubit = page('10');
       ahadith.failure = offline;

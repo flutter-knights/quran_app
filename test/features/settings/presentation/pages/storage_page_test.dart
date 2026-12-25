@@ -171,6 +171,15 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('جارٍ التنزيل، ٤٠٪'), findsOneWidget);
     expect(find.text('إلغاء'), findsOneWidget);
+    expect(find.text('٠ كيلوبايت'), findsNothing);
+    when(() => world.playback.recitationSpaces()).thenAnswer(
+      (_) async => const Right([
+        RecitationSpace(reciter: Reciter.alafasy, surahs: {18: 5 * mb}),
+      ]),
+    );
+    world.downloads.show({'alafasy:18': const SurahDownloading(.6)});
+    await tester.pumpAndSettle();
+    expect(find.text('٥ ميغابايت'), findsWidgets);
   });
 
   testWidgets('the first book of all is measured as it arrives', (

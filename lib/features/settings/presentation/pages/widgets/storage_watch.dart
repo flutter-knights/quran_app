@@ -10,10 +10,15 @@ class StorageWatch extends StatelessWidget {
 
   final Widget child;
 
-  static (int, int) _settled(Map<String, SurahDownloadStatus> statuses) => (
-    statuses.values.whereType<SurahDownloaded>().length,
-    statuses.values.whereType<SurahDownloading>().length,
-  );
+  static (int, int, int) _settled(Map<String, SurahDownloadStatus> statuses) =>
+      (
+        statuses.values.whereType<SurahDownloaded>().length,
+        statuses.values.whereType<SurahDownloading>().length,
+        statuses.values.whereType<SurahDownloading>().fold(
+          0,
+          (sum, status) => sum + (status.progress * 10).floor(),
+        ),
+      );
 
   static int _tenths(DownloadBookState state) => state.progress.values.fold(
     state.progress.length,

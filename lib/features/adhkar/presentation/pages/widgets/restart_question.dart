@@ -21,7 +21,6 @@ class RestartQuestion extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: true,
-      explicitChildNodes: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

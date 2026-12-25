@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
+import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
 import 'package:quran_app/features/ahadith/presentation/utils/hadith_routes.dart';
 
@@ -48,6 +49,37 @@ void main() {
           );
         });
       }
+    }
+  }
+
+  for (final (path, extra) in [
+    (AppRouter.booksPath, null),
+    (AppRouter.ahadithPath, 'sahih-bukhari'),
+  ]) {
+    for (final scale in [1.5, 2.0]) {
+      testWidgets('$path holds in half of a split screen at $scale', (
+        tester,
+      ) async {
+        final h = HadithHarness()
+          ..readAt('sahih-bukhari', '10')
+          ..source.texts['10'] = realHadith('10')
+          ..keep('sahih-bukhari', ['10']);
+        await h.open(
+          tester,
+          path,
+          extra: extra,
+          locale: 'en',
+          textScale: scale,
+          size: const Size(360, 390),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(AppButton).hitTestable(), findsOneWidget);
+        final scroll = find.descendant(
+          of: find.byType(AppPage),
+          matching: find.byType(Scrollable),
+        );
+        expect(tester.getSize(scroll.first).height, greaterThan(24));
+      });
     }
   }
 }

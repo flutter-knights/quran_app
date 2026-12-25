@@ -116,8 +116,10 @@ class _HadithState extends State<_Hadith> {
       MediaQuery.textScalerOf(context).scale(1) > 1.1;
 
   bool _isTight(BuildContext context) =>
+      context.lowScreen ||
       _isEnlarged(context) &&
-      MediaQuery.sizeOf(context).height < (_stacksSteps(context) ? 1000 : 700);
+          MediaQuery.sizeOf(context).height <
+              (_stacksSteps(context) ? 1000 : 700);
 
   bool _showsTranslation(HadithPageState state) =>
       _translating &&
@@ -220,14 +222,14 @@ class _HadithState extends State<_Hadith> {
                   (context.largeText ? AppType.caption.fontSize! * 1.6 : 0),
             );
         final withLine = line != null && room - _lineHeight >= 2 * textLine;
-        if (tight || context.lowScreen || room < textLine) {
+        if (tight || room < textLine) {
           return SingleChildScrollView(
             key: key,
             primary: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ?line,
+                if (!context.lowScreen) ?line,
                 heading,
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -707,7 +709,6 @@ class _Missed extends StatelessWidget {
     );
     return Semantics(
       container: true,
-      explicitChildNodes: true,
       liveRegion: true,
       child: context.largeText && !_isWide(context)
           ? Column(

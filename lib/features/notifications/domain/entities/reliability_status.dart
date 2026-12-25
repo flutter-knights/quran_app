@@ -72,23 +72,40 @@ class ReliabilityStatus extends Equatable {
     PrayerSound.silent: ['prayer_alert_silent_v2'],
   };
 
+  static const _reminderIds = {
+    ReminderSound.tone: 'prayer_reminder_tone_v2',
+    ReminderSound.vibrate: 'prayer_reminder_channel',
+    ReminderSound.silent: 'prayer_reminder_silent_v2',
+  };
+
   bool get batteryMatters => isXiaomi || !usesAlarmClock;
 
-  List<BlockedChannel> _blockedOf(PrayerSound sound) => [
-    for (final id in _channelIds[sound]!)
+  List<BlockedChannel> _blocked(Iterable<String> ids) => [
+    for (final id in ids)
       ...blockedChannels
           .followedBy(blockedUnusedChannels)
           .where((channel) => channel.id == id),
   ];
+
+  List<BlockedChannel> _blockedOf(PrayerSound sound) =>
+      _blocked(_channelIds[sound]!);
 
   BlockedChannel? blockedChannelOf(PrayerSound sound) =>
       _blockedOf(sound).firstOrNull;
 
   BlockedChannel? blockedAmong(Iterable<PrayerAlert> alerts) => alerts
       .where((alert) => alert.enabled)
-      .map((alert) => blockedChannelOf(alert.sound))
-      .nonNulls
+      .expand(
+        (alert) => _blocked([
+          ..._channelIds[alert.sound]!.take(alert.ringInSilent ? 1 : 2),
+          if (alert.effectiveReminderMinutes != null)
+            _reminderIds[alert.reminderSound]!,
+        ]),
+      )
       .firstOrNull;
+
+  bool delivers(PrayerSound sound) =>
+      notificationsEnabled && _blocked([_channelIds[sound]!.first]).isEmpty;
 
   bool blocks(PrayerSound sound) =>
       !notificationsEnabled ||

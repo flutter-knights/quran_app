@@ -128,6 +128,33 @@ void main() {
     expect(find.text('لا يصل'), findsOneWidget);
   });
 
+  for (final (id, ring, undelivered, said) in [
+    ('prayer_alert_tone_v2', false, 0, true),
+    ('prayer_alert_tone_v2', true, 0, false),
+    ('prayer_adhan_channel', false, 5, true),
+    ('prayer_adhan_channel', true, 5, true),
+  ]) {
+    testWidgets('an adhan that can sound is not marked, $id, $ring', (
+      tester,
+    ) async {
+      final cubits = HomeCubits(
+        reliability: ReliabilityLoaded(
+          okStatus(blockedChannels: [(id: id, name: 'فئة')]),
+        ),
+      );
+      for (final prayer in PrayerName.values) {
+        if (prayer == PrayerName.sunrise) continue;
+        cubits.settings.updatePrayerAlert(
+          prayer,
+          PrayerAlert(ringInSilent: ring),
+        );
+      }
+      await pump(tester, cubits);
+      expect(find.text('لا يصل'), findsNWidgets(undelivered));
+      expect(find.text('تنبيه «فئة» محجوب'), findsNWidgets(said ? 1 : 0));
+    });
+  }
+
   testWidgets('without a location both ways are offered', (tester) async {
     await pump(
       tester,
