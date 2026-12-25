@@ -15,6 +15,7 @@ class ReliabilityStatusModel extends ReliabilityStatus {
     super.missed,
     super.late,
     super.blockedChannels,
+    super.blockedUnusedChannels,
     super.blockedStripChannel,
   });
 
@@ -40,6 +41,7 @@ class ReliabilityStatusModel extends ReliabilityStatus {
       missed: _alerts(map['missed']),
       late: _alerts(map['late']),
       blockedChannels: _channels(map['blockedChannels']),
+      blockedUnusedChannels: _channels(map['blockedUnusedChannels']),
       blockedStripChannel: switch (map['blockedStripChannel']) {
         final String id => id,
         _ => null,

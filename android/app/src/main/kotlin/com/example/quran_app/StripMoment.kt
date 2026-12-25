@@ -19,6 +19,7 @@ data class StripMoment(
     companion object {
         const val SUNRISE = 5
         private const val DAY = 24 * 60
+        private const val ACROSS_MIDNIGHT = 6 * 60
         private val KEY = DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.US)
 
         fun at(window: PrayerStripWindow, now: ZonedDateTime): StripMoment? {
@@ -32,10 +33,11 @@ data class StripMoment(
             val today = day(0) ?: return null
             val tomorrow = day(1)?.let { stops(it, DAY) }.orEmpty()
             val minutes = now.hour * 60 + now.minute
-            val (past, ahead) = (stops(day(-1) ?: today, -DAY) + stops(today, 0) + tomorrow).partition { it.at <= minutes }
+            val all = stops(day(-1) ?: today, -DAY) + stops(today, 0) + tomorrow
+            val ahead = all.filter { it.at > minutes }
             return StripMoment(
                 day = today,
-                current = past.last().index.takeIf { it != SUNRISE },
+                current = all.takeWhile { it.at <= minutes }.last().index.takeIf { it != SUNRISE },
                 next = ahead.firstNotNullOfOrNull { stop -> stop.cell?.let { Next(it, millis(stop.at), stop in tomorrow) } },
                 changes = ahead.filter { it.at < DAY }.reversed().associate { it.index to millis(it.at) },
                 midnight = millis(DAY + 1),
@@ -45,10 +47,14 @@ data class StripMoment(
         private fun stops(day: PrayerStripDay, offset: Int): List<Stop> {
             val stops = day.cells.mapIndexed { i, cell -> Stop(i, cell.minutes, cell) }.toMutableList()
             day.sunriseMinutes?.let { stops.add(1, Stop(SUNRISE, it, null)) }
-            var last = 0
+            val noon = day.cells[1].minutes
             return stops.map { stop ->
-                last = if (stop.at < last) stop.at + DAY else stop.at
-                stop.copy(at = last + offset)
+                val shift = when (stop.index) {
+                    0, SUNRISE -> if (stop.at - noon > ACROSS_MIDNIGHT) -DAY else 0
+                    3, 4 -> if (noon - stop.at > ACROSS_MIDNIGHT) DAY else 0
+                    else -> 0
+                }
+                stop.copy(at = stop.at + shift + offset)
             }
         }
     }

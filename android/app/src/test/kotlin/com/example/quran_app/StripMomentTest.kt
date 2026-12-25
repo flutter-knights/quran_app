@@ -106,6 +106,31 @@ class StripMomentTest {
         assertEquals(StripMoment.Next(late.day.cells[4], millis("2026-12-26T00:15"), isTomorrow = false), late.next)
     }
 
+    @Test fun aNightWithoutSunriseKeepsMaghribAndIshaOnTheirDay() {
+        val polar = listOf(444, 763, 790, 763, 1069)
+        val nights = PrayerStripWindow(listOf(day("24-12-2026", polar, 763), day("25-12-2026", polar, 763), day("26-12-2026", polar, 763)))
+        val expected = listOf(
+            Triple("06:00", "isha", "2026-12-25T07:24"),
+            Triple("12:50", "dhuhr", "2026-12-25T13:10"),
+            Triple("14:00", "maghrib", "2026-12-25T17:49"),
+            Triple("20:00", "isha", "2026-12-26T07:24"),
+        )
+        for ((time, now, next) in expected) {
+            val moment = at(time, nights)!!
+            assertEquals(time, now, current(moment))
+            assertEquals(time, millis(next), moment.next!!.at)
+            assertTrue(time, moment.changes.values.all { it > millis("2026-12-25T$time") })
+        }
+    }
+
+    @Test fun aFajrBeforeMidnightBelongsToTheDayAfterIt() {
+        val early = listOf(1430, 715, 863, 1023, 1105)
+        val nights = PrayerStripWindow(listOf(day("24-12-2026", early), day("25-12-2026", early), day("26-12-2026", early)))
+        assertEquals("dhuhr", current(at("12:00", nights)))
+        assertEquals(millis("2026-12-25T23:50"), at("20:00", nights)!!.next!!.at)
+        assertEquals("fajr", current(at("23:55", nights)))
+    }
+
     @Test fun aWindowWithoutTodayShowsNothing() {
         assertNull(at("10:00", PrayerStripWindow(listOf(day("10-12-2026")))))
         assertNull(at("10:00", PrayerStripWindow(listOf(today.copy(cells = emptyList())))))

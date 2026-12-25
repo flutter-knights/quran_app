@@ -54,7 +54,9 @@ void main() {
     );
     when(() => local.cache(any())).thenAnswer((_) async {});
     when(() => local.accuracyRefused).thenReturn(false);
-    when(local.markAccuracyRefused).thenAnswer((_) async {});
+    when(
+      () => local.markAccuracyRefused(refused: any(named: 'refused')),
+    ).thenAnswer((_) async {});
   });
 
   group("a refused Google location accuracy", () {
@@ -92,6 +94,13 @@ void main() {
       when(remote.getPosition).thenAnswer((_) async => _position(21.4, 39.8));
       await repo.refresh(replaceChosen: true);
       verify(remote.getPosition).called(1);
+    });
+
+    test('is forgotten once the phone helps again', () async {
+      when(() => local.accuracyRefused).thenReturn(true);
+      when(remote.getPosition).thenAnswer((_) async => _position(21.4, 39.8));
+      await repo.refresh(replaceChosen: true);
+      verify(() => local.markAccuracyRefused(refused: false)).called(1);
     });
 
     test('is not confused with a location that is really off', () async {

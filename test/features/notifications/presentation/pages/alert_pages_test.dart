@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart' show Right, unit;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,6 +13,7 @@ import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
+import 'package:quran_app/features/home/presentation/pages/times/widgets/prayer_time_text.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
@@ -97,17 +99,33 @@ void main() {
       expect(opened, [AppRouter.alertsReliabilityPath]);
     });
 
-    testWidgets('no alert keeps one line in English at 360', (tester) async {
-      final cubits = world();
-      cubits.settings.applyAlertToAll(enabled: false);
-      await tester.pumpSettings(
-        const AlertsPage(),
-        cubits,
-        locale: 'en',
-        size: const Size(360, 800),
-      );
-      expect(tester.getSize(find.text('No alert').first).height, lessThan(26));
-    });
+    for (final scale in [1.0, 1.15, 1.3]) {
+      testWidgets('each row is whole in English at 360, text $scale', (
+        tester,
+      ) async {
+        final cubits = world();
+        cubits.settings.applyAlertToAll(enabled: false);
+        await tester.pumpSettings(
+          const AlertsPage(),
+          cubits,
+          locale: 'en',
+          textScale: scale,
+          size: const Size(360, 1200),
+        );
+        expect(
+          tester.getSize(find.text('No alert').first).height,
+          lessThan(26 * scale),
+        );
+        final times = find.descendant(
+          of: find.byType(PrayerTimeText),
+          matching: find.byType(RichText),
+        );
+        expect(times, findsNWidgets(5));
+        for (final time in tester.renderObjectList<RenderParagraph>(times)) {
+          expect(time.didExceedMaxLines, isFalse);
+        }
+      });
+    }
 
     testWidgets('a prayer opens its own sheet', (tester) async {
       final preview = _Preview();
@@ -349,6 +367,21 @@ void main() {
       await tester.tap(find.text('المغرب'));
       await tester.pump();
       expect(find.text('تنبيه «الأذان» محجوب'), findsOneWidget);
+      verifyNever(() => schedule(any()));
+    });
+
+    testWidgets('a blocked category no alert uses yet is named too', (
+      tester,
+    ) async {
+      final cubits = world(
+        okStatus().copyWith(
+          blockedUnusedChannels: const [
+            (id: 'prayer_alert_tone_v2', name: 'نغمة الصلاة'),
+          ],
+        ),
+      );
+      await tester.pumpSettings(page(), cubits);
+      expect(find.text('تنبيه «نغمة الصلاة» محجوب'), findsOneWidget);
       verifyNever(() => schedule(any()));
     });
 

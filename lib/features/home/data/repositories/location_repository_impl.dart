@@ -83,11 +83,16 @@ class LocationRepositoryImpl extends LocationRepository {
   }
 
   Future<geo.Position> _position({required bool asked}) async {
-    if (locationLocalDataSource.accuracyRefused && !asked) {
+    final refused = locationLocalDataSource.accuracyRefused;
+    if (refused && !asked) {
       return locationRemoteDataSource.getPosition(ownOnly: true);
     }
     try {
-      return await locationRemoteDataSource.getPosition();
+      final position = await locationRemoteDataSource.getPosition();
+      if (refused) {
+        await locationLocalDataSource.markAccuracyRefused(refused: false);
+      }
+      return position;
     } on LocationServiceDisabledException {
       await locationRemoteDataSource.checkAccess();
       await locationLocalDataSource.markAccuracyRefused();

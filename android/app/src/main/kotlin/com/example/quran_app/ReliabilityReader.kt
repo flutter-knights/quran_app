@@ -17,9 +17,9 @@ object ReliabilityReader {
         val snapshot = snapshot(context, AlertStore.ADHAN_PREFS, AlertStore.ADHAN_SNAPSHOT, AlertPlanner::parseAdhanSnapshot)
         val reminders = snapshot(context, AlertStore.REMINDER_PREFS, AlertStore.REMINDER_SNAPSHOT, AlertPlanner::parseReminderSnapshot)
         val alerts = snapshot?.alerts.orEmpty()
-        val blocked = runCatching {
-            AlertChannels.blocked(context, AlertPlanner.neededChannels(alerts, reminders?.reminders.orEmpty()))
-        }.getOrDefault(emptyMap())
+        val needed = AlertPlanner.neededChannels(alerts, reminders?.reminders.orEmpty())
+        val allBlocked = runCatching { AlertChannels.blocked(context, needed + AlertPlanner.ALERT_CHANNELS) }.getOrDefault(emptyMap())
+        val blocked = allBlocked.filterKeys { it in needed }
         val os = AlertPlanner.OsState(
             notificationsEnabled = runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(true),
             channelBlocked = AlertPlanner.statusChannels(alerts).any { it in blocked },
@@ -45,6 +45,7 @@ object ReliabilityReader {
             missed = missed,
             late = AlertPlanner.lateSince(records, lastCheckedAt),
             blockedChannels = blocked,
+            blockedUnusedChannels = allBlocked - blocked.keys,
             stripChannel = AlertChannels.STRIP.takeIf { runCatching { AlertChannels.isBlocked(context, it) }.getOrDefault(false) },
         )
     }

@@ -219,6 +219,27 @@ void main() {
     );
   });
 
+  testWidgets('a low wide screen fits all sections beside the player', (
+    tester,
+  ) async {
+    await tester.pumpShell(
+      _router(),
+      size: const Size(800, 320),
+      playing: listening(),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    final box = tester.getRect(find.byType(Sections));
+    for (var i = 0; i < 4; i++) {
+      final target = tester.getRect(
+        find.ancestor(of: tab(i), matching: find.byType(InkWell)),
+      );
+      expect(target.top, greaterThanOrEqualTo(box.top));
+      expect(target.bottom, lessThanOrEqualTo(box.bottom + .1));
+      expect(target.height, greaterThanOrEqualTo(48));
+    }
+  });
+
   testWidgets('a wide screen docks the player at the bottom', (tester) async {
     await tester.pumpShell(
       _router(),

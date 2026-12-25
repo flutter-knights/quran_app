@@ -64,6 +64,26 @@ void main() {
     );
   });
 
+  test('a Maghrib at noon in the polar night is not moved a day', () {
+    const polar = {
+      PrayerName.fajr: '07:24',
+      PrayerName.sunrise: '12:43',
+      PrayerName.dhuhr: '12:43',
+      PrayerName.asr: '13:10',
+      PrayerName.maghrib: '12:43',
+      PrayerName.isha: '17:49',
+    };
+    final next = nextAlert(
+      now: DateTime(2026, 12, 25, 14),
+      today: polar,
+      alerts: all,
+    )!;
+    expect(
+      (next.prayer, next.at),
+      (PrayerName.isha, DateTime(2026, 12, 25, 17, 49)),
+    );
+  });
+
   test('is null when every prayer is off or times cannot be read', () {
     expect(
       at(

@@ -231,6 +231,8 @@ object AlertPlanner {
     fun statusChannels(alerts: Map<String, AdhanSpec>) =
         alerts.values.flatMap { routeChannels(it.sound) }.toSet() + PLAYBACK_CHANNEL
 
+    val ALERT_CHANNELS = setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL, ALERT_VIBRATE_CHANNEL, ALERT_SILENT_CHANNEL)
+
     fun neededChannels(alerts: Map<String, AdhanSpec>, reminders: Map<String, ReminderSpec>) =
         statusChannels(alerts) + reminders.values.filter { it.minutes > 0 }.map { reminderChannel(it.reminderSound) }
 
@@ -244,13 +246,15 @@ object AlertPlanner {
     fun statusMap(
         os: OsState, usesAlarmClock: Boolean, scheduledUntil: Long?, snapshotUntil: String?,
         missed: List<Miss>, late: List<Miss>, blockedChannels: Map<String, String> = emptyMap(),
-        stripChannel: String? = null,
+        blockedUnusedChannels: Map<String, String> = emptyMap(), stripChannel: String? = null,
     ): Map<String, Any?> {
+        fun channels(named: Map<String, String>) = named.map { (id, name) -> mapOf("id" to id, "name" to name) }
         fun entries(list: List<Miss>) = list.map { mapOf("prayer" to it.prayer, "at" to it.at, "lateMinutes" to it.lateMinutes) }
         return mapOf(
             "notificationsEnabled" to os.notificationsEnabled,
             "channelBlocked" to os.channelBlocked,
-            "blockedChannels" to blockedChannels.map { (id, name) -> mapOf("id" to id, "name" to name) },
+            "blockedChannels" to channels(blockedChannels),
+            "blockedUnusedChannels" to channels(blockedUnusedChannels),
             "blockedStripChannel" to stripChannel,
             "exactAlarmsAllowed" to os.exactAlarmsAllowed,
             "batteryUnrestricted" to os.batteryUnrestricted,

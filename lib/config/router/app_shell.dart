@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
@@ -89,13 +90,14 @@ class Sections extends StatelessWidget {
       (AppIcons.hadith, s.tab_hadith),
     ];
     final edge = BorderSide(color: c.line, width: 2);
-    final tabs = [
+    List<Widget> tabs({double height = 58}) => [
       for (final (index, (icon, label)) in items.indexed)
         _Section(
           icon: icon,
           label: label,
           selected: index == current,
           vertical: vertical,
+          height: height,
           onTap: () => onSelect(index),
         ),
     ];
@@ -117,13 +119,15 @@ class Sections extends StatelessWidget {
             child: vertical
                 ? SizedBox(
                     width: 88,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: tabs,
+                    child: LayoutBuilder(
+                      builder: (context, box) => Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: tabs(height: math.min(72, box.maxHeight / 4)),
+                      ),
                     ),
                   )
-                : Row(children: [for (final t in tabs) Expanded(child: t)]),
+                : Row(children: [for (final t in tabs()) Expanded(child: t)]),
           ),
         ),
       ),
@@ -137,6 +141,7 @@ class _Section extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.vertical,
+    required this.height,
     required this.onTap,
   });
 
@@ -144,6 +149,7 @@ class _Section extends StatelessWidget {
   final String label;
   final bool selected;
   final bool vertical;
+  final double height;
   final VoidCallback onTap;
 
   @override
@@ -164,7 +170,7 @@ class _Section extends StatelessWidget {
                 )
               : null,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: vertical ? 72 : 58),
+            constraints: BoxConstraints(minHeight: height),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(2, 8, 2, 4),
               child: Column(

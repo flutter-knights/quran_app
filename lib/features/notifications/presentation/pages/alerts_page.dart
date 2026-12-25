@@ -154,7 +154,13 @@ class _PrayerRow extends StatelessWidget {
     );
     final time = at == null ? null : PrayerTimeText(at, wording: wording);
     final mark = AlertMark(alert);
-    final narrow = MediaQuery.sizeOf(context).width < 380;
+    final width = MediaQuery.sizeOf(context).width;
+    final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    final narrow = width < 380;
+    final timeWidth = (narrow ? 76 : 84) * scale;
+    final markWidth = (narrow ? 86 : 90) * scale;
+    final stacked =
+        context.largeText || width - timeWidth - markWidth < 130 * scale;
     return Semantics(
       button: true,
       label: joined(context, [
@@ -174,7 +180,7 @@ class _PrayerRow extends StatelessWidget {
               horizontal: AppSpace.gutter,
               vertical: 6,
             ),
-            child: context.largeText
+            child: stacked
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -186,9 +192,8 @@ class _PrayerRow extends StatelessWidget {
                     spacing: narrow ? 6 : 8,
                     children: [
                       Expanded(child: title),
-                      if (time != null)
-                        SizedBox(width: narrow ? 70 : 84, child: time),
-                      SizedBox(width: narrow ? 86 : 90, child: mark),
+                      if (time != null) SizedBox(width: timeWidth, child: time),
+                      SizedBox(width: markWidth, child: mark),
                     ],
                   ),
           ),

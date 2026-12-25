@@ -842,6 +842,45 @@ void main() {
       }
     });
 
+    for (final page in [294, 295]) {
+      final args = MushafArgs(page: page);
+      PlaybackState between({bool failed = false}) => PlaybackState(
+        currentAyah: id(18, 15),
+        requestedAyah: id(18, 16),
+        isLoading: !failed,
+        isWaiting: !failed,
+        error: failed ? 'boom' : null,
+        failure: failed ? PlaybackFailure.offline : null,
+      );
+
+      testWidgets('opened on $page while the voice crosses to 295, '
+          'it goes with the voice', (tester) async {
+        final h = await pumpMushafPage(
+          tester,
+          args,
+          playback: FakePlayback(between()),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(key('slot-follow'), findsNothing);
+        h.playback.sound();
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 295);
+        expect(key('slot-follow'), findsNothing);
+        await closeReader(tester);
+      });
+
+      testWidgets('opened on $page after the crossing to 295 failed, '
+          'it says which ayah', (tester) async {
+        await pumpMushafPage(
+          tester,
+          args,
+          playback: FakePlayback(between(failed: true)),
+        );
+        expect(find.text('تعذّر تشغيل الآية ١٦'), findsOneWidget);
+        await closeReader(tester);
+      });
+    }
+
     testWidgets('streaming ends with one download offer', (tester) async {
       final h = await pumpMushafPage(
         tester,

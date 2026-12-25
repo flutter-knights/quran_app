@@ -12,7 +12,11 @@ DateTime? prayerTimeOn(DateTime day, String? time) {
   return DateTime(day.year, day.month, day.day, hour, minute);
 }
 
+const _acrossMidnight = Duration(hours: 6);
+
 List<PrayerTime>? prayersOn(DateTime day, Map<PrayerName, String> timings) {
+  final noon = prayerTimeOn(day, timings[PrayerName.dhuhr]);
+  if (noon == null) return null;
   final result = <PrayerTime>[];
   for (final prayer in PrayerName.values) {
     final at = prayerTimeOn(day, timings[prayer]);
@@ -20,11 +24,16 @@ List<PrayerTime>? prayersOn(DateTime day, Map<PrayerName, String> timings) {
       if (prayer == PrayerName.sunrise) continue;
       return null;
     }
+    final shift = switch (prayer) {
+      PrayerName.fajr ||
+      PrayerName.sunrise when at.difference(noon) > _acrossMidnight => -1,
+      PrayerName.maghrib ||
+      PrayerName.isha when noon.difference(at) > _acrossMidnight => 1,
+      _ => 0,
+    };
     result.add((
       prayer: prayer,
-      at: result.isNotEmpty && at.isBefore(result.last.at)
-          ? DateTime(at.year, at.month, at.day + 1, at.hour, at.minute)
-          : at,
+      at: DateTime(at.year, at.month, at.day + shift, at.hour, at.minute),
     ));
   }
   return result;

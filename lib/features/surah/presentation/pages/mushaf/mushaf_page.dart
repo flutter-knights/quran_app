@@ -124,8 +124,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _tafsir = context.read();
     _controls = ValueNotifier(_playback.state.nowPlaying == null);
     _onAsked();
-    final reciting = _mushaf.playingPage;
-    if (reciting != null && reciting != _mushaf.state.currentPage) {
+    final PlaybackState(:currentAyah, :requestedAyah) = _playback.state;
+    final reciting = [currentAyah, requestedAyah].nonNulls.map(_pageOf);
+    if (reciting.contains(_mushaf.state.currentPage)) {
+      _mushaf.resumeFollow();
+    } else if (reciting.isNotEmpty) {
       _mushaf.stopFollow();
     }
     if (_settings.state.settingsModel.keepScreenOn) {

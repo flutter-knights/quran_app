@@ -94,6 +94,69 @@ void main() {
     expect(_at(1, 0, timings: north).current, PrayerName.isha);
   });
 
+  test('a night without sunrise keeps Maghrib and Isha on their day', () {
+    const polar = {
+      PrayerName.fajr: '07:24',
+      PrayerName.sunrise: '12:43',
+      PrayerName.dhuhr: '12:43',
+      PrayerName.asr: '13:10',
+      PrayerName.maghrib: '12:43',
+      PrayerName.isha: '17:49',
+    };
+    final rounded = {
+      ...polar,
+      PrayerName.sunrise: '12:44',
+      PrayerName.maghrib: '12:42',
+    };
+    for (final (hour, minute, current, next, nextAt) in [
+      (6, 0, PrayerName.isha, PrayerName.fajr, DateTime(2026, 12, 25, 7, 24)),
+      (
+        12,
+        50,
+        PrayerName.dhuhr,
+        PrayerName.asr,
+        DateTime(2026, 12, 25, 13, 10),
+      ),
+      (
+        14,
+        0,
+        PrayerName.maghrib,
+        PrayerName.isha,
+        DateTime(2026, 12, 25, 17, 49),
+      ),
+      (20, 0, PrayerName.isha, PrayerName.fajr, DateTime(2026, 12, 26, 7, 24)),
+    ]) {
+      for (final timings in [polar, rounded]) {
+        final moment = _at(hour, minute, timings: timings);
+        expect(moment.current, current, reason: '$hour:$minute');
+        expect((moment.next, moment.nextAt), (next, nextAt));
+        expect(moment.dayFraction, inInclusiveRange(0, 1));
+      }
+    }
+  });
+
+  test('a day whose sun rises and sets after midnight stays in order', () {
+    const summer = {
+      PrayerName.fajr: '02:10',
+      PrayerName.sunrise: '00:44',
+      PrayerName.dhuhr: '12:48',
+      PrayerName.asr: '17:30',
+      PrayerName.maghrib: '00:43',
+      PrayerName.isha: '00:50',
+    };
+    final noon = _at(13, 0, timings: summer);
+    expect((noon.current, noon.next), (PrayerName.dhuhr, PrayerName.asr));
+    final evening = _at(18, 0, timings: summer);
+    expect(evening.nextAt, DateTime(2026, 12, 26, 0, 43));
+  });
+
+  test('a Fajr before midnight belongs to the day after it', () {
+    final early = {..._today, PrayerName.fajr: '23:50'};
+    final noon = _at(12, 0, timings: early);
+    expect((noon.current, noon.next), (PrayerName.dhuhr, PrayerName.asr));
+    expect(_at(23, 55, timings: early).current, PrayerName.fajr);
+  });
+
   test('the dot moves along the six teeth of the day', () {
     expect(_at(0, 0).dayFraction, 0);
     expect(_at(5, 15).dayFraction, closeTo(.5 / 6, 1e-9));

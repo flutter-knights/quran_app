@@ -108,8 +108,10 @@ class ReliabilityRulesTest {
             OsState(true, true, true, true, false), usesAlarmClock = true,
             scheduledUntil = null, snapshotUntil = null, missed = emptyList(), late = emptyList(),
             blockedChannels = mapOf("prayer_adhan_channel" to "الأذان"),
+            blockedUnusedChannels = mapOf("prayer_alert_silent_v2" to "صامت"),
         )
         assertEquals(listOf(mapOf("id" to "prayer_adhan_channel", "name" to "الأذان")), map["blockedChannels"])
+        assertEquals(listOf(mapOf("id" to "prayer_alert_silent_v2", "name" to "صامت")), map["blockedUnusedChannels"])
     }
 
     @Test fun ackCheckpointNeverMovesBack() {
@@ -156,7 +158,7 @@ class ReliabilityRulesTest {
         )
         assertEquals(
             setOf(
-                "notificationsEnabled", "channelBlocked", "blockedChannels", "blockedStripChannel", "exactAlarmsAllowed", "batteryUnrestricted", "isXiaomi",
+                "notificationsEnabled", "channelBlocked", "blockedChannels", "blockedUnusedChannels", "blockedStripChannel", "exactAlarmsAllowed", "batteryUnrestricted", "isXiaomi",
                 "usesAlarmClock", "scheduledUntil", "snapshotUntil", "missed", "late",
             ),
             map.keys,

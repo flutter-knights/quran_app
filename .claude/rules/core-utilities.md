@@ -18,7 +18,7 @@ Check here before writing a helper. Keep these free of widgets and feature impor
 
 ## Localization and prayer (`core/localization/`, `core/prayer/`)
 - **`PendingS`**, **`Counted`**, **`DayWording`**: strings, counted nouns and dates, see `localization.md`.
-- **`PrayerMoment.at(now, timings, tomorrow:)`** (`prayer_moment.dart`): where the day stands (`current, lead, last, next, nextAt, remaining, nextIsTomorrow, endsAt, changesAt, untilChange, progress, dayFraction`). Never work out the next prayer by hand. Also `prayersOn`, `prayerTimeOn`.
+- **`PrayerMoment.at(now, timings, tomorrow:)`** (`prayer_moment.dart`): where the day stands (`current, lead, last, next, nextAt, remaining, nextIsTomorrow, endsAt, changesAt, untilChange, progress, dayFraction`). Never work out the next prayer by hand. Also `prayersOn` (Dhuhr anchors the day: a Maghrib or Isha more than six hours before it is past midnight, and in a polar night all may share noon) and `prayerTimeOn`. `StripMoment.kt` follows the same rule: change both.
 - **`PrayerWording`** (`prayer_wording.dart`): the one place that words prayers (`name`, `nameOn` (Friday's Dhuhr is الجمعة), `clock`, `time`, `span`, `names`, `before`, `after`, `big`, `phrase`, `followUp`, `shortPhrase`).
 
 ## Constants (`core/constants/`)

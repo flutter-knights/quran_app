@@ -16,9 +16,9 @@ class LocationLocalDataSource {
 
   bool get accuracyRefused => configBox.get(_accuracyRefusedKey) == true;
 
-  Future<void> markAccuracyRefused() async {
+  Future<void> markAccuracyRefused({bool refused = true}) async {
     try {
-      await configBox.put(_accuracyRefusedKey, true);
+      await configBox.put(_accuracyRefusedKey, refused);
     } catch (_) {}
   }
 

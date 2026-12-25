@@ -31,6 +31,7 @@ class ReliabilityStatus extends Equatable {
   final List<MissedAlert> missed;
   final List<MissedAlert> late;
   final List<BlockedChannel> blockedChannels;
+  final List<BlockedChannel> blockedUnusedChannels;
   final String? blockedStripChannel;
 
   const ReliabilityStatus({
@@ -45,6 +46,7 @@ class ReliabilityStatus extends Equatable {
     this.missed = const [],
     this.late = const [],
     this.blockedChannels = const [],
+    this.blockedUnusedChannels = const [],
     this.blockedStripChannel,
   });
 
@@ -60,6 +62,7 @@ class ReliabilityStatus extends Equatable {
        missed = const [],
        late = const [],
        blockedChannels = const [],
+       blockedUnusedChannels = const [],
        blockedStripChannel = null;
 
   static const _channelIds = {
@@ -73,7 +76,9 @@ class ReliabilityStatus extends Equatable {
 
   List<BlockedChannel> _blockedOf(PrayerSound sound) => [
     for (final id in _channelIds[sound]!)
-      ...blockedChannels.where((channel) => channel.id == id),
+      ...blockedChannels
+          .followedBy(blockedUnusedChannels)
+          .where((channel) => channel.id == id),
   ];
 
   BlockedChannel? blockedChannelOf(PrayerSound sound) =>
@@ -96,6 +101,7 @@ class ReliabilityStatus extends Equatable {
     List<MissedAlert>? missed,
     List<MissedAlert>? late,
     List<BlockedChannel>? blockedChannels,
+    List<BlockedChannel>? blockedUnusedChannels,
     String? blockedStripChannel,
   }) {
     return ReliabilityStatus(
@@ -112,6 +118,8 @@ class ReliabilityStatus extends Equatable {
       missed: missed ?? this.missed,
       late: late ?? this.late,
       blockedChannels: blockedChannels ?? this.blockedChannels,
+      blockedUnusedChannels:
+          blockedUnusedChannels ?? this.blockedUnusedChannels,
       blockedStripChannel: blockedStripChannel ?? this.blockedStripChannel,
     );
   }
@@ -129,6 +137,7 @@ class ReliabilityStatus extends Equatable {
     missed,
     late,
     blockedChannels,
+    blockedUnusedChannels,
     blockedStripChannel,
   ];
 }
