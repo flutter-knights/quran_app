@@ -156,7 +156,7 @@ class ReaderSlot extends StatelessWidget {
                   ],
                 ),
                 child: KeyedSubtree(
-                  key: ValueKey((role, notice)),
+                  key: ValueKey((role is AwayRole ? AwayRole : role, notice)),
                   child: _content(context),
                 ),
               ),
@@ -204,21 +204,25 @@ class ReaderSlot extends StatelessWidget {
         second: s.notice_gotIt,
         onSecond: actions.onDownloadHintSeen,
       ),
-      ReturnRole(:final page) => _Pair(
-        first: AppButton(
-          s.notice_returnToPage(page.toLocalized(context)),
-          key: const ValueKey('slot-return'),
-          kind: AppButtonKind.tonal,
-          icon: AppIcons.back,
-          small: true,
-          expand: true,
-          onPressed: () => actions.onReturn(page),
-        ),
-        second: AppButton(
-          s.reader_stay,
-          kind: AppButtonKind.text,
-          small: true,
-          onPressed: actions.onStay,
+      ReturnRole(:final page) => _BesidePause(
+        _Pair(
+          first: _Told(
+            AppButton(
+              s.notice_returnToPage(page.toLocalized(context)),
+              key: const ValueKey('slot-return'),
+              kind: AppButtonKind.tonal,
+              icon: AppIcons.back,
+              small: true,
+              expand: true,
+              onPressed: () => actions.onReturn(page),
+            ),
+          ),
+          second: AppButton(
+            s.reader_stay,
+            kind: AppButtonKind.text,
+            small: true,
+            onPressed: actions.onStay,
+          ),
         ),
       ),
       SurahStartRole(:final surah) => _Pair(
@@ -486,6 +490,34 @@ class _Pick extends StatelessWidget {
             ],
           );
   }
+}
+
+class _Told extends StatelessWidget {
+  const _Told(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      MergeSemantics(child: Semantics(liveRegion: true, child: child));
+}
+
+class _BesidePause extends StatelessWidget {
+  const _BesidePause(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      context.select((PlaybackCubit p) => p.state.isActive)
+      ? Row(
+          spacing: 8,
+          children: [
+            const _PlayCircle(),
+            Expanded(child: child),
+          ],
+        )
+      : child;
 }
 
 class _Pair extends StatelessWidget {
@@ -1027,17 +1059,19 @@ class _Away extends StatelessWidget {
       onTap: actions.onPlayer,
     );
     final back = jumpFrom;
-    final button = AppButton(
-      back == null || back == page
-          ? s.mushaf_returnToReciting
-          : s.notice_returnToPage(back.toLocalized(context)),
-      key: const ValueKey('slot-follow'),
-      kind: AppButtonKind.tonal,
-      small: true,
-      expand: context.largeText,
-      onPressed: back == null || back == page
-          ? actions.onFollow
-          : () => actions.onReturn(back),
+    final button = _Told(
+      AppButton(
+        back == null || back == page
+            ? s.mushaf_returnToReciting
+            : s.notice_returnToPage(back.toLocalized(context)),
+        key: const ValueKey('slot-follow'),
+        kind: AppButtonKind.tonal,
+        small: true,
+        expand: context.largeText,
+        onPressed: back == null || back == page
+            ? actions.onFollow
+            : () => actions.onReturn(back),
+      ),
     );
     return context.largeText
         ? Column(

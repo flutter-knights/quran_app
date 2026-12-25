@@ -68,14 +68,11 @@ class MushafCubit extends Cubit<MushafState> {
 
   void jumpTo(int page, {AyahIdentifier? focus}) {
     final f = focus == null || focus.ayah == 0 ? null : focus;
-    if (page == state.currentPage && f != null) {
-      select(f);
-      return;
+    if (page != state.currentPage || f == null && state.jumpFrom != null) {
+      final origin = state.jumpFrom ?? state.currentPage;
+      _turnByUser(page, origin: page == origin ? null : origin);
     }
-    if (page == state.currentPage && state.jumpFrom == null) return;
-    final origin = state.jumpFrom ?? state.currentPage;
-    _turnByUser(page, origin: page == origin ? null : origin);
-    if (f != null) emit(state.copyWith(selectedAyah: f));
+    if (f != null) emit(state.copyWith(selectedAyah: f, selectedByJump: true));
   }
 
   void stay() {
@@ -130,9 +127,8 @@ class MushafCubit extends Cubit<MushafState> {
     });
   }
 
-  void select(AyahIdentifier ayah) {
-    if (state.selectedAyah != ayah) emit(state.copyWith(selectedAyah: ayah));
-  }
+  void select(AyahIdentifier ayah) =>
+      emit(state.copyWith(selectedAyah: ayah, selectedByJump: false));
 
   void clearSelection() {
     if (state.selectedAyah == null) return;

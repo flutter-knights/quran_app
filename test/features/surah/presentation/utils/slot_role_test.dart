@@ -12,6 +12,7 @@ void main() {
     int? playingPage,
     bool following = true,
     int? jumpFrom,
+    bool byJump = false,
     int? streamed,
     bool hintSeen = true,
     bool controls = false,
@@ -22,6 +23,7 @@ void main() {
     playingPage: playingPage,
     following: following,
     jumpFrom: jumpFrom,
+    selectedByJump: byJump,
     streamedSurah: streamed,
     hintSeen: hintSeen,
     controls: controls,
@@ -65,6 +67,22 @@ void main() {
       role(playing: ayah, playingPage: 294, following: false, jumpFrom: 12),
       const AwayRole(ayah: ayah, page: 294, jumpFrom: 12),
     );
+  });
+
+  test('a tap shows the controls there too', () {
+    expect(
+      role(playing: ayah, playingPage: 294, following: false, controls: true),
+      const ControlsRole(),
+    );
+  });
+
+  test('the way back stands before the ayah the jump chose', () {
+    expect(
+      role(selected: ayah, byJump: true, jumpFrom: 12),
+      const ReturnRole(12),
+    );
+    expect(role(selected: ayah, jumpFrom: 12), const AyahRole(ayah));
+    expect(role(selected: ayah, byJump: true), const AyahRole(ayah));
   });
 
   test('a jump keeps its way back over the hints and the controls', () {

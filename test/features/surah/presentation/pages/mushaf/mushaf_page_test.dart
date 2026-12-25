@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
@@ -15,6 +16,7 @@ import 'package:quran_app/core/utils/uthmani_text.dart';
 import 'package:quran_app/features/ayah_share/presentation/cubit/ayah_share_cubit.dart';
 import 'package:quran_app/features/ayah_share/presentation/widgets/ayah_share_sheet.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
+import 'package:quran_app/features/bookmarks/presentation/pages/widgets/marker_sheet.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
@@ -186,6 +188,42 @@ void main() {
       await closeReader(tester);
     });
 
+    for (final (ayah, moves) in [(id(18, 6), false), (id(18, 15), true)]) {
+      testWidgets('the marker sheet leaves ayah ${ayah.ayah} in sight', (
+        tester,
+      ) async {
+        final h = await pumpMushafPage(tester, kahf);
+        h.mushaf.select(ayah);
+        await tester.pumpAndSettle();
+        final before = artOf(tester, 294);
+        final pitch =
+            ayahRect(tester, 294, id(18, 15)).top -
+            ayahRect(tester, 294, id(18, 14)).top;
+        await tap(tester, key('slot-marker'));
+        final up = before.top - artOf(tester, 294).top;
+        expect(up, moves ? greaterThan(0) : 0);
+        expect(up / (pitch / 2), closeTo((up / (pitch / 2)).round(), .05));
+        expect(
+          ayahRect(tester, 294, ayah).bottom,
+          lessThan(tester.getTopLeft(find.byType(MarkerSheet)).dy + 2),
+        );
+        await tap(tester, key('marker-put-wird'));
+        expect(h.fawasil.state.slots[FasilSlot.wird]!.ayah, ayah);
+        expect(artOf(tester, 294), before);
+        await closeReader(tester);
+      });
+    }
+
+    testWidgets('a marker for the page does not move it', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 15));
+      await tester.pumpAndSettle();
+      final before = artOf(tester, 294);
+      await tap(tester, key('head-marker'));
+      expect(artOf(tester, 294), before);
+      await closeReader(tester);
+    });
+
     testWidgets('a tap calls the controls and a tap or a swipe hides them', (
       tester,
     ) async {
@@ -300,6 +338,30 @@ void main() {
       expect(find.text('الكهف، الآية ١٠'), findsOneWidget);
       expect(key('head-close'), findsNothing);
       await closeReader(tester);
+    });
+
+    testWidgets('the controls follow the first hint, whatever was touched', (
+      tester,
+    ) async {
+      for (final way in ['فهمت', 'hold']) {
+        await pumpMushafPage(
+          tester,
+          kahf,
+          settings: FakeSettings(
+            hintSeen: false,
+            tapAction: LeafTapAction.options,
+          ),
+        );
+        await turn(tester);
+        if (way == 'hold') {
+          await hold(tester, 295, id(18, 17));
+          await tap(tester, key('head-close'));
+        } else {
+          await tap(tester, find.text(way));
+        }
+        expect(find.text('أماكني'), findsOneWidget, reason: way);
+        await closeReader(tester);
+      }
     });
 
     testWidgets('with الخيارات a long press shows only the actions', (
@@ -564,6 +626,86 @@ void main() {
       await tester.tapAt(middle);
       await tester.pumpAndSettle();
       expect(find.text('الآية ٩ من ١١٠'), findsOneWidget);
+      await closeReader(tester);
+    });
+
+    testWidgets('on another page a tap shows the controls too', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await tester.tapAt(middle);
+      await tester.pumpAndSettle();
+      await turn(tester);
+      for (var i = 0; i < 2; i++) {
+        expect(key('slot-follow'), findsOneWidget);
+        expect(find.text('أماكني'), findsNothing);
+        await tester.tapAt(middle);
+        await tester.pumpAndSettle();
+        expect(key('slot-follow'), findsNothing);
+        expect(find.text('أماكني'), findsOneWidget);
+        await tester.tapAt(middle);
+        await tester.pumpAndSettle();
+      }
+      await tester.tapAt(middle);
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('الفهرس'));
+      await tester.enterText(find.byType(TextField), '٥٠');
+      await tester.pump();
+      await tap(tester, key('index-go'));
+      expect(find.text('العودة إلى صفحة ٢٩٥'), findsOneWidget);
+      await closeReader(tester);
+    });
+
+    testWidgets('a tap answers after a jump to its page', (tester) async {
+      final h = await pumpMushafPage(tester, const MushafArgs(page: 293));
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await turn(tester, forward: false);
+      await jumpTo(tester, '٢٩٤');
+      expect(key('slot-player'), findsOneWidget);
+      await tester.tapAt(middle);
+      await tester.pumpAndSettle();
+      expect(find.text('أماكني'), findsOneWidget);
+      await closeReader(tester);
+    });
+
+    testWidgets('its dot is red and said only while it sounds', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      final sounding = h.playback.state;
+      final c = FurqanColors.of(AppLook.light);
+      void dot(Color color, String said) {
+        final box = tester.widget<DecoratedBox>(
+          find.descendant(
+            of: key('now-dot'),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        expect((box.decoration as BoxDecoration).color, color);
+        expect(find.semantics.byLabel(RegExp('$said\$')), findsOne);
+        expect(
+          find.semantics.byLabel(RegExp('تُتلى الآن')),
+          color == c.now ? findsOne : findsNothing,
+        );
+      }
+
+      dot(c.now, 'الآية ٩، تُتلى الآن');
+      for (final silent in [
+        sounding.copyWith(isPlaying: false, isPaused: true),
+        sounding.copyWith(isWaiting: true),
+        sounding.copyWith(
+          isPlaying: false,
+          error: 'boom',
+          failure: PlaybackFailure.offline,
+        ),
+      ]) {
+        h.playback.push(silent);
+        await tester.pumpAndSettle();
+        dot(c.ink, 'التلاوة عند الآية ٩');
+      }
+      handle.dispose();
       await closeReader(tester);
     });
 
@@ -1116,6 +1258,34 @@ void main() {
       await closeReader(tester);
     });
 
+    testWidgets('and leaving the recitation say the way back, once', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final h = await pumpMushafPage(tester, kahf);
+      final live = find.semantics.byPredicate(
+        (node) => node.flagsCollection.isLiveRegion,
+      );
+      SemanticsNode said() => live.evaluate().single;
+      String words() => said().getSemanticsData().label;
+      await jumpTo(tester, '٥٠');
+      expect(words(), 'العودة إلى صفحة ٢٩٤');
+      await tap(tester, key('slot-return'));
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      expect(live, findsNothing);
+      await turn(tester);
+      final way = said().id;
+      expect(words(), 'العودة إلى الآية المتلوّة');
+      h.playback.recite(id(18, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('الآية ١٠'), findsOneWidget);
+      expect(said().id, way);
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+      await closeReader(tester);
+    });
+
     testWidgets('a word no surah has goes to the search with the word', (
       tester,
     ) async {
@@ -1140,7 +1310,65 @@ void main() {
       await tap(tester, find.textContaining('البقرة، الآية ٢٥٥'));
       expect(h.mushaf.state.currentPage, 42);
       expect(h.mushaf.state.selectedAyah, id(2, 255));
-      expect(h.mushaf.state.jumpFrom, 294);
+      expect(find.text('العودة إلى صفحة ٢٩٤'), findsOneWidget);
+      expect(key('slot-tafsir'), findsNothing);
+      await tap(tester, find.text('البقاء هنا'));
+      expect(h.mushaf.state.selectedAyah, id(2, 255));
+      expect(key('slot-tafsir'), findsOneWidget);
+      expect(key('slot-return'), findsNothing);
+      await closeReader(tester);
+    });
+
+    for (final locale in ['ar', 'en']) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        testWidgets('to an ayah keeps the pause, ${scale}x in $locale', (
+          tester,
+        ) async {
+          final h = await pumpMushafPage(
+            tester,
+            kahf,
+            locale: locale,
+            textScale: scale,
+          );
+          h.playback.recite(id(18, 9));
+          await tester.pumpAndSettle();
+          h.mushaf.jumpTo(42, focus: id(2, 255));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(key('slot-return'), findsOneWidget);
+          whole(tester, find.byType(ReaderSlot), 'return');
+          await tap(tester, key('slot-toggle'));
+          expect(h.playback.pauseCalls, 1);
+          await closeReader(tester);
+        });
+      }
+    }
+
+    testWidgets('a long press gives the ayah it chose its actions', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(
+        tester,
+        kahf,
+        places: [savedPlace(id(2, 255))],
+        settings: FakeSettings(tapAction: LeafTapAction.options),
+      );
+      Future<void> go() async {
+        await tap(tester, find.text('أماكني'));
+        await tap(tester, find.textContaining('البقرة، الآية ٢٥٥'));
+      }
+
+      await go();
+      await hold(tester, 42, id(2, 255));
+      expect(key('slot-tafsir'), findsOneWidget);
+      await tap(tester, key('head-close'));
+      expect(key('slot-return'), findsOneWidget);
+      await tap(tester, key('slot-return'));
+      expect(h.mushaf.state.currentPage, 294);
+      await go();
+      await turn(tester);
+      expect(key('slot-return'), findsNothing);
+      expect(h.mushaf.state.jumpFrom, isNull);
       await closeReader(tester);
     });
   });
@@ -1273,6 +1501,18 @@ void main() {
         lessThan(tester.getRect(key('tafsir-text')).top),
       );
       expect(h.mushaf.state.currentPage, 294);
+      await closeReader(tester);
+    });
+
+    testWidgets('the marker sheet does not either', (tester) async {
+      final h = await pumpMushafPage(tester, kahf, settings: scroll());
+      h.mushaf.select(id(18, 15));
+      await tester.pumpAndSettle();
+      await tap(tester, key('slot-marker'));
+      expect(
+        ayahRect(tester, 294, id(18, 15)).bottom,
+        lessThan(tester.getTopLeft(find.byType(MarkerSheet)).dy + 2),
+      );
       await closeReader(tester);
     });
 

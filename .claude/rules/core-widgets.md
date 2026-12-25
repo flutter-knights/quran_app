@@ -24,11 +24,12 @@ Before creating ANY widget, check this list. If a match exists, use it. A core w
 - **AppTap** (`child, onTap, onLongPress, borderRadius, color`): any custom tappable, instead of a bare `GestureDetector` or `InkWell`.
 
 ## Feedback (`feedback/`)
-- **Notice** (`title, message, tone, icon, action, onClose`): inline message; `NoticeTone` is `neutral`, `warning`, `error`, `working`.
+- **Notice** (`title, message, tone, icon, action, onClose, live`): inline message; `live: true` reads it out when it appears; `NoticeTone` is `neutral`, `warning`, `error`, `working`.
 - **StateView** (`icon, title, message, action, secondary`): the empty, failed or offline state of a page or list.
 - **AppSkeleton** (`enabled, child`), **SkeletonRows** (`count, height`): see `loading-states.md`.
 - **showAppSnack(context, message, actionLabel:, onAction:)**, **showSnackOn(messenger, …)** for a callback that outlives the page.
-- **confirmDialog(context, title:, message:, confirm:, cancel:, destructive:)** returns a `bool`; **AppDialog** (`title, content, actions`) for anything else.
+- **confirmDialog(context, title:, message:, confirm:, cancel:, destructive:)** returns a `bool`; **AppDialog** (`title, content, actions`) through **showAppDialog** for anything else.
+- **ReadFirst(child:)**: moves a screen reader to this node when the page or part appears.
 
 ## Type and line (`type/`, `line/`)
 - **AppText(data)** (`role, color, weight, align, maxLines, direction, tabular, heading, semanticsLabel`): all text, see `theming.md`. **BigName(name)** (`role: TextRole.name` or `display`, `color, align`): the one big Kufam name of a screen; it stretches a known name with a kashida when it fits, and shrinks a long one.

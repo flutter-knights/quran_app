@@ -21,6 +21,7 @@ import 'package:quran_app/features/bookmarks/presentation/utils/fasil_colors.dar
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/surah/domain/entities/ayah_bound_entity.dart';
 import 'package:quran_app/features/surah/domain/entities/normalized_rect.dart';
 import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
@@ -316,6 +317,7 @@ class _Marks extends StatelessWidget {
     final c = context.furqan;
     final playing = context.select((MushafCubit m) => m.state.playingAyah);
     final recited = playing == null ? null : firstLineOf(ayahs, playing);
+    final sounding = context.select((PlaybackCubit p) => p.state.isSounding);
     return Positioned.fill(
       child: IgnorePointer(
         child: ExcludeSemantics(
@@ -351,7 +353,7 @@ class _Marks extends StatelessWidget {
                     height: 11,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: c.now,
+                        color: sounding ? c.now : c.ink,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -493,10 +495,11 @@ class _AyahNodes extends StatelessWidget {
       (MushafCubit m) => (m.state.selectedAyah, m.state.playingAyah),
     );
     final saved = context.select((SavedAyatCubit m) => m.state.items);
+    final sounding = context.select((PlaybackCubit p) => p.state.isSounding);
     return ValueListenableBuilder(
       valueListenable: picking,
       builder: (context, pick, _) => pick == null
-          ? _nodes(context, s, selected, playing, saved)
+          ? _nodes(context, s, selected, playing, sounding, saved)
           : _choices(context, s, pick.draft),
     );
   }
@@ -533,6 +536,7 @@ class _AyahNodes extends StatelessWidget {
     PendingS s,
     AyahIdentifier? selected,
     AyahIdentifier? playing,
+    bool sounding,
     List<Place> saved,
   ) {
     return Stack(
@@ -563,8 +567,12 @@ class _AyahNodes extends StatelessWidget {
                 sortKey: OrdinalSortKey(i.toDouble()),
                 label: joined(context, [
                   verseWithoutBasmala(bound.ayah.surah, bound.ayah.ayah),
-                  s.reader_ayah(bound.ayah.ayah.toLocalized(context)),
-                  if (bound.ayah == playing) s.reader_nowRecited,
+                  bound.ayah == playing && !sounding
+                      ? s.mushafTab_recitingAt(
+                          bound.ayah.ayah.toLocalized(context),
+                        )
+                      : s.reader_ayah(bound.ayah.ayah.toLocalized(context)),
+                  if (bound.ayah == playing && sounding) s.reader_nowRecited,
                   if (saved.any((p) => p.ayah == bound.ayah)) s.leaf_saved,
                 ]),
                 onTap: () => onHold(bound.ayah),

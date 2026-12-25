@@ -92,6 +92,7 @@ SlotRole slotRole({
   int? playingPage,
   bool following = true,
   int? jumpFrom,
+  bool selectedByJump = false,
   int? streamedSurah,
   required bool hintSeen,
   required bool controls,
@@ -99,15 +100,16 @@ SlotRole slotRole({
   if (picking) return const PickRole();
   if (notice) return const NoticeRole();
   if (selected != null) {
+    if (selectedByJump && jumpFrom != null) return ReturnRole(jumpFrom);
     return selected.ayah == 0
         ? SurahStartRole(selected.surah)
         : AyahRole(selected);
   }
   if (playing != null) {
-    if (!following && playingPage != null) {
-      return AwayRole(ayah: playing, page: playingPage, jumpFrom: jumpFrom);
-    }
-    return controls ? const ControlsRole() : const ListenRole();
+    if (controls) return const ControlsRole();
+    return following || playingPage == null
+        ? const ListenRole()
+        : AwayRole(ayah: playing, page: playingPage, jumpFrom: jumpFrom);
   }
   if (jumpFrom != null) return ReturnRole(jumpFrom);
   if (streamedSurah != null) return DownloadHintRole(streamedSurah);

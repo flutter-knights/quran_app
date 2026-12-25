@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
@@ -25,6 +26,7 @@ import 'package:quran_app/features/quran_playback/presentation/widgets/player/pl
 import 'package:quran_app/features/quran_playback/presentation/widgets/player/player_transport.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/player/reveal.dart';
 import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_cubit.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
 typedef ChooseRangeOnPage = void Function(RangeDraft draft);
 
@@ -129,7 +131,12 @@ class _PlayerSheetState extends State<PlayerSheet> {
 
   void _chooseOnPage() {
     final draft = _draft!;
-    _leave((_) => widget.onChooseOnPage!(draft));
+    final choose = widget.onChooseOnPage;
+    _leave(
+      (context) => choose == null
+          ? context.push(AppRouter.mushafPath, extra: MushafArgs.picking(draft))
+          : choose(draft),
+    );
   }
 
   void _onEnded(BuildContext context, PlaybackState _) {
@@ -219,9 +226,7 @@ class _PlayerSheetState extends State<PlayerSheet> {
                   page: quran.getPageNumber(ayah.surah, ayah.realAyah),
                   onChanged: (next) => setState(() => _draft = next),
                   onBack: back,
-                  onChooseOnPage: widget.onChooseOnPage == null
-                      ? null
-                      : _chooseOnPage,
+                  onChooseOnPage: _chooseOnPage,
                 ),
                 PlayerPanel.speed => PlayerSpeed(state: state, onBack: back),
                 PlayerPanel.timer => PlayerTimer(state: state, onBack: back),

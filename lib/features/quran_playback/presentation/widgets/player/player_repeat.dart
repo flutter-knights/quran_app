@@ -21,14 +21,14 @@ class PlayerRepeat extends StatelessWidget {
     required this.page,
     required this.onChanged,
     required this.onBack,
-    this.onChooseOnPage,
+    required this.onChooseOnPage,
   });
 
   final RangeDraft draft;
   final int page;
   final ValueChanged<RangeDraft> onChanged;
   final VoidCallback onBack;
-  final VoidCallback? onChooseOnPage;
+  final VoidCallback onChooseOnPage;
 
   @override
   Widget build(BuildContext context) {
@@ -49,14 +49,12 @@ class PlayerRepeat extends StatelessWidget {
         PlayerPanelHead(
           s.player_repeatTitle,
           onBack: onBack,
-          trailing: onChooseOnPage == null
-              ? null
-              : AppButton(
-                  s.player_chooseOnPage,
-                  kind: AppButtonKind.text,
-                  small: true,
-                  onPressed: onChooseOnPage,
-                ),
+          trailing: AppButton(
+            s.player_chooseOnPage,
+            kind: AppButtonKind.text,
+            small: true,
+            onPressed: onChooseOnPage,
+          ),
         ),
         RangeEnds(draft: draft, page: page, onChanged: onChanged),
         const RowDivider(),

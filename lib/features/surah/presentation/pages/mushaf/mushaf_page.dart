@@ -92,6 +92,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   final _notice = ValueNotifier<SlotNotice?>(null);
   final _picking = RangePicking();
   final _slotHeight = ValueNotifier(readerSlotHeight);
+  final _sheetHeight = ValueNotifier(0.0);
   final _turns = PageTurnTracker();
   final _held = <int>{};
 
@@ -123,6 +124,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _settings = context.read();
     _tafsir = context.read();
     _controls = ValueNotifier(_playback.state.nowPlaying == null);
+    if (widget.args.draft case final draft?) _picking.begin(draft);
     _onAsked();
     final PlaybackState(:currentAyah, :requestedAyah) = _playback.state;
     final reciting = [currentAyah, requestedAyah].nonNulls.map(_pageOf);
@@ -156,6 +158,14 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       _mushaf.stream.map((s) => s.currentPage).distinct().listen((page) {
         if (mounted) _keepNear(page);
       }),
+      _mushaf.stream
+          .map((s) => s.followPlayback ? null : s.currentPage)
+          .distinct()
+          .listen((away) {
+            if (away != null && _playback.state.isActive) {
+              _controls.value = false;
+            }
+          }),
     ];
     _router.addListener(_onRoute);
     WidgetsBinding.instance
@@ -208,6 +218,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _notice.dispose();
     _picking.dispose();
     _slotHeight.dispose();
+    _sheetHeight.dispose();
     PaintingBinding.instance.imageCache.maximumSizeBytes = _memoryBefore;
     widget.screenWake.hold(this, on: false);
     super.dispose();
@@ -433,6 +444,13 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   bool _isLow(BuildContext context) =>
       MediaQuery.orientationOf(context) == Orientation.landscape;
 
+  double _dock(BuildContext context) => _isLow(context)
+      ? 0
+      : readerSlotHeight + MediaQuery.paddingOf(context).bottom;
+
+  double _sheetCover(BuildContext context) =>
+      _sheetHeight.value - _dock(context);
+
   int _extraLines(ReaderFrame frame) =>
       frame.linesUnder(_slotHeight.value - readerSlotHeight);
 
@@ -452,9 +470,16 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     return room - math.max(1, lines) * frame.pitch;
   }
 
-  double _cover(BuildContext context, ReaderFrame frame) =>
-      _slotCover(context) +
-      (_tafsirOpen.value ? _panelHeight(context, frame) : 0);
+  double _cover(BuildContext context, ReaderFrame frame) => math.max(
+    _slotCover(context) +
+        (_tafsirOpen.value ? _panelHeight(context, frame) : 0),
+    _sheetCover(context),
+  );
+
+  int _coveredLines(BuildContext context, ReaderFrame frame) => math.max(
+    _extraLines(frame) + (_tafsirOpen.value ? tafsirLines : 0),
+    frame.linesUnder(_sheetCover(context)),
+  );
 
   void _onSlotHeight(double height) {
     if (!mounted || _slotHeight.value == height) return;
@@ -530,11 +555,13 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   void _onTap() {
     if (_picking.value != null) return;
-    if (_mushaf.state.selectedAyah != null) {
+    final state = _mushaf.state;
+    if (state.selectedAyah != null) {
       _mushaf.clearSelection();
     } else if (_notice.value != null) {
       _hush();
-    } else if (_mushaf.state.jumpFrom != null) {
+    } else if (state.jumpFrom != null &&
+        !(state.followPlayback && _playback.state.isActive)) {
       _mushaf.stay();
     } else {
       _controls.value = !_controls.value;
@@ -546,8 +573,14 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     return false;
   }
 
-  void _onHold(AyahIdentifier ayah) {
+  void _endHint() {
+    if (_settings.state.settingsModel.hintSeen) return;
+    _controls.value = !_playback.state.isActive;
     _settings.markHintSeen();
+  }
+
+  void _onHold(AyahIdentifier ayah) {
+    _endHint();
     _hush();
     if (ayah.ayah > 0 &&
         _settings.state.settingsModel.tapAction == LeafTapAction.meaning) {
@@ -687,8 +720,19 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   }
 
   Future<void> _openMarkers(MarkerTarget target) async {
-    final choice = await MarkerSheet.show(_inner, target: target);
+    var open = target is MarkerAyahTarget;
+    final choice = await MarkerSheet.show(
+      _inner,
+      target: target,
+      onHeight: (height) {
+        if (!mounted || !open) return;
+        _sheetHeight.value = height;
+        _reveal();
+      },
+    );
+    open = false;
     if (!mounted) return;
+    _sheetHeight.value = 0;
     switch (choice) {
       case MarkerGo(:final place):
         _jump(place.page, focus: place.ayah);
@@ -762,7 +806,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     onFollow: _mushaf.resumeFollow,
     onReturn: _jump,
     onStay: _mushaf.stay,
-    onHintSeen: _settings.markHintSeen,
+    onHintSeen: _endHint,
     onDownload: _download,
     onDownloadHintSeen: _settings.markDownloadHintSeen,
     onPickApply: _applyPick,
@@ -835,12 +879,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   Widget _reader(MushafReadingMode mode, PaperColors paper) => LayoutBuilder(
     builder: (context, box) {
-      final low = _isLow(context);
       final head = ReaderHead.heightOf(context);
-      final dock = low
-          ? 0.0
-          : readerSlotHeight + MediaQuery.paddingOf(context).bottom;
-      final area = Size(box.maxWidth, math.max(0, box.maxHeight - head - dock));
+      final area = Size(
+        box.maxWidth,
+        math.max(0, box.maxHeight - head - _dock(context)),
+      );
       final frame = mode == MushafReadingMode.page
           ? ReaderFrame.page(area)
           : ReaderFrame.scroll(area);
@@ -907,10 +950,13 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           child: mode == MushafReadingMode.page
               ? _Slide(
                   frame: frame,
-                  tafsirOpen: _tafsirOpen,
-                  slotHeight: _slotHeight,
+                  covers: Listenable.merge([
+                    _tafsirOpen,
+                    _slotHeight,
+                    _sheetHeight,
+                  ]),
                   picking: _picking,
-                  extraLines: () => _extraLines(frame),
+                  coveredLines: () => _coveredLines(context, frame),
                   child: Directionality(
                     textDirection: TextDirection.rtl,
                     child: PageView.builder(
@@ -930,7 +976,11 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
                 )
               : ClipRect(
                   child: ListenableBuilder(
-                    listenable: Listenable.merge([_tafsirOpen, _slotHeight]),
+                    listenable: Listenable.merge([
+                      _tafsirOpen,
+                      _slotHeight,
+                      _sheetHeight,
+                    ]),
                     builder: (context, _) => ListView.builder(
                       key: ValueKey(('reader-list', frame.page.height)),
                       controller: _list,
@@ -983,6 +1033,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       playingPage: playingPage,
       following: state.followPlayback,
       jumpFrom: state.jumpFrom,
+      selectedByJump: state.selectedByJump,
       streamedSurah: downloadHintSeen ? null : _streamed,
       hintSeen: hintSeen,
       controls: _controls.value || (spoken && playing == null),
@@ -1258,27 +1309,23 @@ class _BackScope extends StatelessWidget {
 class _Slide extends StatelessWidget {
   const _Slide({
     required this.frame,
-    required this.tafsirOpen,
-    required this.slotHeight,
+    required this.covers,
     required this.picking,
-    required this.extraLines,
+    required this.coveredLines,
     required this.child,
   });
 
   final ReaderFrame frame;
-  final ValueNotifier<bool> tafsirOpen;
-  final ValueNotifier<double> slotHeight;
+  final Listenable covers;
   final RangePicking picking;
-  final int Function() extraLines;
+  final int Function() coveredLines;
   final Widget child;
 
   int _lines(MushafState state) {
     if (picking.value != null) return 0;
     final ayah =
         state.selectedAyah ?? (state.followPlayback ? state.playingAyah : null);
-    final covered =
-        extraLines() +
-        (tafsirOpen.value && state.selectedAyah != null ? tafsirLines : 0);
+    final covered = coveredLines();
     if (ayah == null || covered == 0) return 0;
     final span = gridSpanOf(state.pageAyahs, ayah);
     if (span != null) {
@@ -1294,7 +1341,7 @@ class _Slide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([tafsirOpen, slotHeight, picking]),
+    listenable: Listenable.merge([covers, picking]),
     builder: (context, child) => BlocSelector<MushafCubit, MushafState, int>(
       selector: (state) => _lines(state),
       builder: (context, lines) => TweenAnimationBuilder<double>(

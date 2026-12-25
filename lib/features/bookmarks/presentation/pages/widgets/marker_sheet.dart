@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
 import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
@@ -74,7 +75,14 @@ class MarkerSheet extends StatefulWidget {
   static Future<MarkerChoice?> show(
     BuildContext context, {
     required MarkerTarget target,
-  }) => showAppSheet(context, builder: (_) => MarkerSheet(target: target));
+    ValueChanged<double>? onHeight,
+  }) => showAppSheet(
+    context,
+    builder: (_) => _Measured(
+      onHeight: onHeight,
+      child: MarkerSheet(target: target),
+    ),
+  );
 
   @override
   State<MarkerSheet> createState() => _MarkerSheetState();
@@ -156,6 +164,33 @@ class _MarkerSheetState extends State<MarkerSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Measured extends SingleChildRenderObjectWidget {
+  const _Measured({required this.onHeight, super.child});
+
+  final ValueChanged<double>? onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasured(onHeight);
+}
+
+class _RenderMeasured extends RenderProxyBox {
+  _RenderMeasured(this._onHeight);
+
+  final ValueChanged<double>? _onHeight;
+  double? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (_reported == size.height) return;
+    final height = _reported = size.height;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _onHeight?.call(height),
     );
   }
 }

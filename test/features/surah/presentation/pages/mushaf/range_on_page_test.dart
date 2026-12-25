@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/range_draft.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/player_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
@@ -251,6 +252,34 @@ void main() {
     expect(key('pick-apply'), findsNothing);
     expect(h.mushaf.state.currentPage, 295);
     expect(key('slot-player'), findsOneWidget);
+    await closeReader(tester);
+  });
+
+  testWidgets('a reader opened for a passage is choosing it at once', (
+    tester,
+  ) async {
+    final h = await pumpMushafPage(
+      tester,
+      MushafArgs.picking(RangeDraft(start: id(18, 10), end: id(18, 13))),
+      playback: FakePlayback(
+        PlaybackState(
+          currentAyah: id(18, 17),
+          requestedAyah: id(18, 17),
+          rangeStart: id(18, 10),
+          rangeEnd: id(18, 20),
+          isPlaying: true,
+        ),
+      ),
+    );
+    expect(h.mushaf.state.currentPage, 294);
+    expect(find.text('من الآية ١٠ إلى الآية ١٣'), findsOneWidget);
+    await tester.tapAt(on(tester, 294, id(18, 15)));
+    await tester.pumpAndSettle();
+    await tester.tap(key('pick-cancel'));
+    await tester.pumpAndSettle();
+    expect(h.playback.applied, isEmpty);
+    expect(h.mushaf.state.currentPage, 294);
+    expect(key('slot-follow'), findsOneWidget);
     await closeReader(tester);
   });
 

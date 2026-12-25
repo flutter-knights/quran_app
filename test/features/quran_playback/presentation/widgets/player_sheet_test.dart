@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/pause_cause.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/playback_failure.dart';
@@ -199,6 +200,23 @@ void main() {
   });
 
   group('options', () {
+    testWidgets('a sleep timer leaves the count of the ayah', (tester) async {
+      await open(
+        tester,
+        state: repeating.copyWith(sleepTimer: SleepTimer.endOfSurah),
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).shape == BoxShape.circle &&
+              (w.decoration as BoxDecoration).color == FurqanColors.light.now,
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('speed swaps the lower part and applies at once', (
       tester,
     ) async {
@@ -206,6 +224,7 @@ void main() {
       await tester.tap(_text('السرعة'));
       await tester.pumpAndSettle();
       expect(_text('القارئ'), findsNothing);
+      expect(find.bySemanticsLabel('السرعة ١٫٢٥'), findsOneWidget);
       await tester.tap(_text('١٫٢٥×'));
       await tester.pump();
       expect(h.player.state.speed, 1.25);
@@ -468,11 +487,19 @@ void main() {
       expect(h.chosenOnPage!.eachAyah, 5);
     });
 
-    testWidgets('the page is not offered when the opener has none', (
+    testWidgets('with no reader below, choosing on the page opens one', (
       tester,
     ) async {
-      await edit(tester);
-      expect(_text('التحديد على الصفحة'), findsNothing);
+      final h = await edit(tester);
+      await tester.tap(_button('تكرار كل آية، زيادة'));
+      await tester.pump();
+      await tester.tap(_text('التحديد على الصفحة'));
+      await tester.pumpAndSettle();
+      expect(_sheet, findsNothing);
+      final args = h.opened.last! as MushafArgs;
+      expect(args.page, 294);
+      expect((args.draft!.start, args.draft!.end), (id(18, 10), id(18, 13)));
+      expect(args.draft!.eachAyah, 6);
     });
 
     testWidgets('fits at 200% text and opens at its own title', (tester) async {
