@@ -31,12 +31,6 @@ class RangeDraft extends Equatable {
       start.realAyah == 1 &&
       end.ayah == quran.getVerseCount(end.surah);
 
-  bool get isPlain =>
-      eachAyah == 1 &&
-      passage == 1 &&
-      endless == null &&
-      pause == RepeatPause.none;
-
   bool contains(AyahIdentifier ayah) =>
       ayah.compareTo(start) >= 0 && ayah.compareTo(end) <= 0;
 

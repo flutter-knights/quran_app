@@ -6,26 +6,9 @@
 "asr": "العصر",
 "maghrib": "المغرب",
 "isha": "العشاء",
-"remainingTimeLabel": "متبقي {time} على صلاة {prayerName}",
-"hijriDateWithDay": "{weekday}، {day} {month} {year} هـ",
 
-"settings": "الإعدادات" ,
-"darkMode": "الوضع الداكن" ,
-"twentyFourHourFormat": "تنسيق 24 ساعة" ,
-"arabicLanguage": "اللغة العربية",
-"pinnedPrayerTimes": "أوقات الصلاة المثبتة",
+"settings": "الإعدادات",
 "notifications": "الإشعارات",
-
-"hadith_number_label": "حديث رقم",
-"hadith_total_label": "إجمالي الأحاديث",
-"hadith_heading_label": "عنوان الحديث",
-"arabic_label": "العربية",
-"translation_label": "الترجمة",
-"chapter_label": "باب",
-"status_sahih": "صحيح",
-"status_hasan": "حسن",
-"status_daeef": "ضعيف",
-"status_mudu": "موضوع",
 "sahih_bukhari": "صحيح البخاري",
 "sahih_muslim": "صحيح مسلم",
 "al_tirmidhi": "جامع الترمذي",
@@ -33,220 +16,28 @@
 "ibn_e_majah": "سنن ابن ماجه",
 "sunan_nasai": "سنن النسائي",
 "mishkat": "مشكاة المصابيح",
-"musnad_ahmad": "مسند أحمد",
-"al_silsila_sahiha": "السلسلة الصحيحة",
-  "author_bukhari": "الإمام محمد بن إسماعيل البخاري",
-  "death_bukhari": "٢٥٦ هـ",
-  "full_title_bukhari": "الجامع المسند الصحيح المختصر",
-
-  "author_muslim": "الإمام مسلم بن الحجاج النيسابوري",
-  "death_muslim": "٢٦١ هـ",
-  "full_title_muslim": "المسند الصحيح المختصر",
-
-  "author_tirmidhi": "الإمام محمد بن عيسى الترمذي",
-  "death_tirmidhi": "٢٧٩ هـ",
-  "full_title_tirmidhi": "جامع الترمذي",
-
-  "author_abu_dawood": "الإمام أبو داود السجستاني",
-  "death_abu_dawood": "٢٧٥ هـ",
-  "full_title_abu_dawood": "سنن أبي داود",
-
-  "author_ibn_majah": "الإمام محمد بن يزيد ابن ماجه القزويني",
-  "death_ibn_majah": "٢٧٣ هـ",
-  "full_title_ibn_majah": "سنن ابن ماجه",
-
-  "author_nasai": "الإمام أحمد بن شعيب النسائي",
-  "death_nasai": "٣٠٣ هـ",
-  "full_title_nasai": "سنن النسائي",
-
-  "author_mishkat": "الإمام محمد بن عبد الله الخطيب التبريزي",
-  "death_mishkat": "٧٤١ هـ",
-  "full_title_mishkat": "مشكاة المصابيح",
-
-"author_albani": "محمد ناصر الدين الألباني",
-"death_albani": "١٤٢٠ هـ",
-"full_title_albani": "السلسلة الصحيحة",
 
 "tafsir": "تفسير",
-"translation": "ترجمة",
 "play": "تشغيل",
 "bookmark": "حفظ",
 "share": "مشاركة",
-"coming_soon": "قريبًا",
-"bookmark_added": "تم الحفظ",
-"bookmark_removed": "تم إزالة الحفظ",
-"bookmark_save_failed": "تعذّر حفظ المرجعية",
 "share_failed": "تعذّر فتح نافذة المشاركة",
 "playback_pause": "إيقاف مؤقت",
-"playback_next": "الآية التالية",
-"playback_previous": "الآية السابقة",
-"playback_restart": "إعادة",
-"playback_close": "إغلاق",
-"playback_speed": "السرعة",
-"reciter_label": "القارئ",
-"continue_reading": "متابعة التلاوة",
 "ayah_label": "سورة {surah}، الآية {ayah}",
-"page_label": "الصفحة {page}",
-"play_surah": "تشغيل السورة",
-
-"adhanPerPrayerSection": "الأذان لكل صلاة",
-"reminderLabel": "ذكرني",
-"reminderOff": "لا",
-"reminderMinutesBefore": "قبل {minutes} د",
-"@reminderMinutesBefore": {
-  "placeholders": { "minutes": { "type": "int" } }
-},
 
 "prayers": "الصلوات",
-"lastRead": "آخر قراءة",
-"quickAccess": "الوصول السريع",
-"quran_screen_title": "القرآن الكريم",
-"hadith_screen_title": "الحديث الشريف",
-"bookmarks_screen_title": "الإشارات",
-"settings_screen_title": "الإعدادات",
-"all_surahs": "جميع السور",
-"surahs_count": "{count} سورة",
-"search_surah_hint": "ابحث عن سورة...",
-"the_noble_quran": "القرآن الكريم",
-"surahs_appbar_title": "المصحف",
-"collections_label": "المجموعات",
-"hadith_books_appbar_title": "الحديث الشريف",
-"books_section": "الكتب",
-"books_count": "{count} كتب",
-"ahadith_section": "الأحاديث",
-"ahadith_count": "{count} حديث",
-"narrator_label": "الراوي",
-"next_hadith": "التالي",
-"progress_complete": "{percent}% مكتمل",
 "makkiyya": "مكية",
 "madaniyya": "مدنية",
-"appearance_section": "المظهر",
-"general_section": "عام",
-"mushaf_section": "المصحف",
-"time_format_12h": "١٢",
-"time_format_24h": "٢٤",
-"language_arabic": "العربية",
-"language_english": "English",
-"search_hadith_hint": "ابحث في هذا الكتاب…",
-"search_no_results": "لا توجد أحاديث مطابقة",
-"quran_search_no_results": "لا توجد نتائج",
-"filters_title": "تصفية",
-"filter_status_label": "الدرجة",
-"filter_chapter_label": "الباب",
-"filter_all_chapters": "كل الأبواب",
-"filter_clear": "مسح",
-"filter_apply": "تطبيق",
-"previous_hadith": "السابق",
 "hadith_of_the_day": "حديث اليوم",
-"jumuah": "الجمعة",
-"adhan_and_reminders": "الأذان والتذكيرات",
-"bookmarks_quran_section": "القرآن",
-"bookmarks_ahadith_section": "الأحاديث",
-"no_bookmarks_yet": "لا توجد إشارات مرجعية بعد",
-"test_section": "اختبار",
-"app_name": "الفرقان",
-"onb_continue": "متابعة",
-"onb_enable": "تفعيل",
-"onb_not_now": "ليس الآن",
-"onb_welcome_headline": "القرآن الكريم بين يديك",
-"onb_welcome_subtitle": "اقرأ، استمع، وتدبّر — مع مواقيت صلاتك في مكان واحد.",
-"onb_language_title": "اختر لغتك",
-"onb_language_hint": "يمكنك تغييرها لاحقًا",
-"onb_appearance_title": "خصّص مظهرك",
-"onb_theme_label": "السمة",
-"onb_time_format_label": "صيغة الوقت",
-"onb_splash_desc": "عند فتح التطبيق لاحقًا",
-"onb_location_title": "مواقيت صلاتك بدقّة",
-"onb_location_why": "نستخدم موقعك لحساب مواقيت الصلاة في مدينتك بدقّة. يبقى على جهازك ولا نشاركه.",
-"onb_notifications_title": "لا تفوتك صلاة",
-"onb_notifications_why": "فعّل الإشعارات لتصلك تنبيهات الأذان وتذكيرات الصلاة في أوقاتها. يمكنك ضبطها لاحقًا.",
-"show_splash_screen": "شاشة البداية",
-  "search_quran_hint": "ابحث عن سورة أو جزء أو صفحة أو آية…",
-  "tab_surahs": "السور",
-  "tab_juz": "الأجزاء",
-  "tab_pages": "الصفحات",
-  "jump_to_page_header": "انتقل إلى صفحة",
-  "all_juz": "كل الأجزاء",
-  "juz_label": "الجزء {number}",
-  "@juz_label": {
-    "placeholders": { "number": { "type": "Object" } }
-  },
-  "go_to_page": "انتقل إلى صفحة {number}",
-  "@go_to_page": {
-    "placeholders": { "number": { "type": "Object" } }
-  },
-  "go_to_juz": "انتقل إلى الجزء {number}",
-  "@go_to_juz": {
-    "placeholders": { "number": { "type": "Object" } }
-  },
-  "search_section_surahs": "السور",
-  "search_section_ayahs": "الآيات",
-  "ayahs_count": "{count} آية",
-  "@ayahs_count": {
-    "placeholders": { "count": { "type": "Object" } }
-  },
-  "search_more_results": "+{count} أخرى — حدّد بحثك",
-  "@search_more_results": {
-    "placeholders": { "count": { "type": "Object" } }
-  },
-  "start_reading": "ابدأ القراءة",
-  "start_reading_subtitle": "ابدأ بسورة الفاتحة",
-  "surah_ayah_label": "{surah} · آية {ayah}",
-  "@surah_ayah_label": {
-    "placeholders": { "surah": { "type": "Object" }, "ayah": { "type": "Object" } }
-  },
-  "bookmarks_title": "العلامات المرجعية",
-  "readingSettings": "إعدادات القراءة",
   "paper": "الورق",
   "brightness": "السطوع",
   "readingMode": "وضع القراءة",
-  "pageByPage": "صفحة",
-  "continuousScroll": "تمرير",
 
   "repeat": "التكرار",
   "range": "النطاق",
-  "fromAyah": "من آية",
-  "toAyah": "إلى آية",
   "eachAyah": "كل آية",
-  "wholeRange": "النطاق",
   "infinite": "∞",
-  "playbackOptions": "خيارات التشغيل",
-  "goToPage": "اذهب إلى صفحة",
   "undo": "تراجع",
-  "pageRemovedFromBookmarks": "أزيلت من المحفوظات",
-  "bookmarks_pages_section": "الصفحات",
-"home_locationCard_title": "تحتاج مواقيت الصلاة إلى موقعك",
-"home_locationCard_body": "نستخدمه فقط لحساب مواقيت صلاة دقيقة.",
-"home_locationCard_enable": "تفعيل الموقع",
-"home_locationCard_openSettings": "فتح الإعدادات",
-"home_notifHint_text": "فعّل الإشعارات لسماع الأذان",
-"home_notifHint_allow": "السماح",
-"notifSettings_disabledBanner_text": "الإشعارات متوقفة — لن تسمع الأذان.",
-"notifSettings_disabledBanner_action": "فتح الإعدادات",
-  "qibla_screen_title": "القبلة",
-  "qibla_app_bar_label": "اتجاه القبلة",
-  "qibla_point_to_kaaba": "وجِّه هاتفك نحو الكعبة",
-  "qibla_aligned": "في اتجاه القبلة",
-  "qibla_bearing_suffix": "اتجاه القبلة",
-  "qibla_to_makkah": "إلى مكة المكرمة",
-  "qibla_your_location": "موقعك الحالي",
-  "qibla_distance_km": "{km} كم",
-  "qibla_no_compass_title": "لا يوجد بوصلة في هذا الجهاز",
-  "qibla_align_manually": "اتجه نحو {deg}° من الشمال لمواجهة القبلة.",
-  "qibla_calibrate_hint": "حرّك هاتفك على شكل ٨ لمعايرة البوصلة",
-  "qibla_recalibrate": "إعادة المعايرة",
-  "compass_rose_n": "شمال",
-  "compass_rose_ne": "شمال شرق",
-  "compass_rose_e": "شرق",
-  "compass_rose_se": "جنوب شرق",
-  "compass_rose_s": "جنوب",
-  "compass_rose_sw": "جنوب غرب",
-  "compass_rose_w": "غرب",
-  "compass_rose_nw": "شمال غرب",
-
-  "calculationMethod_section": "طريقة حساب أوقات الصلاة",
-  "calculationMethod_methodLabel": "الطريقة",
-  "calculationMethod_schoolLabel": "مذهب حساب العصر",
   "calculationMethod_auto": "تلقائي (حسب المنطقة)",
   "calculationMethod_mwl": "رابطة العالم الإسلامي",
   "calculationMethod_isna": "الجمعية الإسلامية لأمريكا الشمالية",
@@ -263,144 +54,39 @@
   "calculationMethod_russia": "روسيا",
   "asrSchool_shafi": "الافتراضي (الشافعي، المالكي، الحنبلي)",
   "asrSchool_hanafi": "الحنفي",
-  "alerts_status_ok": "التنبيهات تعمل",
   "alerts_status_attention": "إعداد يحتاج إلى إجراء",
   "alerts_status_off": "الإشعارات غير مسموحة، فلن يصل الأذان",
   "alerts_prayersSection": "الصلوات",
-  "alerts_silentTruth": "يتبع الصوت وضع الهاتف الصامت، إلا للصلوات المفعّل لها «يرن حتى في الوضع الصامت».",
   "alerts_iosTruth": "على iPhone يعمل مقطع قصير من الأذان، ويتبع زر الصامت.",
-  "alerts_stripRow_title": "شريط أوقات الصلاة",
   "alerts_stripRow_on": "مفعّل",
   "alerts_stripRow_onExpanded": "مفعّل، عرض موسّع",
   "alerts_stripRow_off": "متوقف",
-  "alerts_timesSection": "مواقيت الصلاة",
-  "alerts_autoMethodReason": "تُختار الطريقة تلقائيًا حسب بلدك.",
-  "alerts_testCaption": "يصل بعد ثوانٍ إذا كانت الإشعارات مسموحة.",
-  "alerts_testBlocked": "لن يعمل الأذان: الإشعارات غير مسموحة.",
-  "alerts_testFailed": "تعذّر جدولة الأذان التجريبي، حاول مرة أخرى.",
-  "alerts_summary_off": "متوقف",
-  "alerts_summary_ringsInSilent": "يرن في الوضع الصامت",
-  "alerts_summary_reminder": "تذكير قبل {minutes}",
-  "@alerts_summary_reminder": {
-    "placeholders": { "minutes": { "type": "String" } }
-  },
   "alerts_sound_adhan": "الأذان",
-  "alerts_sound_fajrAdhan": "أذان الفجر",
-  "alerts_sound_adhanClip": "مقطع من الأذان",
-  "alerts_sound_fajrAdhanClip": "مقطع من أذان الفجر",
-  "alerts_sound_tone": "نغمة الإشعار",
-  "alerts_sound_vibrate": "اهتزاز فقط",
-  "alerts_sound_silent": "بدون صوت",
-  "alerts_sheet_atTime": "عند وقت الصلاة",
-  "alerts_sheet_alertSwitch": "تنبيه وقت الصلاة",
-  "alerts_sheet_sound": "الصوت",
   "alerts_sheet_ringInSilent": "يرن حتى في الوضع الصامت",
-  "alerts_sheet_ringInSilentSub": "بصوت المنبّه، فقد يرن رغم «عدم الإزعاج»، في اجتماع أو في المسجد.",
-  "alerts_sheet_beforeTime": "التذكير قبل الصلاة",
-  "alerts_sheet_reminderSwitch": "تذكير قبل الصلاة",
-  "alerts_sheet_reminderValue": "قبل {minutes}",
-  "@alerts_sheet_reminderValue": {
-    "placeholders": { "minutes": { "type": "String" } }
-  },
-  "alerts_sheet_reminderArrives": "يصلك {time}",
-  "@alerts_sheet_reminderArrives": {
-    "placeholders": { "time": { "type": "String" } }
-  },
-  "alerts_sheet_reminderSound": "صوت التذكير",
-  "alerts_sheet_reminderDisabled": "يتوقف التذكير مع إيقاف تنبيه وقت الصلاة.",
-  "alerts_picker_prayerSound": "صوت وقت الصلاة",
-  "alerts_picker_silentSub": "يظهر الإشعار دون صوت",
-  "alerts_picker_preview": "معاينة {sound}",
-  "@alerts_picker_preview": {
-    "placeholders": { "sound": { "type": "String" } }
-  },
-  "alerts_picker_stopPreview": "إيقاف المعاينة",
-  "alerts_picker_previewing": "معاينة الآن",
-  "strip_title": "شريط أوقات الصلاة",
   "strip_show": "إظهار الشريط",
-  "strip_expanded": "استخدام عرض موسّع",
-  "strip_countdown": "إظهار العدّاد",
-  "strip_countdownNote": "أرقام العدّاد تتبع لغة الهاتف",
-  "strip_highlight": "لون التمييز",
-  "strip_background": "لون الخلفية",
-  "strip_shape": "شكل التمييز",
-  "strip_note": "يلوّن مساحة الأوقات فقط، ويبقى رأس الإشعار بلون النظام.",
-  "strip_previewCollapsed": "مطويّ",
-  "strip_previewExpanded": "موسّع",
   "strip_next": "التالية",
   "strip_nextIn": "{prayer} بعد",
   "@strip_nextIn": {
     "placeholders": { "prayer": { "type": "String" } }
   },
-  "strip_color_app": "لون التطبيق",
-  "strip_color_darkGreen": "أخضر داكن",
-  "strip_color_emerald": "زمردي",
-  "strip_color_blue": "أزرق",
-  "strip_color_indigo": "نيلي",
-  "strip_color_maroon": "عنابي",
-  "strip_color_bronze": "برونزي",
-  "strip_bg_auto": "تلقائي حسب النظام",
-  "strip_bg_mint": "نعناعي",
-  "strip_bg_sand": "رملي",
-  "strip_bg_sky": "سماوي",
-  "strip_bg_rose": "وردي",
-  "strip_shape_none": "بدون",
-  "strip_shape_rounded": "مستطيل مستدير",
-  "strip_shape_pill": "كبسولة",
-  "strip_shape_outline": "إطار",
   "rel_title": "حالة التنبيهات",
-  "rel_needsAction": "يحتاج إجراء",
-  "rel_working": "يعمل",
   "rel_notifications": "الإشعارات",
   "rel_exactAlarms": "المنبهات الدقيقة",
   "rel_battery": "تحسين البطارية",
   "rel_allowed": "مسموحة",
-  "rel_blocked": "غير مسموحة",
   "rel_batteryRestricted": "مقيّد",
   "rel_batteryUnrestricted": "بدون قيود",
-  "rel_batteryHint": "قد يؤخّر النظام الأذان أو يوقفه. يلزم اختيار «بدون قيود».",
   "rel_openSettings": "فتح الإعداد",
   "rel_xiaomiSection": "هواتف شاومي",
-  "rel_unverifiable": "لا يستطيع التطبيق قراءة هذا الإعداد، فيكفي تأكيده مرة واحدة.",
-  "rel_autostart": "تفعيل التشغيل التلقائي",
   "rel_autostartSub": "للسماح بالتنبيه بعد إغلاق التطبيق.",
-  "rel_xiaomiBattery": "اختيار «بدون قيود» في توفير البطارية",
-  "rel_xiaomiBatterySub": "لمنع تأخير الأذان.",
   "rel_lockApp": "قفل التطبيق في التطبيقات الأخيرة",
-  "rel_lockAppSub": "بسحب بطاقته إلى الأسفل حتى يظهر القفل، وتجنّب «مسح الكل» قبل ذلك.",
-  "rel_done": "تمّ",
-  "rel_test": "اختبار الأذان",
-  "onb_alerts_title": "تنبيهات الصلاة",
-  "onb_alerts_atTime": "عند وقت الصلاة",
-  "onb_alerts_none": "بدون تنبيه",
-  "onb_alerts_reminder": "تذكير قبل الصلاة",
-  "onb_alerts_reminderNone": "بدون",
-  "onb_later": "لاحقًا",
-  "onb_exactAlarmsWhy": "يلزم السماح بها ليصل الأذان في وقته تمامًا.",
   "upg_title": "تحسينات في تنبيهات الصلاة",
-  "upg_silent": "يتبع الأذان الآن وضع الهاتف الصامت. لتشغيله رغم الصامت: «يرن حتى في الوضع الصامت» لكل صلاة.",
   "upg_reminder": "تذكير قبل الصلاة من دقيقة إلى ٦٠ دقيقة، بصوت مستقل.",
   "upg_exactAlarms": "المنبهات الدقيقة غير مسموحة، فقد يتأخر الأذان.",
   "upg_review": "مراجعة الإعدادات",
-  "missed_title": "فاتك تنبيه {prayer}",
-  "@missed_title": {
-    "placeholders": { "prayer": { "type": "String" } }
-  },
-  "missed_body": "أوقف النظام التطبيق في الخلفية غالبًا. إعدادان على هاتفك يمنعان تكرار ذلك.",
-  "missed_bodyGeneric": "قد يكون النظام أوقف التطبيق أو أخّره. صفحة حالة التنبيهات تبيّن ما يلزم تغييره.",
-  "@missed_bodyGeneric": {},
   "late_title": "تأخّر تنبيه {prayer}",
   "@late_title": {
     "placeholders": { "prayer": { "type": "String" } }
-  },
-  "missed_fix": "إصلاح الآن",
-  "home_untilSunrise": "متبقي {time} على الشروق",
-  "@home_untilSunrise": {
-    "placeholders": { "time": { "type": "String" } }
-  },
-  "alerts_minutes": "{count, plural, =1{دقيقة واحدة} =2{دقيقتين} few{{count} دقائق} other{{count} دقيقة}}",
-  "@alerts_minutes": {
-    "placeholders": { "count": { "type": "num" } }
   },
   "alerts_enabledCount": "{count, plural, =0{متوقف لكل الصلوات} =1{مفعّل لصلاة واحدة} =2{مفعّل لصلاتين} few{مفعّل لـ{count} صلوات} other{مفعّل لـ{count} صلاة}}",
   "@alerts_enabledCount": {
@@ -413,43 +99,12 @@
   "mushaf_paper_night": "ليلي",
   "mushaf_paper_slateNight": "ليلي أزرق",
   "mushaf_endRecitation": "إنهاء التلاوة",
-  "mushaf_retry": "إعادة المحاولة",
-  "mushaf_pageLoadFailed": "تعذّر تحميل الصفحة",
   "mushaf_playFromSurahStart": "استماع من بداية السورة",
-  "mushaf_audioError": "تعذّر تشغيل الآية {ayah} من سورة {surah}",
-  "@mushaf_audioError": {
-    "placeholders": { "surah": { "type": "String" }, "ayah": { "type": "String" } }
-  },
-  "mushaf_nowReciting": "يُتلى الآن: {surah} {ayah}، صفحة {page}",
-  "@mushaf_nowReciting": {
-    "placeholders": { "surah": { "type": "String" }, "ayah": { "type": "String" }, "page": { "type": "String" } }
-  },
   "mushaf_returnToReciting": "العودة إلى الآية المتلوّة",
-  "player_untilSurahEnd": "{reciter}، حتى نهاية السورة",
-  "@player_untilSurahEnd": {
-    "placeholders": { "reciter": { "type": "String" } }
-  },
-  "player_untilPageEnd": "{reciter}، حتى نهاية الصفحة",
-  "@player_untilPageEnd": {
-    "placeholders": { "reciter": { "type": "String" } }
-  },
-  "player_previous": "السابقة",
-  "player_next": "التالية",
   "player_resume": "متابعة",
-  "player_repeatOnce": "مرة واحدة",
-  "player_repeatForever": "بلا توقف",
-  "player_repeatCounts": "الآية ×{ayah}، المقطع ×{passage}",
-  "@player_repeatCounts": {
-    "placeholders": { "ayah": { "type": "String" }, "passage": { "type": "String" } }
-  },
   "player_repeatTitle": "التكرار",
-  "mushaf_audioErrorHint": "تحقق من الاتصال بالإنترنت، ثم أعِد المحاولة",
   "playback_repeatEachAyah": "تكرار كل آية",
   "playback_repeatPassage": "تكرار المقطع",
-  "playback_crossSurahRange": "من {from} إلى {to}",
-  "@playback_crossSurahRange": {
-    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } }
-  },
   "playback_mediaTitle": "{surah}، الآية {ayah}",
   "@playback_mediaTitle": {
     "placeholders": { "surah": { "type": "String" }, "ayah": { "type": "String" } }
@@ -457,11 +112,8 @@
   "playback_mediaAlbum": "القرآن الكريم",
   "playback_channelName": "تلاوة القرآن",
   "surahDownload_download": "تنزيل السورة",
-  "surahDownload_hint": "يمكنك تنزيل السورة لتستمع دون إنترنت",
   "surahDownload_cancel": "إلغاء التنزيل",
-  "surahDownload_saved": "محفوظة للاستماع دون إنترنت",
   "surahDownload_delete": "حذف التنزيل",
-  "surahDownload_failed": "تعذّر التنزيل، أعِد المحاولة",
   "surahDownload_progress": "جارٍ التنزيل {percent}٪",
   "@surahDownload_progress": {
     "placeholders": { "percent": { "type": "String" } }
@@ -470,10 +122,6 @@
   "@head_juz": {
     "placeholders": { "juz": { "type": "String" } }
   },
-  "foot_pageHizb": "صفحة {page} · الحزب {hizb}",
-  "@foot_pageHizb": {
-    "placeholders": { "page": { "type": "String" }, "hizb": { "type": "String" } }
-  },
   "foot_listen": "استماع",
   "foot_previousPage": "الصفحة السابقة",
   "foot_nextPage": "الصفحة التالية",
@@ -481,7 +129,6 @@
   "@notice_returnToPage": {
     "placeholders": { "page": { "type": "String" } }
   },
-  "notice_tapHint": "اضغط مطولًا على الآية لمعناها، واضغط الصفحة للأزرار",
   "notice_gotIt": "فهمت",
   "leaf_listenFromHere": "استماع من هنا",
   "leaf_saveAyah": "حفظ الآية",
@@ -490,39 +137,20 @@
   "@mushaf_surahTitle": {
     "placeholders": { "surah": { "type": "String" } }
   },
-  "mushaf_surahCaption": "{place}، {ayahs}",
-  "@mushaf_surahCaption": {
-    "placeholders": { "place": { "type": "String" }, "ayahs": { "type": "String" } }
-  },
-  "mushaf_playWholePage": "استماع الصفحة كاملة",
   "menu_places": "أماكني",
   "menu_display": "العرض",
-  "menu_searchHint": "اسم سورة أو رقم صفحة",
-  "menu_pageResult": "صفحة {page}، {surah}، الجزء {juz}",
-  "@menu_pageResult": {
-    "placeholders": { "page": { "type": "String" }, "surah": { "type": "String" }, "juz": { "type": "String" } }
-  },
   "menu_go": "انتقال",
-  "menu_pageRangeError": "اكتب رقمًا من ١ إلى ٦٠٤",
-  "menu_youAreHere": "أنت هنا",
   "mushaf_pageNumber": "صفحة {page}",
   "@mushaf_pageNumber": {
     "placeholders": { "page": { "type": "String" } }
   },
-  "display_paper": "لون الورق",
   "display_readingMode": "طريقة القراءة",
   "display_keepScreenOn": "إبقاء الشاشة مضيئة",
-  "display_tapAction": "عند الضغط المطوّل على الآية",
   "display_tapMeaning": "المعنى",
   "display_tapOptions": "الخيارات",
-  "display_done": "تم",
   "fasil_wird": "الورد",
   "fasil_hifz": "الحفظ",
   "fasil_muraja": "المراجعة",
-  "places_position": "{place}، صفحة {page}",
-  "@places_position": {
-    "placeholders": { "place": { "type": "String" }, "page": { "type": "String" } }
-  },
   "places_today": "اليوم {time}",
   "@places_today": {
     "placeholders": { "time": { "type": "String" } }
@@ -531,86 +159,21 @@
   "@places_yesterday": {
     "placeholders": { "time": { "type": "String" } }
   },
-  "fasil_movedAt": "نُقل {when}",
-  "@fasil_movedAt": {
-    "placeholders": { "when": { "type": "String" } }
-  },
-  "savedAyat_savedAt": "حُفظت {when}",
-  "@savedAyat_savedAt": {
-    "placeholders": { "when": { "type": "String" } }
-  },
   "fasil_title": "الفواصل",
   "fasil_notPlaced": "غير موضوع",
   "fasil_moveHere": "نقل إلى هنا",
-  "fasil_moveNamedHere": "نقل {name} إلى هنا",
-  "@fasil_moveNamedHere": {
-    "placeholders": { "name": { "type": "String" } }
-  },
-  "fasil_placeHere": "ضع هنا",
-  "fasil_placeNamedHere": "ضع {name} هنا",
-  "@fasil_placeNamedHere": {
-    "placeholders": { "name": { "type": "String" } }
-  },
-  "fasil_clusterLabel": "الفواصل: {names}",
-  "@fasil_clusterLabel": {
-    "placeholders": { "names": { "type": "String" } }
-  },
-  "fasil_moved": "نُقل فاصل {name} إلى {place}",
-  "@fasil_moved": {
-    "placeholders": { "name": { "type": "String" }, "place": { "type": "String" } }
-  },
-  "fasil_placed": "وُضع فاصل {name} عند {place}",
-  "@fasil_placed": {
-    "placeholders": { "name": { "type": "String" }, "place": { "type": "String" } }
-  },
   "places_continue": "متابعة القراءة",
-  "places_continueCaption": "تُحفظ وحدها حيث تقرأ، ولا تغيّرها الانتقالات",
   "places_page": "صفحة {page}",
   "@places_page": {
     "placeholders": { "page": { "type": "String" } }
   },
   "places_savedAyat": "الآيات المحفوظة",
-  "places_noSavedAyat": "لا توجد آيات محفوظة بعد",
-  "places_writeFailed": "تعذّر الحفظ، حاول مرة أخرى",
   "places_rename": "تسمية",
-  "places_renameTitle": "تسمية الفاصل",
-  "places_cancel": "إلغاء",
   "places_remove": "إزالة",
-  "places_more": "خيارات",
-  "savedAyat_removed": "أُزيلت الآية {ayah} من {surah}",
-  "@savedAyat_removed": {
-    "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }
-  },
   "leaf_fasil": "فاصل",
-  "leaf_tafsir": "تفسير الآية",
   "tafsir_muyassar": "التفسير الميسر",
-  "tafsir_bookCaption": "يُحمَّل من الإنترنت ثم يُحفظ على الجهاز",
-  "tafsir_source": "المصدر: التفسير الميسر، مجمع الملك فهد، عبر alquran.cloud",
-  "tafsir_loadFailed": "تعذّر تحميل التفسير",
-  "tafsir_backToMushaf": "العودة إلى المصحف",
-  "savedAyat_saved": "حُفظت الآية {ayah} من {surah}",
-  "@savedAyat_saved": {
-    "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }
-  },
-  "ayahShare_title": "مشاركة الآية",
-  "ayahShare_addTafsir": "إضافة التفسير الميسر",
-  "ayahShare_textOnly": "نص فقط",
   "ayahShare_renderFailed": "تعذّر تجهيز الصورة",
-  "ayahShare_image": "صورة",
-  "ayahShare_reel": "مقطع بالتلاوة",
-  "ayahShare_ayahCount": "عدد الآيات",
-  "ayahShare_addAyah": "إضافة آية",
-  "ayahShare_removeAyah": "حذف آية",
-  "ayahShare_recitedBy": "بصوت {reciter}",
-  "@ayahShare_recitedBy": {
-    "placeholders": { "reciter": { "type": "String" } }
-  },
-  "ayahShare_longClip": "قد تقصّ بعض التطبيقات المقاطع الأطول من ٦٠ ثانية",
-  "ayahShare_encoding": "جارٍ تجهيز المقطع",
-  "ayahShare_encodeFailed": "تعذّر تجهيز المقطع",
   "ayahShare_audioFailed": "تعذّر تحميل التلاوة",
-  "ayahShare_cancel": "إلغاء",
-  "ayahShare_capReached": "الآية التالية تتجاوز ٦٠ ثانية",
   "ayah_range_label": "سورة {surah}، الآيات {from}–{to}",
   "@ayah_range_label": {
     "placeholders": { "surah": { "type": "String" }, "from": { "type": "String" }, "to": { "type": "String" } }
@@ -630,71 +193,22 @@
   "failure_locationTimeout": "تعذّر تحديد الموقع خلال المهلة المحددة.",
   "failure_locationUnknown": "حدث خطأ غير متوقع في تحديد الموقع.",
   "failure_cache": "تعذّر الوصول إلى البيانات المحفوظة.",
-  "palette_neutralDark": "محايد داكن",
-  "palette_neutralLight": "محايد فاتح",
-  "palette_slateDark": "أردوازي داكن",
-  "palette_slateLight": "أردوازي فاتح",
-  "location_tryAgain": "إعادة المحاولة",
-  "@location_tryAgain": {},
-  "location_notFoundBody": "تعذّر تحديد موقعك. حاول مرة أخرى بعد قليل.",
-  "@location_notFoundBody": {},
   "location_updated": "تم تحديث الموقع",
   "@location_updated": {},
-  "location_notFound": "تعذّر تحديد موقعك",
-  "@location_notFound": {},
-  "location_accessOff": "الوصول إلى الموقع متوقف",
-  "@location_accessOff": {},
-  "location_update": "تحديث الموقع",
-  "@location_update": {},
-  "location_yours": "موقعك",
-  "@location_yours": {},
-  "prayer_notUpdatedYet": "لم تُحدَّث بعد",
-  "@prayer_notUpdatedYet": {},
-  "prayer_loadError": "تعذّر تحميل مواقيت الصلاة، تحقق من الاتصال بالإنترنت ثم أعِد المحاولة",
-  "@prayer_loadError": {},
   "failure_serverStatus": "خطأ غير معروف في الخادم ({status}).",
   "@failure_serverStatus": {
     "placeholders": { "status": { "type": "int" } }
   },
-  "fasil_savePage": "احفظ هذه الصفحة",
-  "fasil_pageCaption": "صفحة {page} · {surah} · الجزء {juz}",
-  "@fasil_pageCaption": {
-    "placeholders": { "page": { "type": "String" }, "surah": { "type": "String" }, "juz": { "type": "String" } }
-  },
-  "fasil_ayahTitle": "ضع فاصلًا عند {place}",
-  "@fasil_ayahTitle": {
-    "placeholders": { "place": { "type": "String" } }
-  },
-  "fasil_ayahCaption": "اختر الشريط، ويمكنك التراجع بعدها.",
-  "fasil_here": "هنا",
   "fasil_allPlaces": "كل أماكني",
-  "leaf_pageJuz": "صفحة {page} · الجزء {juz}",
-  "@leaf_pageJuz": {
-    "placeholders": { "page": { "type": "String" }, "juz": { "type": "String" } }
-  },
   "leaf_saved": "محفوظة",
-  "adhkar_title": "الأذكار والأدعية",
-  "adhkar_quick": "الأذكار",
-  "adhkar_favourites": "المفضلة",
-  "adhkar_search": "بحث في الأذكار",
-  "adhkar_searchHint": "كلمة من الذكر أو عنوانه…",
   "adhkar_searchEmpty": "لا نتائج لهذا البحث",
-  "adhkar_favouritesEmpty": "لا أذكار محفوظة بعد",
-  "adhkar_favouritesHint": "بالضغط على القلب في أي ذكر أو دعاء يظهر هنا.",
   "adhkar_now": "وقتها الآن",
-  "adhkar_continue": "متابعة",
-  "adhkar_start": "البدء",
   "adhkar_done": "تمّت",
   "adhkar_afterEachPrayer": "بعد كل صلاة",
   "adhkar_anyTime": "في أي وقت",
   "adhkar_occasions": "أدعية لكل حال",
   "adhkar_footnote": "يضم هذا القسم ما أمكن توثيقه من كتب الحديث في التطبيق، وقد لا ترد فيه أذكار مشهورة.",
   "adhkar_times_1": "مرة واحدة",
-  "adhkar_times_3": "ثلاث مرات",
-  "adhkar_times_7": "سبع مرات",
-  "adhkar_times_33": "ثلاثًا وثلاثين مرة",
-  "adhkar_times_34": "أربعًا وثلاثين مرة",
-  "adhkar_times_100": "مئة مرة",
   "adhkar_tapToCount": "العدّ باللمس",
   "adhkar_tapAfterReading": "لمسة بعد القراءة",
   "adhkar_tapToMoveOn": "لمسة للانتقال",
@@ -702,15 +216,11 @@
   "adhkar_list": "قائمة الأذكار",
   "adhkar_options": "خيارات القراءة",
   "adhkar_textSize": "حجم خط الذكر",
-  "adhkar_textSmaller": "تصغير الخط",
-  "adhkar_textLarger": "تكبير الخط",
   "adhkar_autoAdvance": "الانتقال التلقائي",
   "adhkar_autoAdvanceBody": "إلى الذكر التالي بعد اكتمال العدّ",
   "adhkar_restart": "البدء من جديد",
   "adhkar_restartBody": "سيُمسح العدّ في هذه الأذكار.",
   "adhkar_endTitle": "تمّ بحمد الله",
-  "adhkar_endReached": "وصلت إلى آخر الأذكار",
-  "adhkar_endLeft": "بقي في هذه الأذكار ما لم يكتمل عدّه.",
   "adhkar_finishRest": "متابعة ما بقي",
   "adhkar_backToHub": "العودة إلى الأذكار",
   "adhkar_source": "المصدر",
@@ -727,10 +237,6 @@
   "@adhkar_position": {
     "placeholders": { "position": { "type": "String" }, "total": { "type": "String" } }
   },
-  "adhkar_times": "{count} مرة",
-  "@adhkar_times": {
-    "placeholders": { "count": { "type": "String" } }
-  },
   "common_loading": "جارٍ التحميل",
   "common_retry": "إعادة المحاولة",
   "common_undo": "تراجع",
@@ -740,8 +246,6 @@
   "common_search": "بحث",
   "common_clear": "مسح",
   "common_more": "المزيد",
-  "common_increase": "زيادة",
-  "common_decrease": "تقليل",
   "tab_today": "اليوم",
   "tab_mushaf": "المصحف",
   "tab_adhkar": "الأذكار",
@@ -750,7 +254,6 @@
   "theme_automatic": "تلقائي",
   "theme_light": "فاتح",
   "theme_dark": "داكن",
-  "theme_sepia": "ورقي",
   "mushaf_paper_automatic": "تلقائي",
   "prayer_nextAt": "{prayer} {time}، {after}",
   "@prayer_nextAt": {
@@ -917,7 +420,6 @@
   "city_privacy": "تُرسل إحداثيات المدينة وحدها، لا موقع الهاتف.",
   "city_country": "الدولة",
   "city_none": "لا توجد مدينة بهذا الاسم. تكفي أقرب مدينة كبيرة.",
-  "city_offline": "تظهر المواقيت عند توفّر الاتصال.",
   "city_current": "المدينة الحالية",
   "city_failed": "تعذّر حفظ المدينة",
   "reader_tafsir": "التفسير",
@@ -1025,7 +527,6 @@
   "reader_openIndex": "فتح الفهرس",
   "reader_moreLabel": "المزيد، مشاركة ونسخ",
   "alert_reminderTime": "وقت التذكير",
-  "alert_blockedNote": "الإشعارات غير مسموحة في الهاتف",
   "adhkar_startSet": "بدء الأذكار",
   "adhkar_continueSet": "متابعة الأذكار",
   "adhkar_nowWith": "وقتها الآن، {what}",
@@ -1070,10 +571,6 @@
   },
   "adhkar_undoCount": "التراجع عن آخر عدّ",
   "adhkar_saveDhikr": "حفظ الذكر",
-  "adhkar_completeAfter": "{total} تمّ",
-  "@adhkar_completeAfter": {
-    "placeholders": { "total": { "type": "String" } }
-  },
   "adhkar_virtueFrom": "الفضل، {source}",
   "@adhkar_virtueFrom": {
     "placeholders": { "source": { "type": "String" } }
@@ -1391,7 +888,6 @@
   "@marker_titlePage": {
     "placeholders": { "page": { "type": "String" } }
   },
-  "marker_onThisAyah": "على هذه الآية",
   "marker_noPlace": "بلا موضع في المصحف",
   "marker_put": "وضع هنا",
   "marker_loadFailed": "تعذّر تحميل الفواصل",
@@ -1486,10 +982,6 @@
   "index_surahLine": "{surah}، صفحة {page}",
   "@index_surahLine": {
     "placeholders": { "surah": { "type": "String" }, "page": { "type": "String" } }
-  },
-  "index_revealed": "{place}، {ayat}",
-  "@index_revealed": {
-    "placeholders": { "place": { "type": "String" }, "ayat": { "type": "String" } }
   },
   "display_paperAuto": "ورق المصحف: تلقائي",
   "display_paperNamed": "ورق المصحف: {name}",
@@ -1757,10 +1249,6 @@
   "@player_passageAt": {
     "placeholders": { "from": { "type": "String" }, "to": { "type": "String" }, "ayah": { "type": "String" } }
   },
-  "player_ayahText": "نص الآية {ayah} من سورة {surah}",
-  "@player_ayahText": {
-    "placeholders": { "ayah": { "type": "String" }, "surah": { "type": "String" } }
-  },
   "player_downloaded": "منزّلة للاستماع دون اتصال",
   "player_downloadFailed": "تعذّر تنزيل السورة",
   "player_deleteTitle": "حذف تنزيل سورة {surah}؟",
@@ -1927,10 +1415,6 @@
   "@state_blockedHow": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "state_categoryAdhan": "الأذان",
-  "state_categoryTone": "نغمة الصلاة",
-  "state_categoryVibrate": "اهتزاز وقت الصلاة",
-  "state_categorySilent": "تنبيه بلا صوت",
   "state_noTimesTitle": "لا مواقيت محفوظة",
   "state_noTimesWhy": "لا مواقيت محفوظة. يلزم تحديد الموقع.",
   "state_ended": "انتهت التنبيهات المجدولة",
@@ -2139,7 +1623,6 @@
   "search_exampleSurah": "الكهف",
   "search_exampleSurahNote": "السورة، ثم كل ما ورد فيه الاسم",
   "search_exampleAyahNote": "آية بعينها: رقم السورة ثم الآية",
-  "search_examplePage": "صفحة ٢٩٤",
   "search_examplePageNote": "صفحة أو جزء من المصحف",
   "search_examplePhraseNote": "عبارة، بتشكيل أو من دونه",
   "search_byNumber": "الوصول إلى موضع بالأرقام",

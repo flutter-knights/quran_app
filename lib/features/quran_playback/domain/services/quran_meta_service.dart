@@ -42,11 +42,11 @@ class QuranMetaServiceImpl implements QuranMetaService {
 
     // Binary search for the last quarter boundary that is <= abs position.
     var lo = 0;
-    var hi = _rubBoundaries.length - 1;
+    var hi = rubBoundaries.length - 1;
     var q = 0;
     while (lo <= hi) {
       final mid = (lo + hi) ~/ 2;
-      if (_absolute(_rubBoundaries[mid][0], _rubBoundaries[mid][1]) <= abs) {
+      if (_absolute(rubBoundaries[mid][0], rubBoundaries[mid][1]) <= abs) {
         q = mid;
         lo = mid + 1;
       } else {
@@ -86,7 +86,7 @@ class QuranMetaServiceImpl implements QuranMetaService {
   // Entry 0 (quarter 1) = start of Juz 1: [1, 1]
   // Entry 8 (quarter 9) = start of Juz 2: [2, 142]
   // ---------------------------------------------------------------------------
-  static const List<List<int>> _rubBoundaries = [
+  static const List<List<int>> rubBoundaries = [
     [1, 1], // Q1   – Juz 1 start
     [2, 26], // Q2
     [2, 44], // Q3
@@ -328,7 +328,4 @@ class QuranMetaServiceImpl implements QuranMetaService {
     [94, 1], // Q239
     [100, 9], // Q240
   ];
-
-  /// Exposed for testing — do not use in application code.
-  static const List<List<int>> debugRubBoundaries = _rubBoundaries;
 }

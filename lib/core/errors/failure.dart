@@ -63,14 +63,6 @@ class CacheFailure extends Failure {
   const CacheFailure(super.message);
 }
 
-class PermissionDeniedFailure extends Failure {
-  const PermissionDeniedFailure(super.message);
-}
-
-class NoPrayerDataFailure extends Failure {
-  const NoPrayerDataFailure(super.message);
-}
-
 class PlatformNotSupportedFailure extends Failure {
   const PlatformNotSupportedFailure(super.message);
 }

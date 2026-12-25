@@ -9,7 +9,7 @@ typedef Quarter = ({AyahIdentifier start, int page});
 
 abstract final class MushafIndex {
   static final List<Quarter> quarters = [
-    for (final [surah, ayah] in QuranMetaServiceImpl.debugRubBoundaries)
+    for (final [surah, ayah] in QuranMetaServiceImpl.rubBoundaries)
       (
         start: AyahIdentifier(surah: surah, ayah: ayah),
         page: quran.getPageNumber(surah, ayah),

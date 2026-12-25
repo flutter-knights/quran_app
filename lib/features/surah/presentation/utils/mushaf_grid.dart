@@ -32,16 +32,6 @@ int gridLineOf(NormalizedRect rect) =>
   bottom: (mushafGridTop + (line + 1) * mushafLineHeight).floor(),
 );
 
-Rect headerBand(int line) {
-  final band = gridBand(line);
-  return Rect.fromLTRB(
-    0,
-    band.top - 3.0,
-    mushafPageSize.width,
-    band.bottom + 3.0,
-  );
-}
-
 GridLine headerSlot({
   required int surah,
   required int startPage,

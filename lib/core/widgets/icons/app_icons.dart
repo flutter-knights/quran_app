@@ -64,7 +64,6 @@ abstract final class AppIcons {
     mirrors: true,
   );
   static const repeat = AppIconData(HugeIcons.strokeRoundedRepeat);
-  static const repeatOne = AppIconData(HugeIcons.strokeRoundedRepeatOne01);
   static const timer = AppIconData(HugeIcons.strokeRoundedTimer02);
   static const clock = AppIconData(HugeIcons.strokeRoundedClock01);
   static const reciter = AppIconData(HugeIcons.strokeRoundedMic01);
@@ -101,7 +100,6 @@ abstract final class AppIcons {
   static const image = AppIconData(HugeIcons.strokeRoundedImage01);
   static const video = AppIconData(HugeIcons.strokeRoundedVideo01);
   static const save = AppIconData(HugeIcons.strokeRoundedFavourite);
-  static const sun = AppIconData(HugeIcons.strokeRoundedSun03);
   static const moon = AppIconData(HugeIcons.strokeRoundedMoon02);
   static const list = AppIconData(
     HugeIcons.strokeRoundedListView,
@@ -109,30 +107,22 @@ abstract final class AppIcons {
   );
   static const menu = AppIconData(HugeIcons.strokeRoundedMenu01);
   static const language = AppIconData(HugeIcons.strokeRoundedLanguageCircle);
-  static const globe = AppIconData(HugeIcons.strokeRoundedGlobe02);
   static const lock = AppIconData(HugeIcons.strokeRoundedSquareLock02);
   static const touch = AppIconData(HugeIcons.strokeRoundedTouch01);
   static const battery = AppIconData(HugeIcons.strokeRoundedBatteryLow);
   static const tafsir = AppIconData(HugeIcons.strokeRoundedNote01);
   static const sunrise = AppIconData(HugeIcons.strokeRoundedSunrise);
-  static const sunset = AppIconData(HugeIcons.strokeRoundedSunset);
   static const travel = AppIconData(HugeIcons.strokeRoundedAirplane01);
   static const home = AppIconData(HugeIcons.strokeRoundedHome02);
   static const mosque = AppIconData(HugeIcons.strokeRoundedMosque01);
   static const prayer = AppIconData(HugeIcons.strokeRoundedPrayerRug01);
   static const distress = AppIconData(HugeIcons.strokeRoundedHeartbreak);
-  static const ill = AppIconData(HugeIcons.strokeRoundedHospital01);
   static const night = AppIconData(HugeIcons.strokeRoundedBed);
-  static const rain = AppIconData(HugeIcons.strokeRoundedCloudAngledRain);
   static const wake = AppIconData(HugeIcons.strokeRoundedAlarmClock);
-  static const privacy = AppIconData(HugeIcons.strokeRoundedSecurityCheck);
-  static const help = AppIconData(HugeIcons.strokeRoundedHelpCircle);
-  static const pin = AppIconData(HugeIcons.strokeRoundedPin);
   static const view = AppIconData(HugeIcons.strokeRoundedView);
   static const minus = AppIconData(HugeIcons.strokeRoundedRemove01);
   static const plus = AppIconData(HugeIcons.strokeRoundedAdd01);
   static const storage = AppIconData(HugeIcons.strokeRoundedLayers01);
-  static const quote = AppIconData(HugeIcons.strokeRoundedQuoteDown);
   static const stop = AppIconData(HugeIcons.strokeRoundedStop, solid: true);
   static const phone = AppIconData(HugeIcons.strokeRoundedSmartPhone01);
   static const compass = AppIconData(HugeIcons.strokeRoundedCompass);

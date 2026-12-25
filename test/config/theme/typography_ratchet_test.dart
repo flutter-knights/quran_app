@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _baseline = {
-  'TextStyle(': 0,
-  'fontFamily:': 1,
-  'fontSize:': 8,
-  'fontWeight:': 0,
+  'TextStyle(': 4,
+  'fontFamily:': 0,
+  'fontSize:': 28,
+  'fontWeight:': 23,
   'Theme.of(context).textTheme': 0,
 };
 

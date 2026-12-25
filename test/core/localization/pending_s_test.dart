@@ -69,7 +69,7 @@ void main() {
     });
 
     test('plural keys exist in both ARBs', () {
-      for (final key in ['alerts_minutes', 'alerts_enabledCount']) {
+      for (final key in ['alerts_enabledCount']) {
         expect(ar[key], contains('plural'));
         expect(en[key], contains('plural'));
       }
@@ -77,22 +77,6 @@ void main() {
   });
 
   group('plurals', () {
-    testWidgets('Arabic minutes follow number agreement', (tester) async {
-      final s = await _pending(tester, 'ar');
-      expect(s.alerts_minutes(1), 'دقيقة واحدة');
-      expect(s.alerts_minutes(2), 'دقيقتين');
-      expect(s.alerts_minutes(3), '3 دقائق');
-      expect(s.alerts_minutes(10), '10 دقائق');
-      expect(s.alerts_minutes(11), '11 دقيقة');
-      expect(s.alerts_minutes(60), '60 دقيقة');
-    });
-
-    testWidgets('English minutes', (tester) async {
-      final s = await _pending(tester, 'en');
-      expect(s.alerts_minutes(1), '1 minute');
-      expect(s.alerts_minutes(15), '15 minutes');
-    });
-
     testWidgets('Arabic enabled count', (tester) async {
       final s = await _pending(tester, 'ar');
       expect(s.alerts_enabledCount(0), 'متوقف لكل الصلوات');

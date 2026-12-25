@@ -14,7 +14,6 @@ const mushafPageWidth = _pageWidth;
 const mushafRenderAspect = 1.82;
 const mushafPageSize = Size(_pageWidth, _pageHeight);
 const mushafLinesPerPage = 15;
-const mushafPageAspect = _pageWidth / _pageHeight;
 
 ({AyahIdentifier start, AyahIdentifier end})? listenRange({
   AyahIdentifier? selected,
