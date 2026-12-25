@@ -12,6 +12,10 @@ SMALL_CITY_COUNTRIES = {
     'SA', 'EG', 'AE', 'KW', 'QA', 'BH', 'OM', 'YE', 'IQ', 'SY', 'LB', 'JO',
     'PS', 'SD', 'LY', 'TN', 'DZ', 'MA', 'MR', 'SO', 'DJ', 'KM', 'EH',
 }
+COUNTRY_NAMES = {
+    'IL': ('فلسطين المحتلة', 'Occupied Palestine'),
+    'PS': ('فلسطين', 'Palestine'),
+}
 MIN_POPULATION = 50000
 MIN_POPULATION_WITHOUT_ARABIC = 100000
 MARKS = {chr(c) for c in (0x200E, 0x200F, 0x061C, 0xFEFF)}
@@ -108,7 +112,8 @@ def main(cities_zip, names_zip, country_info, admin1, out):
                 place = index[key]
             entries.append([names.get(geoname, ''), name, round(lat, 4), round(lon, 4), place])
         en, geoname = countries[country]
-        result.append({'code': country, 'ar': names.get(geoname, en), 'en': en, 'regions': used, 'cities': entries})
+        ar, en = COUNTRY_NAMES.get(country, (names.get(geoname, en), en))
+        result.append({'code': country, 'ar': ar, 'en': en, 'regions': used, 'cities': entries})
     data = json.dumps(result, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     Path(out).write_bytes(gzip.compress(data, 9, mtime=0))
     total = sum(len(c['cities']) for c in result)

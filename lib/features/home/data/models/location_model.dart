@@ -1,3 +1,4 @@
+import 'package:quran_app/features/home/domain/entities/country_names.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 
 class LocationModel extends Location {
@@ -18,18 +19,19 @@ class LocationModel extends Location {
   }) {
     final arAddress = arJson['address'];
     final enAddress = enJson['address'];
+    final country = countryNameOf(arAddress['country'], enAddress['country']);
 
     return LocationModel(
       latitude: latitude,
       longitude: longitude,
-      country: arAddress['country'] ?? '',
+      country: country.ar ?? '',
       city:
           arAddress['city'] ??
           arAddress['town'] ??
           arAddress['village'] ??
           arAddress['state'] ??
           '',
-      enCountry: enAddress['country'] ?? '',
+      enCountry: country.en ?? '',
       enCity:
           enAddress['city'] ??
           enAddress['town'] ??
