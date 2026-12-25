@@ -12,6 +12,8 @@ import 'package:quran_app/features/home/presentation/widgets/location_sheet.dart
 class TodayTitle extends StatelessWidget {
   const TodayTitle({super.key});
 
+  static const _smallest = .85;
+
   @override
   Widget build(BuildContext context) {
     final c = context.furqan;
@@ -36,7 +38,7 @@ class TodayTitle extends StatelessWidget {
     final text = saved == null
         ? date
         : s.today_datePlace(date, saved.shortName(context));
-    final lines = Column(
+    final both = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -84,6 +86,18 @@ class TodayTitle extends StatelessWidget {
           ),
       ],
     );
+    final lines = context.largeText
+        ? both
+        : LayoutBuilder(
+            builder: (context, box) => FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth / _smallest),
+                child: both,
+              ),
+            ),
+          );
     if (saved == null) return lines;
     void open() => showLocationSheet(context);
     return ConstrainedBox(

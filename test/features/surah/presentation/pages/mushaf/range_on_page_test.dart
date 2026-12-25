@@ -170,6 +170,31 @@ void main() {
     await closeReader(tester);
   });
 
+  testWidgets('a voice that reaches the page shown does not turn it', (
+    tester,
+  ) async {
+    final h = await pick(tester);
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 2000);
+    await tester.pumpAndSettle();
+    for (final ayah in [id(18, 16), boundsOf(296).first.ayah]) {
+      h.playback.push(
+        h.playback.state.copyWith(currentAyah: ayah, requestedAyah: ayah),
+      );
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 295);
+    }
+    h.playback.push(
+      h.playback.state.copyWith(
+        currentAyah: id(18, 17),
+        requestedAyah: id(18, 17),
+      ),
+    );
+    await tester.tap(key('pick-cancel'));
+    await tester.pumpAndSettle();
+    expect(h.mushaf.state.followPlayback, isTrue);
+    await closeReader(tester);
+  });
+
   testWidgets('every ayah says its number and its place in the passage', (
     tester,
   ) async {

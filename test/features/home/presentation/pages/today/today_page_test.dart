@@ -318,6 +318,21 @@ void main() {
     });
   }
 
+  testWidgets('the date and the place keep one line on a narrow phone', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      TodayCubits(
+        day: dayAt(12, 20, location: makkah),
+        saved: makkah,
+      ),
+      size: const Size(360, 800),
+    );
+    final line = find.text('٢٥ ديسمبر ٢٠٢٦، مكة المكرمة');
+    expect(tester.getSize(line).height, lessThan(30));
+  });
+
   testWidgets('large text turns the day line upright', (tester) async {
     await pump(
       tester,

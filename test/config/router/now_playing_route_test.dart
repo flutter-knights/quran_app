@@ -85,6 +85,30 @@ void main() {
     expect(resumes, 1);
   });
 
+  testWidgets('an open sheet over that route goes with it', (tester) async {
+    await pumpRouter(tester);
+    router.push(AppRouter.mushafPath);
+    await tester.pumpAndSettle();
+    final readerDepth = depth();
+    router.push(AppRouter.bookmarksPath);
+    await tester.pumpAndSettle();
+    unawaited(
+      showModalBottomSheet<void>(
+        context: tester.element(find.text('bookmarks')),
+        useRootNavigator: true,
+        builder: (_) => const Text('sheet'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('sheet'), findsOneWidget);
+    openNowPlaying(router, playing);
+    await tester.pumpAndSettle();
+    expect(depth(), readerDepth);
+    expect(find.text('sheet'), findsNothing);
+    expect(find.text('mushaf'), findsOneWidget);
+    expect(resumes, 1);
+  });
+
   testWidgets('from home it does not signal a resume', (tester) async {
     await pumpRouter(tester);
     openNowPlaying(router, playing);

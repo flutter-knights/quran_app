@@ -17,7 +17,6 @@ import 'package:quran_app/features/surah/presentation/cubit/last_read/last_read_
 import 'package:quran_app/features/surah/presentation/pages/surah_list/widgets/tab_scroll.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_index.dart';
-import 'package:quran_app/features/surah/presentation/widgets/anchored_list.dart';
 import 'package:quran_app/core/widgets/layout/ease_size.dart';
 
 int? _quarterOf(LastRead? last) => last == null
@@ -46,6 +45,7 @@ class _JuzTabState extends State<JuzTab>
     with AutomaticKeepAliveClientMixin, TabScroll {
   late int? _reading = _juzOf(context.read<LastReadCubit>().state);
   late int? _open = _reading;
+  final _row = GlobalKey();
 
   @override
   bool get wantKeepAlive => true;
@@ -54,38 +54,51 @@ class _JuzTabState extends State<JuzTab>
   bool get active => widget.active;
 
   @override
+  void initState() {
+    super.initState();
+    _toReading();
+  }
+
+  void _toReading() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final row = _row.currentContext?.findRenderObject();
+    if (row != null) scroll.position.ensureVisible(row);
+  });
+
+  @override
   Widget build(BuildContext context) {
     super.build(context);
     final last = context.watch<LastReadCubit>().state;
     final reading = _quarterOf(last);
     return BlocListener<LastReadCubit, LastRead?>(
       listenWhen: (_, last) => _juzOf(last) != _reading,
-      listener: (_, last) => setState(() => _open = _reading = _juzOf(last)),
-      child: AnchoredList(
+      listener: (_, last) {
+        setState(() => _open = _reading = _juzOf(last));
+        _toReading();
+      },
+      child: SingleChildScrollView(
         key: ValueKey('juz-list-$_reading'),
         controller: scroll,
-        count: 30,
-        anchor: ((_reading ?? 1) - 1).clamp(0, 27),
-        itemBuilder: (context, i) {
-          final juz = i + 1;
-          final open = _open == juz;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        primary: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var juz = 1; juz <= 30; juz++) ...[
               _JuzRow(
+                key: juz == _reading ? _row : null,
                 juz: juz,
-                open: open,
-                onToggle: () => setState(() => _open = open ? null : juz),
+                open: _open == juz,
+                onToggle: () =>
+                    setState(() => _open = _open == juz ? null : juz),
               ),
               const RowDivider(),
               EaseSize(
-                child: open
+                child: _open == juz
                     ? _Quarters(juz: juz, reading: reading, last: last)
                     : const SizedBox(width: double.infinity),
               ),
             ],
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -93,6 +106,7 @@ class _JuzTabState extends State<JuzTab>
 
 class _JuzRow extends StatelessWidget {
   const _JuzRow({
+    super.key,
     required this.juz,
     required this.open,
     required this.onToggle,

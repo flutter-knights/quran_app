@@ -340,7 +340,6 @@ class _Lists extends StatelessWidget {
                   key: ValueKey('index-surahs-$surah'),
                   count: 114,
                   anchor: math.max(0, surah - 3),
-                  fills: true,
                   itemBuilder: (context, i) {
                     final first = quran.getPageNumber(i + 1, 1);
                     return Column(
@@ -368,7 +367,6 @@ class _Lists extends StatelessWidget {
                   key: ValueKey('index-juz-list-$juz'),
                   count: 30,
                   anchor: math.max(0, juz - 3),
-                  fills: true,
                   itemBuilder: (context, i) {
                     final start = MushafIndex.juzStart(i + 1);
                     return Column(

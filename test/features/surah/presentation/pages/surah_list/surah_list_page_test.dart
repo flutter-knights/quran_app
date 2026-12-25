@@ -34,6 +34,12 @@ MushafArgs argsOf(TabHarness h) => h.pushed.last.$2! as MushafArgs;
 AppButtonKind continueKind(WidgetTester tester) =>
     tester.widget<AppButton>(key('continue-reading')).kind;
 
+Rect juzView(WidgetTester tester) => tester.getRect(
+  find
+      .ancestor(of: key('juz-30'), matching: find.byType(SingleChildScrollView))
+      .first,
+);
+
 void main() {
   setUpAll(loadAppFonts);
   setUp(setUpMushafHarness);
@@ -230,12 +236,83 @@ void main() {
       expect(key('juz-16').hitTestable(), findsOneWidget);
     });
 
+    for (final reduce in [true, false]) {
+      testWidgets('follows it under the reader and under the other tab'
+          '${reduce ? '' : ', with motion'}', (tester) async {
+        final h = await pumpMushafTab(tester, last: last, reduceMotion: reduce);
+        await tap(tester, find.text('الأجزاء'));
+        final top = juzView(tester).top;
+        expect(tester.getTopLeft(key('juz-15')).dy, closeTo(top, 1));
+        await tap(tester, key('juz-15'));
+        expect(h.pushed, isNotEmpty);
+        h.repo.changes.add(LastRead(page: 302, ayah: id(18, 80)));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(key('juz-16')).dy, closeTo(top, 1));
+        await tap(tester, find.text('السور'));
+        h.repo.changes.add(LastRead(page: 330, ayah: id(21, 80)));
+        await tester.pumpAndSettle();
+        await tap(tester, find.text('الأجزاء'));
+        expect(tester.getTopLeft(key('juz-17')).dy, closeTo(top, 1));
+      });
+    }
+
+    testWidgets('a juz opens under its own row, wherever it is', (
+      tester,
+    ) async {
+      await pumpMushafTab(tester, last: last);
+      await tap(tester, find.text('الأجزاء'));
+      await tester.drag(key('juz-15'), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      final before = tester.getTopLeft(key('juz-12'));
+      await tap(tester, key('juz-toggle-12'));
+      expect(tester.getTopLeft(key('juz-12')), before);
+      await tap(tester, key('juz-toggle-12'));
+      expect(tester.getTopLeft(key('juz-12')), before);
+    });
+
     testWidgets('the last juz has rows above it', (tester) async {
       await pumpMushafTab(tester, last: LastRead(page: 604, ayah: id(114, 1)));
       await tap(tester, find.text('الأجزاء'));
       expect(key('juz-29').hitTestable(), findsOneWidget);
       expect(find.textContaining('موضع القراءة').hitTestable(), findsOneWidget);
     });
+
+    for (final size in [const Size(360, 800), const Size(800, 1200)]) {
+      testWidgets('near the end the list fills its room on $size', (
+        tester,
+      ) async {
+        await pumpMushafTab(
+          tester,
+          last: LastRead(page: 604, ayah: id(114, 1)),
+          size: size,
+        );
+        await tap(tester, find.text('الأجزاء'));
+        final end = tester.getRect(
+          find.byWidgetPredicate((w) => '${w.key}'.contains('quarter-')).last,
+        );
+        final view = juzView(tester);
+        expect(end.bottom, closeTo(view.bottom, 12));
+      });
+    }
+
+    for (final (page, juz) in [(422, 22), (442, 23), (582, 30)]) {
+      testWidgets('closing juz $juz leaves no gap under the last one', (
+        tester,
+      ) async {
+        await pumpMushafTab(
+          tester,
+          last: LastRead(page: page),
+          size: const Size(360, 900),
+        );
+        await tap(tester, find.text('الأجزاء'));
+        await tap(tester, key('juz-toggle-$juz'));
+        final view = juzView(tester);
+        expect(tester.getRect(key('juz-30')).bottom, closeTo(view.bottom, 3));
+        expect(key('juz-toggle-$juz').hitTestable(), findsOneWidget);
+      });
+    }
 
     testWidgets('one juz is open at a time and a tap opens its page', (
       tester,

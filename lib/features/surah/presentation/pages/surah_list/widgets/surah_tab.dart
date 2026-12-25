@@ -135,7 +135,6 @@ class _SurahTabState extends State<SurahTab>
             controller: scroll,
             count: items.length,
             anchor: math.max(0, at - 2),
-            fills: true,
             itemBuilder: (context, i) => switch (items[i]) {
               (juz: final juz?, surah: _) => _JuzHeading(juz),
               (juz: _, surah: final surah?) => _SurahRow(

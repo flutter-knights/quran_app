@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
@@ -18,9 +19,11 @@ void openNowPlaying(GoRouter router, AyahIdentifier? playing) {
     router.push(AppRouter.mushafPath, extra: MushafArgs.nowPlaying(playing));
     return;
   }
-  for (var i = matches.length - 1; i > reader; i--) {
-    router.pop();
-  }
+  final key = matches[reader].pageKey;
+  router.routerDelegate.navigatorKey.currentState!.popUntil((route) {
+    final page = route.settings;
+    return page is Page && page.key == key;
+  });
   nowPlayingResume.add(null);
 }
 

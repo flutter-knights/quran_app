@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,6 +22,7 @@ import 'package:quran_app/features/quran_playback/presentation/utils/playback_la
 import 'package:quran_app/features/surah/presentation/utils/range_picking.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_frame.dart';
 import 'package:quran_app/features/surah/presentation/utils/slot_role.dart';
+import 'package:quran_app/features/surah/presentation/utils/text_widths.dart';
 
 class SlotNotice {
   const SlotNotice(this.message, {this.actionLabel, this.onAction});
@@ -55,6 +57,7 @@ class SlotActions {
     required this.onDownloadHintSeen,
     required this.onPickApply,
     required this.onPickCancel,
+    required this.onHush,
   });
 
   final VoidCallback? onListen;
@@ -78,6 +81,7 @@ class SlotActions {
   final VoidCallback onDownloadHintSeen;
   final VoidCallback onPickApply;
   final VoidCallback onPickCancel;
+  final VoidCallback onHush;
 }
 
 class ReaderSlot extends StatelessWidget {
@@ -165,12 +169,26 @@ class ReaderSlot extends StatelessWidget {
 
   Widget _content(BuildContext context) {
     final s = PendingS.of(context);
+    final spoken = MediaQuery.accessibleNavigationOf(context);
+    final controls = [
+      _Act(AppIcons.list, s.reader_index, onTap: actions.onIndex),
+      _Act(AppIcons.places, s.menu_places, onTap: actions.onPlaces),
+      _Act(AppIcons.sliders, s.menu_display, onTap: actions.onDisplay),
+    ];
+    Widget player(Widget child) => spoken
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [child, _ActRow(controls)],
+          )
+        : child;
     return switch (role) {
       RestRole() => _Rest(rest: rest, note: note, onIndex: actions.onIndex),
       NoticeRole() => _Say(
         notice!.message,
         action: notice!.actionLabel,
         onAction: notice!.onAction,
+        onClose: spoken ? actions.onHush : null,
       ),
       PickRole() => _Pick(pick: pick!, actions: actions),
       HintRole() => _Say(
@@ -226,11 +244,7 @@ class ReaderSlot extends StatelessWidget {
           onOptions: actions.onPlayer,
           showsOptions: true,
         ),
-        acts: [
-          _Act(AppIcons.list, s.reader_index, onTap: actions.onIndex),
-          _Act(AppIcons.places, s.menu_places, onTap: actions.onPlaces),
-          _Act(AppIcons.sliders, s.menu_display, onTap: actions.onDisplay),
-        ],
+        acts: controls,
       ),
       AyahRole(:final ayah) => _AyahActs(
         ayah: ayah,
@@ -238,12 +252,9 @@ class ReaderSlot extends StatelessWidget {
         saved: saved,
         tafsirOpen: tafsirOpen,
       ),
-      ListenRole() => _Listen(actions: actions),
-      AwayRole(:final ayah, :final page, :final jumpFrom) => _Away(
-        ayah: ayah,
-        page: page,
-        jumpFrom: jumpFrom,
-        actions: actions,
+      ListenRole() => player(_Listen(actions: actions)),
+      AwayRole(:final ayah, :final page, :final jumpFrom) => player(
+        _Away(ayah: ayah, page: page, jumpFrom: jumpFrom, actions: actions),
       ),
     };
   }
@@ -314,6 +325,7 @@ class _Say extends StatelessWidget {
     this.onAction,
     this.second,
     this.onSecond,
+    this.onClose,
   });
 
   final String text;
@@ -322,6 +334,7 @@ class _Say extends StatelessWidget {
   final VoidCallback? onAction;
   final String? second;
   final VoidCallback? onSecond;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +354,13 @@ class _Say extends StatelessWidget {
           kind: AppButtonKind.text,
           small: true,
           onPressed: onSecond,
+        ),
+      if (onClose != null)
+        AppIconButton(
+          AppIcons.close,
+          key: const ValueKey('slot-close'),
+          label: PendingS.of(context).common_close,
+          onPressed: onClose,
         ),
     ];
     final said = Semantics(
@@ -500,11 +520,11 @@ class _Acts extends StatelessWidget {
   const _Acts({required this.lead, required this.acts});
 
   final Widget lead;
-  final List<Widget> acts;
+  final List<_Act> acts;
 
   @override
   Widget build(BuildContext context) {
-    final row = Row(children: [for (final act in acts) Expanded(child: act)]);
+    final row = _ActRow(acts);
     return context.largeText
         ? Column(
             mainAxisSize: MainAxisSize.min,
@@ -518,6 +538,37 @@ class _Acts extends StatelessWidget {
               Expanded(child: row),
             ],
           );
+  }
+}
+
+class _ActRow extends StatelessWidget {
+  const _ActRow(this.acts);
+
+  final List<_Act> acts;
+
+  @override
+  Widget build(BuildContext context) {
+    final widths = [
+      for (final act in acts)
+        textWidths(context, act.label, TextRole.tab, weight: FontWeight.w600),
+    ];
+    List<int> cells(Iterable<double> widths) => [
+      for (final width in widths) math.max(AppSpace.target, width).ceil(),
+    ];
+    final lines = cells(widths.map((w) => w.line));
+    final words = cells(widths.map((w) => w.word));
+    return LayoutBuilder(
+      builder: (context, box) {
+        final flex = lines.sum <= box.maxWidth ? lines : words;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, act) in acts.indexed)
+              Expanded(flex: flex[i], child: act),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -568,7 +619,7 @@ class _Act extends StatelessWidget {
                 weight: FontWeight.w600,
                 color: c.ink,
                 align: TextAlign.center,
-                maxLines: 1,
+                maxLines: 2,
               ),
             ],
           ),
@@ -800,12 +851,14 @@ class _Who extends StatelessWidget {
   const _Who(
     this.title,
     this.subtitle, {
+    this.short,
     required this.onTap,
     this.live = false,
   });
 
   final String title;
   final String subtitle;
+  final String? short;
   final VoidCallback onTap;
   final bool live;
 
@@ -828,12 +881,25 @@ class _Who extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppText(title, role: TextRole.label, maxLines: 1),
+              LayoutBuilder(
+                builder: (context, box) => AppText(
+                  textWidths(context, title, TextRole.label).line <=
+                          box.maxWidth
+                      ? title
+                      : short ?? title,
+                  role: TextRole.label,
+                  maxLines: live ? 2 : 1,
+                ),
+              ),
               AppText(
                 subtitle,
                 role: TextRole.caption,
                 color: context.furqan.ink2,
-                maxLines: context.largeText || live ? 2 : 1,
+                maxLines: live
+                    ? null
+                    : context.largeText
+                    ? 2
+                    : 1,
               ),
             ],
           ),
@@ -875,6 +941,7 @@ class _Listen extends StatelessWidget {
           : loading
           ? s.reader_audioLoading
           : reciterName(context, state.reciter),
+      short: failed || state.isPlayingBasmala ? null : s.reader_ayah(number),
       live: failed || loading,
       onTap: actions.onPlayer,
     );

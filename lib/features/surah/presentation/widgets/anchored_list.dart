@@ -10,14 +10,12 @@ class AnchoredList extends StatefulWidget {
     required this.count,
     required this.anchor,
     required this.itemBuilder,
-    this.fills = false,
   });
 
   final ScrollController? controller;
   final int count;
   final int anchor;
   final IndexedWidgetBuilder itemBuilder;
-  final bool fills;
 
   @override
   State<AnchoredList> createState() => _AnchoredListState();
@@ -30,7 +28,7 @@ class _AnchoredListState extends State<AnchoredList> {
   @override
   void initState() {
     super.initState();
-    if (widget.fills && widget.anchor > 0) {
+    if (widget.anchor > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _fill());
     }
   }

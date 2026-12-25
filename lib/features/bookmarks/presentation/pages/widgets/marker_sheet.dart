@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
@@ -17,6 +18,7 @@ import 'package:quran_app/features/bookmarks/presentation/pages/widgets/places_s
 import 'package:quran_app/features/bookmarks/presentation/utils/marker_rules.dart';
 import 'package:quran_app/features/bookmarks/presentation/utils/place_labels.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/surah/presentation/utils/text_widths.dart';
 
 sealed class MarkerTarget {
   const MarkerTarget();
@@ -204,7 +206,7 @@ class _MarkerRow extends StatelessWidget {
                     ),
                   ),
           );
-    Widget button(
+    AppButton button(
       String label,
       String semantics,
       AppButtonKind kind,
@@ -261,54 +263,61 @@ class _MarkerRow extends StatelessWidget {
         if (loaded) ...[title, caption] else if (!failed) s.common_loading,
       ]),
       excludeSemantics: true,
-      child: Row(
-        children: [
-          MarkerNameFlag(slot: slot, name: name),
-          Expanded(
-            child: loaded
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppText(title, role: TextRole.label),
-                      AppText(caption, role: TextRole.caption, color: c.ink2),
-                    ],
-                  )
-                : failed
-                ? const SizedBox.shrink()
-                : const AppSkeleton(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 6,
-                      children: [Bone.text(width: 96), Bone.text(width: 128)],
-                    ),
-                  ),
-          ),
-        ],
+      child: FlaggedWords(
+        slot: slot,
+        name: name,
+        title: title,
+        role: TextRole.label,
+        child: loaded
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(title, role: TextRole.label),
+                  AppText(caption, role: TextRole.caption, color: c.ink2),
+                ],
+              )
+            : failed
+            ? const SizedBox.shrink()
+            : const AppSkeleton(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [Bone.text(width: 96), Bone.text(width: 128)],
+                ),
+              ),
       ),
     );
-    final wide = !context.largeText && actions.length < 2;
+    const gap = 8.0;
+    double line(String text) => textWidths(context, text, TextRole.label).line;
+    final needs = [
+      markerFlagWidth(context, name),
+      line(title),
+      for (final action in actions) line(action.label) + 32 + gap,
+    ].sum;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-      child: wide
-          ? Row(
-              spacing: 8,
-              children: [
-                Expanded(child: words),
-                ...actions,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                words,
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: actions,
-                ),
-              ],
-            ),
+      child: LayoutBuilder(
+        builder: (context, box) => actions.length < 2 && needs <= box.maxWidth
+            ? Row(
+                spacing: gap,
+                children: [
+                  Expanded(child: words),
+                  ...actions,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  words,
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: gap,
+                    runSpacing: 4,
+                    children: actions,
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

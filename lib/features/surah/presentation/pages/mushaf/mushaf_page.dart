@@ -105,10 +105,17 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   late final List<StreamSubscription<void>> _subs;
   Timer? _noticeTimer;
   int? _resumeOn;
-  bool _wasFollowing = false;
   int? _streamed;
 
+  late final _route = GoRouterState.of(context).pageKey;
+
   BuildContext get _inner => _ground.currentContext ?? context;
+
+  bool get _isShown =>
+      GoRouter.of(
+        context,
+      ).routerDelegate.currentConfiguration.matches.last.pageKey ==
+      _route;
 
   @override
   void initState() {
@@ -139,7 +146,9 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           widget.args.origin == MushafOrigin.jump && _lastRead.state != null,
     );
     _subs = [
-      nowPlayingResume.stream.listen((_) => _mushaf.resumeFollow()),
+      nowPlayingResume.stream.listen((_) {
+        if (_isShown) _mushaf.resumeFollow();
+      }),
       _playback.stream
           .where((s) => !s.isLoading && !s.isPlaying)
           .listen((_) => _mushaf.cancelFollowTarget()),
@@ -158,13 +167,14 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   LastRead _currentPlace() {
     final s = _mushaf.state;
+    final selected = s.selectedAyah;
     final playing = _playback.state.currentAyah;
     final playingHere = playing != null && _pageOf(playing) == s.currentPage;
     final stored = _lastRead.state;
     return LastRead(
-      page: s.currentPage,
+      page: selected == null ? s.currentPage : _pageOf(selected),
       ayah:
-          s.selectedAyah ??
+          selected ??
           (playingHere ? playing : null) ??
           (stored?.page == s.currentPage ? stored?.ayah : null),
     );
@@ -325,7 +335,18 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       currentPage: state.currentPage,
       playingPage: _mushaf.playingPage,
     );
-    if (target != null) _guided(target, animate: true);
+    if (target == null) return _followHere(state);
+    if (_isShown) return _guided(target, animate: true);
+    if (state.selectedAyah == state.playingAyah) _mushaf.clearSelection();
+    _mushaf.stopFollow();
+  }
+
+  void _followHere(MushafState state) {
+    if (_picking.value == null &&
+        state.selectedAyah == null &&
+        _mushaf.playingPage == state.currentPage) {
+      _mushaf.resumeFollow();
+    }
   }
 
   void _onSelection(MushafState state) {
@@ -333,11 +354,15 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (selected == null) {
       _tafsirOpen.value = false;
       _tafsir.cancel();
-      if (_resumeOn == state.currentPage) _mushaf.resumeFollow();
+      if (_resumeOn == state.currentPage && _picking.value == null) {
+        _mushaf.resumeFollow();
+      } else {
+        _followHere(state);
+      }
       _resumeOn = null;
       return;
     }
-    _saver.touch();
+    if (_isShown) _saver.touch();
     if (selected.ayah == 0) {
       _tafsirOpen.value = false;
       _tafsir.cancel();
@@ -607,7 +632,6 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   }
 
   void _beginPick(RangeDraft draft) {
-    _wasFollowing = _mushaf.state.followPlayback;
     _hush();
     _mushaf
       ..clearSelection()
@@ -617,9 +641,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
 
   void _endPick() {
     _picking.end();
-    if (_wasFollowing && _mushaf.playingPage == _mushaf.state.currentPage) {
-      _mushaf.resumeFollow();
-    }
+    _followHere(_mushaf.state);
   }
 
   void _applyPick() {
@@ -744,6 +766,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     onDownloadHintSeen: _settings.markDownloadHintSeen,
     onPickApply: _applyPick,
     onPickCancel: _endPick,
+    onHush: _hush,
   );
 
   @override
@@ -955,7 +978,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       selected: selected,
       playing: playing,
       playingPage: playingPage,
-      following: state.followPlayback || playingPage == page,
+      following: state.followPlayback,
       jumpFrom: state.jumpFrom,
       streamedSurah: downloadHintSeen ? null : _streamed,
       hintSeen: hintSeen,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/core/constants/assets_dir.dart';
@@ -13,6 +15,7 @@ import 'package:quran_app/features/quran_playback/domain/entities/playback_failu
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/player_sheet.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
+import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
 import 'package:quran_app/features/surah/presentation/widgets/anchored_list.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/reader_head.dart';
@@ -29,6 +32,7 @@ import '../../../mushaf_bounds_fixture.dart';
 import 'mushaf_page_harness.dart';
 
 AyahIdentifier id(int s, int a) => AyahIdentifier(surah: s, ayah: a);
+AyahIdentifier firstOf(int page) => boundsOf(page).first.ayah;
 Finder key(String name) => find.byKey(ValueKey(name));
 
 const kahf = MushafArgs(page: 294);
@@ -86,6 +90,24 @@ Future<void> jumpTo(WidgetTester tester, String page) async {
   await tester.enterText(find.byType(TextField), page);
   await tester.pump();
   await tap(tester, key('index-go'));
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
+void whole(WidgetTester tester, Finder of, String reason) {
+  final texts = find.descendant(of: of, matching: find.byType(RichText));
+  for (final text in tester.renderObjectList<RenderParagraph>(texts)) {
+    final said = '$reason: ${text.text.toPlainText()}';
+    expect(text.didExceedMaxLines, isFalse, reason: said);
+    expect(
+      text.size.width,
+      greaterThanOrEqualTo(text.getMinIntrinsicWidth(double.infinity) - .01),
+      reason: said,
+    );
+  }
 }
 
 void main() {
@@ -563,6 +585,42 @@ void main() {
       await closeReader(tester);
     });
 
+    testWidgets('a page turned early is followed again once it is reached', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 15));
+      await tester.pumpAndSettle();
+      await turn(tester);
+      expect(key('slot-follow'), findsOneWidget);
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      expect(key('slot-follow'), findsNothing);
+      expect(h.mushaf.state.followPlayback, isTrue);
+      h.playback.recite(firstOf(296));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 296);
+      await closeReader(tester);
+    });
+
+    testWidgets('an ayah chosen on that page holds it until it is closed', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 15));
+      await tester.pumpAndSettle();
+      await turn(tester);
+      h.mushaf.select(id(18, 17));
+      await tester.pumpAndSettle();
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.followPlayback, isFalse);
+      await tap(tester, key('head-close'));
+      expect(h.mushaf.state.followPlayback, isTrue);
+      expect(key('slot-follow'), findsNothing);
+      await closeReader(tester);
+    });
+
     testWidgets('looking at another ayah holds the page, closing it follows', (
       tester,
     ) async {
@@ -638,6 +696,94 @@ void main() {
       expect(h.settings.state.settingsModel.downloadHintSeen, isTrue);
       await closeReader(tester);
     });
+  });
+
+  group('under another page', () {
+    testWidgets('a recitation started there leaves the page alone', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      await tap(tester, key('head-search'));
+      h.playback.recite(id(67, 1));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 294);
+      await back(tester);
+      expect(h.mushaf.state.currentPage, 294);
+      expect(artOf(tester, 294).left, greaterThan(0));
+      expect(find.text('العودة إلى الآية المتلوّة'), findsOneWidget);
+      await tap(tester, key('slot-follow'));
+      expect(h.mushaf.state.currentPage, 562);
+      await closeReader(tester);
+    });
+
+    testWidgets('a recited ayah that was chosen does not carry it away', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 15));
+      h.mushaf.select(id(18, 15));
+      await tester.pumpAndSettle();
+      await tap(tester, key('head-search'));
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(h.mushaf.state.currentPage, 294);
+      expect(h.mushaf.state.selectedAyah, isNull);
+      expect(key('slot-follow'), findsOneWidget);
+      await closeReader(tester);
+    });
+
+    testWidgets('it goes on following while the recitation is on its page', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      await tap(tester, key('head-search'));
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(key('slot-follow'), findsNothing);
+      h.playback.recite(id(18, 16));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 295);
+      await closeReader(tester);
+    });
+
+    testWidgets('a tap on the notification moves only the reader shown', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      await turn(tester);
+      await tap(tester, key('head-search'));
+      nowPlayingResume.add(null);
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 295);
+      final at = tester.element(find.text('at ${AppRouter.searchPath}'));
+      openNowPlaying(GoRouter.of(at), id(18, 9));
+      await tester.pumpAndSettle();
+      expect(h.mushaf.state.currentPage, 294);
+      expect(artOf(tester, 294).left, greaterThan(0));
+      await closeReader(tester);
+    });
+
+    for (final (sheet, opener) in [
+      ('its index', 'head-title'),
+      ('the player', 'slot-player'),
+    ]) {
+      testWidgets('$sheet is its own and lets it follow', (tester) async {
+        final h = await pumpMushafPage(tester, kahf);
+        h.playback.recite(id(18, 15));
+        await tester.pumpAndSettle();
+        await tap(tester, key(opener));
+        expect(find.byType(BottomSheet), findsOneWidget);
+        h.playback.recite(id(18, 16));
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 295);
+        expect(h.mushaf.state.followPlayback, isTrue);
+        await closeReader(tester);
+      });
+    }
   });
 
   group('a jump', () {
@@ -733,6 +879,46 @@ void main() {
       expect(h.mushaf.state.currentPage, 295);
       await tap(tester, key('head-previous-page'));
       expect(h.mushaf.state.currentPage, 294);
+      await closeReader(tester);
+    });
+
+    testWidgets('with a screen reader a message can be closed', (tester) async {
+      final h = await pumpMushafPage(tester, kahf, accessible: true);
+      h.mushaf.select(id(18, 10));
+      await tester.pumpAndSettle();
+      await tap(tester, key('slot-save'));
+      await tester.pump(const Duration(minutes: 1));
+      expect(key('slot-action'), findsOneWidget);
+      await tap(tester, find.byTooltip('إغلاق'));
+      expect(key('slot-listen'), findsOneWidget);
+      expect(h.saved.state.contains(id(18, 10)), isTrue);
+      await closeReader(tester);
+    });
+
+    testWidgets('without one a message has only its action', (tester) async {
+      final h = await pumpMushafPage(tester, kahf);
+      h.mushaf.select(id(18, 10));
+      await tester.pumpAndSettle();
+      await tap(tester, key('slot-save'));
+      expect(find.byTooltip('إغلاق'), findsNothing);
+      await closeReader(tester);
+    });
+
+    testWidgets('with a screen reader the controls stay in a recitation', (
+      tester,
+    ) async {
+      final h = await pumpMushafPage(tester, kahf, accessible: true);
+      h.playback.recite(id(18, 9));
+      await tester.pumpAndSettle();
+      expect(key('slot-player'), findsOneWidget);
+      expect(find.text('الفهرس'), findsOneWidget);
+      expect(find.text('أماكني'), findsOneWidget);
+      await tap(tester, find.text('العرض'));
+      expect(find.byType(DisplaySheet), findsOneWidget);
+      await back(tester);
+      await tap(tester, key('head-next-page'));
+      expect(key('slot-follow'), findsOneWidget);
+      expect(find.text('العرض'), findsOneWidget);
       await closeReader(tester);
     });
 
@@ -847,6 +1033,21 @@ void main() {
         h.playback.recite(id(18, 13));
         await tester.pumpAndSettle();
         shown(tester, 294, id(18, 13));
+        await closeReader(tester);
+      });
+
+      testWidgets('the recited ayah of a page reached early', (tester) async {
+        final h = await pumpMushafPage(tester, kahf, size: wide);
+        h.playback.recite(id(18, 15));
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        expect(h.mushaf.state.currentPage, 295);
+        expect(h.mushaf.state.followPlayback, isFalse);
+        final low = boundsOf(295).last.ayah;
+        h.playback.recite(low);
+        await tester.pumpAndSettle();
+        shown(tester, 295, low);
         await closeReader(tester);
       });
 
@@ -970,6 +1171,113 @@ void main() {
         h.playback.push(const PlaybackState());
         await jumpTo(tester, '50');
         fine('return');
+        await closeReader(tester);
+      });
+    }
+
+    for (final locale in ['ar', 'en']) {
+      for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+        testWidgets('no label is cut at ${scale}x in $locale', (tester) async {
+          final h = await pumpMushafPage(
+            tester,
+            kahf,
+            locale: locale,
+            textScale: scale,
+          );
+          final slot = find.byType(ReaderSlot);
+          whole(tester, slot, 'controls');
+          h.mushaf.select(id(18, 9));
+          await tester.pumpAndSettle();
+          await tap(tester, key('slot-save'));
+          await tester.pump(const Duration(seconds: 9));
+          await tester.pumpAndSettle();
+          whole(tester, slot, 'saved ayah');
+          h.playback.recite(id(18, 9));
+          await tester.pumpAndSettle();
+          await tap(tester, key('slot-more'));
+          whole(tester, slot, 'more');
+          await closeReader(tester);
+        });
+      }
+    }
+
+    for (final locale in ['ar', 'en']) {
+      for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+        testWidgets('the recited ayah is not cut at ${scale}x in $locale', (
+          tester,
+        ) async {
+          final h = await pumpMushafPage(
+            tester,
+            const MushafArgs(page: 15),
+            locale: locale,
+            textScale: scale,
+          );
+          final slot = find.byType(ReaderSlot);
+          final said = find.descendant(
+            of: slot,
+            matching: find.textContaining(locale == 'ar' ? 'الآية' : 'Ayah'),
+          );
+          h.playback.recite(id(2, 99));
+          await tester.pumpAndSettle();
+          final height = tester.getSize(slot).height;
+          whole(tester, said, '99');
+          h.playback.recite(id(2, 100));
+          await tester.pumpAndSettle();
+          whole(tester, said, '100');
+          expect(tester.getSize(slot).height, height);
+          h.playback.push(
+            PlaybackState(
+              currentAyah: id(2, 100),
+              requestedAyah: id(2, 100),
+              error: 'boom',
+              failure: PlaybackFailure.offline,
+            ),
+          );
+          await tester.pumpAndSettle();
+          whole(tester, slot, 'failed');
+          await closeReader(tester);
+        });
+      }
+    }
+
+    testWidgets('the English controls keep one line one step above default', (
+      tester,
+    ) async {
+      await pumpMushafPage(tester, kahf, locale: 'en', textScale: 1.15);
+      expect(tester.getSize(find.text('My places')).height, lessThan(22));
+      await closeReader(tester);
+    });
+
+    for (final (size, scale) in [
+      (const Size(360, 780), 2.0),
+      (const Size(780, 360), 1.0),
+      (const Size(780, 360), 2.0),
+    ]) {
+      testWidgets('the controls beside the player fit $size at $scale', (
+        tester,
+      ) async {
+        final h = await pumpMushafPage(
+          tester,
+          kahf,
+          size: size,
+          textScale: scale,
+          accessible: true,
+        );
+        h.playback.recite(id(18, 9));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('العرض').hitTestable(), findsOneWidget);
+        h.playback.push(
+          PlaybackState(
+            currentAyah: id(18, 9),
+            requestedAyah: id(18, 9),
+            error: 'boom',
+            failure: PlaybackFailure.offline,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('العرض').hitTestable(), findsOneWidget);
         await closeReader(tester);
       });
     }

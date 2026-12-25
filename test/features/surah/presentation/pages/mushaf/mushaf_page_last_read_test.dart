@@ -204,6 +204,79 @@ void main() {
     });
   });
 
+  group('under another page', () {
+    Future<LastRead?> under(
+      WidgetTester tester,
+      Future<void> Function(MushafHarness h) act, {
+      AyahIdentifier? chosen,
+    }) async {
+      final h = await pumpMushafPage(
+        tester,
+        const MushafArgs(page: 294),
+        stored: stored,
+      );
+      if (chosen != null) {
+        h.playback.recite(chosen);
+        h.mushaf.select(chosen);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const ValueKey('head-search')));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      h.repo.saved = null;
+      await act(h);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      final saved = h.repo.saved;
+      await closeReader(tester);
+      return saved ?? h.repo.saved;
+    }
+
+    testWidgets('a recitation started there does not move the place', (
+      tester,
+    ) async {
+      final saved = await under(tester, (h) async {
+        h.playback.recite(id(67, 1));
+      });
+      expect(saved!.page, 294);
+    });
+
+    testWidgets('a chosen ayah that is recited does not write over a later '
+        'place', (tester) async {
+      final saved = await under(tester, chosen: id(18, 14), (h) async {
+        h.repo.changes.add(
+          LastRead(
+            page: 312,
+            updatedAt: DateTime.now().add(const Duration(minutes: 1)),
+          ),
+        );
+        await tester.pump();
+        h.playback.recite(id(18, 15));
+        await tester.pumpAndSettle();
+        h.playback.recite(id(18, 16));
+      });
+      expect(saved, isNull);
+    });
+  });
+
+  testWidgets('an ayah of the next page is saved with its own page', (
+    tester,
+  ) async {
+    final h = await pumpMushafPage(
+      tester,
+      const MushafArgs(page: 294),
+      settings: FakeSettings(mode: MushafReadingMode.scroll),
+    );
+    h.mushaf.select(id(18, 16));
+    await tester.pumpAndSettle();
+    expect(h.mushaf.state.currentPage, 294);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect((h.repo.saved!.page, h.repo.saved!.ayah), (295, id(18, 16)));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await closeReader(tester);
+  });
+
   testWidgets('going to the background writes at once', (tester) async {
     final h = await pumpMushafPage(tester, const MushafArgs(page: 294));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

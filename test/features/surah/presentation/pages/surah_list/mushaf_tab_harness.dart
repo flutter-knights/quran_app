@@ -66,6 +66,7 @@ Future<TabHarness> pumpMushafTab(
   AppLook look = AppLook.light,
   double textScale = 1,
   Size size = phone,
+  bool reduceMotion = true,
 }) async {
   rootBundle.clear();
   final stock = repository ?? InMemoryPlacesRepository(places);
@@ -135,7 +136,7 @@ Future<TabHarness> pumpMushafTab(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
-            disableAnimations: true,
+            disableAnimations: reduceMotion,
           ),
           child: child!,
         ),

@@ -8,6 +8,7 @@ import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
 import 'package:quran_app/core/widgets/line/fasil_flag.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/fasil_slot.dart';
 import 'package:quran_app/features/bookmarks/domain/entities/place.dart';
+import 'package:quran_app/features/bookmarks/presentation/pages/widgets/marker_sheet.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
@@ -276,6 +277,66 @@ void main() {
       await closeReader(tester);
     });
   }
+
+  for (final locale in ['ar', 'en']) {
+    for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+      testWidgets('no word is broken at ${scale}x in $locale', (tester) async {
+        await open(
+          tester,
+          places: [
+            fasilPlace(
+              FasilSlot.wird,
+              id(60, 1),
+              name: 'Reading with the family',
+              at: DateTime.now(),
+            ),
+          ],
+          at: id(18, 10),
+          locale: locale,
+          textScale: scale,
+        );
+        final sheet = find.descendant(
+          of: find.byType(MarkerSheet),
+          matching: find.byType(RichText),
+        );
+        for (final text in tester.renderObjectList<RenderParagraph>(sheet)) {
+          expect(
+            text.size.width,
+            greaterThanOrEqualTo(
+              text.getMinIntrinsicWidth(double.infinity) - .01,
+            ),
+            reason: text.text.toPlainText(),
+          );
+        }
+        await closeReader(tester);
+      });
+    }
+  }
+
+  testWidgets('the button stands beside the words only when they have room', (
+    tester,
+  ) async {
+    Future<bool> beside(String locale, double scale) async {
+      await open(tester, at: id(18, 10), locale: locale, textScale: scale);
+      final flag = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(MarkerSheet),
+              matching: find.byType(FasilFlag),
+            )
+            .at(1),
+      );
+      final button = tester.getRect(key('marker-put-hifz'));
+      await closeReader(tester);
+      return button.top < flag.bottom;
+    }
+
+    expect(await beside('ar', 1), isTrue);
+    expect(await beside('ar', 1.3), isTrue);
+    expect(await beside('en', 1), isTrue);
+    expect(await beside('en', 1.3), isFalse);
+    expect(await beside('ar', 2), isFalse);
+  });
 
   testWidgets('targets are 48 and labelled', (tester) async {
     final handle = tester.ensureSemantics();

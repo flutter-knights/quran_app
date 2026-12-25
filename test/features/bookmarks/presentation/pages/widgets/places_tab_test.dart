@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart' hide State;
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/errors/failure.dart';
@@ -302,6 +303,37 @@ void main() {
       await open(tester, locale: locale, textScale: scale, places: const []);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final locale in ['ar', 'en']) {
+    for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+      testWidgets('no word is broken at ${scale}x in $locale', (tester) async {
+        await open(
+          tester,
+          places: [
+            fasilPlace(FasilSlot.wird, id(60, 1), at: today),
+            fasilPlace(FasilSlot.hifz, id(60, 1), at: today),
+          ],
+          locale: locale,
+          textScale: scale,
+        );
+        for (final slot in FasilSlot.values) {
+          final row = find.descendant(
+            of: key('places-marker-${slot.name}'),
+            matching: find.byType(RichText),
+          );
+          for (final text in tester.renderObjectList<RenderParagraph>(row)) {
+            expect(
+              text.size.width,
+              greaterThanOrEqualTo(
+                text.getMinIntrinsicWidth(double.infinity) - .01,
+              ),
+              reason: text.text.toPlainText(),
+            );
+          }
+        }
+      });
+    }
   }
 
   testWidgets('targets are 48 and labelled', (tester) async {

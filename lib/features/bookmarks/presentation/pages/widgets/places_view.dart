@@ -208,27 +208,22 @@ class _MarkerRow extends StatelessWidget {
               onTap: place == null ? null : () => onOpen(place),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 64),
-                child: Row(
-                  children: [
-                    MarkerNameFlag(slot: slot, name: name),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppText(title, role: TextRole.row),
-                            AppText(
-                              caption,
-                              role: TextRole.caption,
-                              color: c.ink2,
-                            ),
-                          ],
-                        ),
-                      ),
+                child: FlaggedWords(
+                  slot: slot,
+                  name: name,
+                  title: title,
+                  role: TextRole.row,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppText(title, role: TextRole.row),
+                        AppText(caption, role: TextRole.caption, color: c.ink2),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
