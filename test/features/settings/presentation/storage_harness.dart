@@ -37,6 +37,9 @@ class FakeBooks extends Cubit<DownloadBookState> implements DownloadBookCubit {
 
   final deleted = <String>[];
 
+  void show(Map<String, int> progress) =>
+      emit(DownloadBookState(progress: progress));
+
   @override
   Future<bool> delete(String bookSlug) async {
     deleted.add(bookSlug);

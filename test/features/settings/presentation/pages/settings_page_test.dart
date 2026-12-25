@@ -56,6 +56,15 @@ void main() {
       expect(find.text('لا تنزيلات بعد'), findsNothing);
     });
 
+    testWidgets('storage never shows a part as the whole', (tester) async {
+      final world = StorageWorld(tafsir: 0);
+      when(
+        () => world.playback.recitationSpaces(),
+      ).thenAnswer((_) async => const Left(CacheFailure('x')));
+      await tester.pumpSettings(const SettingsPage(), arabic(), storage: world);
+      expect(find.textContaining('ميغابايت'), findsNothing);
+    });
+
     testWidgets('storage is measured again when a download ends', (
       tester,
     ) async {

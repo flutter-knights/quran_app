@@ -39,7 +39,7 @@ class FindInBook {
   }
 
   Future<BookAnswer> _find(String bookSlug, String query) async {
-    final words = wordsOf(query);
+    final words = wordsOf(asTyped(query));
     final found = await _search(
       bookSlug: bookSlug,
       query: query,

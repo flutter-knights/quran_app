@@ -229,10 +229,18 @@ ThemeData _buildTheme(FurqanColors c, ColorScheme scheme) {
     ),
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => whenOn(s, c.solid, Colors.transparent),
+        (s) => whenOn(
+          s,
+          s.contains(WidgetState.disabled) ? c.ink3 : c.solid,
+          Colors.transparent,
+        ),
       ),
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => whenOn(s, c.onSolid, c.lineStrong),
+        (s) => whenOn(
+          s,
+          s.contains(WidgetState.disabled) ? c.page : c.onSolid,
+          c.lineStrong,
+        ),
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (s) => whenOn(s, Colors.transparent, c.lineStrong),

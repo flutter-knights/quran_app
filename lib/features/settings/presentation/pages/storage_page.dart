@@ -10,6 +10,7 @@ import 'package:quran_app/core/widgets/controls/app_row.dart';
 import 'package:quran_app/core/widgets/controls/setting_row.dart';
 import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
 import 'package:quran_app/core/widgets/feedback/app_snack.dart';
+import 'package:quran_app/core/widgets/feedback/notice.dart';
 import 'package:quran_app/core/widgets/feedback/state_view.dart';
 import 'package:quran_app/core/widgets/icons/app_icon.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
@@ -296,9 +297,12 @@ class _StoragePageState extends State<StoragePage> {
               ])
                 (recitation, _recitationItems(recitation, downloads)),
             ];
+            final awaited = context.select(
+              (DownloadBookCubit c) => c.state.progress.isNotEmpty,
+            );
             if (space.measured &&
                 space.total == 0 &&
-                (space.failed || running.isEmpty)) {
+                (space.failed || running.isEmpty && !awaited)) {
               return space.failed
                   ? StateView(
                       icon: AppIcons.error,
@@ -318,9 +322,29 @@ class _StoragePageState extends State<StoragePage> {
               primary: true,
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                _Total(space),
+                if (space.failed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.gutter,
+                      4,
+                      AppSpace.gutter,
+                      14,
+                    ),
+                    child: Notice(
+                      title: s.storage_failed,
+                      tone: NoticeTone.error,
+                      action: AppButton(
+                        s.common_retry,
+                        kind: AppButtonKind.text,
+                        small: true,
+                        onPressed: context.read<StorageCubit>().measure,
+                      ),
+                    ),
+                  )
+                else
+                  _Total(space),
                 const RowGap(),
-                if (!space.measured)
+                if (!space.measured || space.total == 0 && running.isEmpty)
                   const _MeasuringRows()
                 else ...[
                   if (recitations.isNotEmpty) ...[

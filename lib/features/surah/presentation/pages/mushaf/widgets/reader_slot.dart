@@ -940,6 +940,30 @@ class _Who extends StatelessWidget {
   );
 }
 
+(String, String)? _failureOf(BuildContext context, PlaybackState state) {
+  final cause = state.error;
+  if (cause == null) return null;
+  final s = PendingS.of(context);
+  return (
+    s.reader_audioFailed(
+      state.displayedAyah?.realAyah.toLocalized(context) ?? '',
+    ),
+    state.failure == PlaybackFailure.offline ? s.reader_audioOffline : cause,
+  );
+}
+
+class _EndButton extends StatelessWidget {
+  const _EndButton();
+
+  @override
+  Widget build(BuildContext context) => AppIconButton(
+    AppIcons.close,
+    key: const ValueKey('slot-end'),
+    label: PendingS.of(context).mushaf_endRecitation,
+    onPressed: context.read<PlaybackCubit>().stop,
+  );
+}
+
 class _Listen extends StatelessWidget {
   const _Listen({required this.actions});
 
@@ -951,24 +975,22 @@ class _Listen extends StatelessWidget {
     final state = context.watch<PlaybackCubit>().state;
     final ayah = state.skipOrigin;
     if (ayah == null) return const SizedBox.shrink();
-    final failed = state.error != null;
+    final failure = _failureOf(context, state);
+    final failed = failure != null;
     final loading = state.isLoading && !state.isPlaying;
     final stopped = failed || (!state.isPlaying && !state.isLoading);
     final number = ayah.realAyah.toLocalized(context);
-    final offline = state.failure == PlaybackFailure.offline;
     final who = _Who(
-      failed
-          ? s.reader_audioFailed(number)
+      failure != null
+          ? failure.$1
           : state.isPlayingBasmala
           ? s.reader_basmala(surahDisplayName(context, ayah.surah))
           : s.reader_ayahOf(
               number,
               quran.getVerseCount(ayah.surah).toLocalized(context),
             ),
-      failed
-          ? offline
-                ? s.reader_audioOffline
-                : state.error!
+      failure != null
+          ? failure.$2
           : loading
           ? s.reader_audioLoading
           : reciterName(context, state.reciter),
@@ -978,12 +1000,7 @@ class _Listen extends StatelessWidget {
     );
     final buttons = [
       if (stopped)
-        AppIconButton(
-          AppIcons.close,
-          key: const ValueKey('slot-end'),
-          label: s.mushaf_endRecitation,
-          onPressed: context.read<PlaybackCubit>().stop,
-        )
+        const _EndButton()
       else ...[
         AppIconButton(
           AppIcons.prev,
@@ -1053,12 +1070,21 @@ class _Away extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
+    final failure = _failureOf(context, context.watch<PlaybackCubit>().state);
+    final (title, subtitle) =
+        failure ??
+        (
+          s.reader_ayah(ayah.realAyah.toLocalized(context)),
+          s.mushaf_pageNumber(page.toLocalized(context)),
+        );
     final who = _Who(
-      s.reader_ayah(ayah.realAyah.toLocalized(context)),
-      s.mushaf_pageNumber(page.toLocalized(context)),
+      title,
+      subtitle,
+      live: failure != null,
       onTap: actions.onPlayer,
     );
     final back = jumpFrom;
+    final stacked = context.largeText || failure != null;
     final button = _Told(
       AppButton(
         back == null || back == page
@@ -1067,13 +1093,13 @@ class _Away extends StatelessWidget {
         key: const ValueKey('slot-follow'),
         kind: AppButtonKind.tonal,
         small: true,
-        expand: context.largeText,
+        expand: stacked,
         onPressed: back == null || back == page
             ? actions.onFollow
             : () => actions.onReturn(back),
       ),
     );
-    return context.largeText
+    return stacked
         ? Column(
             mainAxisSize: MainAxisSize.min,
             spacing: 4,
@@ -1083,6 +1109,7 @@ class _Away extends StatelessWidget {
                 children: [
                   const _PlayCircle(),
                   Expanded(child: who),
+                  if (failure != null) const _EndButton(),
                 ],
               ),
               button,

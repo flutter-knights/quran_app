@@ -149,9 +149,11 @@ class _StorageRow extends StatelessWidget {
         context.select((DownloadBookCubit c) => c.state.progress.isNotEmpty);
     return SettingRow(
       title: s.set_storage,
-      value: space.total > 0
+      value: space.failed
+          ? null
+          : space.total > 0
           ? sizeLabel(context, space.total)
-          : !space.measured || space.failed || downloading
+          : !space.measured || downloading
           ? null
           : s.storage_empty,
       onTap: () async {

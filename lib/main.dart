@@ -136,7 +136,7 @@ class _QuranAppState extends State<QuranApp> {
     _notificationSub = listenNowPlaying(
       AudioService.notificationClicked,
       _router,
-      () => playback.state.nowPlaying,
+      () => playback.state,
     );
     _alertSub = sl<WatchOpenedAlerts>()(NoParams()).listen(_openAlert);
   }

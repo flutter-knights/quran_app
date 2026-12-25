@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/widgets/controls/app_button.dart';
 import 'package:quran_app/core/widgets/controls/app_chip.dart';
 import 'package:quran_app/core/widgets/layout/app_page.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
@@ -542,6 +543,45 @@ void main() {
     );
   });
 
+  testWidgets('in tight room a swipe shows that the next one is loading', (
+    tester,
+  ) async {
+    final h = await open(
+      tester,
+      textScale: 2,
+      size: const Size(360, 740),
+      given: (h) => h.source.texts['10'] = textOf('10', arabic: longText(150)),
+    );
+    final gate = Completer<void>();
+    h.source.gate = gate.future;
+    await tester.flingFrom(const Offset(180, 360), const Offset(200, 0), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      tester
+          .widgetList<AppButton>(find.byType(AppButton).hitTestable())
+          .where((button) => button.loading),
+      hasLength(1),
+    );
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('الحديث ١١'), findsWidgets);
+  });
+
+  for (final scale in [1.7, 2.0]) {
+    testWidgets('the place in the kitab is whole in English at $scale', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        locale: 'en',
+        textScale: scale,
+        size: const Size(360, 740),
+      );
+      expect(find.text('3 of 51'), findsOneWidget);
+    });
+  }
+
   testWidgets('the longest kitab name leaves room for the hadith at 2.0', (
     tester,
   ) async {
@@ -584,8 +624,13 @@ void main() {
     ('ar', 'الترجمة', 'إخفاء الترجمة'),
     ('en', 'Translation', 'Hide the translation'),
   ]) {
-    for (final size in [const Size(360, 740), const Size(360, 640)]) {
-      testWidgets('the translation at 2.0 leaves two lines of the hadith, '
+    for (final (scale, size) in [
+      (2.0, const Size(360, 740)),
+      (2.0, const Size(360, 640)),
+      (1.5, const Size(360, 740)),
+      (1.5, const Size(360, 800)),
+    ]) {
+      testWidgets('the translation at $scale leaves two lines of the hadith, '
           '$locale on $size', (tester) async {
         tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
         tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
@@ -594,7 +639,7 @@ void main() {
           tester,
           args: const HadithArgs(bookSlug: 'sahih-bukhari', number: '8'),
           locale: locale,
-          textScale: 2,
+          textScale: scale,
           size: size,
           given: (h) => h.source.texts['8'] = textOf(
             '8',
@@ -637,13 +682,20 @@ void main() {
     ('ar', 'الترجمة', 'إعادة المحاولة', 200.0),
     ('en', 'Translation', 'Try again', -200.0),
   ]) {
-    for (final size in [const Size(360, 740), const Size(360, 640)]) {
+    for (final (scale, size) in [
+      (2.0, const Size(360, 740)),
+      (2.0, const Size(360, 640)),
+      (1.5, const Size(360, 740)),
+      (1.5, const Size(740, 360)),
+      (1.0, const Size(740, 360)),
+      (1.0, const Size(800, 360)),
+    ]) {
       testWidgets('a swipe that fails beside the translation says so, '
-          '$locale on $size', (tester) async {
+          '$locale at $scale on $size', (tester) async {
         final h = await open(
           tester,
           locale: locale,
-          textScale: 2,
+          textScale: scale,
           size: size,
           given: (h) => h.source.texts['10'] = textOf(
             '10',
@@ -656,18 +708,28 @@ void main() {
         final top = tester.getRect(find.byType(TopBar)).bottom;
         final bottom = tester.getRect(find.byType(LowerPanel)).top;
         await tester.flingFrom(
-          Offset(180, (top + bottom) / 2),
+          Offset(size.width / 2, (top + bottom) / 2),
           Offset(step, 0),
           1000,
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.textContaining('لا اتصال بالإنترنت'), findsOneWidget);
+        await tester.tap(find.text(translate));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('لا اتصال بالإنترنت'), findsNothing);
+        expect(find.byType(LowerPanel), findsOneWidget);
+        await tester.flingFrom(
+          Offset(size.width / 2, (top + bottom) / 2),
+          Offset(step, 0),
+          1000,
+        );
+        await tester.pumpAndSettle();
         h.source.failure = null;
         await tester.tap(find.text(retry));
         await tester.pumpAndSettle();
         expect(find.textContaining('لا اتصال بالإنترنت'), findsNothing);
-        expect(find.byType(HadithDock), findsNothing);
+        expect(find.byType(LowerPanel), findsOneWidget);
       });
     }
   }

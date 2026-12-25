@@ -1989,4 +1989,6 @@ class PendingS {
   String get hadith_introRemoved => _ar
       ? 'أُزيلت المقدمة من الأحاديث المحفوظة'
       : 'Introduction removed from saved hadith';
+  String hadith_positionShort(String index, String count) =>
+      _ar ? '$index من $count' : '$index of $count';
 }

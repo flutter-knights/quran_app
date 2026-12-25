@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/router/now_playing_route.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
 void main() {
@@ -197,11 +198,18 @@ void main() {
     late StreamController<bool> clicks;
     late StreamSubscription<bool> sub;
     AyahIdentifier? current;
+    PlaybackState? asked;
+
+    setUp(() => asked = null);
 
     Future<void> start(WidgetTester tester) async {
       await pumpRouter(tester);
       clicks = StreamController<bool>();
-      sub = listenNowPlaying(clicks.stream, router, () => current);
+      sub = listenNowPlaying(
+        clicks.stream,
+        router,
+        () => asked ?? PlaybackState(currentAyah: current),
+      );
       addTearDown(sub.cancel);
       addTearDown(clicks.close);
     }
@@ -223,6 +231,21 @@ void main() {
       clicks.add(true);
       await tester.pumpAndSettle();
       expect((extra as MushafArgs).page, 50);
+    });
+
+    testWidgets('a click while a new surah loads opens the new surah', (
+      tester,
+    ) async {
+      asked = const PlaybackState(
+        currentAyah: AyahIdentifier(surah: 18, ayah: 15),
+        requestedAyah: AyahIdentifier(surah: 67, ayah: 1),
+        isLoading: true,
+        isWaiting: true,
+      );
+      await start(tester);
+      clicks.add(true);
+      await tester.pumpAndSettle();
+      expect((extra as MushafArgs).page, 562);
     });
 
     testWidgets('after cancel a click does nothing', (tester) async {

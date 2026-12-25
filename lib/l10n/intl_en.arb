@@ -1966,5 +1966,9 @@
   },
   "places_howToSave": "Long press an ayah, then Save",
   "search_hintBook": "Words of a hadith or its number",
-  "hadith_introRemoved": "Introduction removed from saved hadith"
+  "hadith_introRemoved": "Introduction removed from saved hadith",
+  "hadith_positionShort": "{index} of {count}",
+  "@hadith_positionShort": {
+    "placeholders": { "index": { "type": "String" }, "count": { "type": "String" } }
+  }
 }

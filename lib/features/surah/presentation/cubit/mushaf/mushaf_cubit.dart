@@ -137,12 +137,13 @@ class MushafCubit extends Cubit<MushafState> {
 
   void resumeFollow() => emit(state.copyWith(followPlayback: true));
 
-  void stopFollow() {
+  void stopFollow({bool keepSelection = false}) {
     if (!state.followPlayback) return;
     emit(
       state.copyWith(
         followPlayback: false,
-        clearSelected: state.selectedAyah == state.playingAyah,
+        clearSelected:
+            !keepSelection && state.selectedAyah == state.playingAyah,
       ),
     );
   }

@@ -15,6 +15,11 @@ class StorageWatch extends StatelessWidget {
     statuses.values.whereType<SurahDownloading>().length,
   );
 
+  static int _tenths(DownloadBookState state) => state.progress.values.fold(
+    state.progress.length,
+    (sum, percent) => sum * 11 + percent ~/ 10,
+  );
+
   @override
   Widget build(BuildContext context) => MultiBlocListener(
     listeners: [
@@ -24,8 +29,7 @@ class StorageWatch extends StatelessWidget {
         listener: (context, _) => context.read<StorageCubit>().measure(),
       ),
       BlocListener<DownloadBookCubit, DownloadBookState>(
-        listenWhen: (before, now) =>
-            before.progress.length != now.progress.length,
+        listenWhen: (before, now) => _tenths(before) != _tenths(now),
         listener: (context, _) => context.read<StorageCubit>().measure(),
       ),
     ],

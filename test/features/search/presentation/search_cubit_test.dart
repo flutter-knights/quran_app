@@ -169,6 +169,22 @@ void main() {
     });
   });
 
+  test('a word pasted with a small alef keeps its hadith count', () {
+    final [a, b, c, ...] = bukhariFive;
+    world.hadith
+      ..has('رحمة', {
+        'sahih-bukhari': [a, b],
+      })
+      ..has('لدنك', {
+        'sahih-bukhari': [b, c],
+      });
+    run((time, cubit) {
+      cubit.search('رحمة من لد\u0670نك', now: true);
+      time.elapse(Duration.zero);
+      expect(cubit.state.loneWord?.hadith, 2);
+    });
+  });
+
   test('nothing anywhere is said only when every book is searched', () {
     run((time, cubit) {
       final gate = world.hadith.gates['mishkat'] = Completer();

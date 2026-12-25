@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
 import 'app_router.dart';
@@ -47,7 +48,7 @@ Future<void> _open(
 StreamSubscription<bool> listenNowPlaying(
   Stream<bool> clicks,
   GoRouter router,
-  AyahIdentifier? Function() playing,
+  PlaybackState Function() playback,
 ) => clicks
     .where((clicked) => clicked)
-    .listen((_) => openNowPlaying(router, playing()));
+    .listen((_) => openNowPlaying(router, playback().displayedAyah));

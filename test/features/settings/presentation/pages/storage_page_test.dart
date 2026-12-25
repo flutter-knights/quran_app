@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book_space.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/recitation_space.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
@@ -169,6 +170,43 @@ void main() {
     await tap(tester, find.text('مشاري راشد العفاسي'));
     expect(find.text('جارٍ التنزيل، ٤٠٪'), findsOneWidget);
     expect(find.text('إلغاء'), findsOneWidget);
+  });
+
+  testWidgets('the first book of all is measured as it arrives', (
+    tester,
+  ) async {
+    final world = StorageWorld(recitations: [], books: [], tafsir: 0)
+      ..books.show({'sahih-muslim': 0});
+    await world.pump(tester);
+    expect(find.text('لا تنزيلات بعد'), findsNothing);
+    when(() => world.booksSpace()).thenAnswer(
+      (_) async => const Right([
+        HadithBookSpace(
+          bookSlug: 'sahih-muslim',
+          bytes: 3 * mb,
+          texts: 900,
+          complete: false,
+        ),
+      ]),
+    );
+    world.books.show({'sahih-muslim': 12});
+    await tester.pumpAndSettle();
+    expect(find.text('٣ ميغابايت'), findsWidgets);
+  });
+
+  testWidgets('a part that failed is said beside the parts that are known', (
+    tester,
+  ) async {
+    final world = StorageWorld();
+    when(
+      () => world.playback.recitationSpaces(),
+    ).thenAnswer((_) async => const Left(UnknownFailure('x')));
+    await world.pump(tester);
+    expect(find.text('تعذّر حساب المساحة'), findsOneWidget);
+    expect(find.text('المساحة المستخدمة'), findsNothing);
+    expect(find.text('كتب الحديث'), findsOneWidget);
+    await tap(tester, find.text('إعادة المحاولة'));
+    verify(() => world.playback.recitationSpaces()).called(2);
   });
 
   testWidgets('nothing downloaded says the mushaf needs nothing', (

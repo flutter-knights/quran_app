@@ -217,4 +217,24 @@ void main() {
     await tester.enterText(find.byType(TextField), 'ب' * 6000);
     expect(query.text, hasLength(300));
   });
+
+  for (final look in AppLook.values) {
+    testWidgets('a switch that waits is dimmed, on or off: ${look.name}', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        const Scaffold(
+          body: SwitchRow(title: 'تذكير', value: true, onChanged: null),
+        ),
+        look: look,
+      );
+      final track = Theme.of(
+        tester.element(find.byType(Switch)),
+      ).switchTheme.trackColor!;
+      expect(
+        track.resolve({WidgetState.selected, WidgetState.disabled}),
+        isNot(track.resolve({WidgetState.selected})),
+      );
+    });
+  }
 }

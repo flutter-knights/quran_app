@@ -176,7 +176,6 @@ class TopBar extends StatelessWidget {
                           subtitle,
                           role: TextRole.caption,
                           color: context.furqan.ink2,
-                          maxLines: context.largeText ? 2 : null,
                         ),
                     ],
                   ),

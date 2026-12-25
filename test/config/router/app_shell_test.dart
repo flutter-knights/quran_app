@@ -51,9 +51,11 @@ extension on WidgetTester {
     GoRouter router, {
     double textScale = 1,
     Size size = phone,
+    String locale = 'ar',
     PlaybackState playing = const PlaybackState(),
   }) => pumpRouter(
     router,
+    locale: locale,
     textScale: textScale,
     size: size,
     above: (_, app) => BlocProvider<PlaybackCubit>(
@@ -251,7 +253,7 @@ void main() {
     expect(tester.getRect(find.byType(MiniPlayer)).bottom, 1200);
   });
 
-  testWidgets('a quiet wide screen leaves the system bar to the page', (
+  testWidgets('a quiet wide screen ends its pages above the system bar', (
     tester,
   ) async {
     tester.view.viewPadding = const FakeViewPadding(bottom: 48);
@@ -259,17 +261,39 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpShell(_router(), size: const Size(900, 1200));
     await tester.pumpAndSettle();
-    final page = tester.element(find.text('row0-0'));
+    final page = find.byType(AppPage).first;
     expect(
-      MediaQuery.viewPaddingOf(page).bottom,
-      48 / tester.view.devicePixelRatio,
+      tester.getRect(page).bottom,
+      1200 - 48 / tester.view.devicePixelRatio,
     );
-    expect(page.findAncestorWidgetOfExactType<ListView>(), isNotNull);
-    expect(
-      MediaQuery.paddingOf(tester.element(find.byType(AppPage).first)).bottom,
-      48 / tester.view.devicePixelRatio,
-    );
+    expect(MediaQuery.paddingOf(tester.element(page)).bottom, 0);
   });
+
+  for (final locale in ['ar', 'en']) {
+    testWidgets('the rail takes the cutout of its own side alone, $locale', (
+      tester,
+    ) async {
+      tester.view.padding = const FakeViewPadding(left: 47, right: 47);
+      tester.view.viewPadding = tester.view.padding;
+      addTearDown(tester.view.reset);
+      await tester.pumpShell(
+        _router(),
+        size: const Size(844, 390),
+        locale: locale,
+      );
+      await tester.pumpAndSettle();
+      final rail = tester.getRect(find.byType(Sections));
+      final bar = tester.getRect(find.byType(TopBar).first);
+      expect(rail.width, closeTo(88 + 47, 2.1));
+      if (locale == 'ar') {
+        expect(rail.right, 844);
+        expect((bar.left, bar.right), (47, rail.left));
+      } else {
+        expect(rail.left, 0);
+        expect((bar.left, bar.right), (rail.right, 844 - 47));
+      }
+    });
+  }
 
   testWidgets('a low rail between system bars scrolls to every section', (
     tester,

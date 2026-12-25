@@ -875,6 +875,32 @@ void main() {
       await closeReader(tester);
     });
 
+    for (final away in [false, true]) {
+      testWidgets(
+        'a failure is said ${away ? 'away from the voice' : 'over the controls'}',
+        (tester) async {
+          final h = await pumpMushafPage(tester, kahf);
+          h.playback.recite(id(18, 9));
+          await tester.pumpAndSettle();
+          if (away) {
+            await turn(tester);
+          } else {
+            await tester.tapAt(middle);
+            await tester.pumpAndSettle();
+            expect(find.text('أماكني').hitTestable(), findsOneWidget);
+          }
+          h.playback.fail();
+          await tester.pumpAndSettle();
+          expect(find.text('تعذّر تشغيل الآية ٩'), findsOneWidget);
+          expect(key('slot-retry'), findsOneWidget);
+          expect(key('slot-end'), findsOneWidget);
+          expect(key('slot-follow'), away ? findsOneWidget : findsNothing);
+          expect(tester.takeException(), isNull);
+          await closeReader(tester);
+        },
+      );
+    }
+
     testWidgets('loading is a still line with words, not a spinner', (
       tester,
     ) async {
@@ -998,6 +1024,38 @@ void main() {
       await closeReader(tester);
     });
 
+    testWidgets('a new one that failed elsewhere never turns the page', (
+      tester,
+    ) async {
+      final playback = FakePlayback()
+        ..recite(id(18, 15))
+        ..slow = true;
+      await playback.playRange(start: id(67, 1), end: id(67, 30));
+      playback.fail();
+      final h = await pumpMushafPage(tester, kahf, playback: playback);
+      h.mushaf.select(id(18, 9));
+      await tester.pumpAndSettle();
+      await tap(tester, key('head-close'));
+      expect(h.mushaf.state.currentPage, 294);
+      await closeReader(tester);
+    });
+
+    testWidgets('an ayah opened where the old one stood stays chosen', (
+      tester,
+    ) async {
+      final playback = FakePlayback()
+        ..recite(id(18, 10))
+        ..slow = true;
+      await playback.playRange(start: id(67, 1), end: id(67, 30));
+      final h = await pumpMushafPage(
+        tester,
+        MushafArgs.focus(id(18, 10)),
+        playback: playback,
+      );
+      expect(h.mushaf.state.selectedAyah, id(18, 10));
+      await closeReader(tester);
+    });
+
     testWidgets('the controls stay when a streamed ayah gives way to a kept '
         'one', (tester) async {
       final h = await pumpMushafPage(tester, kahf);
@@ -1085,6 +1143,28 @@ void main() {
       expect(h.settings.state.settingsModel.downloadHintSeen, isTrue);
       await closeReader(tester);
     });
+  });
+
+  testWidgets('a surah kept while it was heard is not offered', (tester) async {
+    final h = await pumpMushafPage(
+      tester,
+      kahf,
+      settings: FakeSettings(downloadHintSeen: false),
+    );
+    h.playback.push(
+      PlaybackState(
+        currentAyah: id(18, 10),
+        requestedAyah: id(18, 10),
+        isPlaying: true,
+        playedFromNetwork: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    h.downloads.keep(h.playback.state.reciter, 18);
+    h.playback.push(const PlaybackState());
+    await tester.pumpAndSettle();
+    expect(find.text('تنزيل'), findsNothing);
+    await closeReader(tester);
   });
 
   group('under another page', () {

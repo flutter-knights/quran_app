@@ -60,6 +60,18 @@ class HadithPageCubit extends Cubit<HadithPageState> {
 
   Future<void> retryMove() => _go(state.missed?.entry);
 
+  void forgetMissed() {
+    final HadithPageState(:number, :entry, :hadith, :failure) = state;
+    emit(
+      HadithPageState(
+        number: number,
+        entry: entry,
+        hadith: hadith,
+        failure: failure,
+      ),
+    );
+  }
+
   Future<void> _go(HadithEntry? target) async {
     if (target == null || state.movingTo != null || state.loading) return;
     final HadithPageState(:number, :entry, :hadith, :failure) = state;

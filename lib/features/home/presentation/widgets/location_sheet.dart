@@ -117,6 +117,7 @@ class _LocationSheetState extends State<LocationSheet> {
                   )
                 else if (cause != null &&
                     (saved?.byHand != true ||
+                        blocking ||
                         _result == LocationRequestResult.notAllowed))
                   Notice(
                     title: cause,

@@ -675,4 +675,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(title), findsOneWidget);
   });
+
+  for (final issue in [LocationIssue.blocked, LocationIssue.serviceOff]) {
+    testWidgets('a city picked by hand still says why settings open, $issue', (
+      tester,
+    ) async {
+      await tester.pumpHome(
+        Scaffold(
+          body: LocationSheet(onChooseCity: () {}, onMethod: () {}),
+        ),
+        TodayCubits(
+          issue: issue,
+          saved: const Location(
+            latitude: 21.42,
+            longitude: 39.83,
+            city: 'مكة المكرمة',
+            byHand: true,
+          ),
+        ),
+      );
+      final s = PendingS.of(tester.element(find.byType(LocationSheet)));
+      expect(find.text(s.place_openSettings), findsOneWidget);
+      expect(find.text(locationIssueTitle(s, issue)!), findsOneWidget);
+    });
+  }
 }

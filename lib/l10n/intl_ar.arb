@@ -1965,5 +1965,9 @@
   },
   "places_howToSave": "ضغطة مطوّلة على آية، ثم «حفظ»",
   "search_hintBook": "كلمات من حديث أو رقمه",
-  "hadith_introRemoved": "أُزيلت المقدمة من الأحاديث المحفوظة"
+  "hadith_introRemoved": "أُزيلت المقدمة من الأحاديث المحفوظة",
+  "hadith_positionShort": "{index} من {count}",
+  "@hadith_positionShort": {
+    "placeholders": { "index": { "type": "String" }, "count": { "type": "String" } }
+  }
 }

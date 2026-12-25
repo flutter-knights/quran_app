@@ -35,6 +35,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= AppSpace.wide;
+    final ltr = Directionality.of(context) == TextDirection.ltr;
     final playing = context.select((PlaybackCubit c) => c.state.isActive);
     final sections = Sections(
       current: widget.shell.currentIndex,
@@ -54,7 +55,21 @@ class _AppShellState extends State<AppShell> {
               ? Row(
                   children: [
                     sections,
-                    Expanded(child: widget.shell),
+                    Expanded(
+                      child: Builder(
+                        builder: (context) => MediaQuery.removePadding(
+                          context: context,
+                          removeLeft: ltr,
+                          removeRight: !ltr,
+                          child: SafeArea(
+                            left: false,
+                            top: false,
+                            right: false,
+                            child: widget.shell,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 )
               : widget.shell,
@@ -95,6 +110,7 @@ class Sections extends StatelessWidget {
       (AppIcons.hadith, s.tab_hadith),
     ];
     final edge = BorderSide(color: c.line, width: 2);
+    final ltr = Directionality.of(context) == TextDirection.ltr;
     List<Widget> tabs({double height = 58}) => [
       for (final (index, (icon, label)) in items.indexed)
         _Section(
@@ -120,8 +136,8 @@ class Sections extends StatelessWidget {
           border: vertical ? BorderDirectional(end: edge) : Border(top: edge),
         ),
         child: SafeArea(
-          left: vertical,
-          right: vertical,
+          left: vertical && ltr,
+          right: vertical && !ltr,
           top: vertical,
           child: vertical
               ? SizedBox(

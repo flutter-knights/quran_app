@@ -223,6 +223,12 @@ class FakeDownloads extends Cubit<SurahDownloadState>
 
   final downloads = <(Reciter, int)>[];
 
+  void keep(Reciter reciter, int surah) => emit(
+    SurahDownloadState(
+      statuses: {reciter.downloadKey(surah): const SurahDownloaded()},
+    ),
+  );
+
   @override
   void download(Reciter reciter, int surah) => downloads.add((reciter, surah));
 

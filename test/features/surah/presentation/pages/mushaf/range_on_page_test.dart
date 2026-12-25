@@ -122,6 +122,23 @@ void main() {
     );
   }
 
+  testWidgets('a marker put meanwhile is said until the choice goes on', (
+    tester,
+  ) async {
+    await pick(tester);
+    await tester.tap(key('head-marker'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('marker-put-wird'));
+    await tester.pumpAndSettle();
+    expect(find.text('تراجع'), findsOneWidget);
+    expect(key('pick-apply'), findsNothing);
+    await tester.tapAt(on(tester, 294, id(18, 15)));
+    await tester.pumpAndSettle();
+    expect(find.text('من الآية ١٠ إلى الآية ١٥'), findsOneWidget);
+    expect(key('pick-apply'), findsOneWidget);
+    await closeReader(tester);
+  });
+
   testWidgets('another surah stops at the end of this one and says why', (
     tester,
   ) async {

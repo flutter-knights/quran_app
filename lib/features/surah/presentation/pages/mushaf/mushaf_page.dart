@@ -37,6 +37,7 @@ import 'package:quran_app/features/quran_playback/domain/services/quran_page_ser
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_cubit.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/surah_download/surah_download_state.dart';
 import 'package:quran_app/features/quran_playback/presentation/widgets/player_sheet.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
@@ -125,10 +126,19 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     _tafsir = context.read();
     _controls = ValueNotifier(_playback.state.nowPlaying == null);
     if (widget.args.draft case final draft?) _picking.begin(draft);
+    _picking.addListener(_hush);
     _onAsked();
-    final PlaybackState(:currentAyah, :requestedAyah, :rangeStart, :isLoading) =
-        _playback.state;
-    final starting = isLoading && requestedAyah == rangeStart;
+    final PlaybackState(
+      :currentAyah,
+      :requestedAyah,
+      :rangeStart,
+      :isLoading,
+      :error,
+    ) = _playback.state;
+    final starting =
+        (isLoading || error != null) &&
+        requestedAyah == rangeStart &&
+        currentAyah != requestedAyah;
     final reciting = [
       if (!starting) currentAyah,
       requestedAyah,
@@ -136,7 +146,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
     if (reciting.contains(_mushaf.state.currentPage)) {
       _mushaf.resumeFollow();
     } else if (reciting.isNotEmpty) {
-      _mushaf.stopFollow();
+      _mushaf.stopFollow(keepSelection: true);
     }
     if (_settings.state.settingsModel.keepScreenOn) {
       widget.screenWake.hold(this, on: true);
@@ -559,7 +569,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
   }
 
   void _onTap() {
-    if (_picking.value != null) return;
+    if (_picking.value != null) return _hush();
     final state = _mushaf.state;
     if (state.selectedAyah != null) {
       _mushaf.clearSelection();
@@ -837,6 +847,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
           onSelection: _onSelection,
           onPlayback: _onPlayback,
           onStreamed: _onStreamed,
+          onFailure: () => _controls.value = false,
           onNewRecitation: _onNewRecitation,
           onReveal: _reveal,
           onKeepAwake: (on) => widget.screenWake.hold(this, on: on),
@@ -1023,6 +1034,15 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
         c.state.settingsModel.downloadHintSeen,
       ),
     );
+    final reciter = context.select((PlaybackCubit p) => p.state.reciter);
+    final kept = context.select(
+      (SurahDownloadCubit d) => switch (_streamed) {
+        final surah? =>
+          d.state.of(reciter, surah) is SurahDownloaded ||
+              d.state.of(reciter, surah) is SurahDownloading,
+        null => false,
+      },
+    );
     final fawasil = context.watch<FasilCubit>().state;
     final selected = state.selectedAyah;
     final saved = context.select(
@@ -1040,7 +1060,7 @@ class _MushafPageState extends State<MushafPage> with WidgetsBindingObserver {
       following: state.followPlayback,
       jumpFrom: state.jumpFrom,
       selectedByJump: state.selectedByJump,
-      streamedSurah: downloadHintSeen ? null : _streamed,
+      streamedSurah: downloadHintSeen || kept ? null : _streamed,
       hintSeen: hintSeen,
       controls: _controls.value || (spoken && playing == null),
     );
@@ -1229,6 +1249,7 @@ class _Listeners extends StatelessWidget {
     required this.onSelection,
     required this.onPlayback,
     required this.onStreamed,
+    required this.onFailure,
     required this.onNewRecitation,
     required this.onReveal,
     required this.onKeepAwake,
@@ -1239,6 +1260,7 @@ class _Listeners extends StatelessWidget {
   final ValueChanged<MushafState> onSelection;
   final ValueChanged<PlaybackState> onPlayback;
   final ValueChanged<PlaybackState> onStreamed;
+  final VoidCallback onFailure;
   final VoidCallback onNewRecitation;
   final VoidCallback onReveal;
   final ValueChanged<bool> onKeepAwake;
@@ -1274,6 +1296,10 @@ class _Listeners extends StatelessWidget {
             (!a.playedFromNetwork ||
                 (a.nowPlaying == null) != (b.nowPlaying == null)),
         listener: (_, state) => onStreamed(state),
+      ),
+      BlocListener<PlaybackCubit, PlaybackState>(
+        listenWhen: (a, b) => a.error == null && b.error != null,
+        listener: (_, _) => onFailure(),
       ),
       BlocListener<PlaybackCubit, PlaybackState>(
         listenWhen: startsRecitation,

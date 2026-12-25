@@ -71,6 +71,7 @@ class _Hadith extends StatefulWidget {
 
 class _HadithState extends State<_Hadith> {
   static const _swipe = 300.0;
+  static const _lowScreen = 500.0;
 
   late final _cubit = context.read<HadithPageCubit>();
   var _sizing = false;
@@ -101,6 +102,14 @@ class _HadithState extends State<_Hadith> {
     if (speed.abs() < _swipe) return;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     speed > 0 == rtl ? _cubit.goNext() : _cubit.goPrevious();
+  }
+
+  String _position(String book, int index, int count) {
+    final s = PendingS.of(context);
+    final (at, all) = (digits(context, index), digits(context, count));
+    return context.largeText
+        ? s.hadith_positionShort(at, all)
+        : s.hadith_positionLine(book, at, all);
   }
 
   bool _isTight(BuildContext context) =>
@@ -137,11 +146,7 @@ class _HadithState extends State<_Hadith> {
             title: kitab == null ? title : kitabLabel(context, kitab),
             subtitle: index < 0
                 ? null
-                : s.hadith_positionLine(
-                    title,
-                    digits(context, index + 1),
-                    digits(context, entries.length),
-                  ),
+                : _position(title, index + 1, entries.length),
             actions: [
               AppIconButton(
                 AppIcons.list,
@@ -242,8 +247,11 @@ class _HadithState extends State<_Hadith> {
     final s = PendingS.of(context);
     final hadith = state.hadith;
     final english = hadith?.englishHadith.trim() ?? '';
-    final showsTranslation = _showsTranslation(state);
     final tight = _isTight(context);
+    final height = MediaQuery.sizeOf(context).height;
+    final missed =
+        state.missed != null && (context.largeText || height < _lowScreen);
+    final showsTranslation = _showsTranslation(state) && !missed;
     final dock = _Dock(
       state: state,
       steps: !tight,
@@ -253,23 +261,26 @@ class _HadithState extends State<_Hadith> {
               state: state,
               onTranslate: english.isEmpty
                   ? null
-                  : () => setState(() => _translating = true),
+                  : () {
+                      if (missed) _cubit.forgetMissed();
+                      setState(() => _translating = true);
+                    },
             ),
     );
     if (!showsTranslation) return dock;
-    final alone = tight && state.missed == null;
+    final alone = tight && state.movingTo == null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight:
-                MediaQuery.sizeOf(context).height *
-                (!tight
-                    ? .45
-                    : alone
+                height *
+                (tight
                     ? .4
-                    : .2),
+                    : context.largeText
+                    ? .3
+                    : .45),
           ),
           child: LowerPanel(
             title: s.hadith_translationTitle,
@@ -596,6 +607,14 @@ class _Dock extends StatelessWidget {
         children: [
           if (state.missed case (:final entry, :final failure))
             _Missed(number: entry.number, failure: failure),
+          if (state.movingTo case final target? when steps == null)
+            AppButton(
+              hadithLabel(context, target.number),
+              kind: AppButtonKind.outline,
+              loading: true,
+              expand: true,
+              onPressed: () {},
+            ),
           if (_isWide(context))
             Row(
               spacing: 8,
