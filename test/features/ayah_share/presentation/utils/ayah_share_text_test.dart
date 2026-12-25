@@ -103,11 +103,11 @@ void main() {
   test('the reel footer credits the reciter with Arabic digits', () {
     expect(
       reelFooter(Reciter.alafasy, const AyahIdentifier(surah: 6, ayah: 31), 1),
-      '${Reciter.alafasy.arabicName} · سورة ${quran.getSurahNameArabic(6)} ٣١',
+      '${Reciter.alafasy.arabicName}\n${quran.getSurahNameArabic(6)}، الآية ٣١',
     );
     expect(
       reelFooter(Reciter.alafasy, const AyahIdentifier(surah: 2, ayah: 255), 3),
-      endsWith('٢٥٥–٢٥٧'),
+      endsWith('${quran.getSurahNameArabic(2)}، من الآية ٢٥٥ إلى الآية ٢٥٧'),
     );
   });
 }

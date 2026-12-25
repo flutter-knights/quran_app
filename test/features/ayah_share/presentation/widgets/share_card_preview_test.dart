@@ -15,8 +15,6 @@ void main() {
         child: ShareCardPreview(
           bytes: bytes,
           paper: MushafPaper.cream,
-          progress: false,
-          loading: false,
           semanticLabel: 'card',
         ),
       ),

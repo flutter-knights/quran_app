@@ -20,6 +20,7 @@ class _FakeEditor extends ProVideoEditor {
   Completer<void>? pass1Gate;
   Completer<void>? pass2Gate;
   final pass1Started = Completer<void>();
+  final pass2Started = Completer<void>();
   Object? pass1Error;
   Object? pass2Error;
   double? progress;
@@ -84,6 +85,7 @@ class _FakeEditor extends ProVideoEditor {
     NativeLogLevel? nativeLogLevel,
   }) {
     pass2Calls++;
+    if (!pass2Started.isCompleted) pass2Started.complete();
     recorded.add(value);
     return _pass(value.id, filePath, pass2Gate, pass2Error);
   }
@@ -386,8 +388,7 @@ void main() {
     test('a cancel landing as pass 2 finishes still cancels', () async {
       editor.pass2Gate = Completer();
       final done = repo.compose(request());
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(editor.pass2Calls, 1);
+      await editor.pass2Started.future;
 
       await repo.cancel();
       editor.pass2Gate!.complete();

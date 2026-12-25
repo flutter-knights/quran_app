@@ -1,39 +1,38 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/di/service_locator.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/widgets/controls/app_button.dart';
+import 'package:quran_app/core/widgets/controls/app_segmented.dart';
+import 'package:quran_app/core/widgets/feedback/app_snack.dart';
+import 'package:quran_app/core/widgets/feedback/notice.dart';
+import 'package:quran_app/core/widgets/icons/app_icon.dart';
+import 'package:quran_app/core/widgets/layout/app_sheet.dart';
+import 'package:quran_app/core/widgets/layout/ease_size.dart';
+import 'package:quran_app/core/widgets/type/app_text.dart';
+import 'package:quran_app/features/ayah_share/presentation/cubit/ayah_share_cubit.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/ayah_share_text.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/share_labels.dart';
+import 'package:quran_app/features/ayah_share/presentation/widgets/share_card_preview.dart';
+import 'package:quran_app/features/ayah_share/presentation/widgets/share_clip.dart';
+import 'package:quran_app/features/ayah_share/presentation/widgets/share_options.dart';
+import 'package:quran_app/features/ayah_share/presentation/widgets/share_preparing.dart';
+import 'package:quran_app/features/ayah_share/presentation/widgets/share_reciters.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
+import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:quran_app/generated/l10n.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../config/theme/color_scheme.dart';
-import '../../../../config/theme/paper_colors.dart';
-import '../../../../config/theme/typography_styles.dart';
-import '../../../../core/constants/mushaf_paper.dart';
-import 'package:quran_app/core/di/service_locator.dart';
-import '../../../../core/helper functions/locale_helpers.dart';
-import '../../../../core/localization/pending_s.dart';
-import '../../../../core/widgets/design/action_buttons_row.dart';
-import '../../../../core/widgets/design/app_segmented_selector.dart';
-import '../../../../core/widgets/design/app_settings_tile.dart';
-import '../../../../generated/l10n.dart';
-import '../../../quran_playback/domain/entities/ayah_identifier.dart';
-import '../../../quran_playback/domain/entities/reciter.dart';
-import '../../../quran_playback/presentation/cubit/playback/playback_cubit.dart';
-import '../../../settings/presentation/cubit/settings_cubit.dart';
-import '../cubit/ayah_share_cubit.dart';
-import '../utils/ayah_share_text.dart';
-import 'paper_swatches.dart';
-import 'share_card_preview.dart';
+const _previewShare = .45;
 
 class AyahShareSheet extends StatefulWidget {
-  const AyahShareSheet({
-    super.key,
-    required this.ayah,
-    required this.controller,
-  });
+  const AyahShareSheet({super.key, required this.ayah});
 
   final AyahIdentifier ayah;
-  final ScrollController controller;
 
   static Future<void> show(
     BuildContext context, {
@@ -45,20 +44,11 @@ class AyahShareSheet extends StatefulWidget {
         .settingsModel
         .mushafPaper
         .resolve(context.furqan.look);
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      backgroundColor: context.colorScheme.surface,
+    return showAppSheet<void>(
+      context,
       builder: (_) => BlocProvider(
         create: (_) => sl<AyahShareCubit>(param1: ayah, param2: paper)..load(),
-        child: DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.85,
-          builder: (_, controller) =>
-              AyahShareSheet(ayah: ayah, controller: controller),
-        ),
+        child: AyahShareSheet(ayah: ayah),
       ),
     );
   }
@@ -69,48 +59,66 @@ class AyahShareSheet extends StatefulWidget {
 
 class _AyahShareSheetState extends State<AyahShareSheet> {
   final _shareKey = GlobalKey();
-  final _textKey = GlobalKey();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late final _cubit = context.read<AyahShareCubit>();
+  late final AppLifecycleListener _lifecycle;
+  var _asking = false;
+  var _choosingReciter = false;
   var _sharingText = false;
 
-  Rect? _originOf(GlobalKey key) {
-    final box = key.currentContext?.findRenderObject() as RenderBox?;
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onPause: _cubit.interruptEncode);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Rect? get _origin {
+    final box = _shareKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached) return null;
     return box.localToGlobal(Offset.zero) & box.size;
   }
 
-  void _onExport(BuildContext context, AyahShareState state) {
-    if (state.export == ShareExport.failed) {
-      _showFailure(ScaffoldMessenger.of(context));
+  void _announce(String message) => SemanticsService.sendAnnouncement(
+    View.of(context),
+    message,
+    Directionality.of(context),
+  );
+
+  void _snack(String message) {
+    if (_messenger.currentState case final messenger?) {
+      showSnackOn(messenger, message);
     }
   }
 
-  void _showFailure(ScaffoldMessengerState messenger) => messenger.showSnackBar(
-    SnackBar(content: Text(S.current.share_failed, style: TS.regular14)),
-  );
+  void _ask() {
+    if (!_asking) setState(() => _asking = true);
+  }
 
-  void _onReelIssue(BuildContext context, AyahShareState state) {
-    final s = PendingS.current;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          state.reelIssue == ReelIssue.renderFailed
-              ? s.ayahShare_renderFailed
-              : s.ayahShare_audioFailed,
-          style: TS.regular14,
-        ),
-      ),
-    );
+  void _onPop(bool popped, Object? _) {
+    if (popped) return;
+    _cubit.state.encoding ? _ask() : setState(() => _choosingReciter = false);
+  }
+
+  void _onEncoding(BuildContext context, AyahShareState state) {
+    final s = PendingS.of(this.context);
+    if (state.encoding) {
+      _announce(s.share_preparing);
+      setState(() => _choosingReciter = false);
+      return;
+    }
+    if (state.export == ShareExport.sharing) _announce(s.share_ready);
+    setState(() => _asking = false);
   }
 
   Future<void> _share(BuildContext context, AyahShareState state) async {
-    final cubit = context.read<AyahShareCubit>();
     final reel = state.format == ShareFormat.reel;
-    final label = reelShareLabel(
-      context,
-      widget.ayah,
-      reel ? state.reelCount : 1,
-    );
-    final origin = _originOf(_shareKey);
+    final cubit = _cubit;
     var ok = true;
     try {
       await SharePlus.instance.share(
@@ -118,8 +126,12 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
           files: [
             XFile(state.sharePath!, mimeType: reel ? 'video/mp4' : 'image/png'),
           ],
-          text: label,
-          sharePositionOrigin: origin,
+          text: reelShareLabel(
+            context,
+            widget.ayah,
+            reel ? state.reelCount : 1,
+          ),
+          sharePositionOrigin: _origin,
         ),
       );
     } catch (_) {
@@ -131,434 +143,306 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
   Future<void> _shareText() async {
     if (_sharingText) return;
     _sharingText = true;
-    final messenger = ScaffoldMessenger.of(_textKey.currentContext!);
-    final text = ayahShareText(context, widget.ayah);
-    final origin = _originOf(_textKey);
+    final failed = PendingS.of(context).hadith_shareFailed;
     try {
       await SharePlus.instance.share(
-        ShareParams(text: text, sharePositionOrigin: origin),
+        ShareParams(
+          text: ayahShareText(context, widget.ayah),
+          sharePositionOrigin: _origin,
+        ),
       );
     } catch (_) {
-      if (mounted) _showFailure(messenger);
+      _snack(failed);
     } finally {
       _sharingText = false;
+    }
+  }
+
+  void _select(ShareFormat format) {
+    setState(() => _choosingReciter = false);
+    switch (format) {
+      case ShareFormat.image:
+        _cubit.selectImage();
+      case ShareFormat.text:
+        _cubit.selectText();
+      case ShareFormat.reel:
+        _cubit.selectReel(
+          _cubit.state.reciter ?? context.read<PlaybackCubit>().state.reciter,
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    final cubit = context.read<AyahShareCubit>();
-    return ScaffoldMessenger(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: MultiBlocListener(
-          listeners: [
-            BlocListener<AyahShareCubit, AyahShareState>(
-              listenWhen: (a, b) => a.export != b.export,
-              listener: _onExport,
-            ),
-            BlocListener<AyahShareCubit, AyahShareState>(
-              listenWhen: (a, b) =>
-                  b.sharePath != null && a.sharePath != b.sharePath,
-              listener: _share,
-            ),
-            BlocListener<AyahShareCubit, AyahShareState>(
-              listenWhen: (a, b) =>
-                  a.reelIssue != b.reelIssue &&
-                  (b.reelIssue == ReelIssue.audioFailed ||
-                      b.reelIssue == ReelIssue.renderFailed),
-              listener: _onReelIssue,
-            ),
-          ],
-          child: ListView(
-            controller: widget.controller,
-            padding: EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              16 + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 16,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s.ayahShare_title,
-                          style: TS.bold16.copyWith(
-                            color: context.colorScheme.onSurface,
-                          ),
-                        ),
+    final state = context.watch<AyahShareCubit>().state;
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AyahShareCubit, AyahShareState>(
+          listenWhen: (a, b) => a.encoding != b.encoding,
+          listener: _onEncoding,
+        ),
+        BlocListener<AyahShareCubit, AyahShareState>(
+          listenWhen: (a, b) =>
+              b.sharePath != null && a.sharePath != b.sharePath,
+          listener: _share,
+        ),
+        BlocListener<AyahShareCubit, AyahShareState>(
+          listenWhen: (a, b) =>
+              a.export != b.export && b.export == ShareExport.failed,
+          listener: (_, _) => _snack(s.hadith_shareFailed),
+        ),
+        BlocListener<AyahShareCubit, AyahShareState>(
+          listenWhen: (a, b) =>
+              a.format == ShareFormat.reel &&
+              b.format == ShareFormat.image &&
+              b.reelIssue == ReelIssue.audioFailed,
+          listener: (_, _) => _snack(s.ayahShare_audioFailed),
+        ),
+        BlocListener<AyahShareCubit, AyahShareState>(
+          listenWhen: (a, b) =>
+              a.tafsirNoRoom != b.tafsirNoRoom && b.tafsirNoRoom != null ||
+              a.tafsirStatus == ShareTafsirStatus.loading &&
+                  (b.tafsirStatus == ShareTafsirStatus.failed ||
+                      b.tafsirStatus == ShareTafsirStatus.offline),
+          listener: (context, state) => _announce(tafsirLine(context, state)),
+        ),
+      ],
+      child: PopScope(
+        canPop: !state.encoding && !_choosingReciter,
+        onPopInvokedWithResult: _onPop,
+        child: GestureDetector(
+          onVerticalDragUpdate: state.encoding
+              ? (drag) {
+                  if (drag.delta.dy > 0) _ask();
+                }
+              : null,
+          child: AppSheet(
+            title: s.share_title,
+            scrolls: false,
+            footer: _footer(s, state),
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  child: EaseSize(child: _content(context, s, state)),
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ScaffoldMessenger(
+                      key: _messenger,
+                      child: const Scaffold(
+                        backgroundColor: Colors.transparent,
                       ),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: Text(
-                          S.of(context).playback_close,
-                          style: TS.bold14,
-                        ),
-                      ),
-                    ],
-                  ),
-                  BlocSelector<
-                    AyahShareCubit,
-                    AyahShareState,
-                    (ShareCardStatus, Uint8List?, MushafPaper, bool)
-                  >(
-                    selector: (state) => (
-                      state.status,
-                      state.cardBytes,
-                      state.paper,
-                      state.progress,
                     ),
-                    builder: (context, selected) {
-                      final (status, bytes, paper, progress) = selected;
-                      if (status == ShareCardStatus.failed) {
-                        return Column(
-                          children: [
-                            Text(
-                              s.ayahShare_renderFailed,
-                              style: TS.medium14.copyWith(
-                                color: context.colorScheme.onSurface,
-                              ),
-                            ),
-                            TextButton.icon(
-                              key: const ValueKey('share-retry'),
-                              icon: const HugeIcon(
-                                icon: HugeIcons.strokeRoundedRefresh,
-                              ),
-                              label: Text(s.mushaf_retry, style: TS.medium14),
-                              onPressed: cubit.load,
-                            ),
-                          ],
-                        );
-                      }
-                      return ShareCardPreview(
-                        bytes: bytes,
-                        paper: paper,
-                        progress: progress,
-                        semanticLabel: ayahLabel(
-                          context,
-                          widget.ayah,
-                          S.of(context),
-                        ),
-                        loading: status == ShareCardStatus.loading,
-                      );
-                    },
                   ),
-                  Column(
-                    children: [
-                      BlocSelector<
-                        AyahShareCubit,
-                        AyahShareState,
-                        (ShareCardStatus, ShareFormat, bool)
-                      >(
-                        selector: (state) =>
-                            (state.status, state.format, state.busy),
-                        builder: (context, selected) {
-                          final (status, format, busy) = selected;
-                          return AppSegmentedSelector<ShareFormat>(
-                            key: const ValueKey('share-format'),
-                            expand: true,
-                            enabled: status == ShareCardStatus.ready && !busy,
-                            selected: format,
-                            options: [
-                              SegmentOption(
-                                value: ShareFormat.image,
-                                label: s.ayahShare_image,
-                              ),
-                              SegmentOption(
-                                value: ShareFormat.reel,
-                                label: s.ayahShare_reel,
-                              ),
-                            ],
-                            onChanged: (value) => switch (value) {
-                              ShareFormat.reel => cubit.selectReel(
-                                context.read<PlaybackCubit>().state.reciter,
-                              ),
-                              ShareFormat.image => cubit.selectImage(),
-                            },
-                          );
-                        },
-                      ),
-                      const _ReelControls(),
-                    ],
-                  ),
-                  BlocSelector<
-                    AyahShareCubit,
-                    AyahShareState,
-                    (ShareCardStatus, bool, ShareTafsirStatus, bool)
-                  >(
-                    selector: (state) => (
-                      state.status,
-                      state.includeTafsir,
-                      state.tafsirStatus,
-                      state.reelWorking,
-                    ),
-                    builder: (context, selected) {
-                      final (status, includeTafsir, tafsirStatus, working) =
-                          selected;
-                      final ready = status == ShareCardStatus.ready && !working;
-                      final failed = tafsirStatus == ShareTafsirStatus.failed;
-                      return AppSettingsTile(
-                        title: s.ayahShare_addTafsir,
-                        subtitle: failed ? s.tafsir_loadFailed : null,
-                        enabled: ready,
-                        toggled: includeTafsir,
-                        onTap: () => cubit.setIncludeTafsir(!includeTafsir),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (failed)
-                              IconButton(
-                                key: const ValueKey('share-tafsir-retry'),
-                                tooltip: s.mushaf_retry,
-                                icon: const HugeIcon(
-                                  icon: HugeIcons.strokeRoundedRefresh,
-                                ),
-                                onPressed: ready ? cubit.retryTafsir : null,
-                              ),
-                            ExcludeSemantics(
-                              child: Switch(
-                                key: const ValueKey('share-tafsir'),
-                                value: includeTafsir,
-                                onChanged: ready
-                                    ? cubit.setIncludeTafsir
-                                    : null,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  BlocSelector<
-                    AyahShareCubit,
-                    AyahShareState,
-                    (ShareCardStatus, MushafPaper, bool)
-                  >(
-                    selector: (state) =>
-                        (state.status, state.paper, state.reelWorking),
-                    builder: (context, selected) {
-                      final (status, paper, working) = selected;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.display_paper,
-                            style: TS.medium14.copyWith(
-                              color: context.colorScheme.onSurface,
-                            ),
-                          ),
-                          PaperSwatches(
-                            selected: paper,
-                            onSelected: cubit.setPaper,
-                            enabled:
-                                status == ShareCardStatus.ready && !working,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  Column(
-                    children: [
-                      const _ReelProgress(),
-                      BlocSelector<
-                        AyahShareCubit,
-                        AyahShareState,
-                        (ShareCardStatus, bool)
-                      >(
-                        selector: (state) => (state.status, state.busy),
-                        builder: (context, selected) {
-                          final (status, busy) = selected;
-                          return ActionButtonsRow(
-                            children: [
-                              ActionBtn.primary(
-                                key: _shareKey,
-                                icon: const HugeIcon(
-                                  icon: HugeIcons.strokeRoundedShare08,
-                                ),
-                                label: S.of(context).share,
-                                onPressed:
-                                    status == ShareCardStatus.ready && !busy
-                                    ? cubit.requestShare
-                                    : null,
-                              ),
-                              KeyedSubtree(
-                                key: _textKey,
-                                child: ActionBtn(
-                                  key: const ValueKey('share-text'),
-                                  icon: const HugeIcon(
-                                    icon: HugeIcons.strokeRoundedText,
-                                  ),
-                                  label: s.ayahShare_textOnly,
-                                  onPressed: busy ? null : _shareText,
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-}
 
-class _ReelControls extends StatelessWidget {
-  const _ReelControls();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = PendingS.of(context);
-    final cubit = context.read<AyahShareCubit>();
-    final caption = TS.regular12.copyWith(
-      color: context.colorScheme.onSurfaceVariant,
-    );
-    return BlocSelector<
-      AyahShareCubit,
-      AyahShareState,
-      (ShareFormat, int, bool, bool, Reciter?, bool, bool)
-    >(
-      selector: (state) => (
-        state.format,
-        state.reelCount,
-        state.canAddAyah,
-        state.canRemoveAyah,
-        state.reciter,
-        state.reelOverLimit,
-        state.reelCapped,
-      ),
-      builder: (context, selected) {
-        final (format, count, canAdd, canRemove, reciter, overLimit, capped) =
-            selected;
-        if (format != ShareFormat.reel || count == 0) {
-          return const SizedBox.shrink();
-        }
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      s.ayahShare_ayahCount,
-                      style: TS.medium14.copyWith(
-                        color: context.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('reel-minus'),
-                    tooltip: s.ayahShare_removeAyah,
-                    icon: const HugeIcon(
-                      icon: HugeIcons.strokeRoundedMinusSign,
-                    ),
-                    onPressed: canRemove ? cubit.removeAyah : null,
-                  ),
-                  Text(
-                    count.toLocalized(context),
-                    key: const ValueKey('reel-count'),
-                    style: TS.bold16.copyWith(
-                      color: context.colorScheme.onSurface,
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('reel-plus'),
-                    tooltip: s.ayahShare_addAyah,
-                    icon: const HugeIcon(icon: HugeIcons.strokeRoundedPlusSign),
-                    onPressed: canAdd ? cubit.addAyah : null,
-                  ),
-                ],
-              ),
-              if (reciter != null)
-                Text(s.ayahShare_recitedBy(reciter.arabicName), style: caption),
-              if (overLimit) Text(s.ayahShare_longClip, style: caption),
-              if (capped) Text(s.ayahShare_capReached, style: caption),
-            ],
+  Widget _content(BuildContext context, PendingS s, AyahShareState state) {
+    final reel = state.format == ShareFormat.reel;
+    final issue = state.reelIssue;
+    final failed =
+        issue == ReelIssue.encodeFailed || issue == ReelIssue.interrupted;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!state.encoding)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+            child: AppSegmented(
+              key: const ValueKey('share-format'),
+              label: s.share_format,
+              options: [
+                (ShareFormat.image, s.share_image),
+                (ShareFormat.reel, s.share_video),
+                (ShareFormat.text, s.share_text),
+              ],
+              selected: state.format,
+              onChanged: _select,
+            ),
           ),
-        );
-      },
+        if (state.format == ShareFormat.text)
+          _TextPreview(ayahShareText(context, widget.ayah))
+        else ...[
+          if (state.status == ShareCardStatus.failed)
+            _RenderFailed(onRetry: _cubit.load)
+          else if (reel)
+            ShareClip(ayah: widget.ayah, state: state)
+          else
+            _CardPreview(ayah: widget.ayah, state: state),
+          if (state.encoding)
+            SharePreparing(progress: state.encodeProgress, asking: _asking)
+          else ...[
+            if (failed)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.gutter,
+                  14,
+                  AppSpace.gutter,
+                  0,
+                ),
+                child: Notice(
+                  key: const ValueKey('reel-failed'),
+                  tone: NoticeTone.error,
+                  title: s.share_prepareFailed,
+                  message: issue == ReelIssue.interrupted
+                      ? s.share_interrupted
+                      : s.share_kept,
+                ),
+              ),
+            if (_choosingReciter && reel)
+              ShareReciters(
+                surah: widget.ayah.surah,
+                selected: state.reciter!,
+                onBack: () => setState(() => _choosingReciter = false),
+                onChoose: (reciter) {
+                  setState(() => _choosingReciter = false);
+                  _cubit.selectReel(reciter);
+                },
+              )
+            else
+              ShareOptions(
+                state: state,
+                onReciter: () => setState(() => _choosingReciter = true),
+              ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Widget _footer(PendingS s, AyahShareState state) {
+    if (state.encoding) {
+      return _asking
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                AppButton(
+                  s.share_keepPreparing,
+                  key: const ValueKey('reel-keep'),
+                  onPressed: () => setState(() => _asking = false),
+                ),
+                AppButton(
+                  s.share_stopAndClose,
+                  key: const ValueKey('reel-stop'),
+                  kind: AppButtonKind.outline,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            )
+          : AppButton(
+              s.share_cancelPreparing,
+              key: const ValueKey('reel-cancel'),
+              kind: AppButtonKind.outline,
+              expand: true,
+              onPressed: _cubit.cancelEncode,
+            );
+    }
+    final text = state.format == ShareFormat.text;
+    final retry =
+        state.reelIssue == ReelIssue.encodeFailed ||
+        state.reelIssue == ReelIssue.interrupted;
+    return AppButton(
+      key: _shareKey,
+      retry
+          ? s.common_retry
+          : switch (state.format) {
+              ShareFormat.image => s.share_sendImage,
+              ShareFormat.reel => s.share_sendVideo,
+              ShareFormat.text => s.share_sendText,
+            },
+      icon: retry ? AppIcons.refresh : AppIcons.share,
+      expand: true,
+      onPressed: text
+          ? _shareText
+          : state.canShare
+          ? _cubit.requestShare
+          : null,
     );
   }
 }
 
-class _ReelProgress extends StatelessWidget {
-  const _ReelProgress();
+class _CardPreview extends StatelessWidget {
+  const _CardPreview({required this.ayah, required this.state});
+
+  final AyahIdentifier ayah;
+  final AyahShareState state;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 14, AppSpace.gutter, 0),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * _previewShare,
+        ),
+        child: ShareCardPreview(
+          bytes: state.cardBytes,
+          paper: state.paper,
+          semanticLabel: PendingS.of(
+            context,
+          ).share_imagePreview(ayahLabel(context, ayah, S.of(context))),
+        ),
+      ),
+    ),
+  );
+}
+
+class _TextPreview extends StatelessWidget {
+  const _TextPreview(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('share-text'),
+    margin: const EdgeInsets.fromLTRB(AppSpace.gutter, 14, AppSpace.gutter, 0),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      border: Border.all(color: context.furqan.lineStrong),
+    ),
+    child: AppText(
+      message,
+      role: TextRole.snippet,
+      direction: TextDirection.rtl,
+    ),
+  );
+}
+
+class _RenderFailed extends StatelessWidget {
+  const _RenderFailed({required this.onRetry});
+
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    final cubit = context.read<AyahShareCubit>();
-    return BlocSelector<AyahShareCubit, AyahShareState, (bool, double, bool)>(
-      selector: (state) => (
-        state.export == ShareExport.encoding,
-        state.encodeProgress,
-        state.format == ShareFormat.reel &&
-            state.reelIssue == ReelIssue.encodeFailed,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.gutter,
+        14,
+        AppSpace.gutter,
+        0,
       ),
-      builder: (context, selected) {
-        final (encoding, value, failed) = selected;
-        if (!encoding && !failed) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: encoding
-              ? Column(
-                  key: const ValueKey('reel-encoding'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s.ayahShare_encoding,
-                            style: TS.medium14.copyWith(
-                              color: context.colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          key: const ValueKey('reel-cancel'),
-                          onPressed: cubit.cancelEncode,
-                          child: Text(s.ayahShare_cancel, style: TS.medium14),
-                        ),
-                      ],
-                    ),
-                    LinearProgressIndicator(value: value),
-                  ],
-                )
-              : Column(
-                  children: [
-                    Text(
-                      s.ayahShare_encodeFailed,
-                      style: TS.medium14.copyWith(
-                        color: context.colorScheme.onSurface,
-                      ),
-                    ),
-                    TextButton.icon(
-                      key: const ValueKey('reel-retry'),
-                      icon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedRefresh,
-                      ),
-                      label: Text(s.mushaf_retry, style: TS.medium14),
-                      onPressed: cubit.requestShare,
-                    ),
-                  ],
-                ),
-        );
-      },
+      child: Notice(
+        tone: NoticeTone.error,
+        title: s.ayahShare_renderFailed,
+        action: AppButton(
+          s.common_retry,
+          key: const ValueKey('share-retry'),
+          kind: AppButtonKind.text,
+          small: true,
+          onPressed: onRetry,
+        ),
+      ),
     );
   }
 }

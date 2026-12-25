@@ -4,14 +4,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
-
-import '../../../../config/theme/typography_styles.dart';
-import '../../../../core/constants/assets_dir.dart';
-import '../../../../core/localization/pending_s.dart';
-import '../../../surah/presentation/utils/mushaf_grid.dart';
-import '../../../surah/presentation/utils/mushaf_paper_colors.dart';
-import '../../domain/entities/share_card_content.dart';
-import 'share_card_layout.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:quran_app/config/theme/app_type.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/core/constants/assets_dir.dart';
+import 'package:quran_app/core/helper%20functions/numeral_helpers.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/share_card_content.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/share_canvas.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/share_card_layout.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_grid.dart';
 
 typedef ShareImageLoader = Future<ui.Image> Function(String asset);
 
@@ -25,52 +28,43 @@ Future<ui.Image> loadAssetImage(String asset) async {
   }
 }
 
-Rect? alphaBounds(List<ByteData> layers, int width, int height) {
-  var minX = width;
-  var minY = height;
-  var maxX = -1;
-  var maxY = -1;
-  for (var y = 0; y < height; y++) {
-    for (var x = 0; x < width; x++) {
-      final at = (y * width + x) * 4 + 3;
-      if (layers.every((layer) => layer.getUint8(at) <= 8)) continue;
-      minX = math.min(minX, x);
-      minY = math.min(minY, y);
-      maxX = math.max(maxX, x);
-      maxY = math.max(maxY, y);
-    }
-  }
-  if (maxX < 0) return null;
-  return Rect.fromLTRB(
-    minX.toDouble(),
-    minY.toDouble(),
-    maxX + 1.0,
-    maxY + 1.0,
-  );
-}
-
-int peakAlpha(ByteData rgba) {
-  var peak = 0;
-  for (var at = 3; at < rgba.lengthInBytes; at += 4) {
-    peak = math.max(peak, rgba.getUint8(at));
-  }
-  return peak;
-}
+const _unit = shareCardWidth / 350;
+const _topPad = 18 * _unit;
+const _nameGap = 6 * _unit;
+const _footGap = 12 * _unit;
+const _bottomPad = 14 * _unit;
+const _wordWidth = 66 * _unit;
 
 TextStyle tafsirBodyStyle(String body) =>
-    (body.length > 600 ? TS.regular12 : TS.regular14).copyWith(height: 1.8);
+    body.length > 600 ? AppType.caption.weight(FontWeight.w400) : AppType.body;
 
 class ShareCardCrops {
   ShareCardCrops({
+    required this.ayah,
     required this.layout,
     required this.pieces,
-    required this.basmalaOpacity,
   });
 
+  final AyahIdentifier ayah;
   final ShareCardLayout layout;
   final List<({ShareCardSlice slice, ui.Image image})> pieces;
-  final double basmalaOpacity;
   var _disposed = false;
+
+  void paint(Canvas canvas, PaperColors colors) {
+    for (final (:slice, :image) in pieces) {
+      canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        slice.dst,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = ColorFilter.mode(
+            slice.ornament ? colors.accent : colors.ink,
+            BlendMode.srcIn,
+          ),
+      );
+    }
+  }
 
   void dispose() {
     if (_disposed) return;
@@ -97,20 +91,12 @@ Future<ui.Image> _cut(ui.Image source, Rect src) {
   return image;
 }
 
-String _assetOf(ShareCardSlice slice) => slice.layer == ShareCardLayer.accent
-    ? AssetsDir.mushafPageAccent(slice.page)
-    : AssetsDir.mushafPage(slice.page);
-
-Future<ByteData> _rgba(ui.Image image) async => (await image.toByteData())!;
-
-typedef _Cut = ({Rect src, int? line});
-
-Future<ui.Image> _keepLine(ui.Image cut, _Cut wanted) async {
-  final line = wanted.line;
+Future<ui.Image> _keepLine(ui.Image cut, ShareCardSlice slice) async {
+  final line = slice.line;
   if (line == null) return cut;
   try {
-    final rgba = await _rgba(cut);
-    keepLineInk(rgba, cut.width, line: line, top: wanted.src.top.round());
+    final rgba = (await cut.toByteData())!;
+    keepLineInk(rgba, cut.width, line: line, top: slice.src.top.round());
     final masked = Completer<ui.Image>();
     ui.decodeImageFromPixels(
       rgba.buffer.asUint8List(),
@@ -125,105 +111,6 @@ Future<ui.Image> _keepLine(ui.Image cut, _Cut wanted) async {
   }
 }
 
-const shareCardTextWidth = (shareCardWidth - 2 * shareCardMargin) / 3;
-
-void paintCardPieces(
-  Canvas canvas,
-  ShareCardCrops crops,
-  MushafPaperColors colors,
-) {
-  for (final (:slice, :image) in crops.pieces) {
-    final tint = switch (slice.layer) {
-      ShareCardLayer.ink => colors.ink,
-      ShareCardLayer.accent => colors.accent,
-      ShareCardLayer.basmala => colors.ink.withValues(
-        alpha: crops.basmalaOpacity,
-      ),
-    };
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      slice.dst,
-      Paint()
-        ..filterQuality = FilterQuality.high
-        ..colorFilter = ColorFilter.mode(tint, BlendMode.srcIn),
-    );
-  }
-}
-
-TextPainter layoutTafsirHeading(MushafPaperColors colors) => TextPainter(
-  text: TextSpan(
-    text: PendingS.forLanguage('ar').tafsir_muyassar,
-    style: TS.bold14.copyWith(color: colors.accent),
-  ),
-  textAlign: TextAlign.center,
-  textDirection: TextDirection.rtl,
-)..layout(minWidth: shareCardTextWidth, maxWidth: shareCardTextWidth);
-
-typedef TafsirBlock = ({TextPainter heading, TextPainter body});
-
-TafsirBlock layoutTafsirBlock(
-  String body,
-  MushafPaperColors colors,
-  TextStyle style,
-) {
-  final heading = layoutTafsirHeading(colors);
-  final text = TextPainter(
-    text: TextSpan(
-      text: body,
-      style: style.copyWith(color: colors.ink2),
-    ),
-    textAlign: TextAlign.right,
-    textDirection: TextDirection.rtl,
-  )..layout(minWidth: shareCardTextWidth, maxWidth: shareCardTextWidth);
-  return (heading: heading, body: text);
-}
-
-const shareCardTafsirRuleGap = 36.0;
-const shareCardTafsirHeadingGap = 8.0;
-
-double tafsirBlockHeight(TafsirBlock block) =>
-    shareCardTafsirRuleGap +
-    3 * (block.heading.height + shareCardTafsirHeadingGap + block.body.height);
-
-void paintTafsirBlock(
-  Canvas canvas,
-  double top,
-  TafsirBlock block,
-  MushafPaperColors colors,
-) {
-  final line = Paint()
-    ..color = colors.accent.withAlpha(150)
-    ..strokeWidth = 2;
-  const center = shareCardWidth / 2;
-  const inset = shareCardMargin + 120;
-  canvas
-    ..drawLine(Offset(inset, top), Offset(center - 22, top), line)
-    ..drawLine(
-      Offset(center + 22, top),
-      Offset(shareCardWidth - inset, top),
-      line,
-    )
-    ..drawPath(
-      Path()
-        ..moveTo(center, top - 9)
-        ..lineTo(center + 9, top)
-        ..lineTo(center, top + 9)
-        ..lineTo(center - 9, top)
-        ..close(),
-      Paint()..color = colors.accent.withAlpha(200),
-    )
-    ..save()
-    ..translate(shareCardMargin, top + shareCardTafsirRuleGap)
-    ..scale(3);
-  block.heading.paint(canvas, Offset.zero);
-  block.body.paint(
-    canvas,
-    Offset(0, block.heading.height + shareCardTafsirHeadingGap),
-  );
-  canvas.restore();
-}
-
 class ShareCardRenderer {
   ShareCardRenderer({ShareImageLoader loadImage = loadAssetImage})
     : _loadImage = loadImage;
@@ -231,157 +118,101 @@ class ShareCardRenderer {
   final ShareImageLoader _loadImage;
 
   Future<ShareCardCrops> prepare(ShareCardContent content) async {
-    final slot = headerSlot(
-      surah: content.ayah.surah,
-      startPage: content.startPage,
-      startPageBounds: content.startPageBounds,
-    );
-    final band = headerBand(slot.line);
-    ShareCardLayout layoutWith(Rect header) => shareCardLayout(
+    final layout = shareCardLayout(
       ayah: content.ayah,
-      page: content.page,
       pageBounds: content.pageBounds,
-      startPage: content.startPage,
-      startPageBounds: content.startPageBounds,
-      header: (page: slot.page, box: header),
     );
-
-    final inkAsset = AssetsDir.mushafPage(slot.page);
-    final accentAsset = AssetsDir.mushafPageAccent(slot.page);
-    final wanted = <String, List<_Cut>>{
-      inkAsset: [(src: band, line: null)],
-      accentAsset: [(src: band, line: null)],
-    };
-    for (final slice in layoutWith(band).slices.skip(2)) {
-      wanted.putIfAbsent(_assetOf(slice), () => []).add((
-        src: slice.src,
-        line: slice.line,
-      ));
-    }
-
-    final owned = <ui.Image>[];
+    final pieces = <({ShareCardSlice slice, ui.Image image})>[];
     try {
-      final cuts = <String, List<ui.Image>>{};
-      for (final MapEntry(key: asset, value: rects) in wanted.entries) {
-        final cut = await _cutPage(asset, rects);
-        cuts[asset] = cut;
-        owned.addAll(cut);
-      }
-
-      final inkBand = cuts[inkAsset]!.first;
-      final accentBand = cuts[accentAsset]!.first;
-      final width = band.width.round();
-      final height = band.height.round();
-      final box =
-          alphaBounds(
-            [await _rgba(inkBand), await _rgba(accentBand)],
-            width,
-            height,
-          ) ??
-          Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
-      final headerInk = await _cut(inkBand, box);
-      owned.add(headerInk);
-      final headerAccent = await _cut(accentBand, box);
-      owned.add(headerAccent);
-      inkBand.dispose();
-      accentBand.dispose();
-      owned
-        ..remove(inkBand)
-        ..remove(accentBand);
-
-      final layout = layoutWith(box.shift(band.topLeft));
-      final next = {inkAsset: 1, accentAsset: 1};
-      ui.Image imageFor(int i, ShareCardSlice slice) {
-        if (i < 2) return i == 0 ? headerInk : headerAccent;
-        final asset = _assetOf(slice);
-        final n = next[asset] ?? 0;
-        next[asset] = n + 1;
-        return cuts[asset]![n];
-      }
-
-      final pieces = [
-        for (final (i, slice) in layout.slices.indexed)
-          (slice: slice, image: imageFor(i, slice)),
-      ];
-      var basmalaOpacity = shareCardBasmalaOpacity;
-      for (final piece in pieces) {
-        if (piece.slice.layer != ShareCardLayer.basmala) continue;
-        final peak = peakAlpha(await _rgba(piece.image));
-        if (peak > 0) {
-          basmalaOpacity = math.min(1, shareCardBasmalaOpacity * 255 / peak);
+      for (final (asset, ornament) in [
+        (AssetsDir.mushafPage(content.page), false),
+        (AssetsDir.mushafPageAccent(content.page), true),
+      ]) {
+        final page = await _loadImage(asset);
+        try {
+          for (final slice in layout.slices) {
+            if (slice.ornament != ornament) continue;
+            final image = await _keepLine(await _cut(page, slice.src), slice);
+            pieces.add((slice: slice, image: image));
+          }
+        } finally {
+          page.dispose();
         }
       }
-      return ShareCardCrops(
-        layout: layout,
-        pieces: pieces,
-        basmalaOpacity: basmalaOpacity,
-      );
+      return ShareCardCrops(ayah: content.ayah, layout: layout, pieces: pieces);
     } catch (_) {
-      for (final image in owned) {
-        image.dispose();
+      for (final piece in pieces) {
+        piece.image.dispose();
       }
       rethrow;
-    }
-  }
-
-  Future<List<ui.Image>> _cutPage(String asset, List<_Cut> wanted) async {
-    final page = await _loadImage(asset);
-    final cuts = <ui.Image>[];
-    try {
-      for (final cut in wanted) {
-        cuts.add(await _keepLine(await _cut(page, cut.src), cut));
-      }
-      return cuts;
-    } catch (_) {
-      for (final cut in cuts) {
-        cut.dispose();
-      }
-      rethrow;
-    } finally {
-      page.dispose();
     }
   }
 
   Future<Uint8List> compose(
     ShareCardCrops crops, {
-    required MushafPaperColors colors,
+    required PaperColors colors,
     String? tafsir,
   }) async {
-    final layout = crops.layout;
-    final tafsirTop = layout.textBottom + shareCardTafsirGap * layout.pitch;
-    TafsirBlock? block;
+    final name = layoutText(
+      surahTitle(crops.ayah),
+      AppType.heading,
+      colors.ink,
+      unit: _unit,
+    );
+    final foot = layoutText(
+      PendingS.forLanguage(
+        'ar',
+      ).reader_ayah('${crops.ayah.ayah}'.toIndicNumerals('ar')),
+      AppType.caption.weight(FontWeight.w600),
+      colors.note,
+      unit: _unit,
+    );
+    final block = tafsir == null
+        ? null
+        : TafsirBlock(tafsir, tafsirBodyStyle(tafsir), colors, unit: _unit);
+    PictureInfo? word;
     ui.Picture? picture;
-    ui.Image? rendered;
     try {
-      var contentBottom = layout.textBottom;
-      if (tafsir != null) {
-        block = layoutTafsirBlock(tafsir, colors, tafsirBodyStyle(tafsir));
-        contentBottom = tafsirTop + tafsirBlockHeight(block);
-      }
-      final frame = shareCardFrame(contentBottom);
-      final k = frame.height > shareCardMaxHeight
-          ? shareCardMaxHeight / frame.height
-          : 1.0;
+      word = await loadBrandWord(colors.ink);
+      const wordHeight = _wordWidth / brandWordAspect;
+      final footHeight = math.max(foot.height * _unit, wordHeight);
+      final linesTop = _topPad + name.height * _unit + _nameGap;
+      final tafsirTop = linesTop + crops.layout.height;
+      final footTop = tafsirTop + (block?.height ?? 0) + _footGap;
+      final height = footTop + footHeight + _bottomPad;
+      final k = math.min(1.0, shareCardMaxHeight / height);
 
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)
         ..drawPaint(Paint()..color = colors.background)
-        ..scale(k)
-        ..translate(0, frame.dy);
-      paintCardPieces(canvas, crops, colors);
-      if (block != null) paintTafsirBlock(canvas, tafsirTop, block, colors);
-      picture = recorder.endRecording();
-      rendered = await picture.toImage(
-        (shareCardWidth * k).round(),
-        (frame.height * k).round(),
+        ..scale(k);
+      paintText(canvas, name, _topPad, _unit);
+      canvas
+        ..save()
+        ..translate(0, linesTop);
+      crops.paint(canvas, colors);
+      canvas.restore();
+      block?.paint(canvas, tafsirTop);
+      paintText(
+        canvas,
+        foot,
+        footTop + (footHeight - foot.height * _unit) / 2,
+        _unit,
       );
-      final png = (await rendered.toByteData(format: ui.ImageByteFormat.png))!;
-      return png.buffer.asUint8List();
+      paintBrandWord(
+        canvas,
+        word,
+        Offset(shareCardMargin, footTop + (footHeight - wordHeight) / 2),
+        _wordWidth,
+      );
+      picture = recorder.endRecording();
+      return await pngOf(picture, shareCardWidth * k, height * k);
     } finally {
-      block?.heading.dispose();
-      block?.body.dispose();
+      name.dispose();
+      foot.dispose();
+      block?.dispose();
+      word?.picture.dispose();
       picture?.dispose();
-      rendered?.dispose();
     }
   }
 }

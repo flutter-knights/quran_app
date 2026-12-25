@@ -3,13 +3,14 @@ import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/reel_stop.dart';
 import 'package:quran_app/features/ayah_share/presentation/cubit/ayah_share_cubit.dart';
 import 'package:quran_app/features/ayah_share/presentation/utils/ayah_share_text.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
-import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
 import 'package:quran_app/features/tafsir/domain/entities/tafsir.dart';
 
 import '../../../surah/presentation/pages/mushaf/mushaf_page_harness.dart';
@@ -236,8 +237,8 @@ void main() {
     cubit.setIncludeTafsir(true);
     await pumpEventQueue();
 
-    expect(cubit.state.progress, isTrue);
-    expect(cubit.state.busy, isFalse);
+    expect(cubit.state.tafsirStatus, ShareTafsirStatus.loading);
+    expect(cubit.state.canShare, isTrue);
 
     cubit.requestShare();
 
@@ -298,6 +299,33 @@ void main() {
 
     expect(getTafsir.completers, hasLength(2));
     expect(cubit.state.tafsirStatus, ShareTafsirStatus.loading);
+  });
+
+  test('without a connection the tafsir says so', () async {
+    await loaded();
+    cubit.setIncludeTafsir(true);
+    await pumpEventQueue();
+    getTafsir.completers.single.complete(const Left(NetworkFailure('x')));
+    await pumpEventQueue();
+
+    expect(cubit.state.tafsirStatus, ShareTafsirStatus.offline);
+    expect(cubit.state.includeTafsir, isFalse);
+  });
+
+  test('the text needs no card, even after a failure', () async {
+    cubit.selectText();
+    expect(cubit.state.format, ShareFormat.text);
+
+    renderer.failCompose = true;
+    await loaded();
+    expect(cubit.state.status, ShareCardStatus.failed);
+    expect(cubit.state.format, ShareFormat.text);
+
+    renderer.failCompose = false;
+    cubit.selectImage();
+    await pumpEventQueue();
+    expect(cubit.state.status, ShareCardStatus.ready);
+    expect(cubit.state.cardBytes, isNotNull);
   });
 
   test('share is ignored while a recompose runs', () async {
@@ -538,7 +566,7 @@ void main() {
       expect(c.state.reelIssue, ReelIssue.audioFailed);
       expect(c.state.export, ShareExport.idle);
       expect(c.state.cardBytes, isNotNull);
-      expect(painter.calls, isEmpty);
+      expect(c.state.canShare, isTrue);
     });
 
     test(
@@ -550,30 +578,29 @@ void main() {
         await c.addAyah();
 
         expect(c.state.reelCount, 2);
-        expect(audio.requests.last, const AyahIdentifier(surah: 1, ayah: 2));
-        expect(painter.calls.last.footer, endsWith('–٢'));
+        expect(c.state.lastAyah, const AyahIdentifier(surah: 1, ayah: 2));
+        expect(painter.calls.last.footer, reelFooter(Reciter.alafasy, ayah, 2));
         expect(c.state.export, ShareExport.idle);
       },
     );
 
-    test('a failing «+» raises the audio issue each time', () async {
+    test('a next ayah that fails to load is asked for again by «+»', () async {
       final c = await reelCubit(ayah);
+      const next = AyahIdentifier(surah: 1, ayah: 2);
+      audio.failing.add(next);
       await c.selectReel(Reciter.alafasy);
-      audio.failing.add(const AyahIdentifier(surah: 1, ayah: 2));
-      await pumpEventQueue();
-      states.clear();
+      expect(c.state.stop, ReelStop.audioFailed);
+      expect(c.state.canAddAyah, isTrue);
 
       await c.addAyah();
-      await c.addAyah();
-      await pumpEventQueue();
-
-      expect(states.map((s) => s.reelIssue), [
-        ReelIssue.none,
-        ReelIssue.audioFailed,
-        ReelIssue.none,
-        ReelIssue.audioFailed,
-      ]);
+      expect(audio.requests.where((a) => a == next), hasLength(2));
+      expect(c.state.stop, ReelStop.audioFailed);
       expect(c.state.reelCount, 1);
+
+      audio.failing.clear();
+      await c.addAyah();
+      expect(c.state.reelCount, 2);
+      expect(c.state.stop, ReelStop.none);
     });
 
     test('a content failure on «+» raises the render issue', () async {
@@ -615,33 +642,30 @@ void main() {
       expect(renderer.crops.last.disposed, 1);
     });
 
-    test('«+» reports progress while it prepares', () async {
+    test('«+» closes the controls while it draws', () async {
       final c = await reelCubit(ayah);
       await c.selectReel(Reciter.alafasy);
-      expect(c.state.progress, isFalse);
-      audio.gate = Completer();
+      renderer.prepareCompleter = Completer();
 
       final adding = c.addAyah();
 
-      expect(c.state.export, ShareExport.preparing);
-      expect(c.state.progress, isTrue);
-      audio.gate!.complete();
+      expect(c.state.reelWork, ReelWork.adding);
+      expect(c.state.canAddAyah, isFalse);
+      expect(c.state.canShare, isFalse);
+      renderer.prepareCompleter!.complete();
       await adding;
-      expect(c.state.progress, isFalse);
+      expect(c.state.reelWork, ReelWork.idle);
+      expect(c.state.canShare, isTrue);
     });
 
     test('«+» prepares only once on a double tap', () async {
       final c = await reelCubit(ayah);
       await c.selectReel(Reciter.alafasy);
-      final before = audio.requests.length;
-      audio.gate = Completer();
+      final before = renderer.prepareCount;
 
-      final first = c.addAyah();
-      final second = c.addAyah();
-      audio.gate!.complete();
-      await Future.wait([first, second]);
+      await Future.wait([c.addAyah(), c.addAyah()]);
 
-      expect(audio.requests.length, before + 1);
+      expect(renderer.prepareCount, before + 1);
       expect(c.state.reelCount, 2);
     });
 
@@ -668,6 +692,7 @@ void main() {
       }
 
       expect(c.state.reelCount, 10);
+      expect(c.state.stop, ReelStop.tenAyat);
       expect(c.state.canAddAyah, isFalse);
     });
 
@@ -678,32 +703,33 @@ void main() {
       await c.selectReel(Reciter.alafasy);
 
       expect(c.state.reelCount, 1);
-      expect(c.state.reelOverLimit, isTrue);
+      expect(c.state.stop, ReelStop.longVideo);
       expect(c.state.canAddAyah, isFalse);
+      expect(c.state.canShare, isTrue);
     });
 
-    test('an ayah that would pass 60 s is not added', () async {
+    test('an ayah that would pass 60 s closes «+» before any tap', () async {
       final c = await reelCubit(ayah);
       audio.durations[ayah] = const Duration(seconds: 40);
       audio.durations[const AyahIdentifier(surah: 1, ayah: 2)] = const Duration(
         seconds: 25,
       );
       await c.selectReel(Reciter.alafasy);
+      expect(c.state.stop, ReelStop.tooLong);
+      expect(c.state.canAddAyah, isFalse);
 
       await c.addAyah();
 
       expect(c.state.reelCount, 1);
-      expect(c.state.reelCapped, isTrue);
-      expect(c.state.canAddAyah, isFalse);
-      expect(renderer.crops.last.disposed, 1);
-      expect(c.state.export, ShareExport.idle);
+      expect(renderer.prepareCount, 1);
     });
 
-    test('removing an ayah disposes its crops and reopens «+»', () async {
+    test('removing an ayah keeps its length, so «+» is open at once', () async {
       final c = await reelCubit(ayah);
       await c.selectReel(Reciter.alafasy);
       await c.addAyah();
       expect(c.state.canRemoveAyah, isTrue);
+      final asked = audio.requests.length;
 
       c.removeAyah();
       await pumpEventQueue();
@@ -711,8 +737,26 @@ void main() {
       expect(c.state.reelCount, 1);
       expect(c.state.canRemoveAyah, isFalse);
       expect(c.state.canAddAyah, isTrue);
+      expect(audio.requests, hasLength(asked));
       expect(renderer.crops.last.disposed, 1);
       expect(painter.calls.last.footer, reelFooter(Reciter.alafasy, ayah, 1));
+    });
+
+    test('a measure that ends after a removal never lands', () async {
+      final c = await reelCubit(ayah);
+      await c.selectReel(Reciter.alafasy);
+      final gate = audio.gate = Completer();
+      audio.failing.add(const AyahIdentifier(surah: 1, ayah: 3));
+      final adding = c.addAyah();
+      await pumpEventQueue();
+      expect(c.state.stop, ReelStop.measuring);
+
+      c.removeAyah();
+      gate.complete();
+      await adding;
+
+      expect(c.state.nextAyah, const AyahIdentifier(surah: 1, ayah: 2));
+      expect(c.state.stop, ReelStop.none);
     });
 
     test('back to the image recomposes the card from the same crops', () async {
@@ -730,19 +774,71 @@ void main() {
       expect(c.state.reelCount, 1);
     });
 
-    test('another reciter drops the old segments', () async {
+    test('another reciter keeps the range and measures it again', () async {
       final c = await reelCubit(ayah);
       await c.selectReel(Reciter.alafasy);
       await c.addAyah();
-      c.selectImage();
-      await pumpEventQueue();
+      final asked = audio.requests.length;
 
       await c.selectReel(Reciter.husary);
 
       expect(c.state.reciter, Reciter.husary);
+      expect(c.state.reelCount, 2);
+      expect(audio.reciters.skip(asked), [
+        Reciter.husary,
+        Reciter.husary,
+        Reciter.husary,
+      ]);
+      expect(painter.calls.last.footer, reelFooter(Reciter.husary, ayah, 2));
+      expect(c.state.stop, ReelStop.none);
+    });
+
+    test('a slower reciter shortens the range to 60 seconds', () async {
+      final c = await reelCubit(ayah);
+      const second = AyahIdentifier(surah: 1, ayah: 2);
+      await c.selectReel(Reciter.alafasy);
+      await c.addAyah();
+      audio.durations[ayah] = const Duration(seconds: 40);
+      audio.durations[second] = const Duration(seconds: 25);
+
+      await c.selectReel(Reciter.husary);
+
       expect(c.state.reelCount, 1);
+      expect(c.state.nextAyah, second);
+      expect(c.state.stop, ReelStop.tooLong);
       expect(renderer.crops.last.disposed, 1);
-      expect(audio.requests.where((a) => a == ayah), hasLength(2));
+      expect(painter.calls.last.footer, reelFooter(Reciter.husary, ayah, 1));
+    });
+
+    test('a reciter that fails to load leaves the video as it was', () async {
+      final c = await reelCubit(ayah);
+      await c.selectReel(Reciter.alafasy);
+      await c.addAyah();
+      final segments = c.state.reelSegments;
+      audio.failing.add(ayah);
+
+      await c.selectReel(Reciter.husary);
+
+      expect(c.state.format, ShareFormat.reel);
+      expect(c.state.reciter, Reciter.alafasy);
+      expect(c.state.reelSegments, segments);
+      expect(c.state.reelIssue, ReelIssue.audioFailed);
+      expect(painter.calls.last.footer, reelFooter(Reciter.alafasy, ayah, 2));
+      expect(c.state.canShare, isTrue);
+    });
+
+    test('of two reciters chosen in a row the first never lands', () async {
+      final c = await reelCubit(ayah);
+      await c.selectReel(Reciter.alafasy);
+      final gate = audio.gate = Completer();
+      final first = c.selectReel(Reciter.husary);
+      final second = c.selectReel(Reciter.minshawyMurattal);
+      gate.complete();
+      await Future.wait([first, second]);
+
+      expect(c.state.reciter, Reciter.minshawyMurattal);
+      expect(c.state.reelWork, ReelWork.idle);
+      expect(audio.reciters.where((r) => r == Reciter.husary), hasLength(1));
     });
 
     test('close disposes every segment crop', () async {
@@ -756,52 +852,50 @@ void main() {
       expect(renderer.crops.map((crops) => crops.disposed), [1, 1]);
     });
 
-    test('a tafsir landing mid-prepare keeps preparing', () async {
-      final c = await reelCubit(ayah);
-      c.setIncludeTafsir(true);
-      await pumpEventQueue();
-      audio.gate = Completer();
-      final composed = renderer.composeCalls.length;
-      final selecting = c.selectReel(Reciter.alafasy);
-      await pumpEventQueue();
+    test(
+      'a tafsir that lands while the audio loads is drawn at once',
+      () async {
+        final c = await reelCubit(ayah);
+        c.setIncludeTafsir(true);
+        await pumpEventQueue();
+        audio.gate = Completer();
+        final selecting = c.selectReel(Reciter.alafasy);
+        await pumpEventQueue();
 
-      getTafsir.completers.single.complete(const Right(intro));
-      await pumpEventQueue();
+        getTafsir.completers.single.complete(const Right(intro));
+        await pumpEventQueue();
 
-      expect(c.state.export, ShareExport.preparing);
-      expect(c.state.canAddAyah, isFalse);
-      expect(renderer.composeCalls, hasLength(composed));
-      expect(painter.calls, isEmpty);
+        expect(c.state.reelWork, ReelWork.loading);
+        expect(c.state.canAddAyah, isFalse);
+        expect(c.state.canShare, isFalse);
+        expect(painter.calls.last.tafsir, intro.body);
 
-      audio.gate!.complete();
-      await selecting;
+        audio.gate!.complete();
+        await selecting;
 
-      expect(painter.calls, hasLength(1));
-      expect(painter.calls.single.tafsir, intro.body);
-      expect(c.state.export, ShareExport.idle);
-    });
+        expect(c.state.canShare, isTrue);
+      },
+    );
 
-    test('a tafsir landing mid-«+» keeps preparing and «+» closed', () async {
+    test('a tafsir landing mid-«+» keeps «+» closed', () async {
       final c = await reelCubit(ayah);
       await c.selectReel(Reciter.alafasy);
       c.setIncludeTafsir(true);
       await pumpEventQueue();
-      audio.gate = Completer();
+      renderer.prepareCompleter = Completer();
       final adding = c.addAyah();
       await pumpEventQueue();
-      final requested = audio.requests.length;
-      final painted = painter.calls.length;
+      final prepared = renderer.prepareCount;
 
       getTafsir.completers.single.complete(const Right(intro));
       await pumpEventQueue();
       await c.addAyah();
 
-      expect(c.state.export, ShareExport.preparing);
+      expect(c.state.reelWork, ReelWork.adding);
       expect(c.state.canAddAyah, isFalse);
-      expect(audio.requests, hasLength(requested));
-      expect(painter.calls, hasLength(painted));
+      expect(renderer.prepareCount, prepared);
 
-      audio.gate!.complete();
+      renderer.prepareCompleter!.complete();
       await pumpEventQueue();
       getTafsir.completers[1].complete(const Right(textB));
       await adding;
@@ -832,26 +926,111 @@ void main() {
         expect(c.state.format, ShareFormat.image);
         expect(c.state.reelIssue, ReelIssue.audioFailed);
         expect(renderer.composeCalls.last.tafsir, intro.body);
-        expect(painter.calls, isEmpty);
       },
     );
 
-    test('a paper change during the prepare is ignored', () async {
+    test('the choices stay open while the audio loads', () async {
       final c = await reelCubit(ayah);
       audio.gate = Completer();
       final selecting = c.selectReel(Reciter.alafasy);
       await pumpEventQueue();
 
       c.setPaper(MushafPaper.night);
-      c.setIncludeTafsir(true);
+      await pumpEventQueue();
+      expect(painter.calls.last.colors, MushafPaper.night.colors);
+
       c.selectImage();
-
-      expect(c.state.paper, MushafPaper.cream);
-      expect(c.state.includeTafsir, isFalse);
-      expect(c.state.format, ShareFormat.reel);
-
       audio.gate!.complete();
       await selecting;
+      await pumpEventQueue();
+
+      expect(c.state.format, ShareFormat.image);
+      expect(c.state.reelSegments, isEmpty);
+      expect(c.state.reelIssue, ReelIssue.none);
+      expect(renderer.composeCalls.last.colors, MushafPaper.night.colors);
+    });
+
+    test('a video chosen before the card is ready opens by itself', () async {
+      renderer.prepareCompleter = Completer();
+      final loading = cubit.load();
+      await cubit.selectReel(Reciter.alafasy);
+      expect(audio.requests, isEmpty);
+
+      renderer.prepareCompleter!.complete();
+      await loading;
+
+      expect(cubit.state.format, ShareFormat.reel);
+      expect(cubit.state.frameBytes, isNotNull);
+      expect(cubit.state.reelCount, 1);
+      expect(cubit.state.canShare, isTrue);
+    });
+
+    test(
+      'a tafsir with no room turns the switch off in the video only',
+      () async {
+        final c = await reelCubit(ayah);
+        c.setIncludeTafsir(true);
+        await pumpEventQueue();
+        getTafsir.completers.single.complete(const Right(intro));
+        await pumpEventQueue();
+        painter.crowded.add(ayah);
+
+        await c.selectReel(Reciter.alafasy);
+
+        expect(c.state.includeTafsir, isFalse);
+        expect(c.state.tafsirNoRoom, ayah);
+        expect(painter.calls.last.tafsir, isNull);
+
+        c.selectImage();
+        expect(c.state.tafsirNoRoom, isNull);
+      },
+    );
+
+    test(
+      'an added ayah with no room is named and the switch stays on',
+      () async {
+        final c = await reelCubit(ayah);
+        const second = AyahIdentifier(surah: 1, ayah: 2);
+        painter.crowded.add(second);
+        await c.selectReel(Reciter.alafasy);
+        c.setIncludeTafsir(true);
+        await pumpEventQueue();
+        getTafsir.completers.single.complete(const Right(intro));
+        await pumpEventQueue();
+
+        final adding = c.addAyah();
+        await pumpEventQueue();
+        getTafsir.completers.last.complete(const Right(textB));
+        await adding;
+
+        expect(c.state.includeTafsir, isTrue);
+        expect(c.state.tafsirNoRoom, second);
+        expect(painter.calls.last.tafsir, intro.body);
+      },
+    );
+
+    test('an added ayah without a tafsir is named and retried alone', () async {
+      final c = await reelCubit(ayah);
+      await c.selectReel(Reciter.alafasy);
+      c.setIncludeTafsir(true);
+      await pumpEventQueue();
+      getTafsir.completers.single.complete(const Right(intro));
+      await pumpEventQueue();
+      final adding = c.addAyah();
+      await pumpEventQueue();
+      getTafsir.completers.last.complete(const Left(NetworkFailure('x')));
+      await adding;
+
+      expect(c.state.includeTafsir, isTrue);
+      expect(c.state.tafsirMissing, const AyahIdentifier(surah: 1, ayah: 2));
+
+      c.retryTafsir();
+      await pumpEventQueue();
+      expect(getTafsir.requests, hasLength(3));
+      expect(getTafsir.requests.last.ayah, 2);
+      getTafsir.completers.last.complete(const Right(textB));
+      await pumpEventQueue();
+      expect(c.state.tafsirMissing, isNull);
     });
   });
 
@@ -961,29 +1140,53 @@ void main() {
       expect(c.state.export, ShareExport.done);
     });
 
-    test('cancel waits for the render to stop, then frees share', () async {
+    test('cancel frees share at once and nothing late comes back', () async {
       final c = await twoAyat();
       compose.completer = Completer();
       final sharing = c.requestShare();
       await pumpEventQueue();
+      final segments = c.state.reelSegments;
 
       c.cancelEncode();
 
       expect(compose.cancels, 1);
-      expect(c.state.export, ShareExport.encoding);
-      expect(c.state.canAddAyah, isFalse);
-
-      await sharing;
-      await pumpEventQueue();
-
       expect(c.state.export, ShareExport.idle);
       expect(c.state.reelIssue, ReelIssue.none);
+      expect(c.state.reelSegments, segments);
       expect(wake.calls, [true, false]);
 
-      compose.completer = null;
-      await c.requestShare();
+      compose.completer = Completer();
+      final again = c.requestShare();
+      await sharing;
+      compose.progressCtrl.add(.4);
+      await pumpEventQueue();
 
-      expect(compose.requests, hasLength(2));
+      expect(c.state.export, ShareExport.encoding);
+      expect(c.state.encodeProgress, .4);
+      expect(wake.calls, [true, false, true]);
+      compose.completer!.complete(const Right('/reels/x.mp4'));
+      await again;
+      expect(c.state.sharePath, '/reels/x.mp4');
+      expect(wake.calls, [true, false, true, false]);
+    });
+
+    test('leaving the app stops the encode and says so', () async {
+      final c = await twoAyat();
+      c.interruptEncode();
+      expect(c.state.reelIssue, ReelIssue.none);
+
+      compose.completer = Completer();
+      final sharing = c.requestShare();
+      await pumpEventQueue();
+      c.interruptEncode();
+      await sharing;
+
+      expect(compose.cancels, 1);
+      expect(c.state.export, ShareExport.idle);
+      expect(c.state.reelIssue, ReelIssue.interrupted);
+      expect(c.state.reelCount, 2);
+      expect(c.state.canShare, isTrue);
+      expect(wake.calls, [true, false]);
     });
 
     test('an encode failure raises encodeFailed and share retries', () async {

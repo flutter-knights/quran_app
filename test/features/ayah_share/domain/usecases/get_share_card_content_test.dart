@@ -37,29 +37,15 @@ GetShareCardContent _build(_FakeMushafRepo repo) => GetShareCardContent(
 );
 
 void main() {
-  test('returns the ayah page and the surah start page', () async {
+  test('returns the page of the ayah and reads no other', () async {
     final repo = _FakeMushafRepo();
 
     final result = await _build(repo)(const AyahIdentifier(surah: 6, ayah: 31));
 
     final content = result.getOrElse(() => throw StateError('left'));
     expect(content.page, 131);
-    expect(content.startPage, 128);
     expect(content.pageBounds, isNotEmpty);
-    expect(content.startPageBounds, isNotEmpty);
-    expect(repo.pages, [131, 128]);
-  });
-
-  test('fetches a page once when the ayah is on the start page', () async {
-    final repo = _FakeMushafRepo();
-
-    final result = await _build(repo)(
-      const AyahIdentifier(surah: 112, ayah: 1),
-    );
-
-    final content = result.getOrElse(() => throw StateError('left'));
-    expect(repo.pages, [604]);
-    expect(identical(content.startPageBounds, content.pageBounds), isTrue);
+    expect(repo.pages, [131]);
   });
 
   test('page 1 works', () async {
@@ -69,7 +55,6 @@ void main() {
 
     final content = result.getOrElse(() => throw StateError('left'));
     expect(content.page, 1);
-    expect(content.startPage, 1);
   });
 
   test('an ayah missing from its bounds is a failure', () async {

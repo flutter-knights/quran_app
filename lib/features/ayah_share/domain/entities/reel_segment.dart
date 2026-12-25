@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../quran_playback/domain/entities/ayah_identifier.dart';
-import 'reel_request.dart';
-import 'share_card_content.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/share_card_content.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 
 const reelMaxAyat = 10;
 const reelMaxDuration = Duration(seconds: 60);
@@ -17,11 +16,12 @@ class ReelSegment extends Equatable {
   final String? tafsir;
 
   AyahIdentifier get ayah => content.ayah;
+  Duration get duration => audio.duration;
 
-  Duration get duration =>
-      audio.fold(Duration.zero, (sum, track) => sum + track.duration);
+  ReelSegment withTafsir(String tafsir) =>
+      ReelSegment(content: content, audio: audio, tafsir: tafsir);
 
-  ReelSegment withTafsir(String? tafsir) =>
+  ReelSegment withAudio(List<ReelAudio> audio) =>
       ReelSegment(content: content, audio: audio, tafsir: tafsir);
 
   @override
