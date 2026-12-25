@@ -66,7 +66,9 @@ class TafsirPanel extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: c.raised,
-            border: Border(top: BorderSide(color: c.ink, width: 2)),
+            border: title == null
+                ? Border(top: BorderSide(color: c.ink, width: 2))
+                : null,
           ),
           child: Directionality(
             textDirection: TextDirection.rtl,
@@ -76,8 +78,9 @@ class TafsirPanel extends StatelessWidget {
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
+                    padding: EdgeInsetsDirectional.only(
                       start: AppSpace.gutter,
+                      top: title == null ? 0 : 12,
                       end: 6,
                     ),
                     child: Row(

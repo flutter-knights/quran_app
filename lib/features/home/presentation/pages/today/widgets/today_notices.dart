@@ -10,6 +10,7 @@ import 'package:quran_app/features/home/domain/entities/prayer_day.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/home/presentation/utils/location_reload.dart';
 import 'package:quran_app/features/home/presentation/utils/place_wording.dart';
+import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/utils/allow_notifications.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
@@ -71,11 +72,16 @@ class TodayNotices extends StatelessWidget {
     final (:day, :loading) = context.select(
       (PrayerDayCubit c) => (day: c.state.day, loading: c.state.loading),
     );
-    final hintWanted = context.select((SettingsCubit c) {
+    final (hintWanted, alerts) = context.select((SettingsCubit c) {
       final settings = c.state.settingsModel;
-      return settings.usesNotifications && !settings.notificationHintDismissed;
+      return (
+        settings.usesNotifications && !settings.notificationHintDismissed,
+        settings.prayerAlerts,
+      );
     });
-    final blocked = context.select((ReliabilityCubit c) => c.state.blocked);
+    final reliability = context.watch<ReliabilityCubit>();
+    final blocked = reliability.state.blocked;
+    final channel = reliability.state.known?.blockedAmong(alerts.values);
     final place = day?.timesPlace?.inLanguage(context);
     final notices = [
       if (day != null && day.isStale)
@@ -97,16 +103,23 @@ class TodayNotices extends StatelessWidget {
       if (day != null && day.isOnAnotherClock)
         if (day.location.name?.inLanguage(context) case final place?)
           Notice(title: s.times_otherClock(place), tone: NoticeTone.warning),
-      if (blocked && hintWanted)
+      if ((blocked || channel != null) && hintWanted)
         Notice(
-          title: s.today_blocked,
+          title: blocked || channel == null
+              ? s.today_blocked
+              : s.state_blockedTitle(channel.name),
           icon: AppIcons.bellOff,
           onClose: context.read<SettingsCubit>().dismissNotificationHint,
           action: AppButton(
-            s.today_allow,
+            blocked ? s.today_allow : s.rel_openSettings,
             kind: AppButtonKind.text,
             small: true,
-            onPressed: () => allowNotifications(context),
+            onPressed: blocked
+                ? () => allowNotifications(context)
+                : () => reliability.openSettings(
+                    SystemSettingsTarget.channel,
+                    channel: channel?.id,
+                  ),
           ),
         ),
     ];

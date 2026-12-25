@@ -15,7 +15,7 @@ import 'package:quran_app/features/home/presentation/utils/location_reload.dart'
 import 'package:quran_app/features/home/presentation/utils/place_wording.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
-import 'package:quran_app/features/notifications/presentation/utils/allow_notifications.dart';
+import 'package:quran_app/features/notifications/presentation/widgets/blocked_alert_notice.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 String staleTitle(BuildContext context, PrayerDay day) {
@@ -31,29 +31,18 @@ class TimesNotices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    final alertsOn = context.select(
-      (SettingsCubit c) => c.state.settingsModel.usesNotifications,
-    );
+    final (alertsOn, alerts) = context.select((SettingsCubit c) {
+      final settings = c.state.settingsModel;
+      return (settings.usesNotifications, settings.prayerAlerts);
+    });
     final status = context.watch<ReliabilityCubit>().state;
     final (:day, :loading) = context.select(
       (PrayerDayCubit c) => (day: c.state.day, loading: c.state.loading),
     );
     final notices = [
-      if (alertsOn && status.blocked)
-        Notice(
-          title: s.times_blockedTitle,
-          message: s.times_blockedBody,
-          tone: NoticeTone.error,
-          icon: AppIcons.bellOff,
-          action: Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 4),
-            child: AppButton(
-              s.times_allow,
-              small: true,
-              onPressed: () => allowNotifications(context),
-            ),
-          ),
-        ),
+      if (alertsOn &&
+          (status.blocked || status.known?.blockedAmong(alerts.values) != null))
+        BlockedAlertNotice(alerts: alerts.values, explained: true),
       if (day != null && day.isStale)
         Notice(
           title: staleTitle(context, day),

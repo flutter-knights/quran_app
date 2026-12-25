@@ -66,7 +66,9 @@ class PrayerBlock extends StatelessWidget {
                   : moment.next],
         ) ??
         const PrayerAlert();
-    final delivered = !context.select((ReliabilityCubit c) => c.state.blocked);
+    final delivered = context.select(
+      (ReliabilityCubit c) => c.state.delivers(alert.sound),
+    );
     final mark = AlertMark(alert, delivered: delivered, compact: true);
     final followUp = wording.followUp(moment);
     void open() => context.push(AppRouter.timesPath);

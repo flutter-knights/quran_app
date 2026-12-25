@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/helper functions/locale_helpers.dart';
 import 'package:quran_app/core/localization/pending_s.dart';
 import 'package:quran_app/core/prayer/prayer_wording.dart';
 import 'package:quran_app/core/widgets/controls/app_chip.dart';
@@ -84,7 +85,10 @@ class _ReminderMinutesState extends State<ReminderMinutes> {
                     ),
                   AppChip(
                     s.alert_other,
-                    semanticsLabel: '${s.alert_other}، ${s.alert_otherRange}',
+                    semanticsLabel: joined(context, [
+                      s.alert_other,
+                      s.alert_otherRange,
+                    ]),
                     enabled: change != null,
                     selected: false,
                     onTap: () => setState(() => _other = true),

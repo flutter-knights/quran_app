@@ -8,9 +8,11 @@ import 'package:quran_app/config/theme/semantic_colors.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/di/service_locator.dart';
 import 'package:quran_app/core/widgets/controls/app_row.dart';
+import 'package:quran_app/core/widgets/feedback/notice.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/preview_sound.dart';
+import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/sound_preview_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/prayer_alert_sheet.dart';
@@ -217,6 +219,43 @@ void main() {
       ),
     );
     expect(find.text('الإشعارات غير مسموحة في الهاتف'), findsOneWidget);
+  });
+
+  group('one blocked category', () {
+    HomeCubits blocked() => HomeCubits(
+      reliability: ReliabilityLoaded(
+        okStatus(
+          blockedChannels: const [
+            (id: 'prayer_alert_vibrate_v2', name: 'تنبيهات الصلاة (اهتزاز)'),
+          ],
+        ),
+      ),
+    );
+
+    testWidgets('is named, with its own page in the phone', (tester) async {
+      final cubits = await open(
+        tester,
+        cubits: blocked(),
+        alert: const PrayerAlert(sound: PrayerSound.vibrate),
+      );
+      expect(find.text('الإشعارات غير مسموحة في الهاتف'), findsNothing);
+      expect(
+        find.text('تنبيه «تنبيهات الصلاة (اهتزاز)» محجوب'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('فتح الإعداد'));
+      verify(
+        () => cubits.reliability.openSettings(
+          SystemSettingsTarget.channel,
+          channel: 'prayer_alert_vibrate_v2',
+        ),
+      ).called(1);
+    });
+
+    testWidgets('says nothing where the alert does not use it', (tester) async {
+      await open(tester, cubits: blocked());
+      expect(find.byType(Notice), findsNothing);
+    });
   });
 
   testWidgets('dhuhr on a Friday is named Jumu’ah', (tester) async {

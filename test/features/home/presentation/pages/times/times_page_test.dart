@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/prayer/prayer_moment.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/config/theme/semantic_colors.dart';
@@ -18,6 +19,7 @@ import 'package:quran_app/features/home/presentation/pages/times/month_page.dart
 import 'package:quran_app/features/home/presentation/pages/times/times_page.dart';
 import 'package:quran_app/features/home/presentation/pages/times/widgets/month_grid.dart';
 import 'package:quran_app/features/home/presentation/pages/times/widgets/time_row.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 
 import '../../../../notifications/presentation/alerts_test_harness.dart'
@@ -102,6 +104,28 @@ void main() {
     );
     expect(find.text('الإشعارات غير مسموحة في الهاتف'), findsOneWidget);
     expect(find.text('لا يصل'), findsNWidgets(5));
+  });
+
+  testWidgets('one blocked category marks only the alerts that use it', (
+    tester,
+  ) async {
+    final cubits = HomeCubits(
+      reliability: ReliabilityLoaded(
+        okStatus(
+          blockedChannels: const [
+            (id: 'prayer_alert_vibrate_v2', name: 'تنبيهات الصلاة (اهتزاز)'),
+          ],
+        ),
+      ),
+    );
+    cubits.settings.updatePrayerAlert(
+      PrayerName.asr,
+      const PrayerAlert(sound: PrayerSound.vibrate),
+    );
+    await pump(tester, cubits);
+    expect(find.text('الإشعارات غير مسموحة في الهاتف'), findsNothing);
+    expect(find.text('تنبيه «تنبيهات الصلاة (اهتزاز)» محجوب'), findsOneWidget);
+    expect(find.text('لا يصل'), findsOneWidget);
   });
 
   testWidgets('without a location both ways are offered', (tester) async {

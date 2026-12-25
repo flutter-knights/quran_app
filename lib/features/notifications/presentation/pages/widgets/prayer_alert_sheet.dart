@@ -17,10 +17,9 @@ import 'package:quran_app/core/widgets/type/app_text.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/preview_sound.dart';
-import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/sound_preview_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/reminder_minutes.dart';
-import 'package:quran_app/features/notifications/presentation/utils/allow_notifications.dart';
+import 'package:quran_app/features/notifications/presentation/widgets/blocked_alert_notice.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 class PrayerAlertSheet extends StatefulWidget {
@@ -115,8 +114,15 @@ class _PrayerAlertSheetState extends State<PrayerAlertSheet> {
                       color: context.furqan.ink2,
                     ),
                   ),
-                if (context.watch<ReliabilityCubit>().state.blocked)
-                  const _BlockedNotice(),
+                BlockedAlertNotice(
+                  alerts: [alert],
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.gutter,
+                    0,
+                    AppSpace.gutter,
+                    12,
+                  ),
+                ),
                 if (at != null && alert.enabled)
                   _Moments(at: at, name: name, alert: alert, wording: wording),
                 SwitchRow(
@@ -246,37 +252,6 @@ String reminderSoundName(
   ReminderSound.vibrate => ios ? s.alert_silent : s.alert_vibrate,
   ReminderSound.silent => s.alert_silent,
 };
-
-class _BlockedNotice extends StatelessWidget {
-  const _BlockedNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = PendingS.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.gutter,
-        0,
-        AppSpace.gutter,
-        12,
-      ),
-      child: Notice(
-        title: s.times_blockedTitle,
-        tone: NoticeTone.error,
-        icon: AppIcons.bellOff,
-        action: Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 4),
-          child: AppButton(
-            s.times_allow,
-            small: true,
-            kind: AppButtonKind.outline,
-            onPressed: () => allowNotifications(context),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _Moments extends StatelessWidget {
   const _Moments({

@@ -169,7 +169,7 @@ class _DayView extends StatelessWidget {
       context,
       use24Hour: settings.is24HourFormat,
     );
-    final delivered = !context.watch<ReliabilityCubit>().state.blocked;
+    final alerts = context.watch<ReliabilityCubit>().state;
     final moment = isToday ? state.moment : null;
     final date = times.day!;
     final friday = date.weekday == DateTime.friday;
@@ -188,7 +188,7 @@ class _DayView extends StatelessWidget {
       at: at,
       wording: wording,
       alert: alertOf(moment.lead),
-      delivered: delivered,
+      delivered: alerts.delivers(alertOf(moment.lead).sound),
       place: state.day?.staleCause == StaleCause.place
           ? state.day?.timesPlace?.inLanguage(context)
           : null,
@@ -210,7 +210,7 @@ class _DayView extends StatelessWidget {
               minHeight: minHeight,
               past: moment != null && !at.isAfter(moment.now),
               alert: prayer == PrayerName.sunrise ? null : alertOf(prayer),
-              delivered: delivered,
+              delivered: alerts.delivers(alertOf(prayer).sound),
               onTap: prayer == PrayerName.sunrise ? null : () => open(prayer),
             ),
       if (moment != null && moment.nextIsTomorrow)
@@ -222,7 +222,7 @@ class _DayView extends StatelessWidget {
           wording: wording,
           minHeight: minHeight,
           alert: alertOf(PrayerName.fajr),
-          delivered: delivered,
+          delivered: alerts.delivers(alertOf(PrayerName.fajr).sound),
           onTap: () => open(PrayerName.fajr),
         ),
     ];

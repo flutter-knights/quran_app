@@ -84,6 +84,12 @@ class ReliabilityStatus extends Equatable {
   BlockedChannel? blockedChannelOf(PrayerSound sound) =>
       _blockedOf(sound).firstOrNull;
 
+  BlockedChannel? blockedAmong(Iterable<PrayerAlert> alerts) => alerts
+      .where((alert) => alert.enabled)
+      .map((alert) => blockedChannelOf(alert.sound))
+      .nonNulls
+      .firstOrNull;
+
   bool blocks(PrayerSound sound) =>
       !notificationsEnabled ||
       _blockedOf(sound).length == _channelIds[sound]!.length;

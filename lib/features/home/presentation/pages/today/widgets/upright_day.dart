@@ -35,7 +35,7 @@ class UprightDay extends StatelessWidget {
     final alerts = context.select(
       (SettingsCubit c) => c.state.settingsModel.prayerAlerts,
     );
-    final delivered = !context.select((ReliabilityCubit c) => c.state.blocked);
+    final reliability = context.watch<ReliabilityCubit>().state;
     final friday = times.day!.weekday == DateTime.friday;
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 6),
@@ -57,6 +57,8 @@ class UprightDay extends StatelessWidget {
                     final alert = prayer == PrayerName.sunrise
                         ? null
                         : alerts[prayer] ?? const PrayerAlert();
+                    final delivered =
+                        alert == null || reliability.delivers(alert.sound);
                     final (icon, label) = alert == null
                         ? (null, null)
                         : alertWording(s, alert, delivered: delivered);

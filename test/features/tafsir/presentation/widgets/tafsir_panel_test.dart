@@ -22,6 +22,7 @@ void main() {
     bool compact = false,
     String locale = 'ar',
     double textScale = 1,
+    String? title,
   }) async {
     final ayah = at ?? id(18, 10);
     final h = (tafsir: FakeTafsirCubit(), calls: <String>[]);
@@ -42,6 +43,7 @@ void main() {
                 next: (ayah: id(19, 1), onTap: () => h.calls.add('next')),
                 onClose: () => h.calls.add('close'),
                 compact: compact,
+                title: title,
               ),
             ),
           ),
@@ -78,6 +80,17 @@ void main() {
     await tester.tap(key('tafsir-retry'));
     await tester.pumpAndSettle();
     expect(find.text(tafsirText), findsOneWidget);
+  });
+
+  testWidgets('in a sheet the title keeps clear of the round corner', (
+    tester,
+  ) async {
+    await open(tester, title: 'الكهف ١٠');
+    final panel = tester.getRect(find.byType(TafsirPanel));
+    expect(
+      tester.getRect(find.text('الكهف ١٠')).top - panel.top,
+      greaterThanOrEqualTo(10),
+    );
   });
 
   testWidgets('steps, names another surah and closes', (tester) async {

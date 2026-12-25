@@ -32,6 +32,7 @@ import 'package:quran_app/features/home/presentation/pages/today/widgets/fold_st
 import 'package:quran_app/features/home/presentation/pages/today/widgets/prayer_block.dart';
 import 'package:quran_app/features/home/presentation/pages/today/widgets/upright_day.dart';
 import 'package:quran_app/features/home/presentation/widgets/day_line.dart';
+import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/domain/entities/last_read.dart';
@@ -293,6 +294,45 @@ void main() {
       isTrue,
     );
   });
+
+  for (final sound in [PrayerSound.vibrate, PrayerSound.adhan]) {
+    testWidgets('a blocked category is named, ${sound.name} alert next', (
+      tester,
+    ) async {
+      final cubits = TodayCubits(
+        reliability: ReliabilityLoaded(
+          okStatus(
+            blockedChannels: const [
+              (id: 'prayer_alert_vibrate_v2', name: 'تنبيهات الصلاة (اهتزاز)'),
+            ],
+          ),
+        ),
+      );
+      cubits.settings
+        ..updatePrayerAlert(
+          PrayerName.isha,
+          const PrayerAlert(sound: PrayerSound.vibrate),
+        )
+        ..updatePrayerAlert(PrayerName.asr, PrayerAlert(sound: sound));
+      await pump(tester, cubits);
+      expect(find.textContaining('غير مسموحة'), findsNothing);
+      expect(
+        find.text('تنبيه «تنبيهات الصلاة (اهتزاز)» محجوب'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('لا يصل'),
+        sound == PrayerSound.vibrate ? findsOneWidget : findsNothing,
+      );
+      await tester.tap(find.text('فتح الإعداد'));
+      verify(
+        () => cubits.reliability.openSettings(
+          SystemSettingsTarget.channel,
+          channel: 'prayer_alert_vibrate_v2',
+        ),
+      ).called(1);
+    });
+  }
 
   testWidgets('the band takes over when the prayer leaves the screen', (
     tester,

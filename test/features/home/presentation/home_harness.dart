@@ -14,6 +14,7 @@ import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_calendar_cubit.dart';
 import 'package:quran_app/features/home/presentation/cubit/prayer_day_cubit.dart';
+import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_state.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
@@ -89,6 +90,7 @@ void registerHomeFallbacks() {
   registerFallbackValue(cairo);
   registerFallbackValue(CalculationMethod.auto);
   registerFallbackValue(AsrSchool.shafi);
+  registerFallbackValue(SystemSettingsTarget.channel);
 }
 
 class HomeCubits {
@@ -126,6 +128,10 @@ class HomeCubits {
       initialState: const AlertsSyncState(),
     );
     when(() => this.reliability.load()).thenAnswer((_) async {});
+    when(
+      () =>
+          this.reliability.openSettings(any(), channel: any(named: 'channel')),
+    ).thenAnswer((_) async => true);
     when(
       () => this.calendar.loadNextMonth(
         location: any(named: 'location'),

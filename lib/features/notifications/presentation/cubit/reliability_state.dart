@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 
 sealed class ReliabilityState extends Equatable {
@@ -6,8 +7,10 @@ sealed class ReliabilityState extends Equatable {
 
   ReliabilityStatus? get known => null;
 
-  bool get blocked =>
-      known != null && (!known!.notificationsEnabled || known!.channelBlocked);
+  bool get blocked => known?.notificationsEnabled == false;
+
+  bool delivers(PrayerSound sound) =>
+      !blocked && known?.blockedChannelOf(sound) == null;
 
   @override
   List<Object?> get props => const [];
