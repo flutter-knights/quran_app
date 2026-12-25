@@ -188,7 +188,7 @@ class _PrayerRow extends StatelessWidget {
                       Expanded(child: title),
                       if (time != null)
                         SizedBox(width: narrow ? 70 : 84, child: time),
-                      SizedBox(width: narrow ? 76 : 82, child: mark),
+                      SizedBox(width: narrow ? 86 : 90, child: mark),
                     ],
                   ),
           ),

@@ -97,6 +97,21 @@ void main() {
       expect(opened, [AppRouter.alertsReliabilityPath]);
     });
 
+    testWidgets('no alert keeps one line in English at 360', (tester) async {
+      final cubits = world();
+      cubits.settings.applyAlertToAll(enabled: false);
+      await tester.pumpSettings(
+        const AlertsPage(),
+        cubits,
+        locale: 'en',
+        size: const Size(360, 800),
+      );
+      expect(
+        tester.getSize(find.text('No alert').first).height,
+        lessThan(26),
+      );
+    });
+
     testWidgets('a prayer opens its own sheet', (tester) async {
       final preview = _Preview();
       whenListen(
