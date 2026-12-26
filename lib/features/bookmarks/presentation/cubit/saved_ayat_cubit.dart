@@ -56,6 +56,12 @@ class SavedAyatCubit extends Cubit<SavedAyatState> {
     );
   }
 
+  Future<void> reload() async {
+    if (!state.loadFailed) return;
+    emit(const SavedAyatState());
+    await _load();
+  }
+
   Future<Place?> save(AyahIdentifier ayah) async {
     if (!state.loaded || ayah.ayah == 0 || state.contains(ayah)) return null;
     if (!_saving.add(ayah)) return null;
@@ -72,23 +78,29 @@ class SavedAyatCubit extends Cubit<SavedAyatState> {
     return added ? place : null;
   }
 
-  Future<void> restore(Place place) async {
-    if (!state.loaded || state.contains(place.ayah)) return;
-    await _add(place);
+  Future<bool> restore(Place place) async {
+    if (!state.loaded) return false;
+    return state.contains(place.ayah) || await _add(place);
   }
 
-  Future<void> remove(Place place) async {
-    if (!state.loaded) return;
+  Future<bool> remove(Place place) async {
+    if (!state.loaded) return false;
     final result = await removePlace(place.id);
-    if (isClosed) return;
-    result.fold(
-      (failure) => emit(state.copyWith(error: failure.message)),
-      (_) => emit(
-        state.copyWith(
-          items: state.items.where((p) => p.id != place.id).toList(),
-          clearError: true,
-        ),
-      ),
+    if (isClosed) return false;
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(error: failure.message));
+        return false;
+      },
+      (_) {
+        emit(
+          state.copyWith(
+            items: state.items.where((p) => p.id != place.id).toList(),
+            clearError: true,
+          ),
+        );
+        return true;
+      },
     );
   }
 

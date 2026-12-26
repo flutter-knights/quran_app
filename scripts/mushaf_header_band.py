@@ -5,12 +5,13 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image
 
 UNIT_HEIGHT = 101
-CARTOUCHE = 390
-PANEL = 204.7
+PANEL = 207
+NAME_ROOM = 330
 PAGES = 'assets/mushaf/pages'
 BOUNDS = 'assets/mushaf/bounds'
 
@@ -30,33 +31,22 @@ def pixel_rect(rect, size):
     return (rect['x'] * w, rect['y'] * h, (rect['x'] + rect['w']) * w, (rect['y'] + rect['h']) * h)
 
 
-def frame_units(rect_px):
-    left, top, right, bottom = rect_px
-    k = (bottom - top) / UNIT_HEIGHT
-    units = (right - left) / k
-    return k, units, (units - CARTOUCHE) / 2
-
-
-def narrow(rect_px):
-    _, units, xb = frame_units(rect_px)
-    return xb - PANEL < -2
-
-
 def box(x0, y0, x1, y1, size):
     w, h = size
     return (max(0, int(x0)), max(0, int(y0)), min(w, int(x1) + 1), min(h, int(y1) + 1))
 
 
-def old_cartouche(rect_px):
-    left, top, _, _ = rect_px
-    k, _, xb = frame_units(rect_px)
-    return (left + k * (xb + 30), top + k * 4, left + k * (xb + CARTOUCHE - 30), top + k * 97)
+def name_area(rect_px):
+    left, top, right, bottom = rect_px
+    k = (bottom - top) / UNIT_HEIGHT
+    middle = (left + right) / 2
+    return (middle - k * NAME_ROOM / 2, top + k * 4, middle + k * NAME_ROOM / 2, top + k * 97)
 
 
-def new_interior(rect_px):
-    left, top, _, _ = rect_px
-    k, _, xb = frame_units(rect_px)
-    return (left + k * (xb + 34) - 2, top + k * 4.6 - 2, left + k * (xb + CARTOUCHE - 34) + 2, top + k * 96.4 + 2)
+def plate(rect_px):
+    left, top, right, bottom = rect_px
+    k = (bottom - top) / UNIT_HEIGHT
+    return (left + k * (PANEL + 31), top + k * 12.2, right - k * (PANEL + 31), top + k * 88.8)
 
 
 def name_bounds(ink, rect_px):
@@ -93,44 +83,46 @@ def header_pages(base):
     return pages
 
 
-def splice(base, render, pages):
+def splice_page(base, render, n):
     problems = []
-    for n in pages:
-        pad = f'{n:03d}'
-        bounds = json.loads(git_bytes(base, f'{BOUNDS}/page_{pad}.json'))
-        with open(f'{render}/bounds/page_{pad}.json') as f:
-            rendered = json.load(f)
-        if len(rendered['headers']) != len(bounds['headers']):
-            problems.append(f'page {n}: header count differs')
+    pad = f'{n:03d}'
+    bounds = json.loads(git_bytes(base, f'{BOUNDS}/page_{pad}.json'))
+    with open(f'{render}/bounds/page_{pad}.json') as f:
+        rendered = json.load(f)
+    if len(rendered['headers']) != len(bounds['headers']):
+        return [f'page {n}: header count differs']
+    ink = rgba(git_bytes(base, f'{PAGES}/page_{pad}.webp'))
+    accent = rgba(git_bytes(base, f'{PAGES}/page_{pad}_accent.webp'))
+    new_ink = Image.open(f'{render}/pages/page_{pad}.webp').convert('RGBA')
+    new_accent = Image.open(f'{render}/pages/page_{pad}_accent.webp').convert('RGBA')
+    for old, new in zip(bounds['headers'], rendered['headers']):
+        old_px = pixel_rect(old, ink.size)
+        new_px = pixel_rect(new, ink.size)
+        frame = box(old_px[0] - 2, old_px[1] - 2, old_px[2] + 2, old_px[3] + 2, ink.size)
+        accent.paste(new_accent.crop(frame), frame[:2])
+        name = box(*name_area(old_px), ink.size)
+        ink.paste(new_ink.crop(name), name[:2])
+        inner = plate(new_px)
+        ink_box = name_bounds(new_ink, new_px)
+        if ink_box is None:
+            problems.append(f'page {n} surah {new["surah"]}: no name ink')
             continue
-        ink = rgba(git_bytes(base, f'{PAGES}/page_{pad}.webp'))
-        accent = rgba(git_bytes(base, f'{PAGES}/page_{pad}_accent.webp'))
-        new_ink = Image.open(f'{render}/pages/page_{pad}.webp').convert('RGBA')
-        new_accent = Image.open(f'{render}/pages/page_{pad}_accent.webp').convert('RGBA')
-        for old, new in zip(bounds['headers'], rendered['headers']):
-            old_px = pixel_rect(old, ink.size)
-            new_px = pixel_rect(new, ink.size)
-            frame = box(old_px[0] - 2, old_px[1] - 2, old_px[2] + 2, old_px[3] + 2, ink.size)
-            accent.paste(new_accent.crop(frame), frame[:2])
-            name = box(*old_cartouche(old_px), ink.size)
-            ink.paste(new_ink.crop(name), name[:2])
-            inner = new_interior(new_px)
-            ink_box = name_bounds(new_ink, new_px)
-            if ink_box is None:
-                problems.append(f'page {n} surah {new["surah"]}: no name ink')
-                continue
-            if ink_box[0] < inner[0] or ink_box[2] > inner[2]:
-                problems.append(f'page {n} surah {new["surah"]}: name too wide for the cartouche')
-            if ink_box[1] < inner[1] or ink_box[3] > inner[3]:
-                problems.append(f'page {n} surah {new["surah"]}: name too tall for the cartouche')
-            if narrow(old_px) != narrow(new_px):
-                print(f'ornament flip: page {n} surah {new["surah"]}')
-        encode(ink, f'{PAGES}/page_{pad}.webp')
-        encode(accent, f'{PAGES}/page_{pad}_accent.webp')
-        bounds['headers'] = rendered['headers']
-        with open(f'{BOUNDS}/page_{pad}.json', 'w') as f:
-            f.write(json.dumps(bounds, ensure_ascii=False, separators=(',', ':')))
+        if ink_box[0] < inner[0] or ink_box[2] > inner[2]:
+            problems.append(f'page {n} surah {new["surah"]}: name too wide for the plate')
+        if ink_box[1] < inner[1] or ink_box[3] > inner[3]:
+            problems.append(f'page {n} surah {new["surah"]}: name too tall for the plate')
+    encode(ink, f'{PAGES}/page_{pad}.webp')
+    encode(accent, f'{PAGES}/page_{pad}_accent.webp')
+    bounds['headers'] = rendered['headers']
+    with open(f'{BOUNDS}/page_{pad}.json', 'w') as f:
+        f.write(json.dumps(bounds, ensure_ascii=False, separators=(',', ':')))
     return problems
+
+
+def splice(base, render, pages):
+    with ThreadPoolExecutor(4) as pool:
+        found = pool.map(lambda n: splice_page(base, render, n), pages)
+        return [problem for page in found for problem in page]
 
 
 def gate(base, pages):

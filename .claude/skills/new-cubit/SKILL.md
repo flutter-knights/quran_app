@@ -12,26 +12,25 @@ Place cubit files at: `lib/features/<feature>/presentation/cubit/`
 ## Cubit Class
 
 ```dart
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 part '<name>_state.dart';
 
 class ExampleCubit extends Cubit<ExampleState> {
-  final GetExampleData getExampleData;
+  ExampleCubit({required this.getExamples}) : super(const ExampleLoading());
 
-  ExampleCubit({required this.getExampleData}) : super(const ExampleInitial());
+  final GetExamples getExamples;
 
-  Future<void> loadData() async {
-    if (isClosed) return;
+  Future<void> load() async {
     emit(const ExampleLoading());
-
-    final result = await getExampleData();
-
+    final result = await getExamples();
     if (isClosed) return;
-    result.fold(
-      (failure) => emit(ExampleError(message: failure.message)),
-      (data) => emit(ExampleLoaded(data: data)),
+    emit(
+      result.fold(
+        (failure) => ExampleFailed(failure.message),
+        (items) => ExampleLoaded(items),
+      ),
     );
   }
 }
@@ -46,11 +45,7 @@ sealed class ExampleState extends Equatable {
   const ExampleState();
 
   @override
-  List<Object?> get props => [];
-}
-
-final class ExampleInitial extends ExampleState {
-  const ExampleInitial();
+  List<Object?> get props => const [];
 }
 
 final class ExampleLoading extends ExampleState {
@@ -58,31 +53,34 @@ final class ExampleLoading extends ExampleState {
 }
 
 final class ExampleLoaded extends ExampleState {
-  final String data;
-  
-  const ExampleLoaded({required this.data});
-  
+  const ExampleLoaded(this.items);
+
+  final List<Example> items;
+
   @override
-  List<Object?> get props => [data];
+  List<Object?> get props => [items];
 }
 
-final class ExampleError extends ExampleState {
+final class ExampleFailed extends ExampleState {
+  const ExampleFailed(this.message);
+
   final String message;
-  
-  const ExampleError({required this.message});
-  
+
   @override
   List<Object?> get props => [message];
 }
 ```
 
 ## DI Registration
-Cubits are usually **Factory** (not Singleton) unless they maintain app-wide state:
+Cubits are **Factory**, unless two screens must see the same instance (see `architecture.md`):
 ```dart
-sl.registerFactory(() => ExampleCubit(getExampleData: sl()));
+sl.registerFactory(() => ExampleCubit(getExamples: sl()));
 ```
+An app-wide cubit is a lazy singleton provided once in `AppScope` (`main.dart`).
 
 ## Rules
-- Always check `if (isClosed) return;` before emitting after async operations.
-- Use `sealed class` for states extending `Equatable`.
-- Use `final class` for each state variant.
+- Always check `if (isClosed) return;` before an `emit` that follows an `await`, and first in a stream's `listen`.
+- `sealed class` for the base state, `final class` for each variant, every field in `props`.
+- One screen that evolves in place may use a single state class with `copyWith` instead.
+- State that must survive a restart: extend `HydratedCubit` and write `fromJson` / `toJson`.
+- No `BuildContext`; a string a cubit must produce comes from `PendingS.current`.

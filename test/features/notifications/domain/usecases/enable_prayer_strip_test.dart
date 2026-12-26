@@ -19,12 +19,10 @@ void main() {
         cells: [
           PrayerCell(label: 'Fajr', timeFormatted: '04:15', minutes: 255),
         ],
-        nextPrayerIndex: 0,
         dateKey: '22-05-2026',
         hijriDateLabel: '5 Dhul-Hijjah',
         weekdayLabel: '',
         localeCode: 'en',
-        isFriday: false,
       ),
     ],
   );

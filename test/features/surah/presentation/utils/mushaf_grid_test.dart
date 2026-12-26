@@ -28,7 +28,7 @@ const _pageTopSurahs = [
   80,
 ];
 
-MushafLine _slot(int surah) {
+GridLine _slot(int surah) {
   final start = quran.getPageNumber(surah, 1);
   return headerSlot(
     surah: surah,

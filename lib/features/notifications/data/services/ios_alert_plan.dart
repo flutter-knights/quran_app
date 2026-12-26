@@ -84,7 +84,7 @@ List<IosAlertRequest> planIosAlerts({
     final timings = byDate[date]!.timings;
     final dayRequests = <IosAlertRequest>[];
     for (final (index, prayer, alert) in active) {
-      final at = _timeOn(date, timings[prayer]);
+      final at = _timeOn(date, prayer, timings[prayer]);
       if (at == null) continue;
       final id = dayIndex * _idsPerDay + index;
       final name = prayerNameLabel(
@@ -113,7 +113,7 @@ List<IosAlertRequest> planIosAlerts({
               id: iosReminderIdBase + id,
               at: reminderAt,
               title: arabic ? 'تذكير $name' : '$name reminder',
-              body: arabic ? 'اقتربت صلاة $name' : '$name prayer is coming up',
+              body: arabic ? 'اقتربت صلاة $name' : '$name is near',
               sound: alert.reminderSound == ReminderSound.tone
                   ? IosSound.defaultSound
                   : IosSound.none,
@@ -130,13 +130,14 @@ List<IosAlertRequest> planIosAlerts({
 }
 
 IosAlertRequest planIosTestAlert({
+  required PrayerName prayer,
   required PrayerAlert alert,
   required String localeCode,
   required DateTime at,
 }) {
   final arabic = localeCode == 'ar';
   final name = prayerNameLabel(
-    PrayerName.dhuhr,
+    prayer,
     arabic: arabic,
     friday: at.weekday == DateTime.friday,
   );
@@ -145,12 +146,12 @@ IosAlertRequest planIosTestAlert({
     at: at,
     title: name,
     body: _adhanBody(name, arabic: arabic),
-    sound: _adhanSound(PrayerName.dhuhr, alert.sound),
+    sound: _adhanSound(prayer, alert.sound),
   );
 }
 
 String _adhanBody(String name, {required bool arabic}) =>
-    arabic ? 'حان موعد صلاة $name' : "It's time for $name prayer";
+    arabic ? 'حان وقت صلاة $name' : 'It is time for the $name prayer';
 
 IosSound _adhanSound(PrayerName prayer, PrayerSound sound) => switch (sound) {
   PrayerSound.adhan when prayer == PrayerName.fajr => IosSound.fajrClip,
@@ -171,12 +172,19 @@ DateTime? _parseDate(String ddMMyyyy) {
   return date;
 }
 
-DateTime? _timeOn(DateTime date, String? hhmm) {
+DateTime? _timeOn(DateTime date, PrayerName prayer, String? hhmm) {
   final parts = hhmm?.split(':');
   if (parts == null || parts.length != 2) return null;
   final hour = int.tryParse(parts[0]);
   final minute = int.tryParse(parts[1]);
   if (hour == null || minute == null) return null;
   if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
-  return DateTime(date.year, date.month, date.day, hour, minute);
+  final afterMidnight = hour < 6 && prayer.index >= PrayerName.maghrib.index;
+  return DateTime(
+    date.year,
+    date.month,
+    date.day + (afterMidnight ? 1 : 0),
+    hour,
+    minute,
+  );
 }

@@ -6,7 +6,7 @@ import 'package:quran_app/features/notifications/data/services/ios_alert_plan.da
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 
-PrayerTimes dayOn(int day, {String fajr = '04:52'}) {
+PrayerTimes dayOn(int day, {String fajr = '04:52', String isha = '18:16'}) {
   final key = '$day-11-2026';
   return PrayerTimes(
     key: key,
@@ -16,7 +16,7 @@ PrayerTimes dayOn(int day, {String fajr = '04:52'}) {
       PrayerName.dhuhr: '11:41',
       PrayerName.asr: '14:39',
       PrayerName.maghrib: '16:58',
-      PrayerName.isha: '18:16',
+      PrayerName.isha: isha,
     },
     date: Date(
       month: '',
@@ -61,7 +61,7 @@ void main() {
     );
     expect(reqs.length, 60);
     expect(reqs.firstWhere((r) => r.id == 0).title, 'الفجر');
-    expect(reqs.firstWhere((r) => r.id == 0).body, 'حان موعد صلاة الفجر');
+    expect(reqs.firstWhere((r) => r.id == 0).body, 'حان وقت صلاة الفجر');
     expect(reqs.firstWhere((r) => r.id == 200).title, 'تذكير الفجر');
     expect(reqs.firstWhere((r) => r.id == 200).body, 'اقتربت صلاة الفجر');
     expect(
@@ -80,9 +80,9 @@ void main() {
     final asr = reqs.firstWhere((r) => r.id == 2);
     final asrReminder = reqs.firstWhere((r) => r.id == 202);
     expect(asr.title, 'Asr');
-    expect(asr.body, "It's time for Asr prayer");
+    expect(asr.body, 'It is time for the Asr prayer');
     expect(asrReminder.title, 'Asr reminder');
-    expect(asrReminder.body, 'Asr prayer is coming up');
+    expect(asrReminder.body, 'Asr is near');
   });
 
   test('Dhuhr on a Friday is announced as Jumuah', () {
@@ -94,7 +94,7 @@ void main() {
       now: DateTime(2026, 11, 20),
     );
     expect(ar.firstWhere((r) => r.id == 1).title, 'الجمعة');
-    expect(ar.firstWhere((r) => r.id == 1).body, 'حان موعد صلاة الجمعة');
+    expect(ar.firstWhere((r) => r.id == 1).body, 'حان وقت صلاة الجمعة');
     expect(ar.firstWhere((r) => r.id == 201).title, 'تذكير الجمعة');
     expect(ar.firstWhere((r) => r.id == 11).title, 'الظهر');
     final en = planIosAlerts(
@@ -105,7 +105,7 @@ void main() {
     );
     expect(
       en.firstWhere((r) => r.id == 1).body,
-      "It's time for Jumu'ah prayer",
+      'It is time for the Jumu’ah prayer',
     );
     expect(en.firstWhere((r) => r.id == 2).title, 'Asr');
   });
@@ -142,6 +142,38 @@ void main() {
       expect(reqs.any((r) => r.id == 2 || r.id == 202), isFalse);
     },
   );
+
+  test('an Isha after midnight rings at the end of its own evening', () {
+    List<DateTime> at(List<PrayerTimes> days, DateTime now) => [
+      for (final request in planIosAlerts(
+        days: days,
+        alerts: {
+          PrayerName.isha: const PrayerAlert(
+            reminderEnabled: true,
+            reminderMinutes: 10,
+          ),
+        },
+        localeCode: 'ar',
+        now: now,
+      ))
+        request.at,
+    ];
+    expect(
+      at([
+        dayOn(15, isha: '23:59'),
+        dayOn(16, isha: '00:05'),
+      ], DateTime(2026, 11, 15, 12)),
+      [
+        DateTime(2026, 11, 15, 23, 59),
+        DateTime(2026, 11, 15, 23, 49),
+        DateTime(2026, 11, 17, 0, 5),
+        DateTime(2026, 11, 16, 23, 55),
+      ],
+    );
+    expect(at([dayOn(15, isha: '00:20')], DateTime(2026, 11, 16, 0, 15)), [
+      DateTime(2026, 11, 16, 0, 20),
+    ]);
+  });
 
   test('past triggers are skipped on the first day', () {
     final reqs = planIosAlerts(
@@ -305,6 +337,7 @@ void main() {
     test('uses the Arabic Dhuhr text and the alert sound', () {
       expect(
         planIosTestAlert(
+          prayer: PrayerName.dhuhr,
           alert: const PrayerAlert(),
           localeCode: 'ar',
           at: thursday,
@@ -313,7 +346,7 @@ void main() {
           id: iosTestAlertId,
           at: thursday,
           title: 'الظهر',
-          body: 'حان موعد صلاة الظهر',
+          body: 'حان وقت صلاة الظهر',
           sound: IosSound.normalClip,
         ),
       );
@@ -321,16 +354,18 @@ void main() {
 
     test('names Jumu\'ah on a Friday in English', () {
       final request = planIosTestAlert(
+        prayer: PrayerName.dhuhr,
         alert: const PrayerAlert(),
         localeCode: 'en',
         at: DateTime(2026, 11, 20, 10),
       );
-      expect(request.title, "Jumu'ah");
-      expect(request.body, "It's time for Jumu'ah prayer");
+      expect(request.title, "Jumu’ah");
+      expect(request.body, 'It is time for the Jumu’ah prayer');
     });
 
     test('follows the chosen sound', () {
       IosSound soundFor(PrayerSound sound) => planIosTestAlert(
+        prayer: PrayerName.dhuhr,
         alert: PrayerAlert(sound: sound),
         localeCode: 'en',
         at: thursday,

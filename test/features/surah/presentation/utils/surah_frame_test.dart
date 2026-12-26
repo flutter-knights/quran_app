@@ -46,62 +46,58 @@ Future<({Rect ink, ui.Image image, List<int> alpha})> _render(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('surahFrameIsNarrow', () {
-    test('a text-column frame on a regular page keeps both medallions', () {
-      expect(surahFrameIsNarrow(const Size(1215, 150)), isFalse);
-    });
+  for (final (name, width) in [('pages 1 and 2', 929.0), ('a page', 1222.0)]) {
+    group(name, () {
+      final frame = Rect.fromLTWH(20, 10, width, 119);
+      final k = frame.height / 101;
+      late ({Rect ink, ui.Image image, List<int> alpha}) r;
+      late int w;
 
-    test('the 0.60 column of pages 1 and 2 drops to one medallion a side', () {
-      expect(surahFrameIsNarrow(const Size(922, 150)), isTrue);
-    });
+      setUpAll(() async {
+        r = await _render(frame, Size(width + 40, 139));
+        w = r.image.width;
+      });
 
-    test('the threshold scales with the frame height', () {
-      expect(surahFrameIsNarrow(const Size(1215 / 2, 75)), isFalse);
-      expect(surahFrameIsNarrow(const Size(922 / 2, 75)), isTrue);
-    });
-  });
+      int at(double dx, double dy) =>
+          r.alpha[(frame.top + dy * k).round() * w +
+              (frame.left + dx * k).round()];
 
-  group('paintSurahFrame', () {
-    for (final width in [922.0, 1215.0, 1310.0]) {
-      test(
-        'ink fills the frame rect and stays inside it at width $width',
-        () async {
-          final frame = Rect.fromLTWH(20, 10, width, 150);
-          final r = await _render(frame, Size(width + 40, 170));
-          expect(r.ink.left, closeTo(frame.left, 2));
-          expect(r.ink.right, closeTo(frame.right, 2));
-          expect(r.ink.top, closeTo(frame.top, 2));
-          expect(r.ink.bottom, closeTo(frame.bottom, 2));
-        },
-      );
-    }
+      test('ink fills the frame and stays inside it', () {
+        expect(r.ink.left, closeTo(frame.left, 1));
+        expect(r.ink.right, closeTo(frame.right, 1));
+        expect(r.ink.top, closeTo(frame.top, 1));
+        expect(r.ink.bottom, closeTo(frame.bottom, 1));
+      });
 
-    test('is mirror-symmetric about its vertical centre', () async {
-      const frame = Rect.fromLTWH(0, 0, 1216, 150);
-      final r = await _render(frame, const Size(1216, 150));
-      final w = r.image.width;
-      var mismatched = 0;
-      var inked = 0;
-      for (var y = 0; y < r.image.height; y++) {
-        for (var x = 0; x < w ~/ 2; x++) {
-          final a = r.alpha[y * w + x] > 127;
-          final b = r.alpha[y * w + (w - 1 - x)] > 127;
-          if (a || b) inked++;
-          if (a != b) mismatched++;
+      test('both sides mirror each other', () {
+        var inked = 0;
+        var different = 0;
+        for (var y = 0; y < r.image.height; y++) {
+          for (var x = 0; x < w ~/ 2; x++) {
+            final a = r.alpha[y * w + x] > 127;
+            final b = r.alpha[y * w + (w - 1 - x)] > 127;
+            if (a || b) inked++;
+            if (a != b) different++;
+          }
         }
-      }
-      expect(mismatched / inked, lessThan(0.02));
-    });
+        expect(different / inked, lessThan(0.02));
+      });
 
-    test('leaves the cartouche centre clear for the surah name', () async {
-      const frame = Rect.fromLTWH(0, 0, 1215, 150);
-      final r = await _render(frame, const Size(1215, 150));
-      final w = r.image.width;
-      for (var y = 30; y < 120; y++) {
-        for (var x = 1215 ~/ 2 - 150; x < 1215 ~/ 2 + 150; x++) {
-          expect(r.alpha[y * w + x], 0, reason: 'ink at ($x, $y)');
+      test('the plate is empty and the panels have a light tint', () {
+        final units = width / k;
+        for (var x = 248.0; x < units - 248; x += 3) {
+          for (var y = 14.0; y < 87; y += 3) {
+            expect(at(x, y), 0, reason: 'ink at ($x, $y)');
+          }
         }
-      }
+        for (final x in [6.0, units - 6]) {
+          expect(at(x, 50), closeTo(17, 1));
+        }
+      });
+
+      test('the plate leaves room for the widest name', () {
+        expect(frame.width - 2 * 238 * k, greaterThan(341));
+      });
     });
-  });
+  }
 }

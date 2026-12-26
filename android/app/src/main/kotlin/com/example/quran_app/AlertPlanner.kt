@@ -38,12 +38,16 @@ object AlertPlanner {
     const val ACTION_EXACT_ALARM = "android.settings.REQUEST_SCHEDULE_EXACT_ALARM"
     const val ACTION_EXACT_ALARM_GRANTED = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
     const val ACTION_BATTERY_SETTINGS = "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"
+    const val ACTION_CHANNEL_SETTINGS = "android.settings.CHANNEL_NOTIFICATION_SETTINGS"
     const val EXTRA_APP_PACKAGE = "android.provider.extra.APP_PACKAGE"
+    const val EXTRA_CHANNEL_ID = "android.provider.extra.CHANNEL_ID"
     private const val MIUI_SECURITY = "com.miui.securitycenter"
     private const val MIUI_POWER = "com.miui.powerkeeper"
     private val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
 
     private val CANONICAL = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
+    private val EVENING = setOf("maghrib", "isha")
+    private const val EVENING_ENDS_HOUR = 6
     private val DATE = Regex("""(\d{4})-(\d{2})-(\d{2})""")
     private val TIME = Regex("""(\d{1,2}):(\d{2})""")
 
@@ -54,8 +58,8 @@ object AlertPlanner {
     data class ReminderSnapshot(val days: List<Day>, val reminders: Map<String, ReminderSpec>, val localeCode: String, val legacy: Boolean)
     data class PlannedAlarm(val key: String, val prayer: String, val requestCode: Int, val triggerAt: Long, val prayerAt: Long, val nextAt: Long)
     data class ArmedEntry(val triggerAt: Long, val armedAt: Long)
-    data class Record(val outcome: Outcome, val triggerAt: Long)
-    data class Miss(val prayer: String, val at: Long)
+    data class Record(val outcome: Outcome, val triggerAt: Long, val lateMinutes: Int = 0)
+    data class Miss(val prayer: String, val at: Long, val lateMinutes: Int = 0)
     data class Slot(val requestCode: Int, val key: String, val triggerAt: Long)
     data class SlotPlan(val cancel: List<Int>, val slots: List<Slot>)
     data class IntentSpec(val action: String?, val pkg: String?, val cls: String?, val extras: Map<String, String>)
@@ -93,9 +97,10 @@ object AlertPlanner {
         } catch (e: DateTimeException) {
             return null
         }
+        val afterMidnight = prayer in EVENING && hour < EVENING_ENDS_HOUR
         return Calendar.getInstance(zone).apply {
             clear()
-            set(year.toInt(), month.toInt() - 1, dom.toInt(), hour, minute, 0)
+            set(year.toInt(), month.toInt() - 1, dom.toInt() + if (afterMidnight) 1 else 0, hour, minute, 0)
         }.timeInMillis
     }
 
@@ -110,7 +115,8 @@ object AlertPlanner {
 
     private fun window(sorted: List<Day>, now: Long, zone: TimeZone, live: (Day) -> Boolean): List<Day> {
         val c = Calendar.getInstance(zone).apply { timeInMillis = now - LATE_THRESHOLD_MS }
-        val start = LocalDate.of(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)).toEpochDay()
+        val today = LocalDate.of(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)).toEpochDay()
+        val start = if (sorted.any { epochDay(it.date) == today - 1 && live(it) }) today - 1 else today
         return sorted.filter { d -> epochDay(d.date)?.let { it - start in 0L until CODE_DAYS } == true && live(d) }.take(MAX_DAYS)
     }
 
@@ -190,8 +196,11 @@ object AlertPlanner {
         else -> ALERT_TONE_CHANNEL
     }
 
-    fun routeChannels(sound: String) =
-        if (sound == "adhan") setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL) else setOf(deliveryChannel(sound, false))
+    fun routeChannels(sound: String, ringInSilent: Boolean) = when {
+        sound != "adhan" -> setOf(deliveryChannel(sound, false))
+        ringInSilent -> setOf(PLAYBACK_CHANNEL)
+        else -> setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL)
+    }
 
     fun reminderChannel(reminderSound: String) = when (reminderSound) {
         "tone" -> REMINDER_TONE_CHANNEL
@@ -216,14 +225,19 @@ object AlertPlanner {
 
     fun lateSince(records: Map<String, Record>, lastCheckedAt: Long) =
         records.filter { (_, r) -> r.outcome == Outcome.LATE && r.triggerAt > lastCheckedAt }
-            .map { (k, r) -> Miss(k.substringAfter('/'), r.triggerAt) }
+            .map { (k, r) -> Miss(k.substringAfter('/'), r.triggerAt, r.lateMinutes) }
             .sortedByDescending { it.at }
 
     fun isXiaomi(manufacturer: String?, brand: String?) =
         listOf(manufacturer, brand).any { it?.lowercase(Locale.ROOT) in XIAOMI_BRANDS }
 
     fun statusChannels(alerts: Map<String, AdhanSpec>) =
-        alerts.values.flatMap { routeChannels(it.sound) }.toSet() + PLAYBACK_CHANNEL
+        alerts.values.flatMap { routeChannels(it.sound, it.ringInSilent) }.toSet()
+
+    val ALERT_CHANNELS = setOf(PLAYBACK_CHANNEL, ALERT_TONE_CHANNEL, ALERT_VIBRATE_CHANNEL, ALERT_SILENT_CHANNEL)
+
+    fun neededChannels(alerts: Map<String, AdhanSpec>, reminders: Map<String, ReminderSpec>) =
+        statusChannels(alerts) + reminders.values.filter { it.minutes > 0 }.map { reminderChannel(it.reminderSound) }
 
     fun exactAlarmsAllowed(sdk: Int, canScheduleExact: () -> Boolean) = if (sdk >= 31) canScheduleExact() else true
 
@@ -234,12 +248,17 @@ object AlertPlanner {
 
     fun statusMap(
         os: OsState, usesAlarmClock: Boolean, scheduledUntil: Long?, snapshotUntil: String?,
-        missed: List<Miss>, late: List<Miss>,
+        missed: List<Miss>, late: List<Miss>, blockedChannels: Map<String, String> = emptyMap(),
+        blockedUnusedChannels: Map<String, String> = emptyMap(), stripChannel: String? = null,
     ): Map<String, Any?> {
-        fun entries(list: List<Miss>) = list.map { mapOf("prayer" to it.prayer, "at" to it.at) }
+        fun channels(named: Map<String, String>) = named.map { (id, name) -> mapOf("id" to id, "name" to name) }
+        fun entries(list: List<Miss>) = list.map { mapOf("prayer" to it.prayer, "at" to it.at, "lateMinutes" to it.lateMinutes) }
         return mapOf(
             "notificationsEnabled" to os.notificationsEnabled,
             "channelBlocked" to os.channelBlocked,
+            "blockedChannels" to channels(blockedChannels),
+            "blockedUnusedChannels" to channels(blockedUnusedChannels),
+            "blockedStripChannel" to stripChannel,
             "exactAlarmsAllowed" to os.exactAlarmsAllowed,
             "batteryUnrestricted" to os.batteryUnrestricted,
             "isXiaomi" to os.isXiaomi,
@@ -251,12 +270,14 @@ object AlertPlanner {
         )
     }
 
-    fun settingsCandidates(target: String, packageName: String, label: String, sdk: Int): List<IntentSpec> {
+    fun settingsCandidates(target: String, packageName: String, label: String, sdk: Int, channel: String? = null): List<IntentSpec> {
+        val notifications = listOf(IntentSpec(ACTION_NOTIFICATION_SETTINGS, null, null, mapOf(EXTRA_APP_PACKAGE to packageName))).filter { sdk >= 26 }
         val battery = IntentSpec(ACTION_BATTERY_SETTINGS, null, null, emptyMap())
         val specific = when (target) {
-            "notifications" ->
-                if (sdk >= 26) listOf(IntentSpec(ACTION_NOTIFICATION_SETTINGS, null, null, mapOf(EXTRA_APP_PACKAGE to packageName)))
-                else emptyList()
+            "notifications" -> notifications
+            "channel" -> listOfNotNull(channel)
+                .filter { sdk >= 26 }
+                .map { IntentSpec(ACTION_CHANNEL_SETTINGS, null, null, mapOf(EXTRA_APP_PACKAGE to packageName, EXTRA_CHANNEL_ID to it)) } + notifications
             "exactAlarm" -> listOf(IntentSpec(ACTION_EXACT_ALARM, packageName, null, emptyMap()))
             "battery" -> listOf(battery)
             "autostart" -> listOf(
@@ -338,12 +359,12 @@ object AlertPlanner {
 
     fun encodeRecords(records: Map<String, Record>): String {
         val obj = JSONObject()
-        for ((k, r) in records) obj.put(k, JSONObject().put("outcome", r.outcome.name).put("triggerAt", r.triggerAt))
+        for ((k, r) in records) obj.put(k, JSONObject().put("outcome", r.outcome.name).put("triggerAt", r.triggerAt).put("lateMinutes", r.lateMinutes))
         return obj.toString()
     }
 
     fun decodeRecords(json: String?): Map<String, Record> = decodeEntries(json) { e ->
-        Record(Outcome.valueOf(e.getString("outcome")), e.getLong("triggerAt"))
+        Record(Outcome.valueOf(e.getString("outcome")), e.getLong("triggerAt"), e.optInt("lateMinutes"))
     }
 
     fun encodeSlots(slots: List<Slot>): String {

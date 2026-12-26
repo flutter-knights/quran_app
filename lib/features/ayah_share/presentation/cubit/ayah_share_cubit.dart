@@ -1,28 +1,31 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:dartz/dartz.dart' show Either;
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran/quran.dart' as quran;
-
-import '../../../../core/constants/mushaf_paper.dart';
-import '../../../../core/errors/failure.dart';
-import '../../../../core/utils/screen_wake.dart';
-import '../../../quran_playback/domain/entities/ayah_identifier.dart';
-import '../../../quran_playback/domain/entities/reciter.dart';
-import '../../../surah/presentation/utils/mushaf_paper_colors.dart';
-import '../../../tafsir/domain/usecases/get_ayah_tafsir.dart';
-import '../../domain/entities/reel_request.dart';
-import '../../domain/entities/reel_segment.dart';
-import '../../domain/entities/share_card_content.dart';
-import '../../domain/usecases/compose_ayah_reel.dart';
-import '../../domain/usecases/get_share_card_content.dart';
-import '../../domain/usecases/prepare_ayah_audio.dart';
-import '../../domain/usecases/save_share_card.dart';
-import '../utils/ayah_share_text.dart';
-import '../utils/reel_frame_painter.dart';
-import '../utils/share_card_renderer.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/core/constants/mushaf_paper.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/utils/screen_wake.dart';
+import 'package:quran_app/core/utils/uthmani_text.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/reel_segment.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/reel_stop.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/share_card_content.dart';
+import 'package:quran_app/features/ayah_share/domain/usecases/compose_ayah_reel.dart';
+import 'package:quran_app/features/ayah_share/domain/usecases/get_share_card_content.dart';
+import 'package:quran_app/features/ayah_share/domain/usecases/prepare_ayah_audio.dart';
+import 'package:quran_app/features/ayah_share/domain/usecases/save_share_card.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/ayah_share_text.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/reel_frame_painter.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/share_card_renderer.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
+import 'package:quran_app/features/tafsir/domain/entities/tafsir.dart';
+import 'package:quran_app/features/tafsir/domain/usecases/get_ayah_tafsir.dart';
 
 part 'ayah_share_state.dart';
 
@@ -37,6 +40,7 @@ class AyahShareCubit extends Cubit<AyahShareState> {
     required ReelFramePainter framePainter,
     required ComposeAyahReel composeReel,
     required SaveShareCard saveCard,
+    Future<String> Function(int surah, int ayah) loadVerse = uthmaniText,
     ScreenWake screenWake = const ScreenWake(),
   }) : _getContent = getContent,
        _renderer = renderer,
@@ -45,6 +49,7 @@ class AyahShareCubit extends Cubit<AyahShareState> {
        _framePainter = framePainter,
        _composeReel = composeReel,
        _saveCard = saveCard,
+       _loadVerse = loadVerse,
        _wake = screenWake,
        super(AyahShareState(paper: paper));
 
@@ -56,197 +61,51 @@ class AyahShareCubit extends Cubit<AyahShareState> {
   final ReelFramePainter _framePainter;
   final ComposeAyahReel _composeReel;
   final SaveShareCard _saveCard;
+  final Future<String> Function(int surah, int ayah) _loadVerse;
   final ScreenWake _wake;
   final _segmentCrops = <AyahIdentifier, ShareCardCrops>{};
   ShareCardContent? _content;
   ShareCardCrops? _crops;
+  Reciter? _voice;
   CancelToken? _token;
-  final _segmentToken = CancelToken();
+  var _audioGeneration = 0;
   var _encodeGeneration = 0;
   var _shareGeneration = 0;
   var _renderGeneration = 0;
   var _composeDeferred = false;
 
-  Future<void> load() async {
+  String get _footer =>
+      reelFooter(state.reciter!, ayah, math.max(1, state.reelCount));
+
+  Future<void> load() =>
+      Future.wait([_loadCard(), if (state.verse == null) _loadText()]);
+
+  Future<void> _loadText() async {
+    final verse = await _loadVerse(ayah.surah, ayah.ayah);
+    if (!isClosed) emit(state.copyWith(verse: verse));
+  }
+
+  Future<void> _loadCard() async {
     _renderGeneration++;
     _crops?.dispose();
     _crops = null;
     emit(state.copyWith(status: ShareCardStatus.loading));
-    final result = await _getContent(ayah);
-    if (isClosed) return;
-    final content = result.toOption().toNullable();
-    if (content == null) {
-      emit(state.copyWith(status: ShareCardStatus.failed));
-      return;
-    }
-    _content = content;
-    final ShareCardCrops crops;
-    try {
-      crops = await _renderer.prepare(content);
-    } catch (_) {
-      if (!isClosed) emit(state.copyWith(status: ShareCardStatus.failed));
-      return;
-    }
-    if (isClosed) {
-      crops.dispose();
-      return;
-    }
-    _crops?.dispose();
-    _crops = crops;
-    await _compose();
-  }
-
-  void setPaper(MushafPaper paper) {
-    if (paper == state.paper || state.reelWorking) return;
-    emit(state.copyWith(paper: paper, reelIssue: ReelIssue.none));
-    _compose();
-  }
-
-  void setIncludeTafsir(bool on) {
-    if (state.status != ShareCardStatus.ready ||
-        on == state.includeTafsir ||
-        state.reelWorking) {
-      return;
-    }
-    if (on) {
-      emit(state.copyWith(includeTafsir: true, reelIssue: ReelIssue.none));
-      if (state.tafsirStatus == ShareTafsirStatus.ready &&
-          _missingTafsir().isEmpty) {
-        _compose();
-      } else {
-        _loadTafsir();
-      }
-      return;
-    }
-    _token?.cancel();
-    _token = null;
-    emit(
-      state.copyWith(
-        includeTafsir: false,
-        reelIssue: ReelIssue.none,
-        tafsirStatus: state.tafsirStatus == ShareTafsirStatus.loading
-            ? ShareTafsirStatus.idle
-            : null,
-      ),
-    );
-    if (state.tafsirStatus == ShareTafsirStatus.ready) _compose();
-  }
-
-  void retryTafsir() => setIncludeTafsir(true);
-
-  Future<void> selectReel(Reciter reciter) async {
-    if (state.status != ShareCardStatus.ready ||
-        state.busy ||
-        state.format != ShareFormat.image) {
-      return;
-    }
-    if (reciter != state.reciter) {
-      _disposeSegmentCrops();
-      emit(state.copyWith(reelSegments: const [], reelCapped: false));
-    }
-    emit(
-      state.copyWith(
-        format: ShareFormat.reel,
-        reciter: reciter,
-        reelIssue: ReelIssue.none,
-      ),
-    );
-    if (state.reelSegments.isEmpty) {
-      emit(state.copyWith(export: ShareExport.preparing));
-      final audio = (await _prepareAudio(
-        ayah,
-        reciter,
-      )).toOption().toNullable();
-      if (isClosed) return;
-      if (audio == null) {
-        _settle(
-          state.copyWith(
-            format: ShareFormat.image,
-            export: ShareExport.idle,
-            reelIssue: ReelIssue.audioFailed,
-          ),
-        );
-        return;
-      }
-      _composeDeferred = false;
-      emit(
-        state.copyWith(
-          reelSegments: [ReelSegment(content: _content!, audio: audio)],
-          export: ShareExport.idle,
-        ),
-      );
-    }
-    await _compose();
-  }
-
-  void selectImage() {
-    if (state.reelWorking || state.format == ShareFormat.image) return;
-    emit(state.copyWith(format: ShareFormat.image, reelIssue: ReelIssue.none));
-    _compose();
-  }
-
-  Future<void> addAyah() async {
-    if (!state.canAddAyah) return;
-    final last = state.reelSegments.last.ayah;
-    final next = AyahIdentifier(surah: last.surah, ayah: last.ayah + 1);
-    emit(
-      state.copyWith(export: ShareExport.preparing, reelIssue: ReelIssue.none),
-    );
-    final audio = (await _prepareAudio(
-      next,
-      state.reciter!,
-    )).toOption().toNullable();
-    if (isClosed) return;
-    if (audio == null) {
-      _settle(
-        state.copyWith(
-          export: ShareExport.idle,
-          reelIssue: ReelIssue.audioFailed,
-        ),
-      );
-      return;
-    }
-    final rendered = await _renderSegment(next);
+    final rendered = await _renderAyah(ayah);
     if (isClosed) {
       rendered?.$2.dispose();
       return;
     }
     if (rendered == null) {
-      _settle(
-        state.copyWith(
-          export: ShareExport.idle,
-          reelIssue: ReelIssue.renderFailed,
-        ),
-      );
+      emit(state.copyWith(status: ShareCardStatus.failed));
       return;
     }
-    final (content, crops) = rendered;
-    var segment = ReelSegment(content: content, audio: audio);
-    if (state.reelDuration + segment.duration > reelMaxDuration) {
-      crops.dispose();
-      _settle(state.copyWith(reelCapped: true, export: ShareExport.idle));
-      return;
-    }
-    if (state.includeTafsir) {
-      final tafsir = await _segmentTafsir(segment);
-      if (isClosed) {
-        crops.dispose();
-        return;
-      }
-      segment = segment.withTafsir(tafsir);
-    }
-    _segmentCrops[next] = crops;
-    _composeDeferred = false;
-    emit(
-      state.copyWith(
-        reelSegments: [...state.reelSegments, segment],
-        export: ShareExport.idle,
-      ),
-    );
-    await _compose();
+    _crops?.dispose();
+    _content = rendered.$1;
+    _crops = rendered.$2;
+    await (state.format == ShareFormat.reel ? _openReel() : _compose());
   }
 
-  Future<(ShareCardContent, ShareCardCrops)?> _renderSegment(
+  Future<(ShareCardContent, ShareCardCrops)?> _renderAyah(
     AyahIdentifier ayah,
   ) async {
     final content = (await _getContent(ayah)).toOption().toNullable();
@@ -258,50 +117,222 @@ class AyahShareCubit extends Cubit<AyahShareState> {
     }
   }
 
-  Future<String?> _segmentTafsir(
-    ReelSegment segment, [
-    CancelToken? token,
-  ]) async {
-    final result = await _getTafsir(
-      surah: segment.ayah.surah,
-      ayah: segment.ayah.ayah,
-      page: segment.content.page,
-      cancelToken: token ?? _segmentToken,
+  void setPaper(MushafPaper paper) {
+    if (paper == state.paper || state.encoding) return;
+    emit(state.copyWith(paper: paper, reelIssue: ReelIssue.none));
+    _compose();
+  }
+
+  void setIncludeTafsir(bool on) {
+    if (state.status != ShareCardStatus.ready ||
+        on == state.includeTafsir ||
+        state.encoding) {
+      return;
+    }
+    if (!on) _token?.cancel();
+    emit(
+      state.copyWith(
+        includeTafsir: on,
+        tafsirNoRoom: () => null,
+        reelIssue: ReelIssue.none,
+        tafsirStatus: state.tafsirStatus != ShareTafsirStatus.loading
+            ? null
+            : state.tafsir == null
+            ? ShareTafsirStatus.idle
+            : ShareTafsirStatus.ready,
+      ),
     );
-    return result.toOption().toNullable()?.body;
+    if (on && (state.tafsir == null || state.tafsirMissing != null)) {
+      _loadTafsir();
+    } else if (state.tafsir != null) {
+      _compose();
+    }
+  }
+
+  void retryTafsir() {
+    if (state.locked) return;
+    state.includeTafsir ? _loadTafsir() : setIncludeTafsir(true);
+  }
+
+  Future<void> selectReel(Reciter reciter) async {
+    if (state.locked ||
+        (state.format == ShareFormat.reel && state.reciter == reciter)) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        format: ShareFormat.reel,
+        reciter: reciter,
+        reelWork: ReelWork.idle,
+        reelIssue: ReelIssue.none,
+        tafsirNoRoom: () => null,
+      ),
+    );
+    if (_crops != null) await _openReel();
+  }
+
+  void selectImage() => _leaveReel(ShareFormat.image);
+
+  void selectText() => _leaveReel(ShareFormat.text);
+
+  void _leaveReel(ShareFormat format) {
+    if (state.locked || state.format == format) return;
+    _audioGeneration++;
+    emit(
+      state.copyWith(
+        format: format,
+        reelWork: ReelWork.idle,
+        reelIssue: ReelIssue.none,
+        tafsirNoRoom: () => null,
+      ),
+    );
+    if (format == ShareFormat.image) _compose();
+  }
+
+  Future<void> _openReel() => Future.wait([
+    _compose(),
+    if (state.reciter == _voice) _measureNext() else _voiceRange(),
+  ]);
+
+  Future<void> _voiceRange() async {
+    final generation = ++_audioGeneration;
+    final reciter = state.reciter!;
+    final range = state.reelSegments.isEmpty
+        ? [ReelSegment(content: _content!, audio: const [])]
+        : state.reelSegments;
+    emit(state.copyWith(reelWork: ReelWork.loading));
+    final voiced = <ReelSegment>[];
+    var total = Duration.zero;
+    for (final segment in range) {
+      final audio = (await _prepareAudio(
+        segment.ayah,
+        reciter,
+      )).toOption().toNullable();
+      if (isClosed || generation != _audioGeneration) return;
+      if (audio == null) {
+        emit(
+          state.copyWith(
+            format: _voice == null ? ShareFormat.image : null,
+            reciter: _voice,
+            reelWork: ReelWork.idle,
+            reelIssue: ReelIssue.audioFailed,
+          ),
+        );
+        await Future.wait([
+          _compose(),
+          if (_voice != null && state.next == ReelNext.measuring)
+            _measureNext(),
+        ]);
+        return;
+      }
+      total += audio.duration;
+      if (voiced.isNotEmpty && total > reelMaxDuration) break;
+      voiced.add(segment.withAudio(audio));
+    }
+    _voice = reciter;
+    for (final dropped in range.skip(voiced.length)) {
+      _segmentCrops.remove(dropped.ayah)?.dispose();
+    }
+    emit(state.copyWith(reelSegments: voiced, reelWork: ReelWork.idle));
+    await Future.wait([
+      if (voiced.length < range.length) _compose(),
+      _measureNext(),
+    ]);
+  }
+
+  Future<bool> _measureNext() async {
+    final generation = ++_audioGeneration;
+    emit(state.copyWith(next: ReelNext.measuring));
+    if (state.stop != ReelStop.measuring) return false;
+    final audio = (await _prepareAudio(
+      state.nextAyah,
+      state.reciter!,
+    )).toOption().toNullable();
+    if (isClosed || generation != _audioGeneration) return false;
+    emit(
+      state.copyWith(
+        next: audio == null ? ReelNext.failed : ReelNext.ready,
+        nextAudio: audio,
+      ),
+    );
+    return audio != null;
+  }
+
+  Future<void> addAyah() async {
+    if (!state.canAddAyah) return;
+    if (state.next == ReelNext.failed && !await _measureNext()) return;
+    if (!state.canAddAyah || state.stop != ReelStop.none) return;
+    final generation = ++_audioGeneration;
+    final audio = state.nextAudio;
+    emit(
+      state.copyWith(
+        reelWork: ReelWork.adding,
+        reelIssue: ReelIssue.none,
+        tafsirNoRoom: () => null,
+      ),
+    );
+    final rendered = await _renderAyah(state.nextAyah);
+    if (isClosed || generation != _audioGeneration) {
+      rendered?.$2.dispose();
+      return;
+    }
+    if (rendered == null) {
+      emit(
+        state.copyWith(
+          reelWork: ReelWork.idle,
+          reelIssue: ReelIssue.renderFailed,
+        ),
+      );
+      return;
+    }
+    final (content, crops) = rendered;
+    _segmentCrops[content.ayah] = crops;
+    emit(
+      state.copyWith(
+        reelSegments: [
+          ...state.reelSegments,
+          ReelSegment(content: content, audio: audio),
+        ],
+        reelWork: ReelWork.idle,
+        next: ReelNext.measuring,
+      ),
+    );
+    await Future.wait([
+      _compose(),
+      _measureNext(),
+      if (state.includeTafsir) _loadTafsir(),
+    ]);
   }
 
   void removeAyah() {
     if (!state.canRemoveAyah) return;
-    _segmentCrops.remove(state.reelSegments.last.ayah)?.dispose();
+    _audioGeneration++;
+    final removed = state.reelSegments.last;
+    _segmentCrops.remove(removed.ayah)?.dispose();
     emit(
       state.copyWith(
         reelSegments: state.reelSegments.sublist(0, state.reelCount - 1),
-        reelCapped: false,
+        next: ReelNext.ready,
+        nextAudio: removed.audio,
         reelIssue: ReelIssue.none,
+        tafsirNoRoom: () => null,
       ),
     );
     _compose();
   }
 
   Future<void> requestShare() async {
-    if (state.status != ShareCardStatus.ready ||
-        state.cardBytes == null ||
-        state.busy ||
-        (state.format == ShareFormat.reel && state.reelSegments.isEmpty)) {
-      return;
-    }
-    if (state.format == ShareFormat.image) {
-      await _shareCard(state.cardBytes!);
-      return;
-    }
-    await _encode();
+    if (!state.canShare) return;
+    await (state.format == ShareFormat.image ? _shareCard() : _encode());
   }
 
-  Future<void> _shareCard(Uint8List png) async {
+  Future<void> _shareCard() async {
     final generation = ++_shareGeneration;
-    emit(state.copyWith(export: ShareExport.sharing, clearSharePath: true));
-    final saved = await _saveCard(png, 'ayah_${ayah.surah}_${ayah.ayah}.png');
+    emit(state.copyWith(export: ShareExport.sharing, sharePath: () => null));
+    final saved = await _saveCard(
+      state.cardBytes!,
+      'ayah_${ayah.surah}_${ayah.ayah}.png',
+    );
     final path = saved.toOption().toNullable();
     if (isClosed ||
         generation != _shareGeneration ||
@@ -310,17 +341,40 @@ class AyahShareCubit extends Cubit<AyahShareState> {
       return;
     }
     if (path == null) {
-      _settle(state.copyWith(export: ShareExport.failed));
+      _settle(
+        state.copyWith(
+          export: _storageFull(saved)
+              ? ShareExport.storageFull
+              : ShareExport.failed,
+        ),
+      );
       return;
     }
-    emit(state.copyWith(sharePath: path));
+    emit(state.copyWith(sharePath: () => path));
   }
 
-  void cancelEncode() {
-    if (state.export != ShareExport.encoding) return;
+  bool _storageFull(Either<Failure, String> result) =>
+      result.fold((failure) => failure is StorageFullFailure, (_) => false);
+
+  void cancelEncode() => _stopEncode(ReelIssue.none);
+
+  void interruptEncode() => _stopEncode(ReelIssue.interrupted);
+
+  void _stopEncode(ReelIssue issue) {
+    if (!state.encoding) return;
     _encodeGeneration++;
     _composeReel.cancel();
+    _wake.hold(this, on: false);
+    _endEncode(issue);
   }
+
+  void _endEncode(ReelIssue issue) => _settle(
+    state.copyWith(
+      export: ShareExport.idle,
+      encodeProgress: 0,
+      reelIssue: issue,
+    ),
+  );
 
   Future<void> _encode() async {
     final generation = ++_encodeGeneration;
@@ -329,78 +383,54 @@ class AyahShareCubit extends Cubit<AyahShareState> {
         export: ShareExport.encoding,
         encodeProgress: 0,
         reelIssue: ReelIssue.none,
-        clearSharePath: true,
+        sharePath: () => null,
       ),
     );
-    final withTafsir =
-        state.includeTafsir && state.tafsirStatus == ShareTafsirStatus.ready;
+    final shared = state;
+    final footer = _footer;
     StreamSubscription<double>? progress;
-    bool stale() {
-      if (isClosed) return true;
-      if (generation == _encodeGeneration) return false;
-      _settle(
-        state.copyWith(
-          export: ShareExport.idle,
-          encodeProgress: 0,
-          reelIssue: ReelIssue.none,
-        ),
-      );
-      return true;
-    }
+    bool stale() => isClosed || generation != _encodeGeneration;
 
     try {
       progress = _composeReel.progress.listen((value) {
-        if (isClosed) return;
-        emit(state.copyWith(encodeProgress: value));
+        if (!stale()) emit(state.copyWith(encodeProgress: value));
       });
       await _wake.hold(this, on: true);
-      if (stale()) return;
       final clips = <ReelClip>[];
-      for (var i = 0; i < state.reelCount; i++) {
-        final segment = state.reelSegments[i];
-        final frame = await _framePainter.paint(
-          i == 0 ? _crops! : _segmentCrops[segment.ayah]!,
-          colors: state.paper.colors,
-          footer: reelFooter(state.reciter!, ayah, state.reelCount),
-          tafsir: withTafsir ? (i == 0 ? state.tafsir : segment.tafsir) : null,
-        );
+      for (final segment in shared.reelSegments) {
         if (stale()) return;
+        final first = segment.ayah == ayah;
+        final frame = await _framePainter.paint(
+          first ? _crops! : _segmentCrops[segment.ayah]!,
+          colors: shared.paper.colors,
+          footer: footer,
+          tafsir: !shared.includeTafsir
+              ? null
+              : first
+              ? shared.tafsir
+              : segment.tafsir,
+        );
         clips.add(ReelClip(frame: frame, audio: segment.audio));
       }
+      if (stale()) return;
       final result = await _composeReel(ReelRequest(first: ayah, clips: clips));
+      final path = result.toOption().toNullable();
       if (stale()) {
-        if (result.toOption().toNullable() case final path?) {
-          _composeReel.discard(path);
-        }
+        if (path != null) _composeReel.discard(path);
         return;
       }
-      result.fold(
-        (failure) => _settle(
-          state.copyWith(
-            export: ShareExport.idle,
-            encodeProgress: 0,
-            reelIssue: failure is ReelCancelledFailure
-                ? ReelIssue.none
-                : ReelIssue.encodeFailed,
-          ),
-        ),
-        (path) =>
-            emit(state.copyWith(export: ShareExport.sharing, sharePath: path)),
-      );
+      if (path == null) {
+        _endEncode(
+          _storageFull(result) ? ReelIssue.storageFull : ReelIssue.encodeFailed,
+        );
+        return;
+      }
+      emit(state.copyWith(export: ShareExport.sharing, sharePath: () => path));
     } catch (_) {
-      if (isClosed) return;
-      _settle(
-        state.copyWith(
-          export: ShareExport.idle,
-          encodeProgress: 0,
-          reelIssue: generation == _encodeGeneration
-              ? ReelIssue.encodeFailed
-              : ReelIssue.none,
-        ),
-      );
+      if (!stale()) _endEncode(ReelIssue.encodeFailed);
     } finally {
       await progress?.cancel();
-      await _wake.hold(this, on: false);
+      if (generation == _encodeGeneration) await _wake.hold(this, on: false);
     }
   }
 
@@ -408,56 +438,47 @@ class AyahShareCubit extends Cubit<AyahShareState> {
     if (state.export != ShareExport.sharing) return;
     if (state.sharePath case final path?) _composeReel.discard(path);
     if (isClosed) return;
-    emit(
+    _settle(
       state.copyWith(
         export: ok ? ShareExport.done : ShareExport.failed,
-        clearSharePath: true,
+        sharePath: () => null,
       ),
     );
-    if (_composeDeferred) {
-      _composeDeferred = false;
-      _compose();
-    }
   }
-
-  List<ReelSegment> _missingTafsir() => [
-    for (final segment in state.reelSegments)
-      if (segment.ayah != ayah && segment.tafsir == null) segment,
-  ];
 
   Future<void> _loadTafsir() async {
     _token?.cancel();
     final token = _token = CancelToken();
-    var body = state.tafsirStatus == ShareTafsirStatus.ready
-        ? state.tafsir
-        : null;
     emit(state.copyWith(tafsirStatus: ShareTafsirStatus.loading));
+    var body = state.tafsir;
     if (body == null) {
-      final result = await _getTafsir(
-        surah: ayah.surah,
-        ayah: ayah.ayah,
-        page: _content!.page,
-        cancelToken: token,
-      );
-      if (isClosed || token != _token) return;
-      body = result.toOption().toNullable()?.body;
-      if (body == null) {
+      final result = await _tafsirOf(_content!, token);
+      if (isClosed || token != _token || token.isCancelled) return;
+      final failure = result.fold((failure) => failure, (_) => null);
+      if (failure != null) {
         emit(
           state.copyWith(
             includeTafsir: false,
-            tafsirStatus: ShareTafsirStatus.failed,
+            tafsirStatus: failure is NetworkFailure
+                ? ShareTafsirStatus.offline
+                : ShareTafsirStatus.failed,
           ),
         );
         return;
       }
+      body = result.toOption().toNullable()!.body;
     }
-    final missing = _missingTafsir();
+    final missing = [
+      for (final segment in state.reelSegments.skip(1))
+        if (segment.tafsir == null) segment.content,
+    ];
     final bodies = await Future.wait([
-      for (final segment in missing) _segmentTafsir(segment, token),
+      for (final content in missing) _tafsirOf(content, token),
     ]);
-    if (isClosed || token != _token) return;
+    if (isClosed || token != _token || token.isCancelled) return;
     final fetched = {
-      for (var i = 0; i < missing.length; i++) missing[i].ayah: bodies[i],
+      for (final (i, content) in missing.indexed)
+        content.ayah: bodies[i].toOption().toNullable()?.body,
     };
     emit(
       state.copyWith(
@@ -465,58 +486,90 @@ class AyahShareCubit extends Cubit<AyahShareState> {
         tafsirStatus: ShareTafsirStatus.ready,
         reelSegments: [
           for (final segment in state.reelSegments)
-            fetched[segment.ayah] == null
-                ? segment
-                : segment.withTafsir(fetched[segment.ayah]),
+            if (fetched[segment.ayah] case final body?)
+              segment.withTafsir(body)
+            else
+              segment,
         ],
       ),
     );
     await _compose();
   }
 
+  Future<Either<Failure, Tafsir>> _tafsirOf(
+    ShareCardContent content,
+    CancelToken token,
+  ) => _getTafsir(
+    surah: content.ayah.surah,
+    ayah: content.ayah.ayah,
+    page: content.page,
+    cancelToken: token,
+  );
+
+  void _checkRoom() {
+    if (!state.includeTafsir || state.tafsir == null) return;
+    final bodies = {
+      ayah: state.tafsir!,
+      for (final segment in state.reelSegments.skip(1))
+        segment.ayah: ?segment.tafsir,
+    };
+    final crowded = [
+      for (final MapEntry(key: ayah, value: body) in bodies.entries)
+        if (!_framePainter.tafsirFits(
+          _segmentCrops[ayah] ?? _crops!,
+          footer: _footer,
+          tafsir: body,
+        ))
+          ayah,
+    ];
+    emit(
+      state.copyWith(
+        includeTafsir: crowded.length < bodies.length,
+        tafsirNoRoom: () => crowded.firstOrNull,
+      ),
+    );
+  }
+
   Future<void> _compose() async {
     final crops = _crops;
     if (crops == null) return;
-    if (state.export == ShareExport.sharing || state.reelWorking) {
+    if (state.locked) {
       _composeDeferred = true;
       return;
     }
+    _composeDeferred = false;
     final generation = ++_renderGeneration;
-    if (state.cardBytes != null) {
+    final reel = state.format == ShareFormat.reel;
+    if (reel) _checkRoom();
+    if (state.preview != null) {
       emit(state.copyWith(export: ShareExport.rendering));
     }
-    final withTafsir =
-        state.includeTafsir && state.tafsirStatus == ShareTafsirStatus.ready;
+    final colors = state.paper.colors;
+    final tafsir = state.includeTafsir ? state.tafsir : null;
     try {
-      final tafsir = withTafsir ? state.tafsir : null;
-      final bytes =
-          state.format == ShareFormat.reel && state.reelSegments.isNotEmpty
-          ? await _framePainter.paint(
+      final bytes = await (reel
+          ? _framePainter.paint(
               crops,
-              colors: state.paper.colors,
-              footer: reelFooter(state.reciter!, ayah, state.reelCount),
+              colors: colors,
+              footer: _footer,
               tafsir: tafsir,
             )
-          : await _renderer.compose(
-              crops,
-              colors: state.paper.colors,
-              tafsir: tafsir,
-            );
+          : _renderer.compose(crops, colors: colors, tafsir: tafsir));
       if (isClosed || generation != _renderGeneration) return;
       emit(
         state.copyWith(
           status: ShareCardStatus.ready,
-          cardBytes: bytes,
+          cardBytes: reel ? null : bytes,
+          frameBytes: reel ? bytes : null,
           renderId: state.renderId + 1,
           export: ShareExport.idle,
         ),
       );
     } catch (_) {
       if (isClosed || generation != _renderGeneration) return;
-      if (withTafsir) {
-        emit(state.copyWith(includeTafsir: false, export: ShareExport.idle));
-        await _compose();
-        return;
+      if (tafsir != null) {
+        emit(state.copyWith(includeTafsir: false, tafsirNoRoom: () => ayah));
+        return _compose();
       }
       emit(
         state.copyWith(
@@ -529,26 +582,16 @@ class AyahShareCubit extends Cubit<AyahShareState> {
 
   void _settle(AyahShareState next) {
     emit(next);
-    if (_composeDeferred) {
-      _composeDeferred = false;
-      _compose();
-    }
-  }
-
-  void _disposeSegmentCrops() {
-    for (final crops in _segmentCrops.values) {
-      crops.dispose();
-    }
-    _segmentCrops.clear();
+    if (_composeDeferred) _compose();
   }
 
   @override
   Future<void> close() {
     _token?.cancel();
-    _segmentToken.cancel();
     _composeReel.cancel();
-    _crops?.dispose();
-    _disposeSegmentCrops();
+    for (final crops in [?_crops, ..._segmentCrops.values]) {
+      crops.dispose();
+    }
     return super.close();
   }
 }

@@ -9,8 +9,7 @@ class _StubRepo implements MushafRepository {
   _StubRepo(this._result);
   final Either<Failure, MushafPageEntity> _result;
   @override
-  Future<Either<Failure, MushafPageEntity>> getPage(int _) async =>
-      _result;
+  Future<Either<Failure, MushafPageEntity>> getPage(int _) async => _result;
 }
 
 void main() {
@@ -18,9 +17,6 @@ void main() {
     const entity = MushafPageEntity(pageNumber: 7, ayahs: []);
     final useCase = GetMushafPage(_StubRepo(const Right(entity)));
     final result = await useCase(7);
-    result.fold(
-      (_) => fail('expected right'),
-      (e) => expect(e.pageNumber, 7),
-    );
+    result.fold((_) => fail('expected right'), (e) => expect(e.pageNumber, 7));
   });
 }

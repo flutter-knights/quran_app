@@ -1,75 +1,156 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 import '../../../../../config/router/app_router.dart';
-import '../../../../../config/theme/color_scheme.dart';
-import '../../../../../config/theme/typography_styles.dart';
-import '../../../../../core/di/dependency_injection.dart';
+import '../../../../../config/theme/theme_context.dart';
+import '../../../../../core/di/service_locator.dart';
+import '../../../../../core/errors/failure.dart';
+import '../../../../../core/helper functions/locale_helpers.dart';
 import '../../../../../core/localization/pending_s.dart';
-import '../../../../../core/widgets/design/directional_icons.dart';
+import '../../../../../core/widgets/controls/app_button.dart';
+import '../../../../../core/widgets/controls/app_row.dart';
+import '../../../../../core/widgets/icons/app_icon.dart';
+import '../../../../../core/widgets/layout/app_sheet.dart';
+import '../../../../../core/widgets/type/app_text.dart';
+import '../../../../../generated/l10n.dart';
 import '../../../../ahadith/domain/usecases/get_hadith_by_number.dart';
 import '../../../../quran_playback/domain/entities/ayah_identifier.dart';
 import '../../../../surah/presentation/utils/mushaf_args.dart';
 import '../../../domain/entities/dhikr.dart';
 import '../../utils/adhkar_labels.dart';
-import 'dhikr_actions.dart';
+import '../../utils/dhikr_export.dart';
+import 'role_row.dart';
 
-class SourceSheet extends StatelessWidget {
+class SourceSheet extends StatefulWidget {
   const SourceSheet({super.key, required this.dhikr});
 
   final Dhikr dhikr;
 
   static Future<void> show(BuildContext context, Dhikr dhikr) =>
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: context.colorScheme.surface,
-        builder: (_) => SourceSheet(dhikr: dhikr),
-      );
+      showAppSheet<void>(context, builder: (_) => SourceSheet(dhikr: dhikr));
+
+  @override
+  State<SourceSheet> createState() => _SourceSheetState();
+}
+
+class _SourceSheetState extends State<SourceSheet> {
+  bool _copied = false;
+  bool _shareFailed = false;
+
+  Future<void> _copy() async {
+    await copyDhikr(context, widget.dhikr);
+    if (mounted) setState(() => _copied = true);
+  }
+
+  Future<void> _share() async {
+    if (_shareFailed) setState(() => _shareFailed = false);
+    final opened = await shareDhikr(context, widget.dhikr);
+    if (mounted && !opened) setState(() => _shareFailed = true);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = PendingS.of(context);
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(s.adhkar_source, style: TS.bold20),
+    final dhikr = widget.dhikr;
+    final rows = [
+      for (final passage in dhikr.passages)
+        RoleRow(
+          role: s.adhkar_roleVerse,
+          label: passageLabel(context, passage),
+          onTap: () => context.push(
+            AppRouter.mushafPath,
+            extra: MushafArgs.focus(
+              AyahIdentifier(
+                surah: passage.first.surah,
+                ayah: passage.first.ayah,
+              ),
             ),
-            const SizedBox(height: 8),
-            for (final passage in dhikr.passages)
-              _SourceRow(
-                role: s.adhkar_roleVerse,
-                label: passageLabel(context, passage),
-                onTap: () => context.push(
-                  AppRouter.mushafPath,
-                  extra: MushafArgs.focus(
-                    AyahIdentifier(
-                      surah: passage.first.surah,
-                      ayah: passage.first.ayah,
+          ),
+        ),
+      for (final (role, ref) in [
+        (s.adhkar_roleHadith, dhikr.source),
+        (s.adhkar_roleWording, dhikr.wording),
+        (s.adhkar_roleVirtue, dhikr.virtue?.source),
+      ])
+        if (ref != null) _HadithRow(role: role, ref: ref),
+    ];
+    final buttons = [
+      AppButton(
+        _copied ? s.adhkar_copied : s.adhkar_copyDhikr,
+        small: true,
+        expand: true,
+        kind: AppButtonKind.tonal,
+        icon: _copied ? AppIcons.check : AppIcons.copy,
+        onPressed: _copy,
+      ),
+      AppButton(
+        S.of(context).share,
+        small: true,
+        expand: true,
+        kind: AppButtonKind.tonal,
+        icon: AppIcons.share,
+        onPressed: _share,
+      ),
+    ];
+    return AppSheet(
+      title: s.adhkar_source,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              0,
+              AppSpace.gutter,
+              10,
+            ),
+            child: AppText(
+              dhikr.title.of(context.langCode),
+              color: context.furqan.ink2,
+            ),
+          ),
+          const RowDivider(),
+          RowGroup(children: rows),
+          const RowDivider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.gutter,
+              14,
+              AppSpace.gutter,
+              8,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                if (rows.length > dhikr.passages.length)
+                  AppText(
+                    s.adhkar_needsInternet,
+                    role: TextRole.caption,
+                    color: context.furqan.ink2,
+                  ),
+                if (context.largeText)
+                  Column(spacing: 8, children: buttons)
+                else
+                  Row(
+                    spacing: 8,
+                    children: [
+                      for (final button in buttons) Expanded(child: button),
+                    ],
+                  ),
+                if (_shareFailed)
+                  Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: AppText(
+                      S.of(context).share_failed,
+                      role: TextRole.caption,
                     ),
                   ),
-                ),
-              ),
-            for (final (role, ref) in [
-              (s.adhkar_roleHadith, dhikr.source),
-              (s.adhkar_roleWording, dhikr.wording),
-              (s.adhkar_roleVirtue, dhikr.virtue?.source),
-            ])
-              if (ref != null) _HadithRow(role: role, ref: ref),
-            const SizedBox(height: 16),
-            DhikrActions(dhikr: dhikr),
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -101,14 +182,17 @@ class _HadithRowState extends State<_HadithRow> {
       hadithNumber: number,
     );
     if (!mounted) return;
-    final missing = PendingS.of(context).adhkar_hadithMissing;
+    final s = PendingS.of(context);
     setState(() {
       _loading = false;
       _error = result.fold(
-        (failure) => failure.message,
-        (hadith) => hadith == null ? missing : null,
+        (failure) => failure is NetworkFailure
+            ? s.adhkar_hadithOffline
+            : failure.message,
+        (hadith) => hadith == null ? s.adhkar_hadithMissing : null,
       );
     });
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     result.fold((_) {}, (hadith) {
       if (hadith == null) return;
       context.push(
@@ -119,91 +203,11 @@ class _HadithRowState extends State<_HadithRow> {
   }
 
   @override
-  Widget build(BuildContext context) => _SourceRow(
+  Widget build(BuildContext context) => RoleRow(
     role: widget.role,
     label: hadithLabel(context, widget.ref),
     loading: _loading,
     error: _error,
     onTap: _open,
   );
-}
-
-class _SourceRow extends StatelessWidget {
-  const _SourceRow({
-    required this.role,
-    required this.label,
-    required this.onTap,
-    this.loading = false,
-    this.error,
-  });
-
-  final String role;
-  final String label;
-  final VoidCallback onTap;
-  final bool loading;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Row(
-            spacing: 12,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        role,
-                        style: TS.regular12.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        label,
-                        style: TS.semi16.copyWith(color: scheme.onSurface),
-                      ),
-                      if (error case final error?)
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            error,
-                            style: TS.regular14.copyWith(color: scheme.error),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (loading)
-                SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: scheme.secondary,
-                  ),
-                )
-              else
-                HugeIcon(
-                  icon: error == null
-                      ? forwardArrowIcon(context)
-                      : HugeIcons.strokeRoundedRefresh,
-                  color: scheme.onSurfaceVariant,
-                  size: 18,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

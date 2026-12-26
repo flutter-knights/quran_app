@@ -11,6 +11,5 @@ class GetHadithByNumber {
   Future<Either<Failure, Hadith?>> call({
     required String bookSlug,
     required String hadithNumber,
-  }) =>
-      _repo.getHadithByNumber(bookSlug: bookSlug, hadithNumber: hadithNumber);
+  }) => _repo.getHadithByNumber(bookSlug: bookSlug, hadithNumber: hadithNumber);
 }

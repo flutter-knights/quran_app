@@ -5,99 +5,76 @@ import 'package:quran_app/features/notifications/domain/entities/strip_render_st
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
 import 'package:quran_app/features/notifications/domain/usecases/build_prayer_strip_window.dart';
 
-PrayerTimes _pt(String dateKey) => PrayerTimes(
-  key: dateKey,
-  timings: const {
-    PrayerName.fajr: '04:15',
-    PrayerName.sunrise: '05:07',
-    PrayerName.dhuhr: '12:52',
-    PrayerName.asr: '16:28',
-    PrayerName.maghrib: '19:46',
-    PrayerName.isha: '21:16',
+PrayerTimes _day(int day, {String isha = '18:25'}) => PrayerTimes(
+  key: '$day-12-2026',
+  timings: {
+    PrayerName.fajr: '05:15',
+    PrayerName.sunrise: '06:48',
+    PrayerName.dhuhr: '11:55',
+    PrayerName.asr: '14:43',
+    PrayerName.maghrib: '17:02',
+    PrayerName.isha: isha,
   },
   date: Date(
-    month: 'ذو الحجة',
+    month: 'رجب',
     weekDay: 'الجمعة',
-    day: '5',
-    year: '1447',
-    enMonth: 'Dhul-Hijjah',
+    day: '${day - 9}',
+    year: '1448',
+    enMonth: 'Rajab',
     enWeekDay: 'Friday',
-    gregorianDate: dateKey,
+    gregorianDate: '$day-12-2026',
   ),
 );
 
 void main() {
-  final useCase = BuildPrayerStripWindow();
-  final cachedDays = [for (var d = 22; d <= 26; d++) _pt('$d-05-2026')];
+  final build = BuildPrayerStripWindow();
+  final now = DateTime(2026, 12, 25, 21);
 
-  test('builds up to N cached days starting today', () async {
-    final window = await useCase.call(
-      BuildPrayerStripWindowParams(
-        localeCode: 'en',
-        use24Hour: true,
-        now: DateTime(2026, 5, 22, 6),
-        days: 3,
-        cachedDays: cachedDays,
-      ),
-    );
-
-    expect(window!.days.length, 3);
-    expect(window.days[0].dateKey, '22-05-2026');
-    expect(window.days[1].dateKey, '23-05-2026');
-    expect(window.days[0].cells.length, 5);
-  });
-
-  test('stops when cachedDays runs out', () async {
-    final w = await useCase.call(
-      BuildPrayerStripWindowParams(
-        localeCode: 'ar',
-        use24Hour: true,
-        now: DateTime(2026, 5, 22, 9),
-        days: 30,
-        cachedDays: cachedDays.take(2).toList(),
-      ),
-    );
-    expect(w!.days.length, 2);
-  });
-
-  test('empty cachedDays returns null', () async {
-    final w = await useCase.call(
-      BuildPrayerStripWindowParams(
-        localeCode: 'ar',
-        use24Hour: true,
-        now: DateTime(2026, 5, 22, 9),
-        cachedDays: const [],
-      ),
-    );
-    expect(w, isNull);
-  });
-
-  test('forwards nextInLabel, nextTag and style', () async {
-    const style = StripRenderStyle(
+  BuildPrayerStripWindowParams params(
+    List<PrayerTimes> cachedDays, {
+    int days = 30,
+  }) => BuildPrayerStripWindowParams(
+    localeCode: 'en',
+    use24Hour: false,
+    now: now,
+    days: days,
+    cachedDays: cachedDays,
+    nextInLabel: (prayer) => '$prayer in',
+    nextTag: 'Next',
+    tomorrowTag: 'tomorrow',
+    currentTag: 'current prayer',
+    style: const StripRenderStyle(
       expanded: false,
       countdown: true,
-      highlightDay: 0xFF2F5F98,
-      highlightNight: 0xFF8EBBE3,
-      highlightTextDay: 0xFF2F5F98,
-      pillTextDay: 0xFFFFFFFF,
-      pillTextNight: 0xFF121413,
-      shape: StripShape.outline,
+      look: StripLook.light,
+    ),
+  );
+
+  test('sends today and the days after it, each with its own names', () async {
+    final window = await build(params([_day(25), _day(26), _day(27)], days: 2));
+    expect(
+      [for (final d in window!.days) (d.dateKey, d.weekdayLabel)],
+      [('25-12-2026', 'Friday'), ('26-12-2026', 'Saturday')],
     );
-    final w = await useCase.call(
-      BuildPrayerStripWindowParams(
-        localeCode: 'en',
-        use24Hour: true,
-        now: DateTime(2026, 5, 22, 13),
-        days: 2,
-        cachedDays: cachedDays,
-        nextInLabel: (p) => '$p in',
-        nextTag: 'Next',
-        style: style,
-      ),
+    expect(
+      [for (final d in window.days) d.cells[1].nextLabel],
+      ['Jumu’ah in', 'Dhuhr in'],
     );
-    expect(w!.style, style);
-    expect(w.days[0].cells[2].nextLabel, 'Asr in');
-    expect(w.days[1].cells[0].nextLabel, 'Fajr in');
-    expect(w.nextTag, 'Next');
+  });
+
+  test('forwards the words and the look', () async {
+    final window = (await build(params([_day(25)])))!;
+    expect((window.nextTag, window.tomorrowTag), ('Next', 'tomorrow'));
+    expect(window.currentTag, 'current prayer');
+    expect(window.style!.look, StripLook.light);
+  });
+
+  test('stops at the first day that cannot be read', () async {
+    final window = await build(
+      params([_day(25), _day(26, isha: ''), _day(27)]),
+    );
+    expect(window!.days.length, 1);
+    expect(await build(params([_day(25, isha: '')])), isNull);
+    expect(await build(params(const [])), isNull);
   });
 }

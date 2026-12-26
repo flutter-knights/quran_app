@@ -1,46 +1,28 @@
 part of 'download_book_cubit.dart';
 
-sealed class DownloadBookState extends Equatable {
-  final List<String> downloadedBooks;
-  const DownloadBookState({required this.downloadedBooks});
+enum BookDownload { none, starting, running, failed, done }
 
-  String getBookProgress(String slug) {
-    final currentState = this;
-    if (currentState is DownloadingBook) {
-      return currentState.downloadingProgress[slug]?.toString() ?? '0';
-    }
-    return '0';
-  }
-
-  bool isCurrentlyDownloading(String slug) {
-    final currentState = this;
-    return currentState is DownloadingBook &&
-        currentState.downloadingProgress.containsKey(slug);
-  }
-
-  @override
-  List<Object> get props => [downloadedBooks];
-}
-
-final class DownloadBookInitial extends DownloadBookState {
-  const DownloadBookInitial({required super.downloadedBooks});
-}
-
-final class DownloadingBook extends DownloadBookState {
-  final Map<String, int> downloadingProgress;
-  const DownloadingBook({
-    required super.downloadedBooks,
-    required this.downloadingProgress,
+class DownloadBookState extends Equatable {
+  const DownloadBookState({
+    this.downloadedBooks = const [],
+    this.progress = const {},
+    this.failed = const {},
   });
+
+  final List<String> downloadedBooks;
+  final Map<String, int> progress;
+  final Map<String, Failure?> failed;
+
+  BookDownload of(String slug) {
+    if (progress[slug] case final percent?) {
+      return percent == 0 ? BookDownload.starting : BookDownload.running;
+    }
+    if (downloadedBooks.contains(slug)) return BookDownload.done;
+    return failed.containsKey(slug) ? BookDownload.failed : BookDownload.none;
+  }
+
+  int percentOf(String slug) => progress[slug] ?? 0;
+
   @override
-  List<Object> get props => [downloadedBooks, downloadingProgress];
-}
-
-final class DownloadFailure extends DownloadBookState {
-  final String message;
-  const DownloadFailure(this.message, {required super.downloadedBooks});
-}
-
-final class DownloadSuccess extends DownloadBookState {
-  const DownloadSuccess({required super.downloadedBooks});
+  List<Object?> get props => [downloadedBooks, progress, failed];
 }

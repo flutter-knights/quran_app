@@ -1,10 +1,9 @@
 import 'package:dartz/dartz.dart';
-
-import '../../../../core/errors/failure.dart';
-import '../../../quran_playback/domain/entities/ayah_identifier.dart';
-import '../../../quran_playback/domain/services/quran_page_service.dart';
-import '../../../surah/domain/usecases/get_mushaf_page.dart';
-import '../entities/share_card_content.dart';
+import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/share_card_content.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/services/quran_page_service.dart';
+import 'package:quran_app/features/surah/domain/usecases/get_mushaf_page.dart';
 
 class GetShareCardContent {
   GetShareCardContent({
@@ -18,25 +17,17 @@ class GetShareCardContent {
 
   Future<Either<Failure, ShareCardContent>> call(AyahIdentifier ayah) async {
     final page = _pageService.getPageForAyah(ayah.surah, ayah.ayah);
-    final startPage = _pageService.getPageForAyah(ayah.surah, 1);
-    final pageResult = await _getMushafPage(page);
-
-    return pageResult.fold(Left.new, (pageEntity) async {
-      if (!pageEntity.ayahs.any((bound) => bound.ayah == ayah)) {
-        return Left(NotFoundFailure('${ayah.surah}:${ayah.ayah}'));
-      }
-      final startResult = startPage == page
-          ? pageResult
-          : await _getMushafPage(startPage);
-      return startResult.map(
-        (startEntity) => ShareCardContent(
-          ayah: ayah,
-          page: page,
-          pageBounds: pageEntity.ayahs,
-          startPage: startPage,
-          startPageBounds: startEntity.ayahs,
-        ),
-      );
-    });
+    final result = await _getMushafPage(page);
+    return result.flatMap(
+      (entity) => entity.ayahs.any((bound) => bound.ayah == ayah)
+          ? Right(
+              ShareCardContent(
+                ayah: ayah,
+                page: page,
+                pageBounds: entity.ayahs,
+              ),
+            )
+          : Left(NotFoundFailure('${ayah.surah}:${ayah.ayah}')),
+    );
   }
 }

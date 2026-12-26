@@ -67,6 +67,12 @@ class SetProgress extends Equatable {
     return index < 0 ? null : index;
   }
 
+  List<Dhikr> leftIn(List<Dhikr> items) => [
+    if (!endsSet(items))
+      for (final dhikr in items)
+        if (!isComplete(dhikr)) dhikr,
+  ];
+
   int positionIn(List<Dhikr> items) {
     final index = items.indexWhere((dhikr) => dhikr.id == currentId);
     return index < 0 ? firstIncompleteIn(items) ?? 0 : index;

@@ -3,18 +3,20 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/config/router/app_router.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_state.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/alerts_prompt_gate.dart';
+import 'package:quran_app/features/notifications/presentation/pages/widgets/reload_status_on_sync.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 import '../../alerts_test_harness.dart';
@@ -45,19 +47,19 @@ void main() {
   final asrLate = MissedAlert(
     prayer: PrayerName.asr,
     at: DateTime(2026, 11, 15, 14, 39),
+    lateMinutes: 40,
   );
   final xiaomiMiss = base.copyWith(isXiaomi: true, missed: [ishaMiss]);
 
-  const missedTitle = 'فاتك تنبيه العشاء';
+  const missedTitle = 'لم يصل تنبيه العشاء';
   const missedBody =
-      'أوقف النظام التطبيق في الخلفية غالبًا. إعدادان على هاتفك يمنعان تكرار ذلك.';
+      'كان موعده ٦:١٦ م.\nأوقف النظام التطبيق في الخلفية غالبًا. إعدادان في الهاتف يمنعان تكرار ذلك.';
   const genericBody =
-      'قد يكون النظام أوقف التطبيق أو أخّره. صفحة حالة التنبيهات تبيّن ما يلزم تغييره.';
+      'كان موعده ٦:١٦ م.\nقد يكون النظام أوقف التطبيق أو أخّره.';
   const upgradeTitle = 'تحسينات في تنبيهات الصلاة';
   const upgradeXiaomi = 'على هواتف شاومي يلزم إعدادان حتى لا يتوقف الأذان.';
   const upgradeExact = 'المنبهات الدقيقة غير مسموحة، فقد يتأخر الأذان.';
-  const upgradeSilent =
-      'يتبع الأذان الآن وضع الهاتف الصامت. لتشغيله رغم الصامت: «يرن حتى في الوضع الصامت» لكل صلاة.';
+  const upgradeSilent = 'يتبع الأذان الآن وضع الهاتف الصامت.';
 
   setUpAll(() async {
     HydratedBloc.storage = MemStorage();
@@ -68,14 +70,11 @@ void main() {
     await HydratedBloc.storage.clear();
     settings = SettingsCubit();
     settings.completeOnboarding();
-    settings.setXiaomiAutostartConfirmed(true);
-    settings.setXiaomiBatteryConfirmed(true);
+    settings.confirmXiaomi(autostart: true, battery: true);
     reliability = _MockReliability();
     when(() => reliability.ackMissed(any())).thenAnswer((_) async {});
-    sl.registerFactory<ReliabilityCubit>(() => reliability);
   });
   tearDown(() async {
-    await sl.unregister<ReliabilityCubit>();
     await settings.close();
   });
 
@@ -109,8 +108,9 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, state) =>
-              const AlertsPromptGate(child: Text('home-view')),
+          builder: (context, state) => const ReloadStatusOnSync(
+            child: AlertsPromptGate(child: Text('home-view')),
+          ),
         ),
         GoRoute(
           path: AppRouter.notificationsPath,
@@ -124,11 +124,14 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      alertsRouterApp(
-        settings: settings,
-        router: router,
-        locale: locale,
-        alertsSync: alertsSync,
+      BlocProvider<ReliabilityCubit>.value(
+        value: reliability,
+        child: alertsRouterApp(
+          settings: settings,
+          router: router,
+          locale: locale,
+          alertsSync: alertsSync,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -141,6 +144,9 @@ void main() {
     expect(find.text('home-view'), findsOneWidget);
     expect(find.text(missedTitle), findsOneWidget);
     expect(find.text(missedBody), findsOneWidget);
+    verifyNever(() => reliability.ackMissed(any()));
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
     expect(settings.state.settingsModel.xiaomiAutostartConfirmed, isFalse);
     expect(settings.state.settingsModel.xiaomiBatteryConfirmed, isFalse);
@@ -153,6 +159,8 @@ void main() {
     await pump(tester, [ReliabilityLoaded(status)]);
     expect(find.text(missedTitle), findsOneWidget);
     expect(find.text(genericBody), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(status)).called(1);
     expect(settings.state.settingsModel.xiaomiAutostartConfirmed, isTrue);
     expect(settings.state.settingsModel.xiaomiBatteryConfirmed, isTrue);
@@ -162,7 +170,7 @@ void main() {
     await pump(tester, [
       ReliabilityLoaded(base.copyWith(late: [asrLate])),
     ]);
-    expect(find.text('تأخّر تنبيه العصر'), findsOneWidget);
+    expect(find.text('تأخّر تنبيه العصر ٤٠ دقيقة'), findsOneWidget);
   });
 
   testWidgets('an unseen intro shows the upgrade sheet first, then the '
@@ -180,6 +188,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(upgradeTitle), findsNothing);
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
   });
 
@@ -195,6 +205,8 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(status)).called(1);
   });
 
@@ -246,7 +258,11 @@ void main() {
 
   testWidgets('a completed sync reloads the status', (tester) async {
     final sync = MockAlertsSync();
-    whenListen(sync, Stream.value(DateTime(2026, 11, 15, 9)));
+    whenListen(
+      sync,
+      Stream.value(AlertsSyncState(syncedAt: DateTime(2026, 11, 15, 9))),
+      initialState: const AlertsSyncState(),
+    );
     when(() => reliability.load()).thenAnswer((_) async {});
     await pump(tester, [const ReliabilityLoaded(base)], alertsSync: sync);
     verify(() => reliability.load()).called(1);
@@ -259,6 +275,9 @@ void main() {
       ReliabilityLoaded(xiaomiMiss),
     ]);
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
     verify(() => reliability.ackMissed(any())).called(1);
   });
 
@@ -269,7 +288,9 @@ void main() {
       const ReliabilityLoaded(base),
       ReliabilityLoaded(base.copyWith(late: [asrLate])),
     ]);
-    expect(find.text('تأخّر تنبيه العصر'), findsOneWidget);
+    expect(find.text('تأخّر تنبيه العصر ٤٠ دقيقة'), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(any())).called(1);
   });
 
@@ -300,6 +321,8 @@ void main() {
     states.add(ReliabilityLoaded(base.copyWith(missed: [ishaMiss2])));
     await tester.pumpAndSettle();
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(any())).called(2);
   });
 
@@ -319,6 +342,8 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text(missedTitle), findsOneWidget);
+    await tester.tap(find.text('لاحقًا'));
+    await tester.pumpAndSettle();
     verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
   });
 
@@ -337,12 +362,35 @@ void main() {
     verifyNever(() => reliability.ackMissed(any()));
   });
 
-  testWidgets('fix now opens the reliability page', (tester) async {
-    await pump(tester, [ReliabilityLoaded(xiaomiMiss)]);
+  testWidgets('fix now opens the reliability page, which can still name the '
+      'missed prayer until it is closed', (tester) async {
+    final router = await pump(tester, [ReliabilityLoaded(xiaomiMiss)]);
     await tester.tap(find.text('إصلاح الآن'));
     await tester.pumpAndSettle();
     expect(find.text('reliability-page'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
+    verifyNever(() => reliability.ackMissed(any()));
+    router.pop();
+    await tester.pumpAndSettle();
+    verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
+  });
+
+  testWidgets('the status page left by the tab bar still settles the miss, and '
+      'a newer one is shown', (tester) async {
+    final states = StreamController<ReliabilityState>();
+    addTearDown(states.close);
+    final router = await pump(tester, const [], stream: states.stream);
+    states.add(ReliabilityLoaded(xiaomiMiss));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إصلاح الآن'));
+    await tester.pumpAndSettle();
+    router.go('/');
+    await tester.pumpAndSettle();
+    expect(find.text('home-view'), findsOneWidget);
+    verify(() => reliability.ackMissed(xiaomiMiss)).called(1);
+    states.add(ReliabilityLoaded(base.copyWith(missed: [ishaMiss2])));
+    await tester.pumpAndSettle();
+    expect(find.text(missedTitle), findsOneWidget);
   });
 
   testWidgets('later closes the missed sheet', (tester) async {

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/core/prayer/prayer_moment.dart';
 import 'package:quran_app/features/adhkar/data/models/adhkar_category_model.dart';
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
 import 'package:quran_app/features/adhkar/domain/entities/dhikr.dart';
@@ -42,3 +43,6 @@ final cairoTimes = PrayerTimes(
     gregorianDate: '24-12-2026',
   ),
 );
+
+PrayerMoment momentAt(DateTime now) =>
+    PrayerMoment.at(now, cairoTimes.timings)!;

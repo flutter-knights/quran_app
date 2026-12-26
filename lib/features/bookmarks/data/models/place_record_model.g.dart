@@ -13,19 +13,49 @@ class PlaceRecordModelAdapter extends TypeAdapter<PlaceRecordModel> {
   @override
   PlaceRecordModel read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0,
+        field1,
+        field2,
+        field3,
+        field4,
+        field5,
+        field6,
+        field7,
+        field8;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        case 7:
+          field7 = reader.read();
+        case 8:
+          field8 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return PlaceRecordModel(
-      id: fields[0] as String,
-      surah: (fields[1] as num).toInt(),
-      ayah: (fields[2] as num).toInt(),
-      page: (fields[3] as num).toInt(),
-      slot: (fields[4] as num?)?.toInt(),
-      name: fields[5] as String?,
-      createdAt: fields[6] as DateTime,
-      updatedAt: fields[7] as DateTime,
-      migrated: fields[8] == null ? false : fields[8] as bool,
+      id: field0 as String,
+      surah: (field1 as num).toInt(),
+      ayah: (field2 as num).toInt(),
+      page: (field3 as num).toInt(),
+      slot: (field4 as num?)?.toInt(),
+      name: field5 as String?,
+      createdAt: field6 as DateTime,
+      updatedAt: field7 as DateTime,
+      migrated: field8 == null ? false : field8 as bool,
     );
   }
 

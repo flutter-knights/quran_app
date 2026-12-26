@@ -13,23 +13,42 @@ class LocationHiveModelAdapter extends TypeAdapter<LocationHiveModel> {
   @override
   LocationHiveModel read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0, field1, field2, field3, field4, field5, field6;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return LocationHiveModel(
-      latitude: (fields[0] as num).toDouble(),
-      longitude: (fields[1] as num).toDouble(),
-      country: fields[2] as String?,
-      city: fields[3] as String?,
-      enCity: fields[4] as String?,
-      enCountry: fields[5] as String?,
+      latitude: (field0 as num).toDouble(),
+      longitude: (field1 as num).toDouble(),
+      country: field2 as String?,
+      city: field3 as String?,
+      enCity: field4 as String?,
+      enCountry: field5 as String?,
+      byHand: field6 == null ? false : field6 as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, LocationHiveModel obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.latitude)
       ..writeByte(1)
@@ -41,7 +60,9 @@ class LocationHiveModelAdapter extends TypeAdapter<LocationHiveModel> {
       ..writeByte(4)
       ..write(obj.enCity)
       ..writeByte(5)
-      ..write(obj.enCountry);
+      ..write(obj.enCountry)
+      ..writeByte(6)
+      ..write(obj.byHand);
   }
 
   @override

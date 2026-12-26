@@ -1,4 +1,5 @@
 import 'package:hive_ce/hive.dart';
+import 'package:quran_app/features/home/domain/entities/country_names.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 
 part 'location_hive_model.g.dart';
@@ -20,6 +21,8 @@ class LocationHiveModel extends HiveObject {
   final String? enCity;
   @HiveField(5)
   final String? enCountry;
+  @HiveField(6, defaultValue: false)
+  final bool byHand;
 
   LocationHiveModel({
     required this.latitude,
@@ -29,6 +32,7 @@ class LocationHiveModel extends HiveObject {
     this.city,
     this.enCity,
     this.enCountry,
+    this.byHand = false,
   });
 }
 
@@ -41,19 +45,22 @@ extension LocationEntityMapper on Location {
       enCity: enCity,
       city: city,
       enCountry: enCountry,
+      byHand: byHand,
     );
   }
 }
 
 extension LocationHiveMapper on LocationHiveModel {
   Location toEntity() {
+    final name = countryNameOf(country, enCountry);
     return Location(
       latitude: latitude,
       longitude: longitude,
-      country: country,
+      country: name.ar,
       city: city,
       enCity: enCity,
-      enCountry: enCountry,
+      enCountry: name.en,
+      byHand: byHand,
     );
   }
 }

@@ -6,69 +6,38 @@ import 'package:quran_app/features/notifications/domain/entities/strip_render_st
 import 'package:quran_app/features/notifications/domain/entities/strip_style.dart';
 
 void main() {
-  PrayerStripState day(String dateKey) => PrayerStripState(
-    cells: const [
-      PrayerCell(label: 'Fajr', timeFormatted: '04:15', minutes: 255),
-    ],
-    nextPrayerIndex: 0,
-    dateKey: dateKey,
-    hijriDateLabel: '5 Dhul-Hijjah',
+  const day = PrayerStripState(
+    cells: [PrayerCell(label: 'Fajr', timeFormatted: '5:15', minutes: 315)],
+    dateKey: '25-12-2026',
+    hijriDateLabel: '16 Rajab',
     weekdayLabel: 'Friday',
     localeCode: 'en',
-    isFriday: false,
   );
 
-  test('toJson wraps each day under "days"', () {
-    final w = PrayerStripWindow(days: [day('22-05-2026'), day('23-05-2026')]);
-    final json = w.toJson();
-    final days = (json['days'] as List).cast<Map>();
-    expect(days.length, 2);
-    expect(days[0]['dateKey'], '22-05-2026');
-    expect(days[1]['dateKey'], '23-05-2026');
-    expect((days[0]['cells'] as List).length, 1);
-  });
-
-  test('value equality by days', () {
-    expect(
-      PrayerStripWindow(days: [day('22-05-2026')]),
-      PrayerStripWindow(days: [day('22-05-2026')]),
-    );
-  });
-
-  test('toJson omits style when unset', () {
-    expect(
-      PrayerStripWindow(
-        days: [day('22-05-2026')],
-      ).toJson().containsKey('style'),
-      isFalse,
-    );
-  });
-
-  test('toJson carries style', () {
-    const style = StripRenderStyle(
-      expanded: true,
-      countdown: false,
-      highlightDay: 0xFF9A3B3B,
-      highlightNight: 0xFFE7A3A3,
-      highlightTextDay: 0xFF9A3B3B,
-      pillTextDay: 0xFFFFFFFF,
-      pillTextNight: 0xFF121413,
-      shape: StripShape.pill,
-    );
-    final window = PrayerStripWindow(days: [day('22-05-2026')], style: style);
-    expect(window.toJson()['style'], isA<Map>());
-    expect(window.toJson()['style'], style.toJson());
-    expect(window, isNot(PrayerStripWindow(days: [day('22-05-2026')])));
-  });
-
-  test('nextTag is serialised once at the top level', () {
-    final json = PrayerStripWindow(
-      days: [day('22-05-2026'), day('23-05-2026')],
+  test('toJson carries the days, the look and the words once', () {
+    const window = PrayerStripWindow(
+      days: [day, day],
+      style: StripRenderStyle(
+        expanded: true,
+        countdown: false,
+        look: StripLook.dark,
+      ),
       nextTag: 'Next',
-    ).toJson();
-    expect(json['nextTag'], 'Next');
-    for (final d in (json['days'] as List).cast<Map>()) {
-      expect(d.containsKey('nextTag'), isFalse);
-    }
+      tomorrowTag: 'tomorrow',
+      currentTag: 'current prayer',
+    );
+    expect(window.toJson(), {
+      'days': [day.toJson(), day.toJson()],
+      'style': {'expanded': true, 'countdown': false, 'look': 'dark'},
+      'nextTag': 'Next',
+      'tomorrowTag': 'tomorrow',
+      'currentTag': 'current prayer',
+    });
+    expect(window, isNot(const PrayerStripWindow(days: [day, day])));
+  });
+
+  test('toJson omits the style when unset', () {
+    const window = PrayerStripWindow(days: [day]);
+    expect(window.toJson().containsKey('style'), isFalse);
   });
 }

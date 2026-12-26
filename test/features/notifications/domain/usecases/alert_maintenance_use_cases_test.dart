@@ -43,13 +43,22 @@ void main() {
     verify(() => repo.ackMissedAlerts(upTo: upTo)).called(1);
   });
 
-  test('OpenSystemSettings passes the target', () async {
+  test('OpenSystemSettings passes the target and the category', () async {
     when(
-      () => repo.openSystemSettings(SystemSettingsTarget.autostart),
+      () => repo.openSystemSettings(
+        SystemSettingsTarget.channel,
+        channel: 'adhan',
+      ),
     ).thenAnswer((_) async => const Right(unit));
-    await OpenSystemSettings(repository: repo)(SystemSettingsTarget.autostart);
+    await OpenSystemSettings(repository: repo)((
+      target: SystemSettingsTarget.channel,
+      channel: 'adhan',
+    ));
     verify(
-      () => repo.openSystemSettings(SystemSettingsTarget.autostart),
+      () => repo.openSystemSettings(
+        SystemSettingsTarget.channel,
+        channel: 'adhan',
+      ),
     ).called(1);
   });
 
@@ -76,25 +85,36 @@ void main() {
     verify(() => repo.stopPreview()).called(1);
   });
 
-  test('ScheduleTestAdhan passes the alert and locale', () async {
+  test('ScheduleTestAdhan passes the prayer, alert and locale', () async {
     const alert = PrayerAlert(sound: PrayerSound.vibrate);
     when(
-      () => repo.scheduleTestAdhan(alert: alert, localeCode: 'ar'),
+      () => repo.scheduleTestAdhan(
+        prayer: PrayerName.asr,
+        alert: alert,
+        localeCode: 'ar',
+      ),
     ).thenAnswer((_) async => const Right(unit));
     await ScheduleTestAdhan(repository: repo)(
-      const ScheduleTestAdhanParams(alert: alert, localeCode: 'ar'),
+      const ScheduleTestAdhanParams(
+        prayer: PrayerName.asr,
+        alert: alert,
+        localeCode: 'ar',
+      ),
     );
     verify(
-      () => repo.scheduleTestAdhan(alert: alert, localeCode: 'ar'),
+      () => repo.scheduleTestAdhan(
+        prayer: PrayerName.asr,
+        alert: alert,
+        localeCode: 'ar',
+      ),
     ).called(1);
   });
 
   test('WatchPreviewEnded forwards the repository stream', () async {
-    when(
-      () => repo.previewEnded(),
-    ).thenAnswer((_) => Stream.value(PreviewSound.tone));
+    const end = (sound: PreviewSound.tone, failed: false);
+    when(() => repo.previewEnded()).thenAnswer((_) => Stream.value(end));
     expect(await WatchPreviewEnded(repository: repo)(NoParams()).toList(), [
-      PreviewSound.tone,
+      end,
     ]);
   });
 }

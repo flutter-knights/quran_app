@@ -24,7 +24,7 @@ void main() {
 
   // Data integrity guard over the bundled boundary table:
   test('boundary table is valid (240, monotonic, in-range, anchors)', () {
-    final b = QuranMetaServiceImpl.debugRubBoundaries;
+    final b = QuranMetaServiceImpl.rubBoundaries;
     expect(b.length, 240);
     // Index 0 (first quarter): Surah 1, Ayah 1
     expect(b.first, [1, 1]);

@@ -18,9 +18,9 @@ void main() {
   });
 
   test('initial value is null', () {
-    when(() => playback.stream).thenAnswer(
-      (_) => const Stream<PlaybackState>.empty(),
-    );
+    when(
+      () => playback.stream,
+    ).thenAnswer((_) => const Stream<PlaybackState>.empty());
     final n = CurrentAyahNotifier(playbackCubit: playback);
     expect(n.value, isNull);
     n.dispose();
@@ -35,11 +35,17 @@ void main() {
     final seen = <AyahIdentifier?>[];
     n.addListener(() => seen.add(n.value));
 
-    controller.add(const PlaybackState(currentAyah: AyahIdentifier(surah: 1, ayah: 1)));
+    controller.add(
+      const PlaybackState(currentAyah: AyahIdentifier(surah: 1, ayah: 1)),
+    );
     await Future<void>.delayed(Duration.zero);
-    controller.add(const PlaybackState(currentAyah: AyahIdentifier(surah: 1, ayah: 1))); // dup
+    controller.add(
+      const PlaybackState(currentAyah: AyahIdentifier(surah: 1, ayah: 1)),
+    ); // dup
     await Future<void>.delayed(Duration.zero);
-    controller.add(const PlaybackState(currentAyah: AyahIdentifier(surah: 1, ayah: 2)));
+    controller.add(
+      const PlaybackState(currentAyah: AyahIdentifier(surah: 1, ayah: 2)),
+    );
     await Future<void>.delayed(Duration.zero);
 
     expect(seen.length, 2);
@@ -55,17 +61,19 @@ void main() {
     final n = CurrentAyahNotifier(playbackCubit: playback);
 
     // Basmala intro: bounds JSON indexes the header line as (surah, 0).
-    controller.add(const PlaybackState(
-      currentAyah: AyahIdentifier(surah: 2, ayah: 1),
-      isPlayingBasmala: true,
-    ));
+    controller.add(
+      const PlaybackState(
+        currentAyah: AyahIdentifier(surah: 2, ayah: 1),
+        isPlayingBasmala: true,
+      ),
+    );
     await Future<void>.delayed(Duration.zero);
     expect(n.value, const AyahIdentifier(surah: 2, ayah: 0));
 
     // Basmala ends → surface the target verse.
-    controller.add(const PlaybackState(
-      currentAyah: AyahIdentifier(surah: 2, ayah: 1),
-    ));
+    controller.add(
+      const PlaybackState(currentAyah: AyahIdentifier(surah: 2, ayah: 1)),
+    );
     await Future<void>.delayed(Duration.zero);
     expect(n.value, const AyahIdentifier(surah: 2, ayah: 1));
 
@@ -76,9 +84,9 @@ void main() {
     when(() => playback.state).thenReturn(
       const PlaybackState(currentAyah: AyahIdentifier(surah: 3, ayah: 5)),
     );
-    when(() => playback.stream).thenAnswer(
-      (_) => const Stream<PlaybackState>.empty(),
-    );
+    when(
+      () => playback.stream,
+    ).thenAnswer((_) => const Stream<PlaybackState>.empty());
     final n = CurrentAyahNotifier(playbackCubit: playback);
     expect(n.value, const AyahIdentifier(surah: 3, ayah: 5));
     n.dispose();
@@ -91,9 +99,9 @@ void main() {
         isPlayingBasmala: true,
       ),
     );
-    when(() => playback.stream).thenAnswer(
-      (_) => const Stream<PlaybackState>.empty(),
-    );
+    when(
+      () => playback.stream,
+    ).thenAnswer((_) => const Stream<PlaybackState>.empty());
     final n = CurrentAyahNotifier(playbackCubit: playback);
     expect(n.value, const AyahIdentifier(surah: 3, ayah: 0));
     n.dispose();

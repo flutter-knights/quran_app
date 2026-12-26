@@ -8,10 +8,14 @@ import 'package:quran_app/features/qibla/domain/utils/qibla_calculator.dart';
 class GetQiblaDirection implements UseCase<QiblaDirection, Location> {
   @override
   Future<QiblaDirection> call(Location params) async {
-    final bearing =
-        QiblaCalculator.bearingToKaaba(params.latitude, params.longitude);
-    final distance =
-        QiblaCalculator.distanceToKaabaKm(params.latitude, params.longitude);
+    final bearing = QiblaCalculator.bearingToKaaba(
+      params.latitude,
+      params.longitude,
+    );
+    final distance = QiblaCalculator.distanceToKaabaKm(
+      params.latitude,
+      params.longitude,
+    );
     return QiblaDirection(
       bearing: bearing,
       distanceKm: distance,

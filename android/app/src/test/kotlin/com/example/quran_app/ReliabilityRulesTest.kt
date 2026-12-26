@@ -3,6 +3,7 @@ package com.example.quran_app
 import com.example.quran_app.AlertPlanner.AdhanSpec
 import com.example.quran_app.AlertPlanner.Miss
 import com.example.quran_app.AlertPlanner.OsState
+import com.example.quran_app.AlertPlanner.ReminderSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -74,20 +75,60 @@ class ReliabilityRulesTest {
         assertEquals("android.settings.APP_NOTIFICATION_SETTINGS", AlertPlanner.settingsCandidates("notifications", "p", "l", 26)[0].action)
     }
 
+    @Test fun channelTargetOpensThatChannelThenTheAppThenDetails() {
+        val c = AlertPlanner.settingsCandidates("channel", "p", "l", 34, "prayer_adhan_channel")
+        assertEquals(
+            listOf("android.settings.CHANNEL_NOTIFICATION_SETTINGS", "android.settings.APP_NOTIFICATION_SETTINGS", details),
+            c.map { it.action },
+        )
+        assertEquals(
+            mapOf("android.provider.extra.APP_PACKAGE" to "p", "android.provider.extra.CHANNEL_ID" to "prayer_adhan_channel"),
+            c[0].extras,
+        )
+        assertNull(c[0].pkg)
+        assertEquals(
+            listOf("android.settings.APP_NOTIFICATION_SETTINGS", details),
+            AlertPlanner.settingsCandidates("channel", "p", "l", 34).map { it.action },
+        )
+        assertEquals(listOf(details), AlertPlanner.settingsCandidates("channel", "p", "l", 25, "x").map { it.action })
+    }
+
+    @Test fun neededChannelsAddTheRemindersThatAreOn() {
+        val alerts = mapOf("asr" to AdhanSpec("tone", false))
+        val reminders = mapOf("asr" to ReminderSpec(10, "tone"), "isha" to ReminderSpec(0, "silent"), "fajr" to ReminderSpec(5, "vibrate"))
+        assertEquals(
+            setOf("prayer_alert_tone_v2", "prayer_reminder_tone_v2", "prayer_reminder_channel"),
+            AlertPlanner.neededChannels(alerts, reminders),
+        )
+        assertEquals(AlertPlanner.statusChannels(alerts), AlertPlanner.neededChannels(alerts, emptyMap()))
+    }
+
+    @Test fun statusMapListsTheBlockedChannelsByIdAndName() {
+        val map = AlertPlanner.statusMap(
+            OsState(true, true, true, true, false), usesAlarmClock = true,
+            scheduledUntil = null, snapshotUntil = null, missed = emptyList(), late = emptyList(),
+            blockedChannels = mapOf("prayer_adhan_channel" to "الأذان"),
+            blockedUnusedChannels = mapOf("prayer_alert_silent_v2" to "صامت"),
+        )
+        assertEquals(listOf(mapOf("id" to "prayer_adhan_channel", "name" to "الأذان")), map["blockedChannels"])
+        assertEquals(listOf(mapOf("id" to "prayer_alert_silent_v2", "name" to "صامت")), map["blockedUnusedChannels"])
+    }
+
     @Test fun ackCheckpointNeverMovesBack() {
         assertEquals(500L, AlertPlanner.ackCheckpoint(null, 500L))
         assertEquals(900L, AlertPlanner.ackCheckpoint(900L, 500L))
         assertEquals(1_200L, AlertPlanner.ackCheckpoint(900L, 1_200L))
     }
 
-    @Test fun statusChannelsUnionRoutesWithPlayback() {
+    @Test fun statusChannelsAreOnlyTheRoutesOfTheAlerts() {
         val alerts = mapOf("fajr" to AdhanSpec("vibrate", false), "isha" to AdhanSpec("silent", false))
         assertEquals(
-            setOf("prayer_alert_vibrate_v2", "prayer_alert_silent_v2", "prayer_adhan_channel"),
+            setOf("prayer_alert_vibrate_v2", "prayer_alert_silent_v2"),
             AlertPlanner.statusChannels(alerts),
         )
-        assertEquals(setOf("prayer_adhan_channel", "prayer_alert_tone_v2"), AlertPlanner.statusChannels(mapOf("asr" to AdhanSpec("adhan", true))))
-        assertEquals(setOf("prayer_adhan_channel"), AlertPlanner.statusChannels(emptyMap()))
+        assertEquals(setOf("prayer_adhan_channel", "prayer_alert_tone_v2"), AlertPlanner.statusChannels(mapOf("asr" to AdhanSpec("adhan", false))))
+        assertEquals(setOf("prayer_adhan_channel"), AlertPlanner.statusChannels(mapOf("asr" to AdhanSpec("adhan", true))))
+        assertEquals(emptySet<String>(), AlertPlanner.statusChannels(emptyMap()))
     }
 
     @Test fun exactAlarmsAllowedByApiLevel() {
@@ -118,7 +159,7 @@ class ReliabilityRulesTest {
         )
         assertEquals(
             setOf(
-                "notificationsEnabled", "channelBlocked", "exactAlarmsAllowed", "batteryUnrestricted", "isXiaomi",
+                "notificationsEnabled", "channelBlocked", "blockedChannels", "blockedUnusedChannels", "blockedStripChannel", "exactAlarmsAllowed", "batteryUnrestricted", "isXiaomi",
                 "usesAlarmClock", "scheduledUntil", "snapshotUntil", "missed", "late",
             ),
             map.keys,
@@ -129,7 +170,7 @@ class ReliabilityRulesTest {
         assertEquals(true, map["usesAlarmClock"])
         assertEquals(1_763_000_000_000L, map["scheduledUntil"])
         assertEquals("2026-12-31", map["snapshotUntil"])
-        assertEquals(listOf(mapOf("prayer" to "isha", "at" to 1_762_900_000_000L)), map["missed"])
+        assertEquals(listOf(mapOf("prayer" to "isha", "at" to 1_762_900_000_000L, "lateMinutes" to 0)), map["missed"])
         assertEquals(emptyList<Any>(), map["late"])
         assertTrue(map["missed"] is List<*>)
     }

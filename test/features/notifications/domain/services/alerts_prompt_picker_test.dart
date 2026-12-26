@@ -25,7 +25,7 @@ void main() {
         onboardingComplete: true,
         status: none.copyWith(missed: [miss]),
       ),
-      (prompt: AlertsPrompt.upgrade, prayer: null),
+      (prompt: AlertsPrompt.upgrade, alert: null),
     );
   });
 
@@ -47,7 +47,7 @@ void main() {
         onboardingComplete: true,
         status: none.copyWith(missed: [olderMiss, miss], late: [late]),
       ),
-      (prompt: AlertsPrompt.missed, prayer: PrayerName.isha),
+      (prompt: AlertsPrompt.missed, alert: miss),
     );
   });
 
@@ -58,7 +58,7 @@ void main() {
         onboardingComplete: true,
         status: none.copyWith(late: [late]),
       ),
-      (prompt: AlertsPrompt.late, prayer: PrayerName.asr),
+      (prompt: AlertsPrompt.late, alert: late),
     );
   });
 

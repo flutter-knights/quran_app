@@ -1,5 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/entities/playback_failure.dart';
+import '../../../domain/entities/reciter.dart';
+
 sealed class SurahDownloadStatus extends Equatable {
   const SurahDownloadStatus();
 
@@ -25,13 +28,26 @@ final class SurahDownloaded extends SurahDownloadStatus {
 }
 
 final class SurahDownloadFailed extends SurahDownloadStatus {
-  const SurahDownloadFailed();
+  const SurahDownloadFailed([this.failure = PlaybackFailure.unknown]);
+
+  final PlaybackFailure failure;
+
+  @override
+  List<Object?> get props => [failure];
 }
 
 class SurahDownloadState extends Equatable {
   const SurahDownloadState({this.statuses = const {}});
 
   final Map<String, SurahDownloadStatus> statuses;
+
+  SurahDownloadStatus of(Reciter reciter, int surah) =>
+      statuses[reciter.downloadKey(surah)] ?? const SurahNotDownloaded();
+
+  int downloadedCount(Reciter reciter) => [
+    for (var surah = 1; surah <= 114; surah++)
+      if (of(reciter, surah) is SurahDownloaded) surah,
+  ].length;
 
   @override
   List<Object?> get props => [statuses];

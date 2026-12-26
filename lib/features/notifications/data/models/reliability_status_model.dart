@@ -14,6 +14,9 @@ class ReliabilityStatusModel extends ReliabilityStatus {
     super.snapshotUntil,
     super.missed,
     super.late,
+    super.blockedChannels,
+    super.blockedUnusedChannels,
+    super.blockedStripChannel,
   });
 
   factory ReliabilityStatusModel.fromMap(Map<String, Object?> map) {
@@ -37,22 +40,39 @@ class ReliabilityStatusModel extends ReliabilityStatus {
           : null,
       missed: _alerts(map['missed']),
       late: _alerts(map['late']),
+      blockedChannels: _channels(map['blockedChannels']),
+      blockedUnusedChannels: _channels(map['blockedUnusedChannels']),
+      blockedStripChannel: switch (map['blockedStripChannel']) {
+        final String id => id,
+        _ => null,
+      },
     );
   }
+
+  static List<BlockedChannel> _channels(Object? raw) => [
+    if (raw is List)
+      for (final e in raw)
+        if (e case {'id': final String id, 'name': final String name})
+          (id: id, name: name),
+  ];
 
   static List<MissedAlert> _alerts(Object? raw) {
     if (raw is! List) return const [];
     return [
       for (final e in raw)
-        if (e is Map) ?_alert(e['prayer'], e['at']),
+        if (e is Map) ?_alert(e['prayer'], e['at'], e['lateMinutes']),
     ];
   }
 
-  static MissedAlert? _alert(Object? prayer, Object? at) {
+  static MissedAlert? _alert(Object? prayer, Object? at, Object? lateMinutes) {
     final p = alertPrayers.firstWhereOrNull((p) => p.name == prayer);
     final time = _epoch(at);
     if (p == null || time == null) return null;
-    return MissedAlert(prayer: p, at: time);
+    return MissedAlert(
+      prayer: p,
+      at: time,
+      lateMinutes: lateMinutes is int && lateMinutes > 0 ? lateMinutes : 0,
+    );
   }
 
   static const _maxEpochMs = 8640000000000000;

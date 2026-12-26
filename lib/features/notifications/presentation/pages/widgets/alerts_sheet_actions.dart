@@ -1,40 +1,36 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
-import 'package:quran_app/config/theme/palette_context.dart';
-import 'package:quran_app/config/theme/typography_styles.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/core/widgets/controls/app_button.dart';
 
 class AlertsSheetActions extends StatelessWidget {
   const AlertsSheetActions({
     super.key,
-    required this.primaryLabel,
-    required this.onPrimary,
-    required this.laterLabel,
+    required this.label,
+    required this.onPressed,
   });
 
-  final String primaryLabel;
-  final VoidCallback onPrimary;
-  final String laterLabel;
+  final String label;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      spacing: 4,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: onPrimary,
-          child: Text(primaryLabel, style: TS.semi16),
-        ),
-        TextButton(
-          style: TextButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-            foregroundColor: context.palette.primaryInk,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(laterLabel, style: TS.semi14),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AppButton(
+        label,
+        expand: true,
+        onPressed: () {
+          Navigator.of(context).pop();
+          onPressed();
+        },
+      ),
+      AppButton(
+        PendingS.of(context).missed_later,
+        kind: AppButtonKind.text,
+        expand: true,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ],
+  );
 }

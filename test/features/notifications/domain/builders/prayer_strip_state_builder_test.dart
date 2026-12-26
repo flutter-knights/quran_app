@@ -2,239 +2,100 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/builders/prayer_strip_state_builder.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_strip_state.dart';
+
+const _timings = {
+  PrayerName.fajr: '05:15',
+  PrayerName.sunrise: '06:48',
+  PrayerName.dhuhr: '11:55',
+  PrayerName.asr: '14:43',
+  PrayerName.maghrib: '17:02',
+  PrayerName.isha: '18:25',
+};
 
 void main() {
-  // Friday May 22 2026.
-  final pt = PrayerTimes(
-    key: '22-05-2026',
-    timings: {
-      PrayerName.fajr: '04:15',
-      PrayerName.sunrise: '05:07',
-      PrayerName.dhuhr: '12:52',
-      PrayerName.asr: '16:28',
-      PrayerName.maghrib: '19:46',
-      PrayerName.isha: '21:16',
-    },
-    date: Date(
-      month: 'ذو الحجة',
-      weekDay: 'الجمعة',
-      day: '5',
-      year: '1447',
-      enMonth: 'Dhul-Hijjah',
-      enWeekDay: 'Friday',
-      gregorianDate: '22-05-2026',
+  PrayerStripState? build(
+    String localeCode, {
+    Map<PrayerName, String> timings = _timings,
+    bool use24Hour = false,
+    DateTime? day,
+  }) => PrayerStripStateBuilder.build(
+    prayerTimes: PrayerTimes(
+      key: '25-12-2026',
+      timings: timings,
+      date: Date(
+        month: 'رَجَب',
+        weekDay: 'الجمعة',
+        day: '16',
+        year: '1448',
+        enMonth: 'Rajab',
+        enWeekDay: "Al Juma'a",
+        gregorianDate: '25-12-2026',
+      ),
     ),
+    day: day ?? DateTime(2026, 12, 25),
+    localeCode: localeCode,
+    use24Hour: use24Hour,
+    nextInLabel: (prayer) => '$prayer…',
   );
 
-  group('PrayerStripStateBuilder.build', () {
-    test('produces 5 cells in Fajr→Isha order (no sunrise)', () {
-      final s = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'en',
-        isFriday: false,
-        use24Hour: true,
-      );
-      expect(s.cells.length, 5);
-      expect(s.cells[0].label, 'Fajr');
-      expect(s.cells[1].label, 'Dhuhr');
-      expect(s.cells[2].label, 'Asr');
-      expect(s.cells[3].label, 'Maghrib');
-      expect(s.cells[4].label, 'Isha');
-    });
+  test('five prayers from Fajr to Isha, with sunrise beside them', () {
+    final s = build('en')!;
+    expect(
+      [for (final c in s.cells) (c.label, c.minutes)],
+      [
+        ('Fajr', 315),
+        ('Jumu’ah', 715),
+        ('Asr', 883),
+        ('Maghrib', 1022),
+        ('Isha', 1105),
+      ],
+    );
+    expect(s.sunriseMinutes, 408);
+    expect(s.dateKey, '25-12-2026');
+    expect(s.cells[2].nextLabel, 'Asr…');
+  });
 
-    test('each cell carries 24h minutes regardless of display format', () {
-      final s = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'ar',
-        isFriday: false,
-        use24Hour: false,
-      );
-      expect(s.cells[0].minutes, 255); // 04:15
-      expect(s.cells[1].minutes, 772); // 12:52
-      expect(s.cells[2].minutes, 988); // 16:28
-      expect(s.cells[4].minutes, 1276); // 21:16
-    });
+  test('times read as in the design, with the marker kept apart', () {
+    final ar = build('ar')!;
+    expect(
+      [for (final c in ar.cells) c.timeFormatted],
+      ['٥:١٥', '١١:٥٥', '٢:٤٣', '٥:٠٢', '٦:٢٥'],
+    );
+    expect(ar.cells[0].timeFull, '٥:١٥ ص');
+    expect(ar.cells[2].timeFull, '٢:٤٣ م');
+    expect(build('en')!.cells[1].timeFull, '11:55 AM');
+  });
 
-    test('dateKey is derived from gregorianDate', () {
-      final s = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'en',
-        isFriday: false,
-        use24Hour: true,
-      );
-      expect(s.dateKey, '22-05-2026');
-    });
+  test('a 24-hour clock has no marker', () {
+    final s = build('ar', use24Hour: true)!;
+    expect(s.cells[0].timeFormatted, '٠٥:١٥');
+    expect(s.cells[2].timeFull, '١٤:٤٣');
+  });
 
-    test('Arabic locale uses Arabic-Indic numerals in display times', () {
-      final s = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'ar',
-        isFriday: false,
-        use24Hour: true,
-      );
-      expect(s.cells[0].timeFormatted, '٠٤:١٥');
-    });
+  test('the day is named in the language of the app', () {
+    final ar = build('ar')!;
+    expect((ar.weekdayLabel, ar.hijriDateLabel), ('الجمعة', '١٦ رجب'));
+    final en = build('en')!;
+    expect((en.weekdayLabel, en.hijriDateLabel), ('Friday', '16 Rajab'));
+    final sunday = build('ar', day: DateTime(2026, 12, 27))!;
+    expect((sunday.weekdayLabel, sunday.cells[1].label), ('الأحد', 'الظهر'));
+  });
 
-    test('isFriday=true swaps Dhuhr label to Jumu\'ah / الجمعة (index 1)', () {
-      final ar = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.dhuhr,
-        localeCode: 'ar',
-        isFriday: true,
-        use24Hour: true,
-      );
-      expect(ar.cells[1].label, 'الجمعة');
-      final en = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.dhuhr,
-        localeCode: 'en',
-        isFriday: true,
-        use24Hour: true,
-      );
-      expect(en.cells[1].label, "Jumu'ah");
-    });
+  test('Isha after midnight keeps its own clock time', () {
+    final s = build('en', timings: {..._timings, PrayerName.isha: '00:15'})!;
+    expect((s.cells[4].minutes, s.cells[4].timeFull), (15, '12:15 AM'));
+  });
 
-    test('nextPrayerIndex matches nextPrayer position in 5-prayer order', () {
-      final s = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.maghrib,
-        localeCode: 'en',
-        isFriday: false,
-        use24Hour: true,
-      );
-      expect(s.nextPrayerIndex, 3); // fajr=0,dhuhr=1,asr=2,maghrib=3
-    });
-
-    test('builder sets nextLabel per cell', () {
-      final st = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.asr,
-        localeCode: 'ar',
-        isFriday: false,
-        use24Hour: true,
-        nextInLabel: (p) => '$p بعد',
-      );
-      expect(st.cells[2].nextLabel, 'العصر بعد');
-      expect((st.toJson()['cells'] as List)[2]['nextLabel'], 'العصر بعد');
-    });
-
-    test('nextLabel uses the Jumu\'ah label on Friday', () {
-      final st = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.dhuhr,
-        localeCode: 'ar',
-        isFriday: true,
-        use24Hour: true,
-        nextInLabel: (p) => '$p بعد',
-      );
-      expect(st.cells[1].nextLabel, 'الجمعة بعد');
-    });
-
-    test('labels default to empty without nextInLabel', () {
-      final st = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'en',
-        isFriday: false,
-        use24Hour: true,
-      );
-      expect(st.cells.map((c) => c.nextLabel), everyElement(''));
-    });
-
-    test('hijri + weekday labels honour locale', () {
-      final ar = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'ar',
-        isFriday: true,
-        use24Hour: true,
-      );
-      expect(ar.hijriDateLabel, '٥ ذو الحجة');
-      expect(ar.weekdayLabel, 'الجمعة');
-      final en = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'en',
-        isFriday: true,
-        use24Hour: true,
-      );
-      expect(en.hijriDateLabel, '5 Dhul-Hijjah');
-      expect(en.weekdayLabel, 'Friday');
-    });
-
-    test('timeFull equals the compact time in 24-hour mode', () {
-      final s = PrayerStripStateBuilder.build(
-        prayerTimes: pt,
-        nextPrayer: PrayerName.fajr,
-        localeCode: 'ar',
-        isFriday: false,
-        use24Hour: true,
-      );
-      expect(s.cells[2].timeFull, '١٦:٢٨');
-    });
-
-    group('12-hour format (use24Hour=false) — display only', () {
-      test('English afternoon uses 12-hour digits, no suffix', () {
-        final s = PrayerStripStateBuilder.build(
-          prayerTimes: pt,
-          nextPrayer: PrayerName.fajr,
-          localeCode: 'en',
-          isFriday: false,
-          use24Hour: false,
-        );
-        expect(s.cells[0].timeFormatted, '04:15'); // Fajr
-        expect(s.cells[1].timeFormatted, '12:52'); // Dhuhr (noon boundary)
-        expect(s.cells[2].timeFormatted, '04:28'); // Asr 16:28
-        expect(s.cells[4].timeFormatted, '09:16'); // Isha 21:16
-      });
-
-      test('timeFull adds AM/PM in English', () {
-        final s = PrayerStripStateBuilder.build(
-          prayerTimes: pt,
-          nextPrayer: PrayerName.fajr,
-          localeCode: 'en',
-          isFriday: false,
-          use24Hour: false,
-        );
-        expect(s.cells[0].timeFull, '04:15 AM');
-        expect(s.cells[1].timeFull, '12:52 PM');
-        expect(s.cells[4].timeFull, '09:16 PM');
-        expect(s.cells[4].timeFormatted, '09:16');
-      });
-
-      test('timeFull adds ص/م with Arabic-Indic digits in Arabic', () {
-        final s = PrayerStripStateBuilder.build(
-          prayerTimes: pt,
-          nextPrayer: PrayerName.fajr,
-          localeCode: 'ar',
-          isFriday: false,
-          use24Hour: false,
-        );
-        expect(s.cells[0].timeFull, '٠٤:١٥ ص');
-        expect(s.cells[2].timeFull, '٠٤:٢٨ م');
-        expect(s.cells[2].timeFormatted, '٠٤:٢٨');
-      });
-
-      test('midnight 00:00 renders as 12:00', () {
-        final midnightPt = PrayerTimes(
-          key: pt.key,
-          timings: {...pt.timings, PrayerName.fajr: '00:00'},
-          date: pt.date,
-        );
-        final s = PrayerStripStateBuilder.build(
-          prayerTimes: midnightPt,
-          nextPrayer: PrayerName.fajr,
-          localeCode: 'en',
-          isFriday: false,
-          use24Hour: false,
-        );
-        expect(s.cells[0].timeFormatted, '12:00');
-        expect(s.cells[0].minutes, 0);
-      });
-    });
+  test('a day with a missing or broken prayer is not built', () {
+    expect(build('ar', timings: {..._timings}..remove(PrayerName.asr)), isNull);
+    expect(build('ar', timings: {..._timings, PrayerName.isha: '-'}), isNull);
+    expect(
+      build(
+        'ar',
+        timings: {..._timings}..remove(PrayerName.sunrise),
+      )!.sunriseMinutes,
+      isNull,
+    );
   });
 }

@@ -10,7 +10,7 @@ class _Bundle extends CachingAssetBundle {
   @override
   Future<ByteData> load(String key) async {
     loads++;
-    if (key != 'assets/icons/quran_icon.png') throw Exception('missing $key');
+    if (key != 'assets/icons/now_playing.png') throw Exception('missing $key');
     return ByteData.sublistView(Uint8List.fromList([1, 2, 3]));
   }
 }
@@ -25,7 +25,7 @@ void main() {
     final bundle = _Bundle();
     final first = await mediaArtUri(dir: dir, bundle: bundle);
     final second = await mediaArtUri(dir: dir, bundle: bundle);
-    expect(first, File('${dir.path}/media_art.png').uri);
+    expect(first, File('${dir.path}/now_playing.png').uri);
     expect(second, first);
     expect(File.fromUri(first!).readAsBytesSync(), [1, 2, 3]);
     expect(bundle.loads, 1);

@@ -47,7 +47,10 @@ void main() {
   setUpAll(() {
     registerFallbackValue(NoParams());
     registerFallbackValue(AckMissedAlertsParams(upTo: DateTime(2000)));
-    registerFallbackValue(SystemSettingsTarget.notifications);
+    registerFallbackValue((
+      target: SystemSettingsTarget.notifications,
+      channel: null,
+    ));
   });
 
   setUp(() {
@@ -96,10 +99,19 @@ void main() {
     verify: (_) => verifyNever(() => ack(any())),
   );
 
-  blocTest<ReliabilityCubit, ReliabilityState>(
-    'openSettings forwards the target',
-    build: build,
-    act: (c) => c.openSettings(SystemSettingsTarget.battery),
-    verify: (_) => verify(() => open(SystemSettingsTarget.battery)).called(1),
-  );
+  test('openSettings forwards the target and says whether it opened', () async {
+    final cubit = build();
+    addTearDown(cubit.close);
+    const battery = (target: SystemSettingsTarget.battery, channel: null);
+    when(() => open(battery)).thenAnswer((_) async => const Right(unit));
+    expect(await cubit.openSettings(SystemSettingsTarget.battery), isTrue);
+    const adhan = (target: SystemSettingsTarget.channel, channel: 'adhan');
+    when(
+      () => open(adhan),
+    ).thenAnswer((_) async => const Left(UnknownFailure('closed')));
+    expect(
+      await cubit.openSettings(SystemSettingsTarget.channel, channel: 'adhan'),
+      isFalse,
+    );
+  });
 }

@@ -9,6 +9,5 @@ class GetDailyHadith {
 
   Future<Either<Failure, ({Hadith hadith, String bookSlug})>> call(
     DateTime date,
-  ) =>
-      _repo.getDailyHadith(date);
+  ) => _repo.getDailyHadith(date);
 }

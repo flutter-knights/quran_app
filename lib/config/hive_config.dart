@@ -8,27 +8,31 @@ import 'package:quran_app/features/surah/data/models/last_read_hive_model.dart';
 Future<void> initHive() async {
   await Hive.initFlutter();
 
-  Hive.registerAdapter(PrayerTimesHiveModelAdapter());
+  _register(PrayerTimesHiveModelAdapter());
   await Hive.openBox<PrayerTimesHiveModel>('prayerTimesCache');
 
   await Hive.openBox<String>('ayahAudioCache');
   await Hive.openBox<bool>('surahDownloads');
-  Hive.registerAdapter(LocationHiveModelAdapter());
+  _register(LocationHiveModelAdapter());
   await Hive.openBox<LocationHiveModel>('userLocationCache');
-  Hive.registerAdapter(HadithHiveModelAdapter());
+  _register(HadithHiveModelAdapter());
   await _openCacheBox<HadithHiveModel>('ahadithCache');
   await _openCacheBox<HadithHiveModel>('daily_hadith');
 
   await Hive.openBox<List>('ayah_bookmarks');
   await Hive.openBox<List>('hadith_bookmarks');
   await Hive.openBox<List>('page_bookmarks');
-  Hive.registerAdapter(PlaceRecordModelAdapter());
+  _register(PlaceRecordModelAdapter());
   await Hive.openBox<PlaceRecordModel>('places');
   await Hive.openBox<bool>('places_meta');
   await _openCacheBox<String>('tafsirCache');
-  Hive.registerAdapter(LastReadHiveModelAdapter());
+  _register(LastReadHiveModelAdapter());
   await Hive.openBox<LastReadHiveModel>('last_read');
   await Hive.openBox('prayerConfig');
+}
+
+void _register<T>(TypeAdapter<T> adapter) {
+  if (!Hive.isAdapterRegistered(adapter.typeId)) Hive.registerAdapter(adapter);
 }
 
 /// Opens a box that only holds re-fetchable cached data. If the on-disk records

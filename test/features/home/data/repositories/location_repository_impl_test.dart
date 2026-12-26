@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +53,67 @@ void main() {
       locationLocalDataSource: local,
     );
     when(() => local.cache(any())).thenAnswer((_) async {});
+    when(() => local.accuracyRefused).thenReturn(false);
+    when(
+      () => local.markAccuracyRefused(refused: any(named: 'refused')),
+    ).thenAnswer((_) async {});
+  });
+
+  group("a refused Google location accuracy", () {
+    final saved = Location(
+      latitude: 21.4,
+      longitude: 39.8,
+      city: 'مكة',
+      enCity: 'Makkah',
+    );
+
+    setUp(() {
+      when(remote.checkAccess).thenAnswer((_) async {});
+      when(local.getCached).thenReturn(saved);
+      when(
+        () => remote.getPosition(ownOnly: true),
+      ).thenAnswer((_) async => _position(21.4, 39.8));
+    });
+
+    test("falls back to the phone's own location and is remembered", () async {
+      when(remote.getPosition).thenThrow(LocationServiceDisabledException());
+      final result = await repo.refresh();
+      expect(result.isRight(), isTrue);
+      verify(local.markAccuracyRefused).called(1);
+    });
+
+    test('is not asked for again by an automatic refresh', () async {
+      when(() => local.accuracyRefused).thenReturn(true);
+      final result = await repo.refresh();
+      expect(result.isRight(), isTrue);
+      verifyNever(remote.getPosition);
+    });
+
+    test('is asked for again when the person asks for an update', () async {
+      when(() => local.accuracyRefused).thenReturn(true);
+      when(remote.getPosition).thenAnswer((_) async => _position(21.4, 39.8));
+      await repo.refresh(replaceChosen: true);
+      verify(remote.getPosition).called(1);
+    });
+
+    test('is forgotten once the phone helps again', () async {
+      when(() => local.accuracyRefused).thenReturn(true);
+      when(remote.getPosition).thenAnswer((_) async => _position(21.4, 39.8));
+      await repo.refresh(replaceChosen: true);
+      verify(() => local.markAccuracyRefused(refused: false)).called(1);
+    });
+
+    test('is not confused with a location that is really off', () async {
+      when(remote.getPosition).thenThrow(LocationServiceDisabledException());
+      var checks = 0;
+      when(remote.checkAccess).thenAnswer((_) async {
+        if (++checks > 1) throw LocationServiceDisabledException();
+      });
+      final result = await repo.refresh();
+      expect(result.isLeft(), isTrue);
+      verifyNever(local.markAccuracyRefused);
+      verifyNever(() => remote.getPosition(ownOnly: true));
+    });
   });
 
   group('refresh', () {
@@ -102,6 +165,17 @@ void main() {
 
       verify(() => remote.checkAccess()).called(1);
       verifyNever(() => remote.requestAccess());
+    });
+
+    test('a place that is no longer wanted is not saved', () async {
+      when(
+        () => remote.reverseGeocode(any(), any()),
+      ).thenAnswer((_) async => makkah());
+
+      final result = await repo.refresh(isWanted: () => false);
+
+      expect(saved, isNull);
+      expect(result.isLeft(), isTrue);
     });
 
     test('nothing saved, lookup succeeds: saves the full location', () async {
@@ -399,6 +473,63 @@ void main() {
       saved = cairo;
 
       expect(repo.getSaved(), cairo);
+    });
+  });
+
+  group('a city chosen by hand', () {
+    const makkah = Location(
+      latitude: 21.4266,
+      longitude: 39.8256,
+      city: 'مكة المكرمة',
+      enCity: 'Mecca',
+      country: 'السعودية',
+      enCountry: 'Saudi Arabia',
+      byHand: true,
+    );
+    Location? saved;
+
+    setUp(() {
+      saved = null;
+      when(() => local.getCached()).thenAnswer((_) => saved);
+      when(() => local.cache(any())).thenAnswer((invocation) async {
+        saved = invocation.positionalArguments.first as Location;
+      });
+      when(() => remote.checkAccess()).thenAnswer((_) async {});
+      when(
+        () => remote.getPosition(),
+      ).thenAnswer((_) async => _position(30.0, 31.2));
+      when(() => remote.reverseGeocode(any(), any())).thenThrow(offline);
+    });
+
+    test('is saved as it is', () async {
+      final result = await repo.choose(makkah);
+      expect(result.isRight(), isTrue);
+      expect(saved, makkah);
+    });
+
+    test('stays through a silent refresh, without a fix', () async {
+      await repo.choose(makkah);
+      final result = await repo.refresh(allowNameFillIn: true);
+      expect(result.getOrElse(() => throw 'left'), makkah);
+      expect(saved, makkah);
+      verifyNever(() => remote.getPosition());
+    });
+
+    test('gives way when the reader asks for the phone location', () async {
+      await repo.choose(makkah);
+      await repo.refresh(replaceChosen: true);
+      expect(saved, const Location(latitude: 30.0, longitude: 31.2));
+    });
+
+    test('wins over a refresh that was already running', () async {
+      final fix = Completer<geo.Position>();
+      when(() => remote.getPosition()).thenAnswer((_) => fix.future);
+      final running = repo.refresh(replaceChosen: true);
+      await repo.choose(makkah);
+      fix.complete(_position(30.0, 31.2));
+      final result = await running;
+      expect(saved, makkah);
+      expect(result.getOrElse(() => throw 'left'), makkah);
     });
   });
 

@@ -20,12 +20,10 @@ void main() {
         cells: [
           PrayerCell(label: 'Fajr', timeFormatted: '04:15', minutes: 255),
         ],
-        nextPrayerIndex: 0,
         dateKey: '22-05-2026',
         hijriDateLabel: '5 Dhul-Hijjah',
         weekdayLabel: '',
         localeCode: 'en',
-        isFriday: false,
       ),
     ],
   );
@@ -71,26 +69,17 @@ void main() {
                 nextLabel: 'Fajr in',
               ),
             ],
-            nextPrayerIndex: 0,
             dateKey: '22-05-2026',
             hijriDateLabel: '5 Dhul-Hijjah',
             weekdayLabel: '',
             localeCode: 'en',
-            isFriday: false,
           ),
         ],
         nextTag: 'Next',
         style: StripRenderStyle(
           expanded: true,
           countdown: true,
-          highlightDay: 0xFF2E5244,
-          highlightNight: 0xFF93BAA8,
-          highlightTextDay: 0xFF2E5244,
-          pillTextDay: 0xFFFFFFFF,
-          pillTextNight: 0xFF121413,
-          backgroundDay: 0xFFE3EFEA,
-          backgroundNight: 0xFF16302A,
-          shape: StripShape.rounded,
+          look: StripLook.dark,
         ),
       ),
     );
@@ -100,10 +89,11 @@ void main() {
     final cell = (day['cells'] as List).cast<Map>().single;
     expect(cell['nextLabel'], 'Fajr in');
     expect(cell['timeFull'], '04:15 AM');
-    final style = args['style'] as Map;
-    expect(style['highlightDay'], '#FF2E5244');
-    expect(style['backgroundNight'], '#FF16302A');
-    expect(style['shape'], 'rounded');
+    expect(args['style'], {
+      'expanded': true,
+      'countdown': true,
+      'look': 'dark',
+    });
   });
 
   test('disableStrip invokes the channel', () async {
@@ -175,9 +165,10 @@ void main() {
   });
 
   test(
-    'scheduleTestAdhan sends delay, locale, sound and ringInSilent',
+    'scheduleTestAdhan sends prayer, delay, locale, sound and ringInSilent',
     () async {
       await ds.scheduleTestAdhan(
+        prayer: 'asr',
         delay: const Duration(seconds: 5),
         localeCode: 'ar',
         sound: 'vibrate',
@@ -185,6 +176,7 @@ void main() {
       );
       expect(calls.single.method, 'scheduleTestAdhan');
       expect(calls.single.arguments, {
+        'prayer': 'asr',
         'delaySeconds': 5,
         'localeCode': 'ar',
         'sound': 'vibrate',
@@ -218,23 +210,6 @@ void main() {
     );
   });
 
-  test('sdkInt returns the native SDK level', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          calls.add(call);
-          return 30;
-        });
-    expect(await ds.sdkInt(), 30);
-    expect(calls.single.method, 'sdkInt');
-  });
-
-  test('sdkInt throws PlatformNotImplementedException when the native side '
-      'is missing', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null);
-    expect(() => ds.sdkInt(), throwsA(isA<PlatformNotImplementedException>()));
-  });
-
   test('openSystemSettings sends the target name', () async {
     await ds.openSystemSettings('xiaomiBattery');
     expect(calls.single.method, 'openSystemSettings');
@@ -258,39 +233,75 @@ void main() {
     expect(calls.single.method, 'stopPreview');
   });
 
-  test(
-    'openSystemSettings completes when native replies with a bool',
-    () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            calls.add(call);
-            return false;
-          });
-      await ds.openSystemSettings('autostart');
-      expect(calls.single.arguments, {'target': 'autostart'});
-    },
-  );
+  test('openSystemSettings says whether a screen opened', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return false;
+        });
+    expect(await ds.openSystemSettings('channel', channel: 'adhan'), isFalse);
+    expect(calls.single.arguments, {'target': 'channel', 'channel': 'adhan'});
+  });
 
-  test('previewEnded emits the sound the native side reports', () async {
-    final events = <String>[];
-    final sub = ds.previewEnded.listen(events.add);
-    final replies = <ByteData?>[];
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          NotificationsNativeDataSourceImpl.channelName,
-          const StandardMethodCodec().encodeMethodCall(
-            const MethodCall('previewEnded', {'sound': 'adhan'}),
-          ),
-          replies.add,
-        );
+  test('cancelTestAdhan invokes the channel', () async {
+    await ds.cancelTestAdhan();
+    expect(calls.single.method, 'cancelTestAdhan');
+  });
+
+  test('takeOpened returns the waiting destination, or null without a '
+      'native side', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => 'status');
+    expect(await ds.takeOpened(), 'status');
+    messenger.setMockMethodCallHandler(channel, null);
+    expect(await ds.takeOpened(), isNull);
+  });
+
+  Future<void> fromNative(String method, Object? arguments) =>
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            NotificationsNativeDataSourceImpl.channelName,
+            const StandardMethodCodec().encodeMethodCall(
+              MethodCall(method, arguments),
+            ),
+            (_) {},
+          );
+
+  test('the three native streams do not mix', () async {
+    final heard = <String>[];
+    final subs = [
+      ds.previewEnded.listen((v) => heard.add('preview ${v.sound}')),
+      ds.testAdhan.listen((v) => heard.add('test $v')),
+      ds.opened.listen((v) => heard.add('opened $v')),
+    ];
+    await fromNative('testAdhan', {'event': 'playing'});
+    await fromNative('opened', {'destination': 'times'});
+    await fromNative('previewEnded', {'sound': 'tone'});
+    await fromNative('testAdhan', {'event': 3});
     await pumpEventQueue();
-    expect(events, ['adhan']);
-    expect(replies, hasLength(1));
+    expect(heard, ['test playing', 'opened times', 'preview tone']);
+    for (final sub in subs) {
+      await sub.cancel();
+    }
+  });
+
+  test('previewEnded says which sound ended and whether it failed', () async {
+    final events = <({String sound, bool failed})>[];
+    final sub = ds.previewEnded.listen(events.add);
+    await fromNative('previewEnded', {'sound': 'adhan', 'failed': false});
+    await fromNative('previewEnded', {'sound': 'tone', 'failed': true});
+    await fromNative('previewEnded', {'sound': 3});
+    await pumpEventQueue();
+    expect(events, [
+      (sound: 'adhan', failed: false),
+      (sound: 'tone', failed: true),
+    ]);
     await sub.cancel();
   });
 
   test('previewEnded ignores other native calls', () async {
-    final events = <String>[];
+    final events = <Object>[];
     final sub = ds.previewEnded.listen(events.add);
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(

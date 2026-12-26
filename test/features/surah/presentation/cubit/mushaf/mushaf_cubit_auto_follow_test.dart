@@ -178,7 +178,7 @@ void main() {
       cubit.followFrom(b);
       expect(cubit.state.playingAyah, isNull);
       expect(cubit.playingPage, 1);
-      cubit.cancelFollowTarget();
+      cubit.awaitAyah(null);
       expect(cubit.state.playingAyah, isNull);
       expect(cubit.playingPage, isNull);
     });
@@ -360,7 +360,7 @@ void main() {
     test('prefers the follow target and pairs it with its own page', () {
       final m = _tracked(page: 50, playing: a)..followFrom(c);
       expect(m.playingTarget, c);
-      m.cancelFollowTarget();
+      m.awaitAyah(null);
       expect(m.playingTarget, a);
     });
   });

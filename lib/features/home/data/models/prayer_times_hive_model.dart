@@ -46,6 +46,9 @@ class PrayerTimesHiveModel extends HiveObject {
   @HiveField(12)
   final String enHijriWeekDay;
 
+  @HiveField(13)
+  final int? utcOffset;
+
   PrayerTimesHiveModel({
     required this.fajr,
     required this.sunrise,
@@ -60,6 +63,7 @@ class PrayerTimesHiveModel extends HiveObject {
     required this.key,
     required this.enHijriMonth,
     required this.enHijriWeekDay,
+    this.utcOffset,
   });
 }
 
@@ -79,6 +83,7 @@ extension PrayerTimesEntityMapper on PrayerTimes {
       hijriDay: date.day,
       enHijriMonth: date.enMonth,
       enHijriWeekDay: date.enWeekDay,
+      utcOffset: utcOffset,
     );
   }
 }
@@ -87,6 +92,7 @@ extension PrayerTimesHiveMapper on PrayerTimesHiveModel {
   PrayerTimes toEntity() {
     return PrayerTimes(
       key: key,
+      utcOffset: utcOffset,
       timings: {
         PrayerName.fajr: fajr,
         PrayerName.sunrise: sunrise,

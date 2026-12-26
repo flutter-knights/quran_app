@@ -32,6 +32,9 @@ class _FakeRepo implements TafsirRepository {
     pending.add(completer);
     return completer.future;
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _PageService implements QuranPageService {
@@ -86,7 +89,54 @@ void main() {
     final future = cubit.load(a);
     repo.pending.single.complete(const Left(NetworkFailure('offline')));
     await future;
+    expect(cubit.state, const TafsirFailed(a, offline: true));
+  });
+
+  test('a failure that is not the network is not called offline', () async {
+    final future = cubit.load(a);
+    repo.pending.single.complete(const Left(UnknownFailure('x')));
+    await future;
     expect(cubit.state, const TafsirFailed(a));
+  });
+
+  test('the ayah already on its way is not asked for twice', () async {
+    final future = cubit.load(a);
+    await cubit.load(a);
+    expect(repo.requests, [(1, 1)]);
+    repo.pending.single.complete(Right(_tafsir(1, 1)));
+    await future;
+    expect(cubit.state, TafsirLoaded(a, _tafsir(1, 1)));
+  });
+
+  testWidgets('offline it asks again by itself until it is left', (
+    tester,
+  ) async {
+    final offline = TafsirCubit(
+      getAyahTafsir: GetAyahTafsir(repo),
+      pageService: _PageService(),
+      retryEvery: const Duration(milliseconds: 5),
+    );
+    final states = <TafsirState>[];
+    final sub = offline.stream.listen(states.add);
+    unawaited(offline.load(a));
+    repo.pending[0].complete(const Left(NetworkFailure('offline')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(repo.requests, hasLength(2));
+    expect(offline.state, const TafsirFailed(a, offline: true));
+    repo.pending[1].complete(const Left(NetworkFailure('offline')));
+    await tester.pump();
+    offline.cancel();
+    unawaited(offline.retry());
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(repo.requests, hasLength(2));
+    unawaited(sub.cancel());
+    expect(states, const [
+      TafsirLoading(a),
+      TafsirFailed(a, offline: true),
+      TafsirIdle(),
+    ]);
+    unawaited(offline.close());
   });
 
   test('ayah 0 loads nothing', () async {

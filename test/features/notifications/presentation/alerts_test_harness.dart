@@ -1,20 +1,20 @@
-import 'dart:io';
-
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quran_app/config/theme/app_palette.dart';
+import 'package:quran_app/config/theme/app_theme.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/home/presentation/cubit/location_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_cubit.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_state.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:quran_app/generated/l10n.dart';
+
+export '../../../support/fonts.dart';
 
 class MemStorage implements Storage {
   final _m = <String, dynamic>{};
@@ -30,11 +30,16 @@ class MemStorage implements Storage {
   Future<void> close() async {}
 }
 
-class MockAlertsSync extends MockCubit<DateTime?> implements AlertsSyncCubit {}
+class MockAlertsSync extends MockCubit<AlertsSyncState>
+    implements AlertsSyncCubit {}
 
 AlertsSyncCubit idleAlertsSync() {
   final sync = MockAlertsSync();
-  whenListen(sync, const Stream<DateTime?>.empty());
+  whenListen(
+    sync,
+    const Stream<AlertsSyncState>.empty(),
+    initialState: const AlertsSyncState(),
+  );
   return sync;
 }
 
@@ -76,7 +81,7 @@ Widget alertsApp({
       locale: Locale(locale),
       supportedLocales: S.delegate.supportedLocales,
       localizationsDelegates: _delegates,
-      theme: settings.state.settingsModel.palette.toThemeData(),
+      theme: settings.state.settingsModel.theme.light,
       home: home,
     ),
   );
@@ -99,7 +104,7 @@ Widget alertsRouterApp({
       locale: Locale(locale),
       supportedLocales: S.delegate.supportedLocales,
       localizationsDelegates: _delegates,
-      theme: settings.state.settingsModel.palette.toThemeData(),
+      theme: settings.state.settingsModel.theme.light,
       routerConfig: router,
     ),
   );
@@ -125,15 +130,3 @@ PrayerTimes cairoToday() => PrayerTimes(
     gregorianDate: '15-11-2026',
   ),
 );
-
-Future<void> loadAppFonts() async {
-  const weights = ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'];
-  for (final family in ['Cairo', 'Roboto']) {
-    final loader = FontLoader(family);
-    for (final w in weights) {
-      final bytes = File('assets/fonts/Cairo-$w.ttf').readAsBytesSync();
-      loader.addFont(Future.value(ByteData.sublistView(bytes)));
-    }
-    await loader.load();
-  }
-}

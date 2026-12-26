@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
@@ -11,6 +12,7 @@ import 'package:quran_app/features/quran_playback/data/datasources/local/quran_p
 import 'package:quran_app/features/quran_playback/data/datasources/remote/quran_playback_remote_data_source.dart';
 import 'package:quran_app/features/quran_playback/data/repositories/quran_playback_repo_impl.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/recitation_space.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
 
 class _MockPlayer extends Mock implements AudioPlayer {}
@@ -19,6 +21,13 @@ class _MockRemote extends Mock implements QuranPlaybackRemoteDataSource {}
 
 class _MockLocal extends Mock implements QuranPlaybackLocalDataSource {}
 
+Future<void> _fileWork() async {
+  for (var i = 0; i < 10; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await pumpEventQueue();
+  }
+}
+
 void main() {
   const ayah = AyahIdentifier(surah: 2, ayah: 5);
   const reciter = Reciter.alafasy;
@@ -26,6 +35,7 @@ void main() {
   late Directory dir;
   late _MockRemote remote;
   late _MockLocal local;
+  late _MockPlayer player;
   late QuranPlaybackRepoImpl repo;
   late String savePath;
   late Map<String, String> cache;
@@ -80,8 +90,10 @@ void main() {
     when(
       () => remote.downloadAudio(any(), any()),
     ).thenAnswer((inv) => writeFile(inv.positionalArguments[1] as String));
+    player = _MockPlayer();
     repo = QuranPlaybackRepoImpl(
-      player: _MockPlayer(),
+      player: player,
+      tempDir: dir,
       remote: remote,
       local: local,
       dir: dir,
@@ -188,6 +200,76 @@ void main() {
     });
   });
 
+  group('refusedPlays', () {
+    late StreamController<bool> playing;
+    late int refused;
+
+    setUp(() {
+      playing = StreamController();
+      refused = 0;
+      var isPlaying = false;
+      void turn(bool value) => playing.add(isPlaying = value);
+      when(() => player.playing).thenAnswer((_) => isPlaying);
+      when(() => player.playingStream).thenAnswer((_) => playing.stream);
+      when(() => player.setFilePath(any())).thenAnswer((_) async => null);
+      when(() => player.play()).thenAnswer((_) async => turn(true));
+      when(() => player.pause()).thenAnswer((_) async => turn(false));
+      when(() => player.stop()).thenAnswer((_) async => turn(false));
+      repo.refusedPlays.listen((_) => refused++);
+    });
+
+    tearDown(() => playing.close());
+
+    test('says so when the system refuses the sound', () async {
+      when(() => player.play()).thenAnswer((_) async {
+        playing
+          ..add(true)
+          ..add(false);
+      });
+      await repo.playPreparedAudio('/a.mp3');
+      await pumpEventQueue();
+      expect(refused, 1);
+      await repo.resume();
+      await pumpEventQueue();
+      expect(refused, 2);
+    });
+
+    test('a session that fails to start is a refusal too', () async {
+      when(() => player.play()).thenAnswer((_) async {
+        playing.add(true);
+        throw PlatformException(code: 'busy');
+      });
+      await repo.resume();
+      await pumpEventQueue();
+      expect(refused, 1);
+      when(() => player.setAudioSources(any())).thenAnswer((_) async => null);
+      final started = [
+        await repo.playPreparedAudio('/a.mp3'),
+        await repo.playPreparedAudioSequence(['/a.mp3', '/b.mp3']),
+      ];
+      await pumpEventQueue();
+      expect(started.every((played) => played.isRight()), isTrue);
+      expect(refused, 3);
+    });
+
+    test('a pause and a stop of our own are not a refusal', () async {
+      await repo.playPreparedAudio('/a.mp3');
+      await repo.pause();
+      await repo.resume();
+      await repo.stop();
+      await pumpEventQueue();
+      expect(refused, 0);
+    });
+
+    test('a pause taken back at once is not a refusal', () async {
+      await repo.playPreparedAudio('/a.mp3');
+      unawaited(repo.pause());
+      unawaited(repo.resume());
+      await pumpEventQueue();
+      expect(refused, 0);
+    });
+  });
+
   group('surah download', () {
     String urlOf(int surah, int ayah) => reciter.getAyahUrl(surah, ayah);
 
@@ -243,7 +325,7 @@ void main() {
       final sub = repo
           .downloadSurah(surah: 112, reciter: reciter)
           .listen(events.add);
-      await pumpEventQueue();
+      await _fileWork();
       expect(events, [const Right(2 / 5)]);
 
       gate.complete();
@@ -295,14 +377,14 @@ void main() {
       });
       Future<void> finish(String url, AyahIdentifier a) async {
         completers[url]!.complete(await writeFile(pathOf(a)));
-        await pumpEventQueue();
+        await _fileWork();
       }
 
       final events = <Either<Failure, double>>[];
       final sub = repo
           .downloadSurah(surah: 112, reciter: reciter)
           .listen(events.add);
-      await pumpEventQueue();
+      await _fileWork();
       await finish(urlOf(1, 1), const AyahIdentifier(surah: 1, ayah: 1));
       await sub.cancel();
       final countAtCancel = events.length;
@@ -340,11 +422,11 @@ void main() {
       final sub = repo
           .downloadSurah(surah: 112, reciter: reciter)
           .listen(events.add, onDone: () => closed = true);
-      await pumpEventQueue();
+      await _fileWork();
       final countAtCancel = events.length;
       await sub.cancel();
       gate.complete();
-      await pumpEventQueue();
+      await _fileWork();
 
       expect(events, hasLength(countAtCancel));
       expect(closed, isFalse);
@@ -390,7 +472,7 @@ void main() {
       final sub = repo
           .downloadSurah(surah: 112, reciter: reciter)
           .listen((_) {});
-      await pumpEventQueue();
+      await _fileWork();
       expect(order, hasLength(2));
 
       await repo.preloadAyahs(
@@ -400,7 +482,7 @@ void main() {
       completers[order.first]!.complete(
         await writeFile(pathOf(const AyahIdentifier(surah: 1, ayah: 1))),
       );
-      await pumpEventQueue();
+      await _fileWork();
 
       expect(order[2], urlOf(2, 255));
       await sub.cancel();
@@ -496,7 +578,7 @@ void main() {
       cache[urlOf(3, 1)] = '/old/container/Documents/alafasy/3/1.mp3';
 
       expect(repo.isAyahCached(ayah: a, reciter: reciter), isTrue);
-      await pumpEventQueue();
+      await _fileWork();
       expect(cache[urlOf(3, 1)], pathOf(a));
 
       cache[urlOf(3, 1)] = '/old/container/Documents/alafasy/3/1.mp3';
@@ -518,6 +600,126 @@ void main() {
 
       seed(a);
       expect(repo.isAyahCached(ayah: a, reciter: reciter), isTrue);
+    });
+  });
+
+  group('space', () {
+    setUp(() {
+      for (final (surah, ayah) in [(1, 1), (18, 1), (18, 2), (36, 1), (1, 2)]) {
+        seed(AyahIdentifier(surah: surah, ayah: ayah));
+      }
+      File(
+        pathOf(const AyahIdentifier(surah: 18, ayah: 2)),
+      ).writeAsBytesSync([0, 0, 0]);
+    });
+
+    test('is counted per reciter and surah, the basmala apart', () async {
+      final spaces = (await repo.recitationSpaces()).getOrElse(() => []);
+      expect(spaces, [
+        const RecitationSpace(
+          reciter: reciter,
+          surahs: {18: 4, 36: 1, 1: 1},
+          basmala: 1,
+        ),
+      ]);
+      expect(spaces.single.total, 7);
+      expect(spaces.single.cached({18}), 2);
+      expect(spaces.single.cached({}), 7);
+    });
+
+    test('nothing stored is an empty list', () async {
+      Directory(
+        '${dir.path}/${reciter.folderName}',
+      ).renameSync('${dir.path}/other');
+      expect(
+        (await repo.recitationSpaces()).getOrElse(
+          () => [const RecitationSpace(reciter: reciter, surahs: {})],
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      'deleting the cached ayat keeps downloads and their basmala',
+      () async {
+        final result = await repo.deleteCachedAyat(
+          reciter: reciter,
+          kept: {18},
+        );
+        expect(result.isRight(), isTrue);
+        bool stored(int surah, int ayah) =>
+            File(pathOf(AyahIdentifier(surah: surah, ayah: ayah))).existsSync();
+        expect(stored(18, 1) && stored(18, 2) && stored(1, 1), isTrue);
+        expect(stored(36, 1) || stored(1, 2), isFalse);
+        expect(cache.keys, hasLength(3));
+      },
+    );
+
+    test(
+      'a recorded download stays even when the caller does not name it',
+      () async {
+        records['alafasy:18'] = true;
+        await repo.deleteCachedAyat(reciter: reciter, kept: {});
+        bool stored(int surah, int ayah) =>
+            File(pathOf(AyahIdentifier(surah: surah, ayah: ayah))).existsSync();
+        expect(stored(18, 1) && stored(18, 2) && stored(1, 1), isTrue);
+        expect(stored(36, 1) || stored(1, 2), isFalse);
+        expect(repo.isSurahDownloaded(surah: 18, reciter: reciter), isTrue);
+      },
+    );
+
+    test('with no download the basmala goes too', () async {
+      await repo.deleteCachedAyat(reciter: reciter, kept: {});
+      expect(
+        (await repo.recitationSpaces()).getOrElse(
+          () => [const RecitationSpace(reciter: reciter, surahs: {})],
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('playSilence', () {
+    setUp(() {
+      when(
+        () => player.setFilePath(any()),
+      ).thenAnswer((_) async => Duration.zero);
+      when(player.play).thenAnswer((_) async {});
+    });
+
+    List<String> files() => [
+      for (final file in dir.listSync().whereType<File>())
+        file.uri.pathSegments.last,
+    ];
+
+    test('plays a silent file of that length', () async {
+      final played = await repo.playSilence(const Duration(seconds: 3));
+      expect(played.isRight(), isTrue);
+      verify(
+        () => player.setFilePath('${dir.path}/repeat_pause_3000.wav'),
+      ).called(1);
+      verify(player.play).called(1);
+    });
+
+    test('does not wait for the silence to end', () async {
+      when(player.play).thenAnswer((_) => Completer<void>().future);
+      final played = await repo
+          .playSilence(const Duration(seconds: 10))
+          .timeout(const Duration(seconds: 1));
+      expect(played.isRight(), isTrue);
+    });
+
+    test('keeps one file, however many lengths were used', () async {
+      await repo.playSilence(const Duration(seconds: 3));
+      await repo.playSilence(const Duration(seconds: 3));
+      await repo.playSilence(const Duration(milliseconds: 4210));
+      expect(files(), ['repeat_pause_4210.wav']);
+    });
+
+    test('waits while the recitation is held', () async {
+      repo.holdPlayback(true);
+      await repo.playSilence(const Duration(seconds: 3));
+      verifyNever(player.play);
     });
   });
 }

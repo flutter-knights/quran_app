@@ -1,7 +1,9 @@
+import 'dart:ui' show Locale;
+
 import 'package:equatable/equatable.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
@@ -15,17 +17,12 @@ import 'package:quran_app/features/settings/domain/entities/settings.dart';
 part 'settings_state.dart';
 
 class SettingsCubit extends HydratedCubit<SettingsState> {
-  static const defaultPalette = ColorPalette.neutralDark;
-
-  SettingsCubit()
+  SettingsCubit({Locale? device})
     : super(
         SettingsState(
           SettingsModel(
-            palette: defaultPalette,
-            // NOTE: this flag is inverted — `false` selects the 12-hour
-            // format, `true` selects 24-hour. Default first run to 12-hour.
             isFormat12Hours: false,
-            isArabic: true,
+            isArabic: device?.languageCode != 'en',
           ),
         ),
       );
@@ -41,8 +38,9 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     );
   }
 
-  void updatePalette(ColorPalette palette) {
-    emit(SettingsState(state.settingsModel.copyWith(palette: palette)));
+  void updateTheme(AppThemeChoice theme) {
+    if (state.settingsModel.theme == theme) return;
+    emit(SettingsState(state.settingsModel.copyWith(theme: theme)));
   }
 
   void updateMushafPaper(MushafPaper paper) {
@@ -114,10 +112,12 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     emit(SettingsState(state.settingsModel.copyWith(keepScreenOn: value)));
   }
 
-  void updateShowSplashOnLaunch(bool value) {
-    emit(
-      SettingsState(state.settingsModel.copyWith(showSplashOnLaunch: value)),
-    );
+  void updateHaptics(bool value) =>
+      emit(SettingsState(state.settingsModel.copyWith(haptics: value)));
+
+  void updateSetupStep(int step) {
+    if (state.settingsModel.setupStep == step) return;
+    emit(SettingsState(state.settingsModel.copyWith(setupStep: step)));
   }
 
   void updateCalculationMethod(CalculationMethod method) {
@@ -134,6 +134,18 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     final next = {...state.settingsModel.prayerAlerts, prayer: _clamped(alert)};
     emit(SettingsState(state.settingsModel.copyWith(prayerAlerts: next)));
   }
+
+  void setPrayerAlerts(Map<PrayerName, PrayerAlert> alerts) => emit(
+    SettingsState(
+      state.settingsModel.copyWith(
+        prayerAlerts: {
+          ...state.settingsModel.prayerAlerts,
+          for (final MapEntry(:key, :value) in alerts.entries)
+            key: _clamped(value),
+        },
+      ),
+    ),
+  );
 
   void applyAlertToAll({
     required bool enabled,
@@ -167,32 +179,18 @@ class SettingsCubit extends HydratedCubit<SettingsState> {
     emit(SettingsState(state.settingsModel.copyWith(alertsIntroSeen: true)));
   }
 
-  void setXiaomiAutostartConfirmed(bool value) {
-    emit(
-      SettingsState(
-        state.settingsModel.copyWith(xiaomiAutostartConfirmed: value),
+  void confirmXiaomi({bool? autostart, bool? battery, bool? lock}) => emit(
+    SettingsState(
+      state.settingsModel.copyWith(
+        xiaomiAutostartConfirmed: autostart,
+        xiaomiBatteryConfirmed: battery,
+        xiaomiLockConfirmed: lock,
       ),
-    );
-  }
+    ),
+  );
 
-  void setXiaomiBatteryConfirmed(bool value) {
-    emit(
-      SettingsState(
-        state.settingsModel.copyWith(xiaomiBatteryConfirmed: value),
-      ),
-    );
-  }
-
-  void clearXiaomiConfirmations() {
-    emit(
-      SettingsState(
-        state.settingsModel.copyWith(
-          xiaomiAutostartConfirmed: false,
-          xiaomiBatteryConfirmed: false,
-        ),
-      ),
-    );
-  }
+  void clearXiaomiConfirmations() =>
+      confirmXiaomi(autostart: false, battery: false);
 
   static PrayerAlert _clamped(PrayerAlert alert) => alert.copyWith(
     reminderMinutes: PrayerAlert.clampMinutes(alert.reminderMinutes),

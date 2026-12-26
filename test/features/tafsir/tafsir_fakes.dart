@@ -9,6 +9,9 @@ const tafsirText =
 class FakeTafsirCubit extends Cubit<TafsirState> implements TafsirCubit {
   FakeTafsirCubit([super.initial = const TafsirIdle()]);
 
+  @override
+  final retryEvery = const Duration(seconds: 10);
+
   final loads = <AyahIdentifier>[];
   var retries = 0;
   var cancels = 0;
@@ -18,6 +21,8 @@ class FakeTafsirCubit extends Cubit<TafsirState> implements TafsirCubit {
 
   @override
   Future<void> load(AyahIdentifier ayah) async {
+    final current = state;
+    if (current is TafsirLoaded && current.ayah == ayah) return;
     loads.add(ayah);
     if (ayah.ayah == 0) {
       cancel();

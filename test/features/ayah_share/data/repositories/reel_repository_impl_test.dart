@@ -20,6 +20,7 @@ class _FakeEditor extends ProVideoEditor {
   Completer<void>? pass1Gate;
   Completer<void>? pass2Gate;
   final pass1Started = Completer<void>();
+  final pass2Started = Completer<void>();
   Object? pass1Error;
   Object? pass2Error;
   double? progress;
@@ -84,6 +85,7 @@ class _FakeEditor extends ProVideoEditor {
     NativeLogLevel? nativeLogLevel,
   }) {
     pass2Calls++;
+    if (!pass2Started.isCompleted) pass2Started.complete();
     recorded.add(value);
     return _pass(value.id, filePath, pass2Gate, pass2Error);
   }
@@ -345,6 +347,56 @@ void main() {
       expect(root('work/1').existsSync(), isFalse);
     });
 
+    final fullPhone = <String, Object>{
+      'a file': const FileSystemException('', '', OSError('', 28)),
+      'the Android encoder': PlatformException(
+        code: 'RENDER_ERROR',
+        details: {
+          'domain': 'androidx.media3.transformer.ExportException',
+          'code': 7001,
+          'cause':
+              'java.io.IOException: write failed: ENOSPC (No space left on device)',
+        },
+      ),
+      'the iOS encoder': PlatformException(
+        code: 'RENDER_ERROR',
+        details: {'domain': 'AVFoundationErrorDomain', 'code': -11807},
+      ),
+    };
+    for (final MapEntry(key: name, value: error) in fullPhone.entries) {
+      test('a full phone met by $name has its own failure', () async {
+        editor.pass1Error = error;
+
+        final result = await repo.compose(request());
+
+        expect(result.fold((f) => f, (_) => null), isA<StorageFullFailure>());
+        expect(root('reels').listSync(), isEmpty);
+      });
+    }
+
+    test('a card that meets a full phone has the same failure', () async {
+      final repo = ReelRepositoryImpl(
+        directory: () =>
+            throw const FileSystemException('', '', OSError('', 28)),
+        ios: false,
+      );
+
+      final result = await repo.saveCard(Uint8List(1), 'a.png');
+
+      expect(result.fold((f) => f, (_) => null), isA<StorageFullFailure>());
+    });
+
+    test('another encoder error is not taken for a full phone', () async {
+      editor.pass1Error = PlatformException(
+        code: 'RENDER_ERROR',
+        details: {'code': 7001, 'cause': 'java.lang.RuntimeException: gl'},
+      );
+
+      final result = await repo.compose(request());
+
+      expect(result.fold((f) => f, (_) => null), isA<UnknownFailure>());
+    });
+
     test('progress maps pass 1 to 0-0.5 and pass 2 to 0.5-1', () async {
       editor.progress = 0.5;
       final values = <double>[];
@@ -386,8 +438,7 @@ void main() {
     test('a cancel landing as pass 2 finishes still cancels', () async {
       editor.pass2Gate = Completer();
       final done = repo.compose(request());
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(editor.pass2Calls, 1);
+      await editor.pass2Started.future;
 
       await repo.cancel();
       editor.pass2Gate!.complete();

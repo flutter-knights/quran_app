@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
@@ -12,7 +12,7 @@ import '../../../quran_playback/domain/entities/reciter.dart';
 class Settings extends Equatable {
   final bool isFormat12Hours;
   final bool isArabic;
-  final ColorPalette palette;
+  final AppThemeChoice theme;
   final MushafPaper mushafPaper;
   final double pageBrightness;
   final MushafReadingMode readingMode;
@@ -24,6 +24,7 @@ class Settings extends Equatable {
   final bool alertsIntroSeen;
   final bool xiaomiAutostartConfirmed;
   final bool xiaomiBatteryConfirmed;
+  final bool xiaomiLockConfirmed;
 
   /// Whether the first-run onboarding (landing page) has been completed.
   /// Defaults to `false` for brand-new installs so they see the landing; the
@@ -31,8 +32,7 @@ class Settings extends Equatable {
   /// users upgrading into this feature are not re-onboarded.
   final bool hasCompletedOnboarding;
 
-  /// Whether the splash screen plays on launch. User-toggleable in settings.
-  final bool showSplashOnLaunch;
+  final int setupStep;
 
   /// Whether the user dismissed the Home "turn on notifications" hint. Once
   /// dismissed it stays hidden (no re-nag); the Settings banner remains.
@@ -41,6 +41,7 @@ class Settings extends Equatable {
   final LeafTapAction tapAction;
   final bool hintSeen;
   final bool keepScreenOn;
+  final bool haptics;
 
   /// The prayer-times calculation method. Defaults to [CalculationMethod.auto]
   /// which resolves the method from the user's country at runtime.
@@ -72,8 +73,8 @@ class Settings extends Equatable {
   const Settings({
     required this.isFormat12Hours,
     required this.isArabic,
-    this.palette = ColorPalette.neutralDark,
-    this.mushafPaper = MushafPaper.cream,
+    this.theme = AppThemeChoice.automatic,
+    this.mushafPaper = MushafPaper.automatic,
     this.pageBrightness = 1.0,
     this.readingMode = MushafReadingMode.page,
     this.playbackSpeed = 1.0,
@@ -84,13 +85,15 @@ class Settings extends Equatable {
     this.alertsIntroSeen = false,
     this.xiaomiAutostartConfirmed = false,
     this.xiaomiBatteryConfirmed = false,
+    this.xiaomiLockConfirmed = false,
     this.hasCompletedOnboarding = false,
-    this.showSplashOnLaunch = true,
+    this.setupStep = 0,
     this.notificationHintDismissed = false,
     this.downloadHintSeen = false,
     this.tapAction = LeafTapAction.meaning,
     this.hintSeen = false,
     this.keepScreenOn = true,
+    this.haptics = true,
     this.calculationMethod = CalculationMethod.auto,
     this.asrSchool = AsrSchool.shafi,
   });
@@ -98,7 +101,7 @@ class Settings extends Equatable {
   Settings copyWith({
     bool? isFormat12Hours,
     bool? isArabic,
-    ColorPalette? palette,
+    AppThemeChoice? theme,
     MushafPaper? mushafPaper,
     double? pageBrightness,
     MushafReadingMode? readingMode,
@@ -110,20 +113,22 @@ class Settings extends Equatable {
     bool? alertsIntroSeen,
     bool? xiaomiAutostartConfirmed,
     bool? xiaomiBatteryConfirmed,
+    bool? xiaomiLockConfirmed,
     bool? hasCompletedOnboarding,
-    bool? showSplashOnLaunch,
+    int? setupStep,
     bool? notificationHintDismissed,
     bool? downloadHintSeen,
     LeafTapAction? tapAction,
     bool? hintSeen,
     bool? keepScreenOn,
+    bool? haptics,
     CalculationMethod? calculationMethod,
     AsrSchool? asrSchool,
   }) {
     return Settings(
       isArabic: isArabic ?? this.isArabic,
       isFormat12Hours: isFormat12Hours ?? this.isFormat12Hours,
-      palette: palette ?? this.palette,
+      theme: theme ?? this.theme,
       mushafPaper: mushafPaper ?? this.mushafPaper,
       pageBrightness: pageBrightness ?? this.pageBrightness,
       readingMode: readingMode ?? this.readingMode,
@@ -137,15 +142,17 @@ class Settings extends Equatable {
           xiaomiAutostartConfirmed ?? this.xiaomiAutostartConfirmed,
       xiaomiBatteryConfirmed:
           xiaomiBatteryConfirmed ?? this.xiaomiBatteryConfirmed,
+      xiaomiLockConfirmed: xiaomiLockConfirmed ?? this.xiaomiLockConfirmed,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
-      showSplashOnLaunch: showSplashOnLaunch ?? this.showSplashOnLaunch,
+      setupStep: setupStep ?? this.setupStep,
       notificationHintDismissed:
           notificationHintDismissed ?? this.notificationHintDismissed,
       downloadHintSeen: downloadHintSeen ?? this.downloadHintSeen,
       tapAction: tapAction ?? this.tapAction,
       hintSeen: hintSeen ?? this.hintSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+      haptics: haptics ?? this.haptics,
       calculationMethod: calculationMethod ?? this.calculationMethod,
       asrSchool: asrSchool ?? this.asrSchool,
     );
@@ -155,7 +162,7 @@ class Settings extends Equatable {
   List<Object?> get props => [
     isArabic,
     isFormat12Hours,
-    palette,
+    theme,
     mushafPaper,
     pageBrightness,
     readingMode,
@@ -167,13 +174,15 @@ class Settings extends Equatable {
     alertsIntroSeen,
     xiaomiAutostartConfirmed,
     xiaomiBatteryConfirmed,
+    xiaomiLockConfirmed,
     hasCompletedOnboarding,
-    showSplashOnLaunch,
+    setupStep,
     notificationHintDismissed,
     downloadHintSeen,
     tapAction,
     hintSeen,
     keepScreenOn,
+    haptics,
     calculationMethod,
     asrSchool,
   ];

@@ -3,10 +3,12 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/errors/failure.dart';
 import '../entities/reciter.dart';
 import '../entities/ayah_identifier.dart';
+import '../entities/recitation_space.dart';
 
 abstract class QuranPlaybackRepo {
   Stream<AyahIdentifier> get currentAyahStream;
   Stream<void> get onAudioCompleted;
+  Stream<void> get refusedPlays;
   Future<Either<Failure, String>> prepareAyahAudio({
     required AyahIdentifier ayah,
     required Reciter reciter,
@@ -24,18 +26,20 @@ abstract class QuranPlaybackRepo {
     required int surah,
     required Reciter reciter,
   });
+  Future<Either<Failure, List<RecitationSpace>>> recitationSpaces();
+  Future<Either<Failure, void>> deleteCachedAyat({
+    required Reciter reciter,
+    required Set<int> kept,
+  });
   bool isAyahCached({required AyahIdentifier ayah, required Reciter reciter});
   Future<Either<Failure, void>> playPreparedAudio(String localPath);
 
-  /// Plays the given local paths back-to-back as a single logical track so a
-  /// single completion event fires after the last file finishes (used to
-  /// prepend the basmala before ayah 1 of most surahs). [onAdvanceToFinalTrack]
-  /// fires once when the player transitions to the last file in the sequence,
-  /// letting callers know basmala has ended and the target verse has begun.
   Future<Either<Failure, void>> playPreparedAudioSequence(
     List<String> localPaths, {
     void Function()? onAdvanceToFinalTrack,
   });
+  Duration? get trackDuration;
+  Future<Either<Failure, void>> playSilence(Duration length);
   void holdPlayback(bool hold);
   Future<void> pause();
   Future<void> resume();

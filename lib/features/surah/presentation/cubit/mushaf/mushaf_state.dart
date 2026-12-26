@@ -13,6 +13,7 @@ class MushafState extends Equatable {
   final int? openedSurah;
   final List<AyahBoundEntity> pageAyahs;
   final int? jumpFrom;
+  final bool selectedByJump;
 
   const MushafState({
     required this.currentPage,
@@ -22,6 +23,7 @@ class MushafState extends Equatable {
     this.openedSurah,
     this.pageAyahs = const [],
     this.jumpFrom,
+    this.selectedByJump = false,
   });
 
   factory MushafState.initial(MushafArgs args) {
@@ -50,6 +52,7 @@ class MushafState extends Equatable {
     bool? followPlayback,
     List<AyahBoundEntity>? pageAyahs,
     int? jumpFrom,
+    bool? selectedByJump,
     bool clearSelected = false,
     bool clearPlaying = false,
     bool clearJumpFrom = false,
@@ -62,6 +65,7 @@ class MushafState extends Equatable {
       openedSurah: openedSurah,
       pageAyahs: pageAyahs ?? this.pageAyahs,
       jumpFrom: clearJumpFrom ? null : (jumpFrom ?? this.jumpFrom),
+      selectedByJump: selectedByJump ?? this.selectedByJump,
     );
   }
 
@@ -74,5 +78,6 @@ class MushafState extends Equatable {
     openedSurah,
     pageAyahs,
     jumpFrom,
+    selectedByJump,
   ];
 }

@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+typedef PlaceName = ({String? ar, String? en});
+
 class Location extends Equatable {
   final double latitude;
   final double longitude;
@@ -7,6 +9,8 @@ class Location extends Equatable {
   final String? enCountry;
   final String? city;
   final String? enCity;
+  final bool byHand;
+
   const Location({
     required this.latitude,
     required this.longitude,
@@ -14,7 +18,14 @@ class Location extends Equatable {
     this.city,
     this.enCountry,
     this.enCity,
+    this.byHand = false,
   });
+
+  PlaceName? get name => hasCityName
+      ? (ar: city, en: enCity)
+      : hasCountry
+      ? (ar: country, en: enCountry)
+      : null;
 
   bool get hasCityName => _filled(city) || _filled(enCity);
 
@@ -30,5 +41,6 @@ class Location extends Equatable {
     enCountry,
     city,
     enCity,
+    byHand,
   ];
 }

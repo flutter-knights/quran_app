@@ -1,15 +1,17 @@
 import 'package:dartz/dartz.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_matches.dart';
 
 abstract class AhadithSearchRepository {
-  void initializeArabicBookSearch(String bookSlug);
-  Future<Either<Failure, List<Hadith>>> searchHadiths({
-    required String query,
+  Future<Either<Failure, HadithMatches>> searchBook({
     required String bookSlug,
-    required bool isDownloaded,
-    HadithStatus? status,
-    int? chapterId,
+    required String query,
+    HadithStatus? grade,
+    int? kitabId,
+    int page = 1,
+    List<String> words = const [],
   });
+
   void dispose();
 }

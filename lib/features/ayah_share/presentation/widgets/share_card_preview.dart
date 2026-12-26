@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:skeletonizer/skeletonizer.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/core/constants/mushaf_paper.dart';
+import 'package:quran_app/core/widgets/feedback/app_skeleton.dart';
 
-import '../../../../config/theme/color_scheme.dart';
-import '../../../../core/constants/mushaf_paper.dart';
-import '../../../surah/presentation/utils/mushaf_paper_colors.dart';
-import '../utils/share_card_layout.dart';
+const _emptyAspect = 350 / 190;
 
 double _pngAspectRatio(Uint8List png) {
   final header = ByteData.sublistView(png);
@@ -18,15 +18,11 @@ class ShareCardPreview extends StatefulWidget {
     super.key,
     required this.bytes,
     required this.paper,
-    required this.progress,
-    required this.loading,
     required this.semanticLabel,
   });
 
   final Uint8List? bytes;
   final MushafPaper paper;
-  final bool progress;
-  final bool loading;
   final String semanticLabel;
 
   @override
@@ -34,8 +30,6 @@ class ShareCardPreview extends StatefulWidget {
 }
 
 class _ShareCardPreviewState extends State<ShareCardPreview> {
-  static final _radius = BorderRadius.circular(12);
-
   int? _cacheWidth;
 
   void _evict(Uint8List? bytes) {
@@ -56,68 +50,63 @@ class _ShareCardPreviewState extends State<ShareCardPreview> {
     super.dispose();
   }
 
+  Widget _image(Uint8List bytes) => LayoutBuilder(
+    builder: (context, constraints) {
+      final cacheWidth =
+          (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
+              .round();
+      _cacheWidth = cacheWidth;
+      return Image.memory(
+        bytes,
+        key: const ValueKey('share-preview-image'),
+        gaplessPlayback: true,
+        fit: BoxFit.fill,
+        cacheWidth: cacheWidth,
+        semanticLabel: widget.semanticLabel,
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final bytes = widget.bytes;
-    if (widget.loading || bytes == null) {
-      return Skeletonizer(
-        child: Skeleton.leaf(
-          child: AspectRatio(
-            aspectRatio: shareCardWidth / shareCardPlaceholderHeight,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: widget.paper.colors.background,
-                borderRadius: _radius,
-              ),
-            ),
-          ),
+    return AspectRatio(
+      aspectRatio: bytes == null ? _emptyAspect : _pngAspectRatio(bytes),
+      child: Container(
+        color: widget.paper.colors.background,
+        foregroundDecoration: BoxDecoration(
+          border: Border.all(color: context.furqan.lineStrong),
         ),
-      );
-    }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: _radius,
-        boxShadow: context.cardShadow(),
-      ),
-      child: ClipRRect(
-        borderRadius: _radius,
-        child: Stack(
-          children: [
-            AspectRatio(
-              aspectRatio: _pngAspectRatio(bytes),
-              child: ColoredBox(
-                color: widget.paper.colors.background,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cacheWidth =
-                        (constraints.maxWidth *
-                                MediaQuery.devicePixelRatioOf(context))
-                            .round();
-                    _cacheWidth = cacheWidth;
-                    return Image.memory(
-                      bytes,
-                      key: const ValueKey('share-preview-image'),
-                      gaplessPlayback: true,
-                      width: double.infinity,
-                      fit: BoxFit.fitWidth,
-                      alignment: Alignment.topCenter,
-                      cacheWidth: cacheWidth,
-                      semanticLabel: widget.semanticLabel,
-                    );
-                  },
-                ),
-              ),
-            ),
-            if (widget.progress)
-              const PositionedDirectional(
-                top: 0,
-                start: 0,
-                end: 0,
-                child: LinearProgressIndicator(minHeight: 2),
-              ),
-          ],
-        ),
+        child: bytes == null ? const _Empty() : _image(bytes),
       ),
     );
   }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) => const AppSkeleton(
+    child: Padding(
+      padding: EdgeInsets.all(18),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FractionallySizedBox(
+            widthFactor: .4,
+            alignment: AlignmentDirectional.centerStart,
+            child: Bone(height: 16),
+          ),
+          Column(spacing: 12, children: [Bone(height: 16), Bone(height: 16)]),
+          FractionallySizedBox(
+            widthFactor: .3,
+            alignment: AlignmentDirectional.centerStart,
+            child: Bone(height: 12),
+          ),
+        ],
+      ),
+    ),
+  );
 }

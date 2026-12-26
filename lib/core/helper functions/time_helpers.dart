@@ -1,33 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-
-extension DateTimeFormatting on DateTime {
-  String to24hTime() {
-    return DateFormat.Hm().format(this);
-  }
-
-  String format12h(BuildContext context) {
-    final locale = Localizations.localeOf(context).languageCode;
-    return DateFormat('hh:mm a', locale).format(this);
-  }
-}
+final _clock = RegExp(r'(?:^|T)(\d\d:\d\d)');
+final _offset = RegExp(r'([+-])(\d\d):?(\d\d)$');
 
 extension StringTimes on String {
-  DateTime parse24hTime({DateTime? date}) {
-    final now = date ?? DateTime.now();
-    final parts = split(':');
+  String clockTime() =>
+      _clock.firstMatch(this)?[1] ??
+      (throw FormatException('not a time', this));
 
-    return DateTime(
-      now.year,
-      now.month,
-      now.day,
-      int.parse(parts[0]),
-      int.parse(parts[1]),
-    );
-  }
-
-  String removeTimeZone() {
-    return split(' ').first;
+  int? utcOffset() {
+    final found = _offset.firstMatch(this);
+    if (found == null) return null;
+    final minutes = int.parse(found[2]!) * 60 + int.parse(found[3]!);
+    return found[1] == '-' ? -minutes : minutes;
   }
 
   DateTime gregorianDate() {

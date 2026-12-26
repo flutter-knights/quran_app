@@ -5,8 +5,15 @@ import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/repositories/location_repository.dart';
 
 class RefreshLocationParams {
-  const RefreshLocationParams({this.allowNameFillIn = false});
+  const RefreshLocationParams({
+    this.allowNameFillIn = false,
+    this.replaceChosen = false,
+    this.isWanted,
+  });
+
   final bool allowNameFillIn;
+  final bool replaceChosen;
+  final bool Function()? isWanted;
 }
 
 class RefreshLocation
@@ -17,5 +24,9 @@ class RefreshLocation
 
   @override
   Future<Either<Failure, Location>> call(RefreshLocationParams params) =>
-      locationRepository.refresh(allowNameFillIn: params.allowNameFillIn);
+      locationRepository.refresh(
+        allowNameFillIn: params.allowNameFillIn,
+        replaceChosen: params.replaceChosen,
+        isWanted: params.isWanted,
+      );
 }

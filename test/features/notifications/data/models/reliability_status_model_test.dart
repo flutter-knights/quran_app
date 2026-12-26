@@ -4,6 +4,15 @@ import 'package:quran_app/features/notifications/data/models/reliability_status_
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 
 void main() {
+  test('the strip category is reported apart from the alert categories', () {
+    final blocked = ReliabilityStatusModel.fromMap(const {
+      'blockedStripChannel': 'prayer_strip_channel',
+    });
+    expect(blocked.blockedStripChannel, 'prayer_strip_channel');
+    expect(blocked.channelBlocked, isFalse);
+    expect(ReliabilityStatusModel.fromMap(const {}).blockedStripChannel, null);
+  });
+
   test('ReliabilityStatusModel.fromMap parses every field', () {
     final s = ReliabilityStatusModel.fromMap({
       'notificationsEnabled': true,
@@ -24,6 +33,7 @@ void main() {
         {
           'prayer': 'fajr',
           'at': DateTime(2026, 11, 15, 4, 58).millisecondsSinceEpoch,
+          'lateMinutes': 40,
         },
       ],
     });
@@ -33,7 +43,11 @@ void main() {
     );
     expect(
       s.late.single,
-      MissedAlert(prayer: PrayerName.fajr, at: DateTime(2026, 11, 15, 4, 58)),
+      MissedAlert(
+        prayer: PrayerName.fajr,
+        at: DateTime(2026, 11, 15, 4, 58),
+        lateMinutes: 40,
+      ),
     );
     expect(s.scheduledUntil, DateTime(2026, 11, 21, 18, 16));
     expect(s.snapshotUntil, DateTime(2026, 12, 31));

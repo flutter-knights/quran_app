@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran/quran.dart' as quran;
-import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/features/ahadith/data/datasources/local/ahadith_arabic_search_local_data_source.dart';
+import 'package:quran_app/features/ahadith/domain/services/hadith_search_key.dart';
 
 const _eveningForm = 'evening-amsayna';
 const _morningForm = 'morning-asbahna';
@@ -19,8 +19,7 @@ const _narratorAside = 'قال اراه قال فيهن';
 
 const _asideForms = {_eveningForm, _morningForm};
 
-String _letters(String text) => AhadithHelpers.cleanArabicQuery(text)
-    .replaceAll('ٱ', 'ا')
+String _letters(String text) => hadithSearchKey(text)
     .replaceAll(RegExp(r'[^\u0621-\u064A ]'), ' ')
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();

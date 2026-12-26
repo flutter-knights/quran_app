@@ -1,20 +1,17 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
-import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/adhkar/domain/entities/adhkar_category.dart';
 import 'package:quran_app/features/adhkar/domain/entities/set_progress.dart';
 import 'package:quran_app/features/adhkar/domain/repositories/adhkar_repository.dart';
 import 'package:quran_app/features/adhkar/domain/usecases/get_adhkar.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_catalog_cubit.dart';
-import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_moment_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_prefs_cubit.dart';
 import 'package:quran_app/features/adhkar/presentation/cubit/adhkar_progress_cubit.dart';
 
 import '../../notifications/presentation/alerts_test_harness.dart';
 import '../adhkar_fixture.dart';
-import 'adhkar_harness.dart';
 
 class _FakeRepository implements AdhkarRepository {
   final results = <Either<Failure, List<AdhkarCategory>>>[];
@@ -153,6 +150,38 @@ void main() {
       expect(AdhkarPrefsCubit().state.favourites, ['a']);
     });
 
+    test('a removed favourite comes back to its place', () {
+      final cubit = AdhkarPrefsCubit()
+        ..toggleFavourite('a')
+        ..toggleFavourite('b')
+        ..toggleFavourite('c')
+        ..toggleFavourite('b')
+        ..restoreFavourite('b', 1);
+      expect(cubit.state.favourites, ['c', 'b', 'a']);
+      cubit.restoreFavourite('b', 0);
+      expect(cubit.state.favourites, ['c', 'b', 'a']);
+      cubit
+        ..toggleFavourite('a')
+        ..restoreFavourite('a', 9);
+      expect(cubit.state.favourites, ['c', 'b', 'a']);
+    });
+
+    test('what 1.4.0 wrote loads as it was', () {
+      storage.write(AdhkarPrefsCubit().storageToken, {
+        'favourites': ['morning-tasbih', 'travel-dua'],
+        'textStep': 3,
+        'autoAdvance': false,
+      });
+      expect(
+        AdhkarPrefsCubit().state,
+        const AdhkarPrefs(
+          favourites: ['morning-tasbih', 'travel-dua'],
+          textStep: 3,
+          autoAdvance: false,
+        ),
+      );
+    });
+
     test('a bad value falls back alone', () {
       final cubit = AdhkarPrefsCubit()
         ..toggleFavourite('unknown-to-this-version')
@@ -187,33 +216,6 @@ void main() {
       expect(loaded.category(AdhkarCategoryId.night).items, hasLength(2));
       expect(loaded.find('travel-dua')!.category.id, AdhkarCategoryId.travel);
       expect(loaded.find('gone'), isNull);
-    });
-  });
-
-  group('moment', () {
-    test(
-      'it emits when the hour after a prayer ends, not every minute',
-      () async {
-        now = DateTime(2026, 12, 24, 12, 50);
-        final cubit = AdhkarMomentCubit(FakePrayerDays(), clock: () => now);
-        final emitted = <bool?>[];
-        final sub = cubit.stream.listen((m) => emitted.add(m?.isAfterPrayer));
-        await cubit.refresh();
-        now = DateTime(2026, 12, 24, 12, 51);
-        await cubit.refresh();
-        now = DateTime(2026, 12, 24, 12, 53);
-        await cubit.refresh();
-        await pumpEventQueue();
-        expect(emitted, [true, false]);
-        expect(cubit.state!.prayer, PrayerName.dhuhr);
-        await sub.cancel();
-      },
-    );
-
-    test('no cached day means no moment', () async {
-      final cubit = AdhkarMomentCubit(FakePrayerDays()..days = []);
-      await cubit.refresh();
-      expect(cubit.state, isNull);
     });
   });
 }

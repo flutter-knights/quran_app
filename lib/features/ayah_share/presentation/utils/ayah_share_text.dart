@@ -1,16 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:quran/quran.dart' as quran;
-
-import '../../../../core/helper functions/basmala_helpers.dart';
-import '../../../../core/helper functions/locale_helpers.dart';
-import '../../../../core/helper functions/numeral_helpers.dart';
-import '../../../../core/localization/pending_s.dart';
-import '../../../../generated/l10n.dart';
-import '../../../quran_playback/domain/entities/ayah_identifier.dart';
-import '../../../quran_playback/domain/entities/reciter.dart';
-
-String ayahVerseText(AyahIdentifier ayah) =>
-    verseWithoutBasmala(ayah.surah, ayah.ayah);
+import 'package:quran_app/core/helper%20functions/locale_helpers.dart';
+import 'package:quran_app/core/helper%20functions/numeral_helpers.dart';
+import 'package:quran_app/core/localization/pending_s.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
+import 'package:quran_app/generated/l10n.dart';
 
 String ayahLabel(BuildContext context, AyahIdentifier ayah, S s) =>
     s.ayah_label(
@@ -27,14 +22,14 @@ String reelShareLabel(BuildContext context, AyahIdentifier first, int count) =>
         (first.ayah + count - 1).toLocalized(context),
       );
 
-String ayahShareText(BuildContext context, AyahIdentifier ayah) =>
-    '${ayahVerseText(ayah)} — ${ayahLabel(context, ayah, S.of(context))}';
+String ayahShareText(BuildContext context, AyahIdentifier ayah, String verse) =>
+    '$verse — ${ayahLabel(context, ayah, S.of(context))}';
 
 String reelFooter(Reciter reciter, AyahIdentifier first, int count) {
-  final last = first.ayah + count - 1;
-  final range = count == 1 ? '${first.ayah}' : '${first.ayah}–$last';
-  final surah = PendingS.forLanguage(
-    'ar',
-  ).mushaf_surahTitle(quran.getSurahNameArabic(first.surah));
-  return '${reciter.arabicName} · $surah ${range.toIndicNumerals('ar')}';
+  final s = PendingS.forLanguage('ar');
+  String digits(int ayah) => '$ayah'.toIndicNumerals('ar');
+  final range = count == 1
+      ? s.reader_ayah(digits(first.ayah))
+      : s.player_fromAyahTo(digits(first.ayah), digits(first.ayah + count - 1));
+  return '${reciter.arabicName}\n${quran.getSurahNameArabic(first.surah)}، $range';
 }

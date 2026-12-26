@@ -41,6 +41,8 @@ void main() {
     ).readAsStringSync();
 
     expect(strings.trim().split('\n'), [
+      '"CFBundleDisplayName" = "الفرقان";',
+      '"NSLocationWhenInUseUsageDescription" = "لحساب المواقيت واتجاه القبلة.";',
       '"NSPhotoLibraryUsageDescription" = "يُستخدم فقط إذا اخترت حفظ مقطع آية شاركته.";',
       '"NSPhotoLibraryAddUsageDescription" = "يُستخدم فقط لحفظ صورة آية أو مقطعها الذي شاركته في صورك.";',
     ]);

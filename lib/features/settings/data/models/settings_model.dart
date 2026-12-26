@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:quran_app/core/constants/calculation_method.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
@@ -14,7 +14,7 @@ class SettingsModel extends Settings {
   const SettingsModel({
     required super.isFormat12Hours,
     required super.isArabic,
-    super.palette,
+    super.theme,
     super.mushafPaper,
     super.pageBrightness,
     super.readingMode,
@@ -26,13 +26,15 @@ class SettingsModel extends Settings {
     super.alertsIntroSeen,
     super.xiaomiAutostartConfirmed,
     super.xiaomiBatteryConfirmed,
+    super.xiaomiLockConfirmed,
     super.hasCompletedOnboarding,
-    super.showSplashOnLaunch,
+    super.setupStep,
     super.notificationHintDismissed,
     super.downloadHintSeen,
     super.tapAction,
     super.hintSeen,
     super.keepScreenOn,
+    super.haptics,
     super.calculationMethod,
     super.asrSchool,
   });
@@ -41,7 +43,7 @@ class SettingsModel extends Settings {
   SettingsModel copyWith({
     bool? isFormat12Hours,
     bool? isArabic,
-    ColorPalette? palette,
+    AppThemeChoice? theme,
     MushafPaper? mushafPaper,
     double? pageBrightness,
     MushafReadingMode? readingMode,
@@ -53,20 +55,22 @@ class SettingsModel extends Settings {
     bool? alertsIntroSeen,
     bool? xiaomiAutostartConfirmed,
     bool? xiaomiBatteryConfirmed,
+    bool? xiaomiLockConfirmed,
     bool? hasCompletedOnboarding,
-    bool? showSplashOnLaunch,
+    int? setupStep,
     bool? notificationHintDismissed,
     bool? downloadHintSeen,
     LeafTapAction? tapAction,
     bool? hintSeen,
     bool? keepScreenOn,
+    bool? haptics,
     CalculationMethod? calculationMethod,
     AsrSchool? asrSchool,
   }) {
     return SettingsModel(
       isArabic: isArabic ?? this.isArabic,
       isFormat12Hours: isFormat12Hours ?? this.isFormat12Hours,
-      palette: palette ?? this.palette,
+      theme: theme ?? this.theme,
       mushafPaper: mushafPaper ?? this.mushafPaper,
       pageBrightness: pageBrightness ?? this.pageBrightness,
       readingMode: readingMode ?? this.readingMode,
@@ -80,15 +84,17 @@ class SettingsModel extends Settings {
           xiaomiAutostartConfirmed ?? this.xiaomiAutostartConfirmed,
       xiaomiBatteryConfirmed:
           xiaomiBatteryConfirmed ?? this.xiaomiBatteryConfirmed,
+      xiaomiLockConfirmed: xiaomiLockConfirmed ?? this.xiaomiLockConfirmed,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
-      showSplashOnLaunch: showSplashOnLaunch ?? this.showSplashOnLaunch,
+      setupStep: setupStep ?? this.setupStep,
       notificationHintDismissed:
           notificationHintDismissed ?? this.notificationHintDismissed,
       downloadHintSeen: downloadHintSeen ?? this.downloadHintSeen,
       tapAction: tapAction ?? this.tapAction,
       hintSeen: hintSeen ?? this.hintSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+      haptics: haptics ?? this.haptics,
       calculationMethod: calculationMethod ?? this.calculationMethod,
       asrSchool: asrSchool ?? this.asrSchool,
     );
@@ -99,13 +105,11 @@ class SettingsModel extends Settings {
       isArabic: map['isArabic'] ?? true,
       // Inverted flag — default to 12-hour (false) when absent.
       isFormat12Hours: map['isFormat12Hours'] ?? false,
-      palette: ColorPalette.values.firstWhere(
-        (p) => p.name == (map['palette'] as String?),
-        orElse: () => ColorPalette.neutralDark,
-      ),
-      mushafPaper: MushafPaper.values.firstWhere(
-        (p) => p.name == (map['mushafPaper'] as String?),
-        orElse: () => MushafPaper.cream,
+      theme: _readTheme(map['palette']),
+      mushafPaper: _readEnum(
+        MushafPaper.values,
+        map['mushafPaper'],
+        MushafPaper.automatic,
       ),
       pageBrightness: _readBrightness(map['pageBrightness']),
       readingMode: MushafReadingMode.values.firstWhere(
@@ -123,11 +127,12 @@ class SettingsModel extends Settings {
       alertsIntroSeen: _readBool(map['alertsIntroSeen']),
       xiaomiAutostartConfirmed: _readBool(map['xiaomiAutostartConfirmed']),
       xiaomiBatteryConfirmed: _readBool(map['xiaomiBatteryConfirmed']),
+      xiaomiLockConfirmed: _readBool(map['xiaomiLockConfirmed']),
       // Diverges from the constructor default (false): a persisted entry that
       // predates this key belongs to an existing user who must NOT be sent
       // back through onboarding, so absence reads as "already onboarded".
       hasCompletedOnboarding: map['hasCompletedOnboarding'] ?? true,
-      showSplashOnLaunch: map['showSplashOnLaunch'] ?? true,
+      setupStep: _readStep(map['setupStep']),
       notificationHintDismissed: map['notificationHintDismissed'] ?? false,
       downloadHintSeen: map['downloadHintSeen'] ?? false,
       tapAction: _readEnum(
@@ -137,6 +142,7 @@ class SettingsModel extends Settings {
       ),
       hintSeen: _readBool(map['holdHintSeen']),
       keepScreenOn: _readBool(map['keepScreenOn'], true),
+      haptics: _readBool(map['haptics'], true),
       calculationMethod: CalculationMethod.values.firstWhere(
         (m) => m.name == (map['calculationMethod'] as String?),
         orElse: () => CalculationMethod.auto,
@@ -152,7 +158,7 @@ class SettingsModel extends Settings {
     return {
       'isArabic': isArabic,
       'isFormat12Hours': isFormat12Hours,
-      'palette': palette.name,
+      'palette': theme.name,
       'mushafPaper': mushafPaper.name,
       'pageBrightness': pageBrightness,
       'readingMode': readingMode.name,
@@ -176,27 +182,38 @@ class SettingsModel extends Settings {
         'highlight': stripStyle.highlight.name,
         'background': stripStyle.background.name,
         'shape': stripStyle.shape.name,
+        'look': stripStyle.look.name,
       },
       'alertsIntroSeen': alertsIntroSeen,
       'xiaomiAutostartConfirmed': xiaomiAutostartConfirmed,
       'xiaomiBatteryConfirmed': xiaomiBatteryConfirmed,
+      'xiaomiLockConfirmed': xiaomiLockConfirmed,
       'hasCompletedOnboarding': hasCompletedOnboarding,
-      'showSplashOnLaunch': showSplashOnLaunch,
+      'setupStep': setupStep,
       'notificationHintDismissed': notificationHintDismissed,
       'downloadHintSeen': downloadHintSeen,
       'tapAction': tapAction.name,
       'holdHintSeen': hintSeen,
       'keepScreenOn': keepScreenOn,
+      'haptics': haptics,
       'calculationMethod': calculationMethod.name,
       'asrSchool': asrSchool.name,
     };
   }
+
+  static AppThemeChoice _readTheme(Object? raw) => switch (raw) {
+    'neutralLight' || 'slateLight' => AppThemeChoice.light,
+    'neutralDark' || 'slateDark' => AppThemeChoice.dark,
+    _ => _readEnum(AppThemeChoice.values, raw, AppThemeChoice.automatic),
+  };
 
   static double _readBrightness(dynamic raw) {
     final v = (raw as num?)?.toDouble();
     if (v == null) return 1.0;
     return v.clamp(Settings.minPageBrightness, 1.0);
   }
+
+  static int _readStep(Object? raw) => raw is int ? raw.clamp(0, 2) : 0;
 
   static bool _readBool(Object? raw, [bool fallback = false]) =>
       raw is bool ? raw : fallback;
@@ -268,6 +285,7 @@ class SettingsModel extends Settings {
         d.background,
       ),
       shape: _readEnum(StripShape.values, raw['shape'], d.shape),
+      look: _readEnum(StripLook.values, raw['look'], d.look),
     );
   }
 }

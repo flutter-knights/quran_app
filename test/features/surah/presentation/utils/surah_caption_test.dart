@@ -31,7 +31,7 @@ void main() {
   testWidgets('a Madani surah in Arabic uses Arabic-Indic digits', (
     tester,
   ) async {
-    expect(await caption(tester, 'ar', 3), 'مدنية، ٢٠٠ آية');
+    expect(await caption(tester, 'ar', 3), '٢٠٠ آية، مدنية');
   });
 
   testWidgets('a Makki surah in English', (tester) async {

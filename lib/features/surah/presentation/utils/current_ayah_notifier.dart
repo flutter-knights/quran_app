@@ -7,7 +7,8 @@ import '../../../quran_playback/presentation/cubit/playback/playback_cubit.dart'
 import '../../../quran_playback/presentation/cubit/playback/playback_state.dart';
 
 class CurrentAyahNotifier extends ValueNotifier<AyahIdentifier?> {
-  CurrentAyahNotifier({required PlaybackCubit playbackCubit}) : super(_ayahOf(playbackCubit.state)) {
+  CurrentAyahNotifier({required PlaybackCubit playbackCubit})
+    : super(_ayahOf(playbackCubit.state)) {
     // During basmala the cubit keeps `currentAyah` pointed at the target verse
     // (so the overlay reports the right ayah for play/pause). But on the page
     // we want the basmala header line highlighted instead — bounds JSON files

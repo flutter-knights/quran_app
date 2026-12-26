@@ -193,7 +193,7 @@ void main() {
   );
 
   test('the configured art rides on the MediaItem', () async {
-    final art = Uri.file('/data/media_art.png');
+    final art = Uri.file('/data/now_playing.png');
     handler = QuranAudioHandler(
       player: player,
       langCode: () => lang,

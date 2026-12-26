@@ -1,157 +1,271 @@
+import 'dart:io';
+
+import 'package:collection/collection.dart';
 import 'package:hive_ce/hive.dart';
-import 'package:quran_app/core/constants/hadith_constants.dart';
-import 'package:quran_app/core/helper%20functions/ahadith_helpers.dart';
 import 'package:quran_app/features/ahadith/data/models/hadith_hive_model.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith.dart';
+import 'package:quran_app/features/ahadith/domain/entities/hadith_book.dart';
 import 'package:quran_app/features/ahadith/domain/entities/hadith_page.dart';
 
 class AhadithLocalDataSource {
-  final Box<HadithHiveModel> hadithBox;
   AhadithLocalDataSource({required this.hadithBox});
+  final Box<HadithHiveModel> hadithBox;
 
-  HadithPage? getCachedPage(int pageNumber, String bookSlug) {
-    final String keyPrefix = "${bookSlug}_${pageNumber}_";
+  static const noSpaceLeft = 28;
+  static const _looseTextsPage = 0;
+  static const _textsPerStep = 400;
+  static const _short = 'of';
 
-    final allKeys = hadithBox.keys.map((e) => e.toString()).toList();
-    final relevantKeys = allKeys
-        .where((key) => key.startsWith(keyPrefix))
-        .toList();
+  late Map<String, _BookKeys> _books = _scan();
+  final _unstored = <String, Map<String, Hadith>>{};
+  final _deletions = <String, int>{};
+  var _clearings = 0;
 
-    if (relevantKeys.isEmpty) return null;
-
-    final bool isLastPage = relevantKeys.any((key) => key.contains("_last"));
-
-    final List<Hadith> ahadithList = relevantKeys
-        .map((key) => hadithBox.get(key)!.toEntity())
-        .toList();
-
-    return HadithPage(
-      ahadithList: AhadithHelpers.sortHadiths(ahadithList),
-      currentPage: pageNumber,
-      lastPage: isLastPage,
-    );
-  }
-
-  List<Hadith> getBookHadiths(String bookSlug) {
-    final prefix = "${bookSlug}_";
-    final hadiths = [
-      for (final key in hadithBox.keys)
-        if (key.toString().startsWith(prefix))
-          ?hadithBox.get(key)?.toEntity(),
-    ];
-    return AhadithHelpers.sortHadiths(hadiths);
-  }
-
-  ({List<Hadith> found, List<String> missing}) getAhadithByNumbers(
-    List<String> ahadithNumbers,
-    String bookSlug,
-  ) {
-    final List<Hadith> results = [];
-    final List<String> missing = [];
-
-    // Lazily built only if the page-estimate fast path misses, so the common
-    // case never pays for a full key scan.
-    Map<String, HadithHiveModel>? scanIndex;
-
-    for (final number in ahadithNumbers) {
-      final int num = int.tryParse(number.split(',').first) ?? 0;
-      final int estimatedPage = (num / kPageLimit).ceil();
-
-      HadithHiveModel? model;
-
-      // Fast path: hadith numbers are roughly sequential, so the cached page
-      // is almost always estimatedPage ± 1.
-      for (int p = estimatedPage - 1; p <= estimatedPage + 1; p++) {
-        if (p < 1) continue;
-        final String normalKey = "${bookSlug}_${p}_$number";
-        final String lastKey = "${bookSlug}_${p}_${number}_last";
-        model = hadithBox.get(normalKey) ?? hadithBox.get(lastKey);
-        if (model != null) break;
-      }
-
-      // Fallback: the estimate can miss when numbering isn't densely
-      // sequential (gaps, ranges). Scan the book's keys before giving up so a
-      // cached hadith is never wrongly reported missing.
-      if (model == null) {
-        scanIndex ??= _buildBookIndex(bookSlug);
-        model = scanIndex[number];
-      }
-
-      if (model != null) {
-        results.add(model.toEntity());
-      } else {
-        missing.add(number);
-      }
-    }
-
-    return (found: AhadithHelpers.sortHadiths(results), missing: missing);
-  }
-
-  /// Maps every cached hadith number in [bookSlug] to its model, regardless of
-  /// which page it landed on. Built once per call only when needed.
-  Map<String, HadithHiveModel> _buildBookIndex(String bookSlug) {
-    final String prefix = "${bookSlug}_";
-    final Map<String, HadithHiveModel> index = {};
+  Map<String, _BookKeys> _scan() {
+    final books = <String, _BookKeys>{};
     for (final key in hadithBox.keys) {
-      final keyStr = key.toString();
-      if (!keyStr.startsWith(prefix)) continue;
-      final model = hadithBox.get(key);
-      if (model != null) index[model.hadithNumber] = model;
+      _know(books, '$key');
     }
-    return index;
+    return books;
   }
 
-  List<Hadith> getSearchedHadiths(
-    String query,
-    String bookSlug, {
-    HadithStatus? status,
-    int? chapterId,
-  }) {
-    final String keyPrefix = "${bookSlug}_";
-    final String lowercaseQuery = query.toLowerCase();
+  static void _know(Map<String, _BookKeys> books, String key) {
+    final parts = key.split('_');
+    if (parts.length < 3) return;
+    final page = int.tryParse(parts[1]);
+    if (page == null) return;
+    books
+        .putIfAbsent(parts[0], _BookKeys.new)
+        .add(page, parts[2], key, sent: _sentIn(parts.last));
+  }
 
-    final allKeys = hadithBox.keys.cast<String>();
-    final relevantKeys = allKeys.where((key) => key.startsWith(keyPrefix));
-    if (relevantKeys.isEmpty) return [];
+  static int? _sentIn(String end) => end.startsWith(_short)
+      ? int.tryParse(end.substring(_short.length))
+      : null;
 
-    final List<Hadith> results = relevantKeys
-        .map((key) => hadithBox.get(key))
-        .whereType<HadithHiveModel>()
-        .where(
-          (model) =>
-              model.englishHadith.toLowerCase().contains(lowercaseQuery),
-        )
-        .map((model) => model.toEntity())
-        // Narrow by the active filter BEFORE capping, so a chapter/grade with
-        // matches beyond the first page is never silently truncated away.
-        .where((h) => status == null || h.status == status)
-        .where((h) => chapterId == null || h.chapterId == chapterId)
-        .take(kPageLimit)
-        .toList();
+  int deletionsOf(String bookSlug) => _clearings + (_deletions[bookSlug] ?? 0);
 
-    return AhadithHelpers.sortHadiths(results);
+  bool hasPage(HadithBook book, int page) =>
+      _books[book.slug]?.hasPage(page, book.countOnPage(page)) ?? false;
+
+  bool isWhole(HadithBook book) => Iterable.generate(
+    book.pages,
+    (i) => i + 1,
+  ).every((page) => hasPage(book, page));
+
+  int textsOf(String bookSlug) => _books[bookSlug]?.keys.length ?? 0;
+
+  Hadith? text(String bookSlug, String number) =>
+      storedText(bookSlug, number) ?? _unstored[bookSlug]?[number];
+
+  Hadith? storedText(String bookSlug, String number) {
+    final key = _books[bookSlug]?.keys[number];
+    return key == null ? null : hadithBox.get(key)?.toEntity();
+  }
+
+  Iterable<Hadith> texts(String bookSlug) sync* {
+    for (final key in [...?_books[bookSlug]?.keys.values]) {
+      if (hadithBox.get(key) case final model?) yield model.toEntity();
+    }
   }
 
   Future<void> cachePage(
-    HadithPage hadithPage,
-    int pageNumber,
+    HadithPage page,
+    int number,
+    HadithBook book, {
+    required int deletions,
+  }) async {
+    final texts = {
+      for (final hadith in page.ahadithList) hadith.hadithNumber: hadith,
+    };
+    final end = texts.length < book.countOnPage(number)
+        ? '_$_short${texts.length}'
+        : page.lastPage
+        ? '_last'
+        : '';
+    await _put(book.slug, number, deletions, {
+      for (final MapEntry(:key, :value) in texts.entries)
+        '${book.slug}_${number}_$key$end': value,
+    });
+    await _delete([
+      for (final number in texts.keys)
+        if (hadithBox.containsKey(_looseKey(book.slug, number)))
+          _looseKey(book.slug, number),
+    ]);
+  }
+
+  static String _looseKey(String bookSlug, String number) =>
+      '${bookSlug}_${_looseTextsPage}_$number';
+
+  Future<void> cacheTexts(
     String bookSlug,
+    List<Hadith> texts, {
+    required int deletions,
+  }) async {
+    try {
+      await _put(bookSlug, _looseTextsPage, deletions, {
+        for (final hadith in texts)
+          if (storedText(bookSlug, hadith.hadithNumber) == null)
+            _looseKey(bookSlug, hadith.hadithNumber): hadith,
+      });
+    } on FileSystemException catch (_) {}
+  }
+
+  Future<void> _put(
+    String bookSlug,
+    int page,
+    int deletions,
+    Map<String, Hadith> texts,
   ) async {
-    final Map<String, HadithHiveModel> entries = {};
-
-    for (var hadith in hadithPage.ahadithList) {
-      String compositeKey = "${bookSlug}_${pageNumber}_${hadith.hadithNumber}";
-      if (hadithPage.lastPage) {
-        compositeKey += "_last";
-      }
-
-      entries[compositeKey] = HadithHiveModel.fromEntity(
-        hadith,
-        pageNumber,
-        bookSlug,
-      );
+    if (texts.isEmpty) return;
+    if (deletionsOf(bookSlug) != deletions) {
+      return _keepInMemory(bookSlug, texts.values);
     }
+    try {
+      await _write(
+        () => hadithBox.putAll({
+          for (final MapEntry(:key, :value) in texts.entries)
+            key: HadithHiveModel.fromEntity(value, page, bookSlug),
+        }),
+        isDone: () => texts.keys.every(hadithBox.containsKey),
+      );
+    } catch (_) {
+      _keepInMemory(bookSlug, texts.values);
+      rethrow;
+    }
+    for (final key in texts.keys) {
+      _know(_books, key);
+    }
+  }
 
-    await hadithBox.putAll(entries);
+  void _keepInMemory(String bookSlug, Iterable<Hadith> texts) => _unstored
+      .putIfAbsent(bookSlug, () => {})
+      .addAll({for (final hadith in texts) hadith.hadithNumber: hadith});
+
+  Future<int> bytesOf(String bookSlug) async {
+    final book = _books[bookSlug];
+    if (book == null) return 0;
+    if (book.bytes case final known?) return known;
+    var bytes = 0;
+    for (final (i, key) in [...book.keys.values].indexed) {
+      if (i % _textsPerStep == _textsPerStep - 1) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      final model = hadithBox.get(key);
+      if (model != null) bytes += _sizeOf(model);
+    }
+    return book.bytes = bytes;
+  }
+
+  Future<void> deleteBook(String bookSlug) async {
+    _deletions.update(bookSlug, (count) => count + 1, ifAbsent: () => 1);
+    _unstored.remove(bookSlug);
+    final keys = {
+      for (final key in hadithBox.keys)
+        if (key.toString().startsWith('${bookSlug}_')) key,
+    };
+    final file = File(hadithBox.path!);
+    final size = file.lengthSync();
+    try {
+      await (keys.length == hadithBox.length
+          ? hadithBox.clear()
+          : hadithBox.deleteAll(keys).then((_) => hadithBox.compact()));
+      await hadithBox.flush();
+    } catch (e) {
+      _dropHalfCopy();
+      if (e is! FileSystemException || e.osError?.errorCode != noSpaceLeft) {
+        rethrow;
+      }
+    } finally {
+      if (!keys.any(hadithBox.containsKey)) _books.remove(bookSlug);
+    }
+    if (keys.isNotEmpty && file.lengthSync() >= size) {
+      await _rewriteWithout(keys);
+    }
+  }
+
+  Future<void> _rewriteWithout(Set<Object?> keys) async {
+    final kept = {
+      for (final key in hadithBox.keys)
+        if (!keys.contains(key)) key: hadithBox.get(key)!,
+    };
+    try {
+      await hadithBox.clear();
+      for (final step in kept.entries.slices(_textsPerStep)) {
+        await hadithBox.putAll(Map.fromEntries(step));
+      }
+    } finally {
+      _books = _scan();
+    }
+  }
+
+  Future<void> deleteAll() async {
+    _clearings++;
+    _unstored.clear();
+    await hadithBox.clear();
+    _books.clear();
+  }
+
+  Future<void> _delete(Iterable<Object?> keys) => _write(
+    () => hadithBox.deleteAll(keys),
+    isDone: () => !keys.any(hadithBox.containsKey),
+  );
+
+  Future<void> _write(
+    Future<void> Function() write, {
+    required bool Function() isDone,
+  }) async {
+    try {
+      await write();
+    } catch (_) {
+      if (!isDone()) rethrow;
+      _dropHalfCopy();
+    }
+  }
+
+  void _dropHalfCopy() {
+    final halfCopy = File('${hadithBox.path}c');
+    if (halfCopy.existsSync()) halfCopy.deleteSync();
+  }
+
+  static int _sizeOf(HadithHiveModel model) =>
+      _utf8Length(model.arabicHadith) +
+      _utf8Length(model.englishHadith) +
+      _utf8Length(model.arabicHeader) +
+      _utf8Length(model.englishHeader) +
+      _utf8Length(model.englishNarrator);
+
+  static int _utf8Length(String text) {
+    var bytes = 0;
+    for (var i = 0; i < text.length; i++) {
+      final unit = text.codeUnitAt(i);
+      bytes += unit < 0x80
+          ? 1
+          : unit < 0x800 || (unit >= 0xD800 && unit < 0xE000)
+          ? 2
+          : 3;
+    }
+    return bytes;
+  }
+}
+
+class _BookKeys {
+  final keys = <String, String>{};
+  final _onPage = <int, Set<String>>{};
+  final _sent = <int, int>{};
+  int? bytes;
+
+  bool hasPage(int page, int count) =>
+      (_onPage[page]?.length ?? 0) >= (_sent[page] ?? count);
+
+  void add(int page, String number, String key, {int? sent}) {
+    bytes = null;
+    if (page == AhadithLocalDataSource._looseTextsPage) {
+      keys.putIfAbsent(number, () => key);
+      return;
+    }
+    keys[number] = key;
+    _onPage.putIfAbsent(page, () => {}).add(number);
+    if (sent != null) _sent[page] = sent;
   }
 }

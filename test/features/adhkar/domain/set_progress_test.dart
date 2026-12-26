@@ -38,6 +38,18 @@ void main() {
     expect(progress.isComplete(hundred), isTrue);
   });
 
+  test('what is left is every dhikr that is not fully counted', () {
+    final items = afterPrayer.items;
+    expect(empty.leftIn(items), isEmpty);
+    expect(countAll(empty, afterPrayer).leftIn(items), isEmpty);
+    final counted = [
+      for (final (index, dhikr) in items.indexed)
+        if (index != 5 && index != 6)
+          for (var i = 0; i < dhikr.count; i++) dhikr,
+    ].fold(empty, (progress, dhikr) => progress.count(dhikr, now).$1);
+    expect(counted.count(items[5], now).$1.leftIn(items), [items[5], items[6]]);
+  });
+
   test('undo takes one off, stops at zero and reopens a finished set', () {
     final counted = empty.count(once, now).$1.finish(now);
     final undone = counted.undo(once, now);

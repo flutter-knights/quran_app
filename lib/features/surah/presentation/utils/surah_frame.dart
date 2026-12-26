@@ -2,162 +2,243 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 const double _unitHeight = 101;
-const double _cartouche = 390;
-const double _panel = 204.7;
-const double _innerStroke = 4.5 / (150 / _unitHeight);
-const double _outerStroke = 5.5 / (150 / _unitHeight);
-const double _midY = 50.5;
-
-double _units(Size size) => size.width / (size.height / _unitHeight);
-
-bool surahFrameIsNarrow(Size size) =>
-    (_units(size) - _cartouche) / 2 - _panel < -2;
+const double _midY = _unitHeight / 2;
+const double _stroke = 1.8;
+const double _large = 39.2;
+const double _small = 31;
+const double _gap = 7;
+const double _eye = 21;
+const double _corner = 20.5;
+const double _crossing = 31.6;
+const double _tint = 1 / 15;
+const double _panel = 207;
+const _plate = Offset(_panel + _small, _midY);
+const _rosette = Offset(_panel - _large, _midY);
+const _capsule = Offset(_panel - 2 * _large - _small, _midY);
+const _eyeCentre = Offset(_panel - 2 * _large - _small - 25.5, _midY);
 
 void paintSurahFrame(Canvas canvas, Rect rect, Color color) {
   final k = rect.height / _unitHeight;
-  final w = _units(rect.size);
-  final narrow = surahFrameIsNarrow(rect.size);
-  final stroke = Paint()
+  final w = rect.width / k;
+  final line = Paint()
     ..color = color
     ..style = PaintingStyle.stroke
-    ..strokeWidth = _innerStroke
+    ..strokeWidth = _stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
-  final fill = Paint()..color = color;
+  final frame = RRect.fromLTRBR(
+    _stroke / 2,
+    _stroke / 2,
+    w - _stroke / 2,
+    _unitHeight - _stroke / 2,
+    const Radius.circular(7),
+  );
+  final plate = _platePath(w - _plate.dx);
 
   canvas.save();
   canvas.translate(rect.left, rect.top);
   canvas.scale(k);
-  canvas.drawRRect(
-    RRect.fromLTRBR(1.9, 1.9, w - 1.9, 99.1, const Radius.circular(6)),
-    Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _outerStroke,
+  canvas.drawPath(
+    Path.combine(PathOperation.difference, Path()..addRRect(frame), plate),
+    Paint()..color = color.withValues(alpha: color.a * _tint),
   );
-  canvas.drawRRect(
-    RRect.fromLTRBR(9, 9, w - 9, 92, const Radius.circular(3)),
-    stroke,
-  );
-  _side(canvas, w, narrow, stroke, fill);
+  canvas.drawRRect(frame, line);
+  canvas.drawPath(plate, line);
+  _side(canvas, line);
   canvas.translate(w, 0);
   canvas.scale(-1, 1);
-  _side(canvas, w, narrow, stroke, fill);
+  _side(canvas, line);
   canvas.restore();
 }
 
-void _side(Canvas canvas, double w, bool narrow, Paint stroke, Paint fill) {
-  final xb = (w - _cartouche) / 2;
-  final rc = narrow ? 66.0 : 167.7;
+Path _platePath(double right) {
+  final left = _plate.dx;
+  const cut = _large - _small;
+  const round = Radius.circular(_small);
+  return Path()
+    ..moveTo(left + cut, _midY - _large)
+    ..lineTo(right - cut, _midY - _large)
+    ..lineTo(right, _midY - _small)
+    ..arcToPoint(Offset(right, _midY + _small), radius: round)
+    ..lineTo(right - cut, _midY + _large)
+    ..lineTo(left + cut, _midY + _large)
+    ..lineTo(left, _midY + _small)
+    ..arcToPoint(Offset(left, _midY - _small), radius: round)
+    ..close();
+}
 
-  canvas.drawPath(
-    Path()
-      ..moveTo(9, 24)
-      ..lineTo(16, _midY)
-      ..lineTo(9, 77),
-    stroke,
-  );
-  canvas.drawPath(
-    Path()
-      ..moveTo(rc - 13, 18)
-      ..lineTo(19, 18)
-      ..lineTo(19, 83)
-      ..lineTo(rc - 13, 83),
-    stroke,
-  );
+void _side(Canvas canvas, Paint line) {
+  canvas.drawPath(_belt(), line);
+  _spandrels(canvas, line);
+  _ribbon(canvas, line);
+  _flower(canvas, line);
+  _crescent(canvas, line);
+  _almond(canvas, line);
+}
 
-  if (narrow) {
-    for (final dot in const [Offset(27, 28), Offset(27, 73)]) {
-      canvas.drawCircle(dot, 1.8, fill);
-    }
-  } else {
-    canvas.drawCircle(const Offset(62, _midY), 19, stroke);
-    canvas.drawCircle(const Offset(62, _midY), 11.5, stroke);
-    canvas.drawCircle(const Offset(62, _midY), 2.4, fill);
+Path _belt() => Path()
+  ..moveTo(_corner - 9.4, _midY - _large)
+  ..lineTo(_rosette.dx, _midY - _large)
+  ..arcToPoint(
+    _rosette.translate(0, _large),
+    radius: const Radius.circular(_large),
+  )
+  ..lineTo(_corner - 9.4, _midY + _large);
+
+void _spandrels(Canvas canvas, Paint line) {
+  const reach = _large + 8;
+  final span = _plate.dx - _rosette.dx;
+  final x = (span * span + reach * reach - _large * _large) / (2 * span);
+  final apex = Offset(_rosette.dx + x, _across(reach, x));
+  for (final up in const [true, false]) {
+    double y(double d) => up ? _midY - d : _midY + d;
     canvas.drawPath(
       Path()
-        ..moveTo(19, 28)
-        ..quadraticBezierTo(36, 28, 48.6, 37.1)
-        ..moveTo(19, 73)
-        ..quadraticBezierTo(36, 73, 48.6, 63.9)
-        ..moveTo(77.6, 39.6)
-        ..quadraticBezierTo(108, 14, 139, 30.4)
-        ..moveTo(77.6, 61.4)
-        ..quadraticBezierTo(108, 87, 139, 70.6),
-      stroke,
+        ..moveTo(_plate.dx, y(_large))
+        ..lineTo(_rosette.dx + _across(reach, _large), y(_large))
+        ..arcToPoint(
+          Offset(apex.dx, y(apex.dy)),
+          radius: const Radius.circular(reach),
+          clockwise: up,
+        )
+        ..arcToPoint(
+          Offset(_plate.dx, y(_large)),
+          radius: const Radius.circular(_large),
+          clockwise: up,
+        ),
+      line,
     );
-    for (final dot in const [
-      Offset(30, _midY),
-      Offset(108, 41.5),
-      Offset(108, _midY),
-      Offset(108, 59.5),
-    ]) {
-      canvas.drawCircle(dot, 1.8, fill);
-    }
+    _ring(canvas, line, _panel + 1.6, y(34));
   }
+}
 
-  _rosette(canvas, Offset(rc, _midY), stroke, fill);
-
-  final r0 = rc + 35;
-  if (xb - r0 > 3) {
-    canvas.drawPath(
+void _ribbon(Canvas canvas, Paint line) {
+  final around = Rect.fromCircle(center: _rosette, radius: _large);
+  final capsule = Rect.fromCircle(center: _capsule, radius: _small);
+  final outside = Rect.fromCircle(center: _capsule, radius: _small + _gap);
+  final notch = _capsule.dx + _across(_small + _gap, _small);
+  final rise = math.asin(_small / (_small + _gap));
+  final fall = math.pi - math.asin(_small / _large);
+  canvas
+    ..drawPath(
       Path()
-        ..moveTo(r0, 47.5)
-        ..lineTo(xb, 47.5)
-        ..moveTo(r0, 53.5)
-        ..lineTo(xb, 53.5),
-      stroke,
-    );
-  }
+        ..moveTo(notch, _midY - _small)
+        ..arcTo(around, -fall, fall - math.pi, false)
+        ..arcTo(capsule, 0, math.pi / 2, false)
+        ..lineTo(_corner, _midY + _small),
+      line,
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(_corner, _midY - _small)
+        ..arcTo(capsule, -math.pi / 2, math.pi * 0.31, false),
+      line,
+    )
+    ..drawPath(
+      Path()
+        ..addArc(around, math.pi - 0.46, 0.46 + fall - math.pi)
+        ..lineTo(notch, _midY + _small)
+        ..arcTo(outside, rise, -0.3, false),
+      line,
+    )
+    ..drawArc(outside, -rise, 0.3, false, line);
+}
 
+void _flower(Canvas canvas, Paint line) {
+  final petal = Path()
+    ..moveTo(5.2, 0)
+    ..cubicTo(9, -5.6, 18, -5.6, 23.6, 0)
+    ..cubicTo(18, 5.6, 9, 5.6, 5.2, 0)
+    ..close();
+  canvas
+    ..drawCircle(_rosette, _small, line)
+    ..drawCircle(_rosette, 5.2, line);
+  for (var i = 0; i < 8; i++) {
+    canvas
+      ..save()
+      ..translate(_rosette.dx, _rosette.dy)
+      ..rotate(i * math.pi / 4)
+      ..drawPath(petal, line)
+      ..rotate(math.pi / 8);
+    _ring(canvas, line, 22.8, 0);
+    canvas.restore();
+  }
+}
+
+void _crescent(Canvas canvas, Paint line) {
+  final horn = _capsule.dx - 4;
   canvas.drawPath(
     Path()
-      ..moveTo(xb + 41, 9)
-      ..lineTo(xb + 34, 16.5)
+      ..moveTo(horn, _midY - 22)
       ..arcToPoint(
-        Offset(xb + 34, 84.5),
-        radius: const Radius.circular(34),
+        Offset(horn, _midY + 22),
+        radius: const Radius.circular(22.4),
+        largeArc: true,
+      )
+      ..arcToPoint(
+        Offset(horn, _midY - 22),
+        radius: const Radius.circular(28),
         clockwise: false,
       )
-      ..lineTo(xb + 41, 92),
-    stroke,
-  );
-  canvas.drawPath(
-    Path()
-      ..moveTo(xb - 13, 15)
-      ..lineTo(xb + 24, 15)
-      ..lineTo(xb + 4, 27)
-      ..close()
-      ..moveTo(xb - 13, 86)
-      ..lineTo(xb + 24, 86)
-      ..lineTo(xb + 4, 74)
       ..close(),
-    stroke,
+    line,
   );
-  canvas.drawCircle(Offset(xb + 5, 19), 1.6, fill);
-  canvas.drawCircle(Offset(xb + 5, 82), 1.6, fill);
+  _ring(canvas, line, _capsule.dx + 12.2, _midY - 8);
+  _ring(canvas, line, _capsule.dx + 14.2, _midY);
+  _ring(canvas, line, _capsule.dx + 12.2, _midY + 8);
 }
 
-void _rosette(Canvas canvas, Offset c, Paint stroke, Paint fill) {
-  canvas.drawCircle(c, 35, stroke);
-  canvas.drawCircle(c, 29, stroke);
-  canvas.drawCircle(c, 4, stroke);
-  final petal = Path()
-    ..moveTo(6, 0)
-    ..quadraticBezierTo(13.5, -7.5, 21, 0)
-    ..quadraticBezierTo(13.5, 7.5, 6, 0)
-    ..close();
-  for (var i = 0; i < 8; i++) {
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(i * math.pi / 4);
-    canvas.drawPath(petal, stroke);
-    canvas.restore();
-    final a = (22.5 + i * 45) * math.pi / 180;
-    canvas.drawCircle(
-      c + Offset(25 * math.cos(a), 25 * math.sin(a)),
-      1.7,
-      fill,
+void _almond(Canvas canvas, Paint line) {
+  canvas
+    ..drawPath(
+      Path()
+        ..moveTo(_corner, _midY - _small)
+        ..cubicTo(20.8, 30.5, 25.6, 43.7, _crossing, _midY)
+        ..cubicTo(40.5, 60.6, 54, _midY + _eye, _eyeCentre.dx, _midY + _eye)
+        ..arcToPoint(
+          _eyeCentre.translate(0, -_eye),
+          radius: const Radius.circular(_eye),
+          clockwise: false,
+        )
+        ..cubicTo(54, _midY - _eye, 40.5, 40.4, _crossing, _midY)
+        ..cubicTo(25.6, 57.3, 20.8, 70.5, _corner, _midY + _small),
+      line,
+    )
+    ..drawCircle(_eyeCentre, 11, line)
+    ..drawArc(
+      Rect.fromCircle(center: _eyeCentre.translate(6, 0), radius: 26),
+      math.pi - 0.42,
+      0.84,
+      false,
+      line,
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(_corner - 9.4, _midY - 30)
+        ..lineTo(_corner - 9.4, _midY + 30)
+        ..moveTo(_corner - 9.4, _midY - 24)
+        ..quadraticBezierTo(_corner - 7, _midY - 9, _corner, _midY)
+        ..quadraticBezierTo(_corner - 7, _midY + 9, _corner - 9.4, _midY + 24),
+      line,
     );
+  _ring(canvas, line, _eyeCentre.dx, _midY);
+  _ring(canvas, line, _eyeCentre.dx - 28.5, _midY);
+  for (final side in const [-1, 1]) {
+    double y(double d) => _midY + side * d;
+    canvas.drawPath(
+      Path()
+        ..moveTo(27.7, y(24.8))
+        ..quadraticBezierTo(28.9, y(17), 31.8, y(12))
+        ..cubicTo(39.7, y(18.9), 47.8, y(23.5), 58.3, y(25.2)),
+      line,
+    );
+    _ring(canvas, line, _corner + 15, y(23.6));
+    _ring(canvas, line, _capsule.dx - 11, y(23.6));
   }
 }
+
+double _across(double radius, double height) =>
+    math.sqrt(radius * radius - height * height);
+
+void _ring(Canvas canvas, Paint line, double x, double y) =>
+    canvas.drawCircle(Offset(x, y), 2.2, line);

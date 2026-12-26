@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/mushaf_page_ink.dart';
-import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
 
 class _Gate extends ImageProvider<_Gate> {
   final completer = Completer<ImageInfo>();

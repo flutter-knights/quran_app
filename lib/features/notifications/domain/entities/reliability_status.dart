@@ -1,15 +1,23 @@
 import 'package:equatable/equatable.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 
 class MissedAlert extends Equatable {
   final PrayerName prayer;
   final DateTime at;
+  final int lateMinutes;
 
-  const MissedAlert({required this.prayer, required this.at});
+  const MissedAlert({
+    required this.prayer,
+    required this.at,
+    this.lateMinutes = 0,
+  });
 
   @override
-  List<Object?> get props => [prayer, at];
+  List<Object?> get props => [prayer, at, lateMinutes];
 }
+
+typedef BlockedChannel = ({String id, String name});
 
 class ReliabilityStatus extends Equatable {
   final bool notificationsEnabled;
@@ -22,6 +30,9 @@ class ReliabilityStatus extends Equatable {
   final DateTime? snapshotUntil;
   final List<MissedAlert> missed;
   final List<MissedAlert> late;
+  final List<BlockedChannel> blockedChannels;
+  final List<BlockedChannel> blockedUnusedChannels;
+  final String? blockedStripChannel;
 
   const ReliabilityStatus({
     required this.notificationsEnabled,
@@ -34,6 +45,9 @@ class ReliabilityStatus extends Equatable {
     this.snapshotUntil,
     this.missed = const [],
     this.late = const [],
+    this.blockedChannels = const [],
+    this.blockedUnusedChannels = const [],
+    this.blockedStripChannel,
   });
 
   const ReliabilityStatus.ios({
@@ -46,7 +60,56 @@ class ReliabilityStatus extends Equatable {
        usesAlarmClock = false,
        snapshotUntil = null,
        missed = const [],
-       late = const [];
+       late = const [],
+       blockedChannels = const [],
+       blockedUnusedChannels = const [],
+       blockedStripChannel = null;
+
+  static const _channelIds = {
+    PrayerSound.adhan: ['prayer_adhan_channel', 'prayer_alert_tone_v2'],
+    PrayerSound.tone: ['prayer_alert_tone_v2'],
+    PrayerSound.vibrate: ['prayer_alert_vibrate_v2'],
+    PrayerSound.silent: ['prayer_alert_silent_v2'],
+  };
+
+  static const _reminderIds = {
+    ReminderSound.tone: 'prayer_reminder_tone_v2',
+    ReminderSound.vibrate: 'prayer_reminder_channel',
+    ReminderSound.silent: 'prayer_reminder_silent_v2',
+  };
+
+  bool get batteryMatters => isXiaomi || !usesAlarmClock;
+
+  List<BlockedChannel> _blocked(Iterable<String> ids) => [
+    for (final id in ids)
+      ...blockedChannels
+          .followedBy(blockedUnusedChannels)
+          .where((channel) => channel.id == id),
+  ];
+
+  List<BlockedChannel> _blockedOf(PrayerSound sound) =>
+      _blocked(_channelIds[sound]!);
+
+  BlockedChannel? blockedChannelOf(PrayerSound sound) =>
+      _blockedOf(sound).firstOrNull;
+
+  BlockedChannel? blockedAmong(Iterable<PrayerAlert> alerts) => alerts
+      .where((alert) => alert.enabled)
+      .expand(
+        (alert) => _blocked([
+          ..._channelIds[alert.sound]!.take(alert.ringInSilent ? 1 : 2),
+          if (alert.effectiveReminderMinutes != null)
+            _reminderIds[alert.reminderSound]!,
+        ]),
+      )
+      .firstOrNull;
+
+  bool delivers(PrayerSound sound) =>
+      notificationsEnabled && _blocked([_channelIds[sound]!.first]).isEmpty;
+
+  bool blocks(PrayerSound sound) =>
+      !notificationsEnabled ||
+      _blockedOf(sound).length == _channelIds[sound]!.length;
 
   ReliabilityStatus copyWith({
     bool? notificationsEnabled,
@@ -60,6 +123,9 @@ class ReliabilityStatus extends Equatable {
     DateTime? snapshotUntil,
     List<MissedAlert>? missed,
     List<MissedAlert>? late,
+    List<BlockedChannel>? blockedChannels,
+    List<BlockedChannel>? blockedUnusedChannels,
+    String? blockedStripChannel,
   }) {
     return ReliabilityStatus(
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
@@ -74,6 +140,10 @@ class ReliabilityStatus extends Equatable {
       snapshotUntil: snapshotUntil ?? this.snapshotUntil,
       missed: missed ?? this.missed,
       late: late ?? this.late,
+      blockedChannels: blockedChannels ?? this.blockedChannels,
+      blockedUnusedChannels:
+          blockedUnusedChannels ?? this.blockedUnusedChannels,
+      blockedStripChannel: blockedStripChannel ?? this.blockedStripChannel,
     );
   }
 
@@ -89,5 +159,8 @@ class ReliabilityStatus extends Equatable {
     snapshotUntil,
     missed,
     late,
+    blockedChannels,
+    blockedUnusedChannels,
+    blockedStripChannel,
   ];
 }

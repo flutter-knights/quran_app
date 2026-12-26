@@ -1,44 +1,27 @@
-import 'dart:typed_data';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:quran_app/config/theme/app_type.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/features/ayah_share/domain/entities/reel_segment.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/share_canvas.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/share_card_layout.dart';
+import 'package:quran_app/features/ayah_share/presentation/utils/share_card_renderer.dart';
 
-import '../../../../config/theme/typography_styles.dart';
-import '../../../surah/presentation/utils/mushaf_paper_colors.dart';
-import '../../domain/entities/reel_segment.dart';
-import 'share_card_layout.dart';
-import 'share_card_renderer.dart';
+const reelUnit = reelWidth / 360;
 
-const reelFooterPad = 24.0;
+const _topPad = 64 * reelUnit;
+const _bottomPad = 40 * reelUnit;
+const _wordWidth = 110 * reelUnit;
+const _wordHeight = _wordWidth / brandWordAspect;
+const _wordTop = reelHeight - _bottomPad - _wordHeight;
+const _wordGap = 18 * reelUnit;
+const _breath = 8 * reelUnit;
 
-final reelTafsirStyle = TS.regular12.copyWith(height: 1.8);
-
-typedef ReelFrameGeometry = ({
-  double scale,
-  double tafsirTop,
-  double tafsirMaxHeight,
-});
-
-ReelFrameGeometry reelFrameGeometry(
-  ShareCardLayout layout, {
-  required double footerHeight,
-  required double headingHeight,
-}) {
-  final available = reelHeight - footerHeight;
-  final block = layout.textBottom + shareCardMargin;
-  final tafsirTop = layout.textBottom + shareCardTafsirGap * layout.pitch;
-  if (block > available) {
-    return (scale: available / block, tafsirTop: tafsirTop, tafsirMaxHeight: 0);
-  }
-  return (
-    scale: 1,
-    tafsirTop: tafsirTop,
-    tafsirMaxHeight:
-        (available - shareCardMargin - tafsirTop - shareCardTafsirRuleGap) / 3 -
-        headingHeight -
-        shareCardTafsirHeadingGap,
-  );
-}
+final reelTafsirStyle = AppType.caption.weight(FontWeight.w400);
 
 String? fitReelTafsir(String body, {required double maxHeight}) {
   final painter = TextPainter(
@@ -48,124 +31,143 @@ String? fitReelTafsir(String body, {required double maxHeight}) {
   double heightOf(String text) {
     painter
       ..text = TextSpan(text: text, style: reelTafsirStyle)
-      ..layout(maxWidth: shareCardTextWidth);
+      ..layout(maxWidth: (shareCardWidth - 2 * shareCardMargin) / reelUnit);
     return painter.height;
   }
 
   try {
-    painter
-      ..text = TextSpan(text: 'ا', style: reelTafsirStyle)
-      ..layout();
-    if (maxHeight < 3 * painter.preferredLineHeight) return null;
+    if (maxHeight < 3 * heightOf('ا')) return null;
     if (heightOf(body) <= maxHeight) return body;
-
-    String? longest(List<int> ends) {
-      var low = 0;
-      var high = ends.length - 1;
-      String? best;
-      while (low <= high) {
-        final mid = (low + high) ~/ 2;
-        final candidate = '${body.substring(0, ends[mid]).trimRight()} …';
-        if (heightOf(candidate) <= maxHeight) {
-          best = candidate;
-          low = mid + 1;
-        } else {
-          high = mid - 1;
-        }
-      }
-      return best;
-    }
-
     final whitespace = RegExp(r'\s');
-    final sentences = [
-      for (var i = 0; i < body.length; i++)
-        if (body[i] == '.' &&
-            (i + 1 == body.length || whitespace.hasMatch(body[i + 1])))
-          i + 1,
+    final ends = [
+      for (var i = 0; i < body.length - 1; i++)
+        if (body[i] == '.' && whitespace.hasMatch(body[i + 1])) i + 1,
     ];
-    return longest(sentences) ??
-        longest([
-          for (var i = 1; i < body.length; i++)
-            if (whitespace.hasMatch(body[i])) i,
-        ]);
+    var low = 0;
+    var high = ends.length - 1;
+    String? best;
+    while (low <= high) {
+      final mid = (low + high) ~/ 2;
+      final candidate = '${body.substring(0, ends[mid])} …';
+      if (heightOf(candidate) <= maxHeight) {
+        best = candidate;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return best;
   } finally {
     painter.dispose();
   }
 }
 
+class _Page {
+  _Page(this.crops, this.colors, String footer, String? tafsir)
+    : name = layoutText(
+        surahTitle(crops.ayah),
+        AppType.title.scaled(1.5),
+        colors.ink,
+        unit: reelUnit,
+        align: TextAlign.center,
+      ),
+      credits = layoutText(
+        footer,
+        AppType.caption.scaled(1.5).weight(FontWeight.w600),
+        colors.note,
+        unit: reelUnit,
+        align: TextAlign.center,
+      ) {
+    final fitted = tafsir == null ? null : _fit(tafsir);
+    if (fitted != null) {
+      block = TafsirBlock(fitted, reelTafsirStyle, colors, unit: reelUnit);
+    }
+  }
+
+  final ShareCardCrops crops;
+  final PaperColors colors;
+  final TextPainter name;
+  final TextPainter credits;
+  TafsirBlock? block;
+
+  double get top => _topPad + name.height * reelUnit + _breath;
+  double get creditsTop => _wordTop - _wordGap - credits.height * reelUnit;
+  double get room => creditsTop - _breath - top;
+  double get scale => math.min(1, room / math.max(1, crops.layout.height));
+
+  String? _fit(String tafsir) {
+    final heading = TafsirBlock.heading(colors, reelUnit);
+    final maxHeight =
+        (room - crops.layout.height) / reelUnit -
+        tafsirRuleGap -
+        tafsirHeadingGap -
+        heading.height;
+    heading.dispose();
+    return fitReelTafsir(tafsir, maxHeight: maxHeight);
+  }
+
+  void dispose() {
+    name.dispose();
+    credits.dispose();
+    block?.dispose();
+  }
+}
+
 class ReelFramePainter {
+  bool tafsirFits(
+    ShareCardCrops crops, {
+    required String footer,
+    required String tafsir,
+  }) {
+    final page = _Page(crops, PaperColors.cream, footer, tafsir);
+    final fits = page.block != null;
+    page.dispose();
+    return fits;
+  }
+
   Future<Uint8List> paint(
     ShareCardCrops crops, {
-    required MushafPaperColors colors,
+    required PaperColors colors,
     required String footer,
     String? tafsir,
   }) async {
-    final layout = crops.layout;
-    final footerText = TextPainter(
-      text: TextSpan(
-        text: footer,
-        style: TS.regular10.copyWith(color: colors.ink2),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.rtl,
-    )..layout(minWidth: shareCardTextWidth, maxWidth: shareCardTextWidth);
-    TafsirBlock? block;
+    final page = _Page(crops, colors, footer, tafsir);
+    PictureInfo? word;
     ui.Picture? picture;
-    ui.Image? rendered;
     try {
-      final footerHeight = 3 * footerText.height + 2 * reelFooterPad;
-      var headingHeight = 0.0;
-      if (tafsir != null) {
-        final probe = layoutTafsirHeading(colors);
-        headingHeight = probe.height;
-        probe.dispose();
-      }
-      final geometry = reelFrameGeometry(
-        layout,
-        footerHeight: footerHeight,
-        headingHeight: headingHeight,
-      );
-      final fitted = tafsir == null
-          ? null
-          : fitReelTafsir(tafsir, maxHeight: geometry.tafsirMaxHeight);
-      if (fitted != null) {
-        block = layoutTafsirBlock(fitted, colors, reelTafsirStyle);
-      }
-      final tafsirTop = geometry.tafsirTop;
-      final available = reelHeight - footerHeight;
-      final content = block == null
-          ? (layout.textBottom + shareCardMargin) * geometry.scale
-          : tafsirTop + tafsirBlockHeight(block) + shareCardMargin;
-      final dy = (available - content) / 2;
+      word = await loadBrandWord(colors.ink);
+      final scale = page.scale;
+      final lines = crops.layout.height * scale;
+      final used = lines + (page.block?.height ?? 0);
+      final linesTop = page.top + (page.room - used) / 2;
 
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)
-        ..drawPaint(Paint()..color = colors.background)
-        ..save()
-        ..translate((reelWidth - reelWidth * geometry.scale) / 2, dy)
-        ..scale(geometry.scale);
-      paintCardPieces(canvas, crops, colors);
-      if (block != null) paintTafsirBlock(canvas, tafsirTop, block, colors);
+        ..drawPaint(Paint()..color = colors.background);
+      paintText(canvas, page.name, _topPad, reelUnit);
       canvas
-        ..restore()
         ..save()
         ..translate(
-          shareCardMargin,
-          reelHeight - reelFooterPad - 3 * footerText.height,
+          (reelWidth - reelWidth * scale) / 2 + crops.layout.toCentre * scale,
+          linesTop,
         )
-        ..scale(3);
-      footerText.paint(canvas, Offset.zero);
+        ..scale(scale);
+      crops.paint(canvas, colors);
       canvas.restore();
+      page.block?.paint(canvas, linesTop + lines);
+      paintText(canvas, page.credits, page.creditsTop, reelUnit);
+      paintBrandWord(
+        canvas,
+        word,
+        const Offset((reelWidth - _wordWidth) / 2, _wordTop),
+        _wordWidth,
+      );
       picture = recorder.endRecording();
-      rendered = await picture.toImage(reelWidth.round(), reelHeight.round());
-      final png = (await rendered.toByteData(format: ui.ImageByteFormat.png))!;
-      return png.buffer.asUint8List();
+      return await pngOf(picture, reelWidth, reelHeight);
     } finally {
-      footerText.dispose();
-      block?.heading.dispose();
-      block?.body.dispose();
+      page.dispose();
+      word?.picture.dispose();
       picture?.dispose();
-      rendered?.dispose();
     }
   }
 }

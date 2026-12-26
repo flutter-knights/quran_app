@@ -167,15 +167,31 @@ void main() {
     expect(cubit.state.settingsModel.alertsIntroSeen, isTrue);
   });
 
-  test('clearXiaomiConfirmations resets both flags', () {
+  test('a missed alert clears autostart and battery, not the lock', () {
     final cubit = SettingsCubit();
-    cubit
-      ..setXiaomiAutostartConfirmed(true)
-      ..setXiaomiBatteryConfirmed(true);
+    cubit.confirmXiaomi(autostart: true, battery: true, lock: true);
     expect(cubit.state.settingsModel.xiaomiAutostartConfirmed, isTrue);
     expect(cubit.state.settingsModel.xiaomiBatteryConfirmed, isTrue);
     cubit.clearXiaomiConfirmations();
     expect(cubit.state.settingsModel.xiaomiAutostartConfirmed, isFalse);
     expect(cubit.state.settingsModel.xiaomiBatteryConfirmed, isFalse);
+    expect(cubit.state.settingsModel.xiaomiLockConfirmed, isTrue);
+  });
+
+  test('one confirmation leaves the others', () {
+    final cubit = SettingsCubit();
+    cubit
+      ..confirmXiaomi(lock: true)
+      ..confirmXiaomi(autostart: true)
+      ..confirmXiaomi(lock: false);
+    expect(cubit.state.settingsModel.xiaomiAutostartConfirmed, isTrue);
+    expect(cubit.state.settingsModel.xiaomiLockConfirmed, isFalse);
+  });
+
+  test('haptics are on until turned off', () {
+    final cubit = SettingsCubit();
+    expect(cubit.state.settingsModel.haptics, isTrue);
+    cubit.updateHaptics(false);
+    expect(SettingsCubit().state.settingsModel.haptics, isFalse);
   });
 }

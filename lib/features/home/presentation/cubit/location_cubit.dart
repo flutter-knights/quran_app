@@ -8,6 +8,7 @@ import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/home/domain/entities/location.dart';
 import 'package:quran_app/features/home/domain/entities/location_issue.dart';
 import 'package:quran_app/features/home/domain/usecases/check_location_access.dart';
+import 'package:quran_app/features/home/domain/usecases/choose_city.dart';
 import 'package:quran_app/features/home/domain/usecases/get_saved_location.dart';
 import 'package:quran_app/features/home/domain/usecases/open_location_settings_for.dart';
 import 'package:quran_app/features/home/domain/usecases/refresh_location.dart';
@@ -24,12 +25,14 @@ class LocationCubit extends Cubit<LocationState> {
     required RefreshLocation refreshLocation,
     required RequestLocationAccess requestLocationAccess,
     required OpenLocationSettingsFor openLocationSettingsFor,
+    required ChooseCity chooseCity,
     DateTime Function()? now,
     bool startAutomatically = true,
   }) : _checkLocationAccess = checkLocationAccess,
        _refreshLocation = refreshLocation,
        _requestLocationAccess = requestLocationAccess,
        _openLocationSettingsFor = openLocationSettingsFor,
+       _chooseCity = chooseCity,
        _now = now ?? DateTime.now,
        super(LocationState(saved: getSavedLocation())) {
     if (startAutomatically) {
@@ -46,6 +49,7 @@ class LocationCubit extends Cubit<LocationState> {
   final RefreshLocation _refreshLocation;
   final RequestLocationAccess _requestLocationAccess;
   final OpenLocationSettingsFor _openLocationSettingsFor;
+  final ChooseCity _chooseCity;
   final DateTime Function() _now;
 
   AppLifecycleListener? _lifecycle;
@@ -58,12 +62,26 @@ class LocationCubit extends Cubit<LocationState> {
   DateTime? _lastRefreshAt;
   DateTime? _lastFillInAt;
   bool _blockedFromRequest = false;
+  bool _stopped = false;
 
   Future<void> refresh() =>
       _inFlight ??
       (_isDue
           ? _refreshNow(allowNameFillIn: _isFillInDue)
           : Future<void>.value());
+
+  Future<bool> chooseCity(Location city) async {
+    final result = await _chooseCity(city);
+    if (!isClosed) {
+      result.fold((_) {}, (location) => emit(state.copyWith(saved: location)));
+    }
+    return result.isRight();
+  }
+
+  void stopFinding() {
+    _stopped = true;
+    if (state.finding) emit(state.copyWith());
+  }
 
   Future<LocationIssue?> requestAccess() => _accessRequest ??= _requestAccess();
 
@@ -89,49 +107,69 @@ class LocationCubit extends Cubit<LocationState> {
 
   Future<Either<Failure, Location>> _refreshNow({
     required bool allowNameFillIn,
+    bool replaceChosen = false,
   }) {
     final running = _inFlight;
     if (running != null) {
       if (!allowNameFillIn) return running;
-      return _fillInAfter(running, joinedFillsIn: _inFlightFillsIn);
+      return _fillInAfter(
+        running,
+        joinedFillsIn: _inFlightFillsIn,
+        replaceChosen: replaceChosen,
+      );
     }
     final saved = state.saved;
     if (allowNameFillIn && saved != null && !saved.hasCityName) {
       _lastFillInAt = _now();
     }
     _inFlightFillsIn = allowNameFillIn;
-    return _inFlight = _runRefresh(allowNameFillIn: allowNameFillIn);
+    return _inFlight = _runRefresh(
+      allowNameFillIn: allowNameFillIn,
+      replaceChosen: replaceChosen,
+    );
   }
 
   Future<Either<Failure, Location>> _fillInAfter(
     Future<Either<Failure, Location>> running, {
     required bool joinedFillsIn,
+    required bool replaceChosen,
   }) async {
     final result = await running;
     if (isClosed) return result;
     final needsAnother = result.fold(
       (failure) => issueFrom(failure) != LocationIssue.unavailable,
-      (location) => !joinedFillsIn && !location.hasCityName,
+      (location) =>
+          (replaceChosen && location.byHand) ||
+          (!joinedFillsIn && !location.hasCityName),
     );
     if (!needsAnother) return result;
-    return _refreshNow(allowNameFillIn: true);
+    return _refreshNow(allowNameFillIn: true, replaceChosen: replaceChosen);
   }
 
   Future<Either<Failure, Location>> _runRefresh({
     required bool allowNameFillIn,
+    required bool replaceChosen,
   }) async {
+    _stopped = false;
     try {
       final access = await (_accessCheck = _applyCheck());
       final accessFailure = access.fold((failure) => failure, (_) => null);
+      if (accessFailure == null && !isClosed && state.saved == null) {
+        emit(state.copyWith(finding: true));
+      }
       final result = accessFailure != null || isClosed
           ? left<Failure, Location>(
               accessFailure ??
                   UnknownFailure(PendingS.current.failure_unexpected),
             )
           : await _refreshLocation(
-              RefreshLocationParams(allowNameFillIn: allowNameFillIn),
+              RefreshLocationParams(
+                allowNameFillIn: allowNameFillIn,
+                replaceChosen: replaceChosen,
+                isWanted: () => !_stopped,
+              ),
             );
-      if (accessFailure == null && !isClosed) {
+      if (accessFailure == null && !isClosed && !_stopped) {
         result.fold(
           (failure) => _applyIssue(issueFrom(failure)),
           (location) => emit(state.copyWith(saved: location)),
@@ -179,7 +217,7 @@ class LocationCubit extends Cubit<LocationState> {
       _blockedFromRequest = false;
       if (!isClosed) {
         emit(state.copyWith(clearIssue: true));
-        _grantRefresh = _refreshNow(allowNameFillIn: true);
+        _grantRefresh = _refreshNow(allowNameFillIn: true, replaceChosen: true);
       }
       return null;
     } finally {
@@ -191,10 +229,14 @@ class LocationCubit extends Cubit<LocationState> {
     try {
       final running = _inFlight;
       if (running != null) {
+        if (_stopped) {
+          _stopped = false;
+          if (state.saved == null) emit(state.copyWith(finding: true));
+        }
         final joined = await running;
         if (isClosed) return LocationRequestResult.failed;
         final location = joined.fold((_) => null, (location) => location);
-        if (location != null) {
+        if (location != null && !location.byHand) {
           if (location.hasCityName) return LocationRequestResult.refreshed;
           return _outcome(await _refreshNow(allowNameFillIn: true));
         }
@@ -211,7 +253,9 @@ class LocationCubit extends Cubit<LocationState> {
         await _openSettings(issue),
       LocationIssue.denied => await _requestThenRefresh(),
       _ when state.saved == null => await _requestThenRefresh(),
-      _ => _outcome(await _refreshNow(allowNameFillIn: true)),
+      _ => _outcome(
+        await _refreshNow(allowNameFillIn: true, replaceChosen: true),
+      ),
     };
   }
 
@@ -228,7 +272,9 @@ class LocationCubit extends Cubit<LocationState> {
   }
 
   Future<Either<Failure, Location>> _takeGrantRefresh() {
-    final grant = _grantRefresh ?? _refreshNow(allowNameFillIn: true);
+    final grant =
+        _grantRefresh ??
+        _refreshNow(allowNameFillIn: true, replaceChosen: true);
     _grantRefresh = null;
     return grant;
   }

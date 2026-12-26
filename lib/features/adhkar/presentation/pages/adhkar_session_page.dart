@@ -1,36 +1,46 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 import '../../../../config/router/app_router.dart';
-import '../../../../config/theme/color_scheme.dart';
-import '../../../../config/theme/typography_styles.dart';
+import '../../../../config/theme/theme_context.dart';
 import '../../../../core/helper functions/locale_helpers.dart';
 import '../../../../core/localization/pending_s.dart';
 import '../../../../core/utils/screen_wake.dart';
-import '../../../../core/widgets/design/app_screen_app_bar.dart';
+import '../../../../core/widgets/controls/app_icon_button.dart';
+import '../../../../core/widgets/icons/app_icon.dart';
+import '../../../../core/widgets/layout/app_page.dart';
+import '../../../../generated/l10n.dart';
+import '../../../home/presentation/cubit/prayer_day_cubit.dart';
+import '../../../quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import '../../domain/entities/adhkar_category.dart';
 import '../../domain/entities/dhikr.dart';
 import '../../domain/entities/set_progress.dart';
+import '../../domain/usecases/due_sets.dart';
 import '../cubit/adhkar_catalog_cubit.dart';
 import '../cubit/adhkar_prefs_cubit.dart';
 import '../cubit/adhkar_progress_cubit.dart';
 import '../utils/adhkar_args.dart';
 import '../utils/adhkar_labels.dart';
+import '../utils/adhkar_moment_context.dart';
 import '../utils/session_wake.dart';
 import '../utils/settle_gate.dart';
 import 'widgets/adhkar_catalog_view.dart';
-import 'widgets/bar_action.dart';
-import 'widgets/counting_zone.dart';
-import 'widgets/dhikr_leaf.dart';
+import 'widgets/count_zone.dart';
+import 'widgets/dhikr_view.dart';
 import 'widgets/reading_options_sheet.dart';
 import 'widgets/session_end.dart';
+import 'widgets/session_tools.dart';
+import 'widgets/set_bars.dart';
 import 'widgets/set_list_sheet.dart';
-import 'widgets/set_row.dart';
-import 'widgets/source_row.dart';
+import 'widgets/source_sheet.dart';
+import 'package:quran_app/features/settings/presentation/utils/haptics.dart';
 
 class AdhkarSessionPage extends StatelessWidget {
   const AdhkarSessionPage({
@@ -43,17 +53,13 @@ class AdhkarSessionPage extends StatelessWidget {
   final ScreenWake screenWake;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.colorScheme.surface,
-    body: SafeArea(
-      bottom: false,
-      child: AdhkarCatalogView(
-        builder: (_, catalog) => _Session(
-          catalog: catalog,
-          category: catalog.category(args.id),
-          args: args,
-          screenWake: screenWake,
-        ),
+  Widget build(BuildContext context) => AdhkarCatalogView(
+    builder: (_, catalog) => Scaffold(
+      body: _Session(
+        catalog: catalog,
+        category: catalog.category(args.id),
+        args: args,
+        screenWake: screenWake,
       ),
     ),
   );
@@ -79,6 +85,7 @@ class _Session extends StatefulWidget {
 class _SessionState extends State<_Session> {
   final _gate = SettleGate();
   final _endKey = GlobalKey();
+  late final _textKeys = {for (final dhikr in _items) dhikr: GlobalKey()};
   late final _progress = context.read<AdhkarProgressCubit>();
   late final _wake = SessionWake(widget.screenWake);
   late final AppLifecycleListener _lifecycle;
@@ -101,13 +108,16 @@ class _SessionState extends State<_Session> {
   @override
   void initState() {
     super.initState();
-    final lastPrayerAt = widget.args.moment?.lastPrayerAt;
+    final lastPrayerAt = context.readAdhkarMoment()?.lastPrayerAt;
     _progress.open(widget.category, lastPrayerAt: lastPrayerAt);
     final status = _progress.statusOf(
       widget.category,
       lastPrayerAt: lastPrayerAt,
     );
-    _page = status is SetFinished
+    final asked = _items.indexWhere((d) => d.id == widget.args.dhikrId);
+    _page = asked >= 0
+        ? asked
+        : status is SetFinished
         ? _items.length
         : _saved?.positionIn(_items) ?? 0;
     if (_page == _items.length) _gate.settle(fixedBeforeButtons, _open);
@@ -134,7 +144,10 @@ class _SessionState extends State<_Session> {
     super.dispose();
   }
 
+  void _buzz(AsyncCallback pulse) => buzz(context, pulse);
+
   void _tap() {
+    _wake.touched();
     final dhikr = _items[_page];
     if (_isComplete(dhikr)) {
       _afterTap = true;
@@ -145,12 +158,14 @@ class _SessionState extends State<_Session> {
     if (step == CountStep.none) return;
     _autoMovedTo = null;
     if (step != CountStep.last) {
-      step == CountStep.tenth
-          ? HapticFeedback.mediumImpact()
-          : HapticFeedback.lightImpact();
+      _buzz(
+        step == CountStep.tenth
+            ? HapticFeedback.mediumImpact
+            : HapticFeedback.lightImpact,
+      );
       return;
     }
-    HapticFeedback.heavyImpact();
+    _buzz(HapticFeedback.heavyImpact);
     if (_items.every(_isComplete)) {
       _progress.finish(_id);
       _endsNext = true;
@@ -180,7 +195,7 @@ class _SessionState extends State<_Session> {
   }
 
   void _undo() {
-    HapticFeedback.selectionClick();
+    _buzz(HapticFeedback.selectionClick);
     final dhikr = _items[_page];
     final wasMovedHere = _autoMovedTo == dhikr.id;
     _autoMovedTo = null;
@@ -199,13 +214,13 @@ class _SessionState extends State<_Session> {
     _gate.hold();
     _target = page;
     if (_pager.page == page) return _rest();
-    if (MediaQuery.disableAnimationsOf(context) || (page - _page).abs() > 1) {
+    if (context.motion.reduced || (page - _page).abs() > 1) {
       _pager.jumpToPage(page);
     } else {
       _pager.animateToPage(
         page,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
+        duration: context.motion.page,
+        curve: AppMotion.standard,
       );
     }
   }
@@ -258,7 +273,9 @@ class _SessionState extends State<_Session> {
     });
     if (!moved) return;
     _focusPage();
-    if (page < _items.length && _autoMovedTo == _items[page].id) _pulseTwice();
+    if (page < _items.length && _autoMovedTo == _items[page].id) {
+      _buzz(_pulseTwice);
+    }
   }
 
   void _jumpLater(int page) =>
@@ -270,10 +287,8 @@ class _SessionState extends State<_Session> {
     if (!MediaQuery.accessibleNavigationOf(context)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final text = _page == _items.length
-          ? _endKey
-          : GlobalObjectKey(_items[_page]);
-      text.currentContext?.findRenderObject()?.sendSemanticsEvent(
+      final text = _page == _items.length ? _endKey : _textKeys[_items[_page]];
+      text?.currentContext?.findRenderObject()?.sendSemanticsEvent(
         const FocusSemanticEvent(),
       );
     });
@@ -293,13 +308,13 @@ class _SessionState extends State<_Session> {
 
   String _arrivalWords(int page) {
     if (page == _items.length) {
-      final s = PendingS.of(context);
-      return _saved?.finishedAt != null
-          ? s.adhkar_endTitle
-          : s.adhkar_endReached;
+      final left = _saved?.leftIn(_items).length ?? 0;
+      return left == 0
+          ? PendingS.of(context).adhkar_endTitle
+          : leftLabel(context, left);
     }
     return spokenList(context, [
-      positionLabel(context, page + 1, _items.length),
+      placeLabel(context, _id, page + 1, _items.length),
       _items[page].title.of(context.langCode),
     ]);
   }
@@ -325,23 +340,22 @@ class _SessionState extends State<_Session> {
     }
   }
 
-  Future<void> _openOptions() async {
+  Future<void> _openOptions(Dhikr dhikr) async {
     if (_isCovered) return;
     _pause();
-    if (await ReadingOptionsSheet.show(context) ?? false) await _restart();
+    final restarts = await ReadingOptionsSheet.show(
+      context,
+      dhikr: dhikr,
+      counting: true,
+      canRestart: _saved?.isCountedIn(_items) ?? false,
+    );
+    if (restarts ?? false) await _restart();
   }
 
   Future<void> _restart() async {
     if (!mounted) return;
-    if (_saved?.isCountedIn(_items) ?? false) {
-      final sure = await showDialog<bool>(
-        context: context,
-        builder: (_) => const _RestartDialog(),
-      );
-      if (sure != true) return;
-    }
     _progress.restart(_id);
-    if (mounted) await _focusAfterSheet();
+    await _focusAfterSheet();
   }
 
   void _startOver() {
@@ -351,225 +365,323 @@ class _SessionState extends State<_Session> {
     _goTo(0);
   }
 
-  void _backToHub() => widget.args.fromHub
-      ? context.pop()
-      : context.pushReplacement(AppRouter.adhkarPath);
+  void _backToHub() =>
+      widget.args.fromHub ? context.pop() : context.go(AppRouter.adhkarPath);
+
+  void _openSource(Dhikr dhikr) {
+    if (_isCovered) return;
+    _pause();
+    SourceSheet.show(context, dhikr);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = PendingS.of(context);
-    final atEnd = _page == _items.length;
+    final progress = context.select((AdhkarProgressCubit c) => c.state[_id]);
+    final next = progress?.endsSet(_items) ?? true
+        ? dueSets(
+            widget.catalog.categories,
+            _progress.state,
+            context.select((PrayerDayCubit c) => c.state.moment),
+          ).where((set) => set.isDue && set.id != _id).firstOrNull
+        : null;
+    final shape = _SessionShape.of(context, _items, progress);
     return BlocListener<AdhkarProgressCubit, AdhkarProgressState>(
       listenWhen: (before, now) => before[_id] != null && now[_id] == null,
       listener: (_, _) => _startOver(),
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _wake.touched(),
-        child: Column(
+        child: Stack(
           children: [
-            AppScreenAppBar(
-              title: widget.category.title.of(context.langCode),
-              label: atEnd
-                  ? null
-                  : positionLabel(context, _page + 1, _items.length),
-              trailing: Listener(
-                onPointerDown: (_) => _pause(),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    BarAction(
-                      icon: context.isArabic
-                          ? HugeIcons.strokeRoundedRightToLeftListBullet
-                          : HugeIcons.strokeRoundedLeftToRightListBullet,
-                      label: s.adhkar_list,
-                      onPressed: _openList,
-                    ),
-                    BarAction(
-                      icon: HugeIcons.strokeRoundedTextFont,
-                      label: s.adhkar_options,
-                      onPressed: _openOptions,
-                    ),
-                  ],
+            PositionedDirectional(
+              top: shape.safe.top,
+              bottom: 0,
+              start: shape.startInset,
+              end: shape.side ? shape.zoneWidth + _SessionShape.deadBand : 0,
+              child: _reading(context, shape, progress),
+            ),
+            PositionedDirectional(
+              top: shape.side ? 0 : null,
+              bottom: 0,
+              start: shape.side ? null : 0,
+              end: 0,
+              width: shape.side ? shape.zoneWidth : null,
+              child: AnimatedBuilder(
+                animation: _pager,
+                builder: (context, _) => _hand(context, shape, progress, next),
+              ),
+            ),
+            PositionedDirectional(
+              bottom: 0,
+              end: 0,
+              width: 1,
+              height: 1,
+              child: IgnorePointer(
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  label: _spoken,
                 ),
               ),
             ),
-            Expanded(child: LayoutBuilder(builder: _body)),
           ],
         ),
       ),
     );
   }
 
-  Widget _body(BuildContext context, BoxConstraints box) {
-    final screen = MediaQuery.sizeOf(context);
-    final sideBySide = screen.width > screen.height && screen.height < 500;
-    final foot = MediaQuery.paddingOf(context).bottom;
-    final zone = ((box.maxHeight - foot) * 0.3).clamp(96.0, 184.0);
-    final hand = sideBySide ? box.maxWidth * 0.4 : zone + 56 + foot;
-    return Stack(
+  double get _at => _pager.hasClients && _pager.position.haveDimensions
+      ? _pager.page!
+      : _page.toDouble();
+
+  Widget _reading(
+    BuildContext context,
+    _SessionShape shape,
+    SetProgress? progress,
+  ) {
+    final atEnd = _page == _items.length;
+    final done = progress?.endsSet(_items) ?? true;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Positioned.fill(
+        TopBar(
+          title: atEnd ? null : widget.category.title.of(context.langCode),
+          subtitle: atEnd
+              ? null
+              : placeLabel(context, _id, _page + 1, _items.length),
+          actions: [
+            if (context.select((PlaybackCubit c) => c.state.canPause))
+              AppIconButton(
+                AppIcons.pause,
+                label: S.of(context).playback_pause,
+                onPressed: context.read<PlaybackCubit>().pause,
+              ),
+            Listener(
+              onPointerDown: (_) => _pause(),
+              child: AppIconButton(
+                AppIcons.list,
+                label: PendingS.of(context).adhkar_list,
+                onPressed: _openList,
+              ),
+            ),
+            if (!atEnd)
+              Listener(
+                onPointerDown: (_) => _pause(),
+                child: AppIconButton(
+                  AppIcons.sliders,
+                  label: PendingS.of(context).adhkar_options,
+                  onPressed: () => _openOptions(_items[_page]),
+                ),
+              ),
+          ],
+        ),
+        SetBars(
+          filled: [
+            for (final dhikr in _items)
+              atEnd && done || (progress?.isComplete(dhikr) ?? false),
+          ],
+          current: atEnd ? null : _page,
+        ),
+        Expanded(
           child: NotificationListener(
             onNotification: _onScroll,
             child: PageView.builder(
               controller: _pager,
               itemCount: _items.length + 1,
-              itemBuilder: (context, index) => index == _items.length
-                  ? BlocBuilder<AdhkarProgressCubit, AdhkarProgressState>(
-                      buildWhen: (before, now) => before[_id] != now[_id],
-                      builder: (context, state) => _end(context, state[_id]),
-                    )
-                  : Padding(
-                      padding: sideBySide
-                          ? EdgeInsetsDirectional.only(end: hand, bottom: foot)
-                          : EdgeInsets.only(bottom: hand),
-                      child: DhikrLeaf(
-                        dhikr: _items[index],
-                        textKey: GlobalObjectKey(_items[index]),
-                      ),
+              itemBuilder: (context, index) => Padding(
+                padding: EdgeInsets.only(bottom: shape.handHeight(index)),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppSpace.contentWidth,
                     ),
+                    child: index == _items.length
+                        ? SessionEnd(
+                            titleKey: _endKey,
+                            category: widget.category,
+                            progress: progress,
+                            onGoTo: (dhikr) => _goTo(_items.indexOf(dhikr)),
+                          )
+                        : _dhikr(context, _items[index]),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-        PositionedDirectional(
-          top: sideBySide ? 0 : null,
-          bottom: 0,
-          end: 0,
-          start: sideBySide ? null : 0,
-          width: sideBySide ? hand : null,
-          height: sideBySide ? null : hand,
-          child: AnimatedBuilder(
-            animation: _pager,
-            builder: (context, hand) {
-              final at = _pager.position.haveDimensions
-                  ? _pager.page!
-                  : _page.toDouble();
-              final shown = (_items.length - at).clamp(0.0, 1.0);
-              return shown == 0
-                  ? const SizedBox.shrink()
-                  : IgnorePointer(
-                      ignoring: shown < 1,
-                      child: Opacity(opacity: shown, child: hand),
-                    );
-            },
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: DhikrLeaf.maxTextScale,
-              child: _hand(context),
-            ),
+        if (shape.side)
+          SizedBox(
+            height: SessionTools.height + shape.safe.bottom,
+            child: atEnd ? null : _tools(context, _items[_page]),
           ),
-        ),
-        PositionedDirectional(
-          bottom: 0,
-          end: 0,
-          width: 1,
-          height: 1,
-          child: IgnorePointer(
-            child: Semantics(container: true, liveRegion: true, label: _spoken),
-          ),
-        ),
       ],
     );
   }
 
-  Widget _hand(BuildContext context) {
-    final dhikr = _items[_page.clamp(0, _items.length - 1)];
-    return ColoredBox(
-      color: context.colorScheme.surface,
-      child: BlocBuilder<AdhkarProgressCubit, AdhkarProgressState>(
-        buildWhen: (before, now) => before[_id] != now[_id],
-        builder: (context, state) {
-          final count = state[_id]?.countOf(dhikr) ?? 0;
-          return Column(
-            children: [
-              SizedBox(
-                height: 48,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    child: SourceRow(
-                      dhikr: dhikr,
-                      onOpenSource: _pause,
-                      onUndo: count > 0 || _autoMovedTo == dhikr.id
-                          ? _undo
-                          : null,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: CountingZone(
-                  dhikr: dhikr,
-                  count: count,
-                  gate: _gate,
-                  onTap: _tap,
-                ),
-              ),
-            ],
-          );
-        },
+  Widget _dhikr(BuildContext context, Dhikr dhikr) => DhikrView(
+    dhikr: dhikr,
+    textKey: _textKeys[dhikr],
+    centered: true,
+    reserved: context.largeText ? AppSpace.target : 0,
+    afterWords: [
+      if (context.largeText)
+        Center(
+          child: SourceLink(dhikr: dhikr, onTap: () => _openSource(dhikr)),
+        ),
+    ],
+  );
+
+  Widget _tools(BuildContext context, Dhikr dhikr) {
+    final here = _items[_page.clamp(0, _items.length - 1)];
+    return Listener(
+      onPointerDown: (_) => _pause(),
+      child: SessionTools(
+        dhikr: dhikr,
+        onSource: () => _openSource(dhikr),
+        onUndo:
+            _page < _items.length &&
+                ((_saved?.countOf(here) ?? 0) > 0 || _autoMovedTo == here.id)
+            ? _undo
+            : null,
       ),
     );
   }
 
-  Widget _end(BuildContext context, SetProgress? progress) => SessionEnd(
-    titleKey: _endKey,
-    finished: progress?.endsSet(_items) ?? true,
-    active: _page == _items.length && _gate.accepting,
-    setTitle: widget.category.title.of(context.langCode),
-    nextSet: _nextSet(context),
-    onFinishRest: () => _goTo(progress?.firstIncompleteIn(_items) ?? 0),
-    onBackToHub: _backToHub,
-    onRestart: _restart,
-  );
-
-  Widget? _nextSet(BuildContext context) {
-    final AdhkarSessionArgs(:moment, :fromHub) = widget.args;
-    final id = moment?.currentSet;
-    if (id == null || id == _id) return null;
-    final category = widget.catalog.category(id);
-    final status = _progress.statusOf(category);
-    if (status is SetFinished) return null;
-    return Material(
-      color: context.colorScheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: SetRow(
-          category: category,
-          status: status,
-          idle: PendingS.of(context).adhkar_now,
-          onTap: () => context.pushReplacement(
-            AppRouter.adhkarSessionPath,
-            extra: AdhkarSessionArgs(id: id, moment: moment, fromHub: fromHub),
+  Widget _hand(
+    BuildContext context,
+    _SessionShape shape,
+    SetProgress? progress,
+    DueSet? next,
+  ) {
+    final at = _at;
+    final counting = (_items.length - at).clamp(0.0, 1.0);
+    final shown = at.round().clamp(0, _items.length - 1);
+    final dhikr = _items[shown];
+    final zone = Column(
+      children: [
+        if (!shape.side) ...[
+          _tools(context, dhikr),
+          const SizedBox(height: _SessionShape.deadBand),
+        ],
+        Expanded(
+          child: CountZone(
+            dhikr: dhikr,
+            count: progress?.countOf(dhikr) ?? 0,
+            next: !_endsNext && shown + 1 < _items.length
+                ? _items[shown + 1]
+                : null,
+            gate: _gate,
+            onTap: _tap,
+            side: shape.side,
+            inset: shape.zoneInset(context),
           ),
         ),
+      ],
+    );
+    return SizedBox(
+      height: shape.side ? null : shape.handHeightAt(at),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (counting < 1)
+            Opacity(
+              opacity: 1 - counting,
+              child: Padding(
+                padding: shape.zoneInset(context),
+                child: SessionEndButtons(
+                  finished: progress?.endsSet(_items) ?? true,
+                  active: _page == _items.length && _gate.accepting,
+                  centered: shape.side,
+                  next: next?.category,
+                  onStartNext: () => context.pushReplacement(
+                    AppRouter.adhkarSessionPath,
+                    extra: AdhkarSessionArgs(
+                      id: next!.id,
+                      fromHub: widget.args.fromHub,
+                    ),
+                  ),
+                  onFinishRest: () =>
+                      _goTo(progress?.firstIncompleteIn(_items) ?? 0),
+                  onBackToHub: _backToHub,
+                  onRestart: _restart,
+                ),
+              ),
+            ),
+          if (counting > 0)
+            IgnorePointer(
+              ignoring: counting < 1,
+              child: Opacity(opacity: counting, child: zone),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _RestartDialog extends StatelessWidget {
-  const _RestartDialog();
+class _SessionShape {
+  const _SessionShape({
+    required this.side,
+    required this.safe,
+    required this.startInset,
+    required this.endInset,
+    required this.zoneWidth,
+    required this.heights,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    final s = PendingS.of(context);
-    return AlertDialog(
-      title: Text(s.adhkar_restart, style: TS.bold16),
-      content: Text(s.adhkar_restartBody, style: TS.regular14),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(s.places_cancel, style: TS.bold14),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(s.adhkar_restart, style: TS.bold14),
-        ),
+  factory _SessionShape.of(
+    BuildContext context,
+    List<Dhikr> items,
+    SetProgress? progress,
+  ) {
+    final size = MediaQuery.sizeOf(context);
+    final safe = MediaQuery.paddingOf(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final side =
+        size.width > size.height &&
+        (size.width >= AppSpace.wide || context.lowScreen);
+    final endInset = rtl ? safe.left : safe.right;
+    final above = SessionTools.height + deadBand;
+    final zone = size.height * CountZone.share;
+    final done = progress?.endsSet(items) ?? true;
+    return _SessionShape(
+      side: side,
+      safe: safe,
+      startInset: rtl ? safe.right : safe.left,
+      endInset: endInset,
+      zoneWidth: math.min(size.width * CountZone.share, _sideWidth + endInset),
+      heights: [
+        for (final dhikr in items)
+          above + (dhikr.count == 1 ? CountZone.barHeight + safe.bottom : zone),
+        done ? zone : zone * _endShare,
       ],
     );
+  }
+
+  static const deadBand = 12.0;
+  static const _sideWidth = 380.0;
+  static const _endShare = .8;
+
+  final bool side;
+  final EdgeInsets safe;
+  final double startInset;
+  final double endInset;
+  final double zoneWidth;
+  final List<double> heights;
+
+  EdgeInsets zoneInset(BuildContext context) => side
+      ? EdgeInsetsDirectional.fromSTEB(
+          0,
+          safe.top,
+          endInset,
+          safe.bottom,
+        ).resolve(Directionality.of(context))
+      : EdgeInsets.only(bottom: safe.bottom);
+
+  double handHeight(int page) => side ? 0 : heights[page];
+
+  double handHeightAt(double at) {
+    final from = at.floor().clamp(0, heights.length - 1);
+    final to = at.ceil().clamp(0, heights.length - 1);
+    return lerpDouble(heights[from], heights[to], at - from)!;
   }
 }

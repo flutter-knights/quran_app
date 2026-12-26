@@ -20,6 +20,7 @@ class PrayerTimeRemoteDataSource {
       'longitude': roundCoordinate(location.longitude),
       'method': method,
       'school': school,
+      'iso8601': true,
     };
     if (year != null) queryParameters['year'] = year;
     if (month != null) queryParameters['month'] = month;

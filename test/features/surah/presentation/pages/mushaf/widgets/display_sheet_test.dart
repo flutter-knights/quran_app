@@ -1,336 +1,198 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:quran_app/config/theme/theme_context.dart';
+import 'package:quran_app/config/theme/paper_colors.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/core/constants/leaf_tap_action.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/constants/mushaf_reading_mode.dart';
-import 'package:quran_app/config/theme/typography_styles.dart';
-import 'package:quran_app/core/widgets/design/app_segmented_selector.dart';
-import 'package:quran_app/features/settings/domain/entities/settings.dart';
-import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:quran_app/core/widgets/controls/app_segmented.dart';
+import 'package:quran_app/features/settings/data/models/settings_model.dart';
 import 'package:quran_app/features/surah/presentation/pages/mushaf/widgets/display_sheet.dart';
-import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
-import 'package:quran_app/generated/l10n.dart';
+import 'package:quran_app/features/surah/presentation/utils/mushaf_args.dart';
 
-import '../../../../../notifications/presentation/alerts_test_harness.dart'
-    show loadAppFonts;
+import '../../../../../../support/fonts.dart';
+import '../mushaf_page_harness.dart';
 
-class _MemStorage implements Storage {
-  final _m = <String, dynamic>{};
-  @override
-  dynamic read(String key) => _m[key];
-  @override
-  Future<void> write(String key, dynamic value) async => _m[key] = value;
-  @override
-  Future<void> delete(String key) async => _m.remove(key);
-  @override
-  Future<void> clear() async => _m.clear();
-  @override
-  Future<void> close() async {}
-}
+Finder key(String name) => find.byKey(ValueKey(name));
 
 void main() {
-  setUpAll(() => HydratedBloc.storage = _MemStorage());
+  setUpAll(loadAppFonts);
+  setUp(setUpMushafHarness);
 
-  Future<void> pumpSheet(
-    WidgetTester tester,
-    SettingsCubit cubit,
-    String locale,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: const [
-          S.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: S.delegate.supportedLocales,
-        home: BlocProvider.value(
-          value: cubit,
-          child: const Scaffold(body: DisplaySheet()),
-        ),
-      ),
+  Future<MushafHarness> open(
+    WidgetTester tester, {
+    FakeSettings? settings,
+    String locale = 'ar',
+    double textScale = 1,
+    Size size = const Size(360, 780),
+  }) async {
+    final h = await pumpMushafPage(
+      tester,
+      const MushafArgs(page: 294),
+      settings: settings,
+      locale: locale,
+      textScale: textScale,
+      size: size,
     );
+    await tester.tap(find.text(locale == 'ar' ? 'العرض' : 'Display'));
     await tester.pumpAndSettle();
+    return h;
   }
 
-  testWidgets('paper swatches are named', (tester) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'ar');
-    for (final name in [
-      'كريمي',
-      'سيبيا',
-      'أخضر',
-      'أبيض',
-      'ليلي',
-      'ليلي أزرق',
-    ]) {
-      expect(find.text(name), findsOneWidget, reason: name);
-    }
+  SettingsModel model(MushafHarness h) => h.settings.state.settingsModel;
 
-    await pumpSheet(tester, cubit, 'en');
-    expect(find.text('White'), findsOneWidget);
-  });
-
-  testWidgets('the selected swatch is announced as selected', (tester) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'en');
-    final handle = tester.ensureSemantics();
-    try {
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Cream')),
-        isSemantics(isButton: true, isSelected: true, hasTapAction: true),
-      );
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Sepia')),
-        isNot(isSemantics(isSelected: true)),
-      );
-    } finally {
-      handle.dispose();
-    }
-  });
-
-  for (final locale in ['en', 'ar']) {
-    testWidgets(
-      'swatch captions are not truncated on a 360dp phone ($locale)',
-      (tester) async {
-        tester.view.physicalSize = const Size(360, 780);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final cubit = SettingsCubit();
-        addTearDown(cubit.close);
-        await loadAppFonts();
-        await pumpSheet(tester, cubit, locale);
-
-        for (final p in MushafPaper.values) {
-          final caption = find.descendant(
-            of: find.byKey(ValueKey('reading-paper-${p.name}')),
-            matching: find.byType(Text),
-          );
-          expect(
-            tester.renderObject<RenderParagraph>(caption).didExceedMaxLines,
-            isFalse,
-            reason: '${p.name} ($locale)',
-          );
-        }
-      },
+  testWidgets('a paper changes the page and the sheet at once', (tester) async {
+    final h = await open(tester);
+    expect(find.text('ورق المصحف: كريمي'), findsOneWidget);
+    await tester.tap(key('reading-paper-night'));
+    await tester.pumpAndSettle();
+    expect(model(h).mushafPaper, MushafPaper.night);
+    expect(find.text('ورق المصحف: ليلي'), findsOneWidget);
+    expect(
+      tester.element(key('reading-sheet-body')).furqan.raised,
+      MushafPaper.night.colors.controls.raised,
     );
-  }
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
+      MushafPaper.night.colors.background,
+    );
+    await closeReader(tester);
+  });
 
-  testWidgets('tapping the night swatch updates the paper setting', (
+  testWidgets('automatic follows the look of the app', (tester) async {
+    final h = await open(
+      tester,
+      settings: FakeSettings(theme: AppThemeChoice.dark),
+    );
+    await tester.tap(key('reading-paper-automatic'));
+    await tester.pumpAndSettle();
+    expect(model(h).mushafPaper, MushafPaper.automatic);
+    expect(find.textContaining('تلقائي'), findsWidgets);
+    expect(
+      tester.element(key('reading-sheet-body')).furqan.raised,
+      MushafPaper.night.colors.controls.raised,
+    );
+    await closeReader(tester);
+  });
+
+  testWidgets('the page stays undimmed behind the sheet', (tester) async {
+    await open(tester);
+    expect(
+      tester
+          .widgetList<ModalBarrier>(find.byType(ModalBarrier))
+          .every((b) => (b.color?.a ?? 0) == 0),
+      isTrue,
+    );
+    await closeReader(tester);
+  });
+
+  testWidgets('brightness moves by 5 and fades the sheet while it moves', (
     tester,
   ) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'en');
-
-    await tester.tap(find.byKey(const ValueKey('reading-paper-night')));
-    await tester.pump();
-    expect(cubit.state.settingsModel.mushafPaper, MushafPaper.night);
-  });
-
-  testWidgets('tapping the Scroll segment updates the reading mode', (
-    tester,
-  ) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'en');
-
-    expect(cubit.state.settingsModel.readingMode, MushafReadingMode.page);
-    await tester.tap(find.text('Scroll'));
-    await tester.pump();
-    expect(cubit.state.settingsModel.readingMode, MushafReadingMode.scroll);
-  });
-
-  testWidgets(
-    'dragging brightness keeps the slider card solid and the rest faint',
-    (tester) async {
-      final cubit = SettingsCubit();
-      addTearDown(cubit.close);
-      await pumpSheet(tester, cubit, 'en');
-
-      double surfaceAlpha() => tester
-          .widget<Material>(find.byKey(const ValueKey('reading-sheet-body')))
-          .color!
-          .a;
-      double fadeOf(String key) => tester
-          .widget<Opacity>(
-            find
-                .ancestor(
-                  of: find.byKey(ValueKey(key)),
-                  matching: find.byType(Opacity),
-                )
-                .first,
-          )
-          .opacity;
-      final slider = tester.widget<Slider>(
-        find.byKey(const ValueKey('reading-brightness-slider')),
-      );
-
-      expect(surfaceAlpha(), 1.0);
-      expect(fadeOf('display-paper-section'), 1.0);
-
-      slider.onChangeStart!(0.8);
-      await tester.pumpAndSettle();
-      expect(surfaceAlpha(), closeTo(0.72, 0.01));
-      expect(fadeOf('display-paper-section'), closeTo(0.2, 1e-6));
-      expect(fadeOf('display-rest-section'), closeTo(0.2, 1e-6));
-      expect(
-        find.ancestor(
-          of: find.byKey(const ValueKey('display-brightness-card')),
-          matching: find.byType(Opacity),
-        ),
-        findsNothing,
-      );
-
-      slider.onChanged!(0.75);
-      await tester.pump();
-      expect(cubit.state.settingsModel.pageBrightness, 0.75);
-
-      slider.onChangeEnd!(0.75);
-      await tester.pumpAndSettle();
-      expect(surfaceAlpha(), 1.0);
-      expect(fadeOf('display-paper-section'), 1.0);
-    },
-  );
-
-  testWidgets('the brightness slider starts at the 0.7 floor', (tester) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'en');
-    final slider = tester.widget<Slider>(
-      find.byKey(const ValueKey('reading-brightness-slider')),
+    final h = await open(tester);
+    expect(find.text('١٠٠٪'), findsOneWidget);
+    final slider = tester.getRect(key('reading-brightness-slider'));
+    final finger = await tester.startGesture(
+      slider.centerLeft + const Offset(24, 0),
     );
-    expect(slider.min, Settings.minPageBrightness);
-  });
-
-  testWidgets('the keep-screen-on switch updates the setting', (tester) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'en');
-    expect(cubit.state.settingsModel.keepScreenOn, isTrue);
-    await tester.tap(find.byKey(const ValueKey('display-keep-awake')));
-    await tester.pump();
-    expect(cubit.state.settingsModel.keepScreenOn, isFalse);
-    await tester.tap(find.byKey(const ValueKey('display-keep-awake')));
-    await tester.pump();
-    expect(cubit.state.settingsModel.keepScreenOn, isTrue);
-  });
-
-  testWidgets('done closes the sheet and is at least 48 by 48', (tester) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: const [
-          S.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: S.delegate.supportedLocales,
-        home: BlocProvider.value(
-          value: cubit,
-          child: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => DisplaySheet.show(context),
-                child: const Text('open'),
-              ),
-            ),
+    await finger.moveBy(const Offset(40, 0));
+    await tester.pumpAndSettle();
+    final faint = tester
+        .widgetList<AnimatedOpacity>(
+          find.descendant(
+            of: key('reading-sheet-body'),
+            matching: find.byType(AnimatedOpacity),
           ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
+        )
+        .map((o) => o.opacity);
+    expect(faint, everyElement(0));
+    expect(key('display-brightness'), findsOneWidget);
+    await finger.up();
     await tester.pumpAndSettle();
-    final done = find.byKey(const ValueKey('display-done'));
-    expect(done, findsOneWidget);
-    final size = tester.getSize(done);
-    expect(size.width, greaterThanOrEqualTo(48));
-    expect(size.height, greaterThanOrEqualTo(48));
-    await tester.tap(done);
-    await tester.pumpAndSettle();
-    expect(done, findsNothing);
+    final percent = model(h).pageBrightness * 100;
+    expect(percent, lessThan(100));
+    expect(percent / 5, closeTo((percent / 5).round(), 1e-6));
+    expect(key('reader-brightness-scrim'), findsOneWidget);
+    await closeReader(tester);
   });
 
-  testWidgets(
-    'paper tiles draw a mini page and show a name of at least 14 px',
-    (tester) async {
-      final cubit = SettingsCubit();
-      addTearDown(cubit.close);
-      await pumpSheet(tester, cubit, 'en');
-      for (final p in MushafPaper.values) {
-        final tile = find.byKey(ValueKey('reading-paper-${p.name}'));
-        final paint = find.descendant(
-          of: tile,
-          matching: find.byType(CustomPaint),
-        );
-        expect(paint, findsOneWidget, reason: p.name);
-        expect(
-          tester.renderObject(paint),
-          paints
-            ..rect(color: p.colors.background)
-            ..rect(color: p.colors.accent)
-            ..line(color: p.colors.ink)
-            ..line(color: p.colors.ink),
-          reason: p.name,
-        );
-        final text = tester.widget<Text>(
-          find.descendant(of: tile, matching: find.byType(Text)),
-        );
-        expect(text.style!.fontSize, TS.medium14.fontSize, reason: p.name);
-      }
-    },
-  );
+  for (final (locale, percent) in [('ar', '٩٠٪'), ('en', '90%')]) {
+    testWidgets('brightness says $percent in $locale', (tester) async {
+      await open(
+        tester,
+        settings: FakeSettings(pageBrightness: .9),
+        locale: locale,
+      );
+      expect(find.text(percent), findsOneWidget);
+      expect(
+        tester
+            .widget<Slider>(key('reading-brightness-slider'))
+            .semanticFormatterCallback!(.9),
+        percent,
+      );
+      await closeReader(tester);
+    });
+  }
 
-  testWidgets('the title reads العرض and the sections are named', (
+  testWidgets('sets the reading mode, the long press and keep awake', (
     tester,
   ) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'ar');
-    for (final label in [
-      'العرض',
-      'لون الورق',
-      'السطوع',
-      'طريقة القراءة',
-      'عند الضغط المطوّل على الآية',
-    ]) {
-      expect(find.text(label), findsOneWidget, reason: label);
-    }
-  });
-
-  testWidgets('the tap-action selector starts on المعنى', (tester) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'ar');
-    final toggle = tester.widget<AppSegmentedSelector<LeafTapAction>>(
-      find.byKey(const ValueKey('tap-action-toggle')),
-    );
-    expect(toggle.selected, LeafTapAction.meaning);
-    expect(find.text('المعنى'), findsOneWidget);
-  });
-
-  testWidgets('the tap-action selector stores الخيارات', (tester) async {
-    final cubit = SettingsCubit();
-    addTearDown(cubit.close);
-    await pumpSheet(tester, cubit, 'ar');
-    await tester.ensureVisible(find.text('الخيارات'));
+    final h = await open(tester);
+    await tester.tap(find.text('تمرير'));
+    await tester.pumpAndSettle();
+    expect(model(h).readingMode, MushafReadingMode.scroll);
     await tester.tap(find.text('الخيارات'));
-    await tester.pump();
-    expect(cubit.state.settingsModel.tapAction, LeafTapAction.options);
-    final toggle = tester.widget<AppSegmentedSelector<LeafTapAction>>(
-      find.byKey(const ValueKey('tap-action-toggle')),
+    await tester.pumpAndSettle();
+    expect(model(h).tapAction, LeafTapAction.options);
+    await tester.tap(key('display-keep-awake'));
+    await tester.pumpAndSettle();
+    expect(model(h).keepScreenOn, isFalse);
+    await closeReader(tester);
+  });
+
+  testWidgets('landscape explains why it always scrolls', (tester) async {
+    await open(tester, size: const Size(780, 360));
+    expect(tester.takeException(), isNull);
+    final mode = tester.widget<AppSegmented<MushafReadingMode>>(
+      key('reading-mode-toggle'),
     );
-    expect(toggle.selected, LeafTapAction.options);
+    expect(mode.onChanged, isNull);
+    expect(mode.selected, MushafReadingMode.scroll);
+    await closeReader(tester);
+  });
+
+  testWidgets('from the settings it shows a piece of the page', (tester) async {
+    await pumpMushafPage(tester, const MushafArgs(page: 294));
+    final context = tester.element(key('slot-listen'));
+    final closed = DisplaySheet.show(context, sample: true);
+    await tester.pumpAndSettle();
+    expect(key('display-sample'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    Navigator.of(tester.element(key('display-sample'))).pop();
+    await tester.pumpAndSettle();
+    await closed;
+    await closeReader(tester);
+  });
+
+  for (final locale in ['ar', 'en']) {
+    testWidgets('fits at 2x text in $locale', (tester) async {
+      await open(tester, locale: locale, textScale: 2);
+      expect(tester.takeException(), isNull);
+      await closeReader(tester);
+    });
+  }
+
+  testWidgets('targets are 48 and labelled', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(tester);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    expect(
+      tester.getSemantics(key('reading-paper-cream')),
+      isSemantics(label: 'كريمي', isChecked: true),
+    );
+    handle.dispose();
+    await closeReader(tester);
   });
 }

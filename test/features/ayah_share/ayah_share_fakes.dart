@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:quran_app/config/theme/paper_colors.dart';
 import 'package:quran_app/core/constants/mushaf_paper.dart';
 import 'package:quran_app/core/di/dependency_injection.dart';
 import 'package:quran_app/core/errors/failure.dart';
+import 'package:quran_app/core/utils/screen_wake.dart';
 import 'package:quran_app/features/ayah_share/presentation/cubit/ayah_share_cubit.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/reel_request.dart';
 import 'package:quran_app/features/ayah_share/domain/entities/share_card_content.dart';
@@ -20,7 +22,6 @@ import 'package:quran_app/features/ayah_share/presentation/utils/share_card_layo
 import 'package:quran_app/features/ayah_share/presentation/utils/share_card_renderer.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
-import 'package:quran_app/features/surah/presentation/utils/mushaf_paper_colors.dart';
 import 'package:quran_app/features/tafsir/domain/entities/tafsir.dart';
 import 'package:quran_app/features/tafsir/domain/usecases/get_ayah_tafsir.dart';
 
@@ -44,8 +45,6 @@ class FakeGetShareCardContent implements GetShareCardContent {
                   ayah: ayah,
                   page: quran.getPageNumber(ayah.surah, ayah.ayah),
                   pageBounds: const [],
-                  startPage: quran.getPageNumber(ayah.surah, 1),
-                  startPageBounds: const [],
                 ),
               ),
         );
@@ -53,18 +52,16 @@ class FakeGetShareCardContent implements GetShareCardContent {
 }
 
 class CountingCrops extends ShareCardCrops {
-  CountingCrops()
+  CountingCrops(AyahIdentifier ayah)
     : super(
+        ayah: ayah,
         layout: const ShareCardLayout(
           slices: [],
           rows: [],
           scale: 1,
-          headerScale: 1,
-          textBottom: 0,
           mergedTail: false,
         ),
         pieces: const [],
-        basmalaOpacity: 0.42,
       );
 
   var disposed = 0;
@@ -76,7 +73,7 @@ class CountingCrops extends ShareCardCrops {
   }
 }
 
-typedef ComposeCall = ({MushafPaperColors colors, String? tafsir});
+typedef ComposeCall = ({PaperColors colors, String? tafsir});
 
 class FakeShareCardRenderer implements ShareCardRenderer {
   var prepareCount = 0;
@@ -93,7 +90,7 @@ class FakeShareCardRenderer implements ShareCardRenderer {
   Future<ShareCardCrops> prepare(ShareCardContent content) {
     prepareCount++;
     if (failPrepare) return Future.error(StateError('prepare'));
-    final made = CountingCrops();
+    final made = CountingCrops(content.ayah);
     crops.add(made);
     return prepareCompleter?.future.then((_) => made) ?? Future.value(made);
   }
@@ -101,7 +98,7 @@ class FakeShareCardRenderer implements ShareCardRenderer {
   @override
   Future<Uint8List> compose(
     ShareCardCrops crops, {
-    required MushafPaperColors colors,
+    required PaperColors colors,
     String? tafsir,
   }) {
     composeCalls.add((colors: colors, tafsir: tafsir));
@@ -141,6 +138,7 @@ class FakePrepareAyahAudio implements PrepareAyahAudio {
   final durations = <AyahIdentifier, Duration>{};
   final failing = <AyahIdentifier>{};
   final requests = <AyahIdentifier>[];
+  final reciters = <Reciter>[];
   Completer<void>? gate;
 
   @override
@@ -149,6 +147,7 @@ class FakePrepareAyahAudio implements PrepareAyahAudio {
     Reciter reciter,
   ) async {
     requests.add(ayah);
+    reciters.add(reciter);
     await gate?.future;
     if (failing.contains(ayah)) return const Left(NetworkFailure('offline'));
     return Right([
@@ -164,7 +163,7 @@ class FakePrepareAyahAudio implements PrepareAyahAudio {
 
 typedef PaintCall = ({
   ShareCardCrops crops,
-  MushafPaperColors colors,
+  PaperColors colors,
   String footer,
   String? tafsir,
 });
@@ -172,13 +171,21 @@ typedef PaintCall = ({
 class FakeReelFramePainter implements ReelFramePainter {
   final calls = <PaintCall>[];
   final outputs = <Uint8List>[];
+  final crowded = <AyahIdentifier>{};
   var throwing = false;
   Completer<void>? gate;
 
   @override
+  bool tafsirFits(
+    ShareCardCrops crops, {
+    required String footer,
+    required String tafsir,
+  }) => !crowded.contains(crops.ayah);
+
+  @override
   Future<Uint8List> paint(
     ShareCardCrops crops, {
-    required MushafPaperColors colors,
+    required PaperColors colors,
     required String footer,
     String? tafsir,
   }) async {
@@ -232,6 +239,15 @@ class FakeSaveShareCard implements SaveShareCard {
   }
 }
 
+Future<String> fakeVerse(int surah, int ayah) async => 'verse $surah:$ayah';
+
+class FakeWake extends ScreenWake {
+  final calls = <bool>[];
+
+  @override
+  Future<void> set(bool on) async => calls.add(on);
+}
+
 typedef FakeAyahShare = ({
   FakeGetShareCardContent content,
   FakeShareCardRenderer renderer,
@@ -250,6 +266,7 @@ FakeAyahShare registerFakeAyahShare({
   FakeReelFramePainter? framePainter,
   FakeComposeAyahReel? composeReel,
   FakeSaveShareCard? saveCard,
+  Future<String> Function(int surah, int ayah) loadVerse = fakeVerse,
 }) {
   final fakes = (
     content: content ?? FakeGetShareCardContent(),
@@ -271,6 +288,8 @@ FakeAyahShare registerFakeAyahShare({
       framePainter: fakes.framePainter,
       composeReel: fakes.composeReel,
       saveCard: fakes.saveCard,
+      loadVerse: loadVerse,
+      screenWake: FakeWake(),
     ),
   );
   return fakes;

@@ -3,12 +3,12 @@
     <string name="app_name">الفرقان</string>
 
     <string name="adhan_stop">إيقاف</string>
-    <string name="adhan_body_fajr">حان موعد صلاة الفجر</string>
-    <string name="adhan_body_dhuhr">حان موعد صلاة الظهر</string>
-    <string name="adhan_body_asr">حان موعد صلاة العصر</string>
-    <string name="adhan_body_maghrib">حان موعد صلاة المغرب</string>
-    <string name="adhan_body_isha">حان موعد صلاة العشاء</string>
-    <string name="adhan_body_jumuah">حان موعد صلاة الجمعة</string>
+    <string name="adhan_body_fajr">حان وقت صلاة الفجر</string>
+    <string name="adhan_body_dhuhr">حان وقت صلاة الظهر</string>
+    <string name="adhan_body_asr">حان وقت صلاة العصر</string>
+    <string name="adhan_body_maghrib">حان وقت صلاة المغرب</string>
+    <string name="adhan_body_isha">حان وقت صلاة العشاء</string>
+    <string name="adhan_body_jumuah">حان وقت صلاة الجمعة</string>
 
     <string name="adhan_title_fajr">الفجر</string>
     <string name="adhan_title_dhuhr">الظهر</string>
@@ -33,7 +33,7 @@
     <string name="reminder_body_isha">اقتربت صلاة العشاء</string>
     <string name="reminder_body_jumuah">اقتربت صلاة الجمعة</string>
 
-    <string name="prayer_late_title">حان وقت %1$s منذ %2$s</string>
+    <string name="prayer_late_title">حان وقت صلاة %1$s منذ %2$s</string>
     <plurals name="prayer_late_minutes">
         <item quantity="one">دقيقة واحدة</item>
         <item quantity="two">دقيقتين</item>
@@ -48,4 +48,8 @@
     <string name="channel_alert_silent">تنبيهات الصلاة (بدون صوت)</string>
     <string name="channel_reminder_tone">تذكيرات الصلاة</string>
     <string name="channel_reminder_silent">تذكيرات الصلاة (بدون صوت)</string>
+    <string name="channel_playback">الأذان</string>
+    <string name="channel_playback_description">يؤذّن عند دخول وقت الصلاة</string>
+    <string name="channel_strip">شريط المواقيت</string>
+    <string name="channel_strip_description">مواقيت اليوم ثابتة في الإشعارات</string>
 </resources>

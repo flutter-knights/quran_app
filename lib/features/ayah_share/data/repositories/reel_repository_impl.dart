@@ -5,10 +5,12 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:dartz/dartz.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:path_provider/path_provider.dart';
 import 'package:pro_video_editor/pro_video_editor.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/localization/pending_s.dart';
 import '../../domain/entities/reel_request.dart';
 import '../../domain/entities/reel_segment.dart';
 import '../../domain/repositories/reel_repository.dart';
@@ -23,6 +25,8 @@ const reelFrameRate = 5.0;
 
 const _microsPerSecond = 1000000;
 const _minRemainderMicros = 33333;
+const _noSpaceLeft = 28;
+const _avDiskFull = -11807;
 
 ReelPlan reelPlan(
   ReelRequest request, {
@@ -184,7 +188,7 @@ class ReelRepositoryImpl implements ReelRepository {
       return const Left(ReelCancelledFailure());
     } catch (e) {
       await _delete(slot);
-      return Left(Failure.fromException(e));
+      return Left(_failureOf(e));
     } finally {
       await _delete(work);
     }
@@ -206,9 +210,20 @@ class ReelRepositoryImpl implements ReelRepository {
       return Right(file.path);
     } catch (e) {
       await _delete(slot);
-      return Left(Failure.fromException(e));
+      return Left(_failureOf(e));
     }
   }
+
+  Failure _failureOf(Object error) => switch (error) {
+    FileSystemException(osError: OSError(errorCode: _noSpaceLeft)) ||
+    PlatformException(
+      details: {'code': _avDiskFull},
+    ) => StorageFullFailure(PendingS.current.boot_full),
+    PlatformException(details: {'cause': final String cause})
+        when cause.contains('No space left on device') =>
+      StorageFullFailure(PendingS.current.boot_full),
+    _ => Failure.fromException(error),
+  };
 
   Future<void> _pass(
     String id,

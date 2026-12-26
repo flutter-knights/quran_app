@@ -2,11 +2,11 @@ import 'package:quran_app/core/constants/calculation_method.dart';
 
 /// Picks the conventional calculation method for a country (English name from
 /// reverse geocoding). Returns [CalculationMethod.mwl] when unknown/null.
-CalculationMethod calculationMethodForCountry(String? enCountry) {
-  if (enCountry == null) return CalculationMethod.mwl;
-  final key = enCountry.trim().toLowerCase();
-  return _byCountry[key] ?? CalculationMethod.mwl;
-}
+CalculationMethod calculationMethodForCountry(String? enCountry) =>
+    ownMethodOf(enCountry) ?? CalculationMethod.mwl;
+
+CalculationMethod? ownMethodOf(String? enCountry) =>
+    _byCountry[enCountry?.trim().toLowerCase()];
 
 const Map<String, CalculationMethod> _byCountry = {
   'saudi arabia': CalculationMethod.ummAlQura,

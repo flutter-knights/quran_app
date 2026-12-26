@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/surah/domain/entities/ayah_bound_entity.dart';
 import 'package:quran_app/features/surah/domain/entities/normalized_rect.dart';
-import 'package:quran_app/features/surah/presentation/utils/page_crop.dart';
 import 'package:quran_app/features/surah/presentation/utils/reader_rules.dart';
+
+import '../../mushaf_bounds_fixture.dart';
 
 AyahIdentifier id(int s, int a) => AyahIdentifier(surah: s, ayah: a);
 
@@ -40,178 +40,6 @@ void main() {
     });
   });
 
-  group('playbackScope', () {
-    test('a range to the last ayah of a surah is surahEnd', () {
-      expect(playbackScope(id(3, 7), id(3, 200)), PlaybackScope.surahEnd);
-    });
-
-    test('a range ending a page is pageEnd', () {
-      expect(playbackScope(id(4, 176), id(5, 2)), PlaybackScope.pageEnd);
-      expect(playbackScope(id(112, 1), id(114, 6)), PlaybackScope.pageEnd);
-      expect(playbackScope(id(2, 6), id(2, 16)), PlaybackScope.pageEnd);
-    });
-
-    test('a page ending in a surah banner still ends on its last ayah', () {
-      expect(playbackScope(id(2, 286), id(3, 200)), PlaybackScope.pageEnd);
-      expect(playbackScope(id(3, 190), id(3, 200)), PlaybackScope.surahEnd);
-    });
-
-    test('a range ending mid-page is none', () {
-      expect(playbackScope(id(2, 5), id(2, 20)), PlaybackScope.none);
-      expect(playbackScope(null, null), PlaybackScope.none);
-    });
-  });
-
-  group('pageBottomOf', () {
-    test('is the lowest line of any ayah on the page', () {
-      final ayahs = [
-        AyahBoundEntity(
-          ayah: id(2, 3),
-          lines: const [NormalizedRect(x: 0, y: 0.1, w: 1, h: 0.05)],
-        ),
-        AyahBoundEntity(
-          ayah: id(2, 4),
-          lines: const [
-            NormalizedRect(x: 0, y: 0.5, w: 1, h: 0.05),
-            NormalizedRect(x: 0, y: 0.9, w: 1, h: 0.05),
-          ],
-        ),
-      ];
-      expect(pageBottomOf(ayahs), closeTo(0.95, 1e-9));
-    });
-
-    test('is null with no lines', () {
-      expect(pageBottomOf(const []), isNull);
-    });
-  });
-
-  group('lineBottomOf', () {
-    test('is the lowest line edge of the ayah', () {
-      final ayahs = [
-        AyahBoundEntity(
-          ayah: id(2, 3),
-          lines: const [
-            NormalizedRect(x: 0, y: 0.40, w: 1, h: 0.05),
-            NormalizedRect(x: 0, y: 0.45, w: 1, h: 0.05),
-          ],
-        ),
-      ];
-      expect(lineBottomOf(ayahs, id(2, 3)), closeTo(0.5, 1e-9));
-      expect(lineBottomOf(ayahs, id(2, 4)), isNull);
-      expect(lineBottomOf(ayahs, null), isNull);
-    });
-  });
-
-  group('leafSlide', () {
-    test('a tall area leaves the page flush at the top', () {
-      const area = Size(390, 651);
-      expect(leafSlide(area: area, lineBottom: 0.5, overlay: 168), 0);
-      expect(
-        leafSlide(area: area, lineBottom: 0.8, overlay: 168),
-        closeTo(46.06, 0.01),
-      );
-      expect(
-        leafSlide(area: area, lineBottom: 1.0, overlay: 168),
-        closeTo(168, 0.01),
-      );
-    });
-
-    test('a wide area centres the page', () {
-      const area = Size(390, 800);
-      expect(
-        leafSlide(area: area, lineBottom: 0.95, overlay: 168),
-        closeTo(111.84, 0.01),
-      );
-      expect(leafSlide(area: area, lineBottom: 0.5, overlay: 168), 0);
-    });
-  });
-
-  group('pageFit', () {
-    const area = Size(390, 700);
-
-    test('nothing moves when the cover clears the last line', () {
-      expect(pageFit(area: area, pageTop: 0.06, pageBottom: 0.96, cover: 0), (
-        slide: 0.0,
-        scale: 1.0,
-      ));
-    });
-
-    test('the page slides while the paper above the text lasts', () {
-      final fit = pageFit(
-        area: area,
-        pageTop: 0.06,
-        pageBottom: 0.96,
-        cover: 10,
-      );
-      expect(fit.scale, 1);
-      expect(fit.slide, greaterThan(0));
-    });
-
-    test('a tall cover eases the page smaller so both ends stay clear', () {
-      const cover = 120.0;
-      final fit = pageFit(
-        area: area,
-        pageTop: 0.06,
-        pageBottom: 0.96,
-        cover: cover,
-      );
-      const crop = PageCrop.window;
-      final boxHeight = crop.boxHeightIn(area);
-      final offset = (area.height - boxHeight) / 2;
-      final top = offset + crop.toBoxY(0.06, boxHeight);
-      final bottom = offset + crop.toBoxY(0.96, boxHeight);
-      expect(fit.scale, lessThan(1));
-      expect(fit.scale * top - fit.slide, closeTo(0, 1e-9));
-      expect(
-        fit.scale * bottom - fit.slide,
-        closeTo(area.height - cover, 1e-9),
-      );
-    });
-  });
-
-  test('pageHeadroom measures the paper above a line inside the window', () {
-    expect(
-      pageHeadroom(area: const Size(390, 800), pageTop: 0.06),
-      closeTo(46.90, 0.01),
-    );
-  });
-
-  group('readerNotice', () {
-    test('a jump origin wins', () {
-      expect(
-        readerNotice(jumpFrom: 50, downloadHintSurah: 3, hintSeen: false),
-        const ReturnToPageNotice(50),
-      );
-      expect(
-        readerNotice(jumpFrom: 50, hintSeen: true, audioError: true),
-        const ReturnToPageNotice(50),
-      );
-    });
-
-    test('the download hint comes next', () {
-      expect(
-        readerNotice(downloadHintSurah: 3, hintSeen: false),
-        const DownloadHintNotice(3),
-      );
-    });
-
-    test('an audio error hides the download hint', () {
-      expect(
-        readerNotice(downloadHintSurah: 3, hintSeen: true, audioError: true),
-        isNull,
-      );
-      expect(
-        readerNotice(downloadHintSurah: 3, hintSeen: false, audioError: true),
-        const TapHintNotice(),
-      );
-    });
-
-    test('the first-open hint shows until seen', () {
-      expect(readerNotice(hintSeen: false), const TapHintNotice());
-      expect(readerNotice(hintSeen: true), isNull);
-    });
-  });
-
   group('adjacentAyah', () {
     test('next stays in the surah', () {
       expect(adjacentAyah(id(3, 7), 1), id(3, 8));
@@ -238,6 +66,62 @@ void main() {
     test('only a single step is accepted', () {
       expect(() => adjacentAyah(id(3, 7), 2), throwsAssertionError);
       expect(() => adjacentAyah(id(3, 7), 0), throwsAssertionError);
+    });
+  });
+
+  group('gridSpanOf', () {
+    test('counts the page lines an ayah stands on', () {
+      expect(gridSpanOf(boundsOf(294), id(18, 10)), (first: 6, last: 7));
+      expect(gridSpanOf(boundsOf(294), id(18, 40)), isNull);
+    });
+  });
+
+  group('slideLines', () {
+    test('an ayah above the cover stays where it is', () {
+      expect(slideLines(first: 2, last: 4, covered: 7), 0);
+      expect(slideLines(first: 7, last: 7, covered: 7), 0);
+    });
+
+    test('a covered ayah rises by whole lines', () {
+      expect(slideLines(first: 9, last: 10, covered: 7), 3);
+      expect(slideLines(first: 13, last: 14, covered: 7), 7);
+    });
+
+    test('a long ayah never slides past its own first line', () {
+      expect(slideLines(first: 3, last: 14, covered: 7), 3);
+      expect(slideLines(first: 0, last: 14, covered: 7), 0);
+    });
+  });
+
+  group('surahTitles', () {
+    test('finds the titles printed on a page', () {
+      expect(surahTitles(604, boundsOf(604)), [
+        (surah: 112, line: 0),
+        (surah: 113, line: 4),
+        (surah: 114, line: 9),
+      ]);
+      expect(surahTitles(294, boundsOf(294)), isEmpty);
+      expect(surahTitles(293, boundsOf(293)), hasLength(1));
+    });
+
+    test('a title at the foot of a page belongs to the next surah', () {
+      final foot = [
+        for (var page = 1; page < 604; page++)
+          for (final title in surahTitles(page, boundsOf(page)))
+            if (title.line == 14) (page, title.surah),
+      ];
+      expect(foot, isNotEmpty);
+      for (final (page, surah) in foot) {
+        expect(boundsOf(page + 1).first.ayah.surah, surah);
+      }
+    });
+
+    test('every surah has one title', () {
+      final seen = [
+        for (var page = 1; page <= 604; page++)
+          for (final title in surahTitles(page, boundsOf(page))) title.surah,
+      ];
+      expect(seen, [for (var s = 1; s <= 114; s++) s]);
     });
   });
 }

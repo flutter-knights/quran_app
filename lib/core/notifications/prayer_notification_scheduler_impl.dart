@@ -1,20 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
 import 'package:quran_app/features/notifications/data/services/ios_alert_plan.dart';
 import 'package:quran_app/core/notifications/prayer_notification_scheduler.dart';
 import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
-import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
   final FlutterLocalNotificationsPlugin _plugin;
+  final DateTime Function() _now;
+  final _opened = StreamController<void>.broadcast();
   bool _initialized = false;
+  bool _launchedByAlert = false;
 
-  PrayerNotificationSchedulerImpl({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  PrayerNotificationSchedulerImpl({
+    FlutterLocalNotificationsPlugin? plugin,
+    DateTime Function() now = DateTime.now,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _now = now;
 
   static const String _fajrChannelId = 'prayer_fajr_channel';
   static const String _standardChannelId = 'prayer_standard_channel';
@@ -61,10 +67,6 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
 
   @override
   Future<void> init() async {
-    tz.initializeTimeZones();
-    final timezoneInfo = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(timezoneInfo.identifier));
-
     const initSettings = InitializationSettings(
       android: AndroidInitializationSettings('@drawable/ic_stat_alfurqan'),
       iOS: DarwinInitializationSettings(
@@ -73,7 +75,15 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
         requestSoundPermission: false,
       ),
     );
-    await _plugin.initialize(settings: initSettings);
+    await _plugin.initialize(
+      settings: initSettings,
+      onDidReceiveNotificationResponse: (_) => _opened.add(null),
+    );
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      _launchedByAlert = true;
+      _opened.add(null);
+    }
 
     final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
@@ -88,7 +98,6 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
     );
 
     _initialized = true;
-    debugPrint('[PrayerNotif] init complete, tz=${tz.local.name}');
   }
 
   @override
@@ -113,7 +122,7 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
           id: request.id,
           title: request.title,
           body: request.body,
-          scheduledDate: tz.TZDateTime.from(request.at, tz.local),
+          scheduledDate: tz.TZDateTime.from(request.at, tz.UTC),
           notificationDetails: _details(request.sound),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         );
@@ -134,6 +143,18 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
   }
 
   @override
+  Stream<void> get openedAlerts async* {
+    if (_launchedByAlert) {
+      _launchedByAlert = false;
+      yield null;
+    }
+    yield* _opened.stream;
+  }
+
+  @override
+  Future<void> cancelTestNotification() => _plugin.cancel(id: iosTestAlertId);
+
+  @override
   Future<void> cancelAll() async {
     final pending = await _plugin.pendingNotificationRequests();
     for (final request in pending) {
@@ -143,16 +164,15 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
 
   @override
   Future<void> scheduleTestNotification({
+    required PrayerName prayer,
     required PrayerAlert alert,
     required String localeCode,
     Duration delay = const Duration(seconds: 30),
   }) async {
-    if (!_initialized) {
-      debugPrint('[PrayerNotif] test called before init — skipping');
-      return;
-    }
-    final fireAt = tz.TZDateTime.now(tz.local).add(delay);
+    if (!_initialized) throw StateError('scheduleTestNotification before init');
+    final fireAt = _now().add(delay);
     final request = planIosTestAlert(
+      prayer: prayer,
       alert: alert,
       localeCode: localeCode,
       at: fireAt,
@@ -161,7 +181,7 @@ class PrayerNotificationSchedulerImpl implements PrayerNotificationScheduler {
       id: request.id,
       title: request.title,
       body: request.body,
-      scheduledDate: fireAt,
+      scheduledDate: tz.TZDateTime.from(fireAt, tz.UTC),
       notificationDetails: _details(request.sound),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );

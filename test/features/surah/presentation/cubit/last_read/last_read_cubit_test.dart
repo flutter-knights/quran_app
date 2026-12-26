@@ -36,8 +36,11 @@ void main() {
       when(() => repo.watch()).thenAnswer((_) => controller.stream);
       when(() => repo.get()).thenAnswer((_) async => null);
       final cubit = LastReadCubit(repository: repo);
-      Future.microtask(() => controller.add(
-          const LastRead(page: 99, ayah: AyahIdentifier(surah: 2, ayah: 5))));
+      Future.microtask(
+        () => controller.add(
+          const LastRead(page: 99, ayah: AyahIdentifier(surah: 2, ayah: 5)),
+        ),
+      );
       return cubit;
     },
     expect: () => [
@@ -54,7 +57,6 @@ void main() {
     },
     build: () => LastReadCubit(repository: repo),
     act: (c) => c.save(const LastRead(page: 3)),
-    verify: (_) =>
-        verify(() => repo.save(const LastRead(page: 3))).called(1),
+    verify: (_) => verify(() => repo.save(const LastRead(page: 3))).called(1),
   );
 }

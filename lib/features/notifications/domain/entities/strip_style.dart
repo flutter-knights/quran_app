@@ -6,12 +6,15 @@ enum StripBackground { auto, mint, sand, sky, rose }
 
 enum StripShape { none, rounded, pill, outline }
 
+enum StripLook { system, light, dark }
+
 class StripStyle extends Equatable {
   final bool expanded;
   final bool showCountdown;
   final StripHighlight highlight;
   final StripBackground background;
   final StripShape shape;
+  final StripLook look;
 
   const StripStyle({
     this.expanded = false,
@@ -19,6 +22,7 @@ class StripStyle extends Equatable {
     this.highlight = StripHighlight.app,
     this.background = StripBackground.auto,
     this.shape = StripShape.rounded,
+    this.look = StripLook.system,
   });
 
   StripStyle copyWith({
@@ -27,6 +31,7 @@ class StripStyle extends Equatable {
     StripHighlight? highlight,
     StripBackground? background,
     StripShape? shape,
+    StripLook? look,
   }) {
     return StripStyle(
       expanded: expanded ?? this.expanded,
@@ -34,6 +39,7 @@ class StripStyle extends Equatable {
       highlight: highlight ?? this.highlight,
       background: background ?? this.background,
       shape: shape ?? this.shape,
+      look: look ?? this.look,
     );
   }
 
@@ -44,5 +50,6 @@ class StripStyle extends Equatable {
     highlight,
     background,
     shape,
+    look,
   ];
 }

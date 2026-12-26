@@ -17,7 +17,7 @@ Parse the argument to determine audit scope:
 |------------|-------|---------------|
 | `/health-check` | Full codebase | All of `lib/` |
 | `/health-check surah` | Single feature | `lib/features/surah/` + its imports from `lib/core/` |
-| `/health-check feature-search-sort-filter` | Branch diff | Only files changed on this branch vs `master` (via `git diff --name-only master...HEAD` or `git diff --name-only master...<branch>`) |
+| `/health-check feature-search-sort-filter` | Branch diff | Only files changed on this branch vs `main` (via `git diff --name-only main...HEAD` or `git diff --name-only main...<branch>`) |
 
 **How to detect the mode:**
 1. If arg matches a directory under `lib/features/` → **feature mode**
@@ -34,7 +34,7 @@ You MUST follow these steps in order:
 
 Launch a **Haiku** agent to collect:
 - Contents of `CLAUDE.md` and all `.claude/rules/*.md` files
-- **If branch mode:** `git diff --name-only master...<branch>` to get the file list
+- **If branch mode:** `git diff --name-only main...<branch>` to get the file list
 - **If feature mode:** `ls -R lib/features/<name>/` to get the file list
 - List of all feature directories under `lib/features/`
 
@@ -50,15 +50,15 @@ Launch **4 Sonnet agents in parallel**, each with the context bundle from Step 1
 
 **Agent #1: Architecture & DI**
 
-Scan `lib/features/*/`, `lib/core/di/`, `lib/core/usecase/` for:
+Scan `lib/features/*/`, `lib/core/di/`, `lib/core/usecases/` for:
 
 - **Layer violations:** `data/` importing from `presentation/`, `domain/` importing from `data/` or `presentation/`
-- **Flutter in domain:** `domain/` files importing `package:flutter/*`, `dart:ui`, `generated/l10n.dart`, `config/theme/*`, or anything that transitively pulls Flutter (per `rules/architecture.md`)
-- **Legacy enum extension path:** Any `.localized()` / `.color` enum extension file under `features/*/domain/entities/extensions/` — must be moved to `features/*/presentation/utils/enum_localization.dart` and `enum_colors.dart` (per `rules/feature-widgets.md`, `rules/localization.md`)
-- **DI registration:** Screen cubits must be `registerFactory`; only the app-wide cubits listed in `rules/architecture.md` may be singletons. Data sources, repos, use cases must be `registerLazySingleton`
+- **Flutter in domain:** `domain/` files importing `package:flutter/*`, `dart:ui`, `generated/l10n.dart`, `config/theme/*`, `core/localization/*`, or anything that transitively pulls Flutter, except the case `rules/architecture.md` lists
+- **Enum extensions in domain:** Any `.localized()`, `.label` or `.color` enum extension under `features/*/domain/` must move to `features/*/presentation/utils/` (per `rules/feature-widgets.md`, `rules/localization.md`)
+- **DI registration:** Screen cubits must be `registerFactory`; only the app-wide and shared cubits listed in `rules/architecture.md` may be singletons. Data sources, repos, use cases must be `registerLazySingleton`. Pages, widgets and DI files import `sl` from `core/di/service_locator.dart`
 - **State pattern:** Prefer `sealed class` + `final class` for state types over `abstract class`. Flag pre-existing `abstract class` states at **Suggestion** severity only — do NOT flag as Critical/Warning unless the cubit is newly added on this branch.
 - **Repository error mapping:** Every repository impl method that makes an async call catches exceptions and returns `Left(Failure)` (`Failure.fromException`, `CacheFailure`); no exception escapes a repository
-- **isClosed check:** Every cubit must check `if (isClosed) return;` before every `emit()`
+- **isClosed check:** Every cubit must check `if (isClosed) return;` before every `emit()` that follows an `await` or runs in a stream callback; a stale-request guard that includes `isClosed` counts
 - **UseCase SRP:** Each use case has exactly one `call()` method
 - **Repo contract:** Every abstract repository method has a matching implementation
 - **Feature DI file:** Exists at `features/<name>/<name>_di.dart` and is called from `core/di/dependency_injection.dart`
@@ -84,12 +84,11 @@ Return findings as JSON array:
 
 Scan `lib/features/**/presentation/`, `lib/core/widgets/` for:
 
-- **Misplaced shared widgets:** Widgets used by 2+ features but living in a single feature's folder (should be `core/widgets/`)
-- **Duplicated form sections:** Same set of `CustomTextInput` fields appearing in multiple form bodies (e.g., address inputs in CRM + Tasks)
-- **Duplicated styling:** `InputDecoration` or `BoxDecoration` patterns repeated across files instead of using theme
-- **Similar card layouts:** Cards sharing the same PrettierTap + Container + BoxDecoration + padding structure
-- **Validation logic:** Same validation rules (email, phone, required) duplicated across forms
-- **Inconsistent enum patterns:** Enum `.localized()` and `.color` extensions that differ in structure across features
+- **Misplaced shared widgets:** Widgets used by 2+ features but living in a single feature's folder and not listed in `rules/feature-widgets.md` (should be `core/widgets/`)
+- **Kit bypassed:** hand-built rows, buttons, sheets, dialogs, snackbars or notices where `core/widgets/` has one (`AppRow`, `AppButton`, `showAppSheet`, `confirmDialog`, `showAppSnack`, `Notice`, `StateView`), or a bare `GestureDetector` where `AppTap` fits
+- **Duplicated styling:** `InputDecoration` or `BoxDecoration` patterns repeated across files instead of using the theme
+- **Duplicated wording:** the same label, count, date or prayer phrase built in two places instead of `Counted`, `DayWording`, `PrayerWording` or a shared util
+- **Duplicated geometry:** page or line maths outside `mushaf_grid.dart`, `page_crop.dart` and `reader_frame.dart`
 
 For each extraction candidate, assess:
 - **Occurrences:** How many times it repeats (must be >= 2 to recommend)
@@ -125,7 +124,7 @@ Scan `lib/features/**/presentation/`, `lib/core/widgets/` for:
 - **RTL breakage:** `EdgeInsets.only(left:/right:)` or `Padding` with `left:`/`right:` must be `EdgeInsetsDirectional.only(start:/end:)`. Remove any `context.isArabic` ternaries that exist solely for layout spacing (keep `context.isArabic` only for locale-specific content logic like conditional text or formatting)
 - **Rebuild scoping — `BlocBuilder` without `buildWhen`** on cubits with 3+ state fields or multiple sealed variants. Should use `BlocSelector<C, S, T>` on a narrow slice, or add `buildWhen`.
 - **Rebuild scoping — wide `BlocBuilder` subtree:** builder returning >30 lines or wrapping >5 direct children — rebuild scope too broad; extract the reactive leaf into its own widget so siblings stay `const`.
-- **Side effects in `builder`:** `BlocBuilder`/`BlocConsumer.builder` that calls `showSnackBar`, `Navigator.push`, `showDialog`, `showModalBottomSheet`, `context.push`, or any method with a side effect. Must move to `BlocListener`.
+- **Side effects in `builder`:** `BlocBuilder`/`BlocConsumer.builder` that calls `showAppSnack`, `showDialog`, `confirmDialog`, `showAppSheet`, `context.push`, or any method with a side effect. Must move to `BlocListener`.
 - **`BlocConsumer` with trivial builder:** `BlocConsumer` where the builder ignores state or returns a `const`/static widget — should be plain `BlocListener`.
 - **Missing state equality:** State classes that don't extend `Equatable` (or omit fields from `props`) — breaks `buildWhen`/`BlocSelector` because every emit looks "changed".
 - **Non-`const` leaves inside `BlocBuilder`:** Widgets inside a reactive subtree whose args are all compile-time constants but aren't marked `const` — they rebuild on every emit for no reason.
@@ -133,9 +132,10 @@ Scan `lib/features/**/presentation/`, `lib/core/widgets/` for:
 - **Duplicate state:** `setState` in a `StatefulWidget` for data that is already in a cubit in the same scope.
 - **Ephemeral UI state in cubit:** Text field focus, expand/collapse toggles, hover, local animation state, or transient form input living in a cubit instead of local `StatefulWidget`/`ValueNotifier`.
 - **Missing `RepaintBoundary`:** List items inside a scrollable that contain images, shadows, gradients, or animations — wrap in `RepaintBoundary` to isolate paint.
-- **Extraction by current need:** Inline widget subtree that meets ANY of (a) used 2+ times in the file, (b) >40 lines / >3 parameters / has its own state, (c) has a clear conceptual name (e.g. `PropertyCard`, `StatusBadge`), (d) sits inside a `BlocBuilder` and extracting it would narrow the rebuild. Extract into a named widget in the feature's `presentation/widgets/`. Do NOT flag small 5-line subtrees just because "they might be reused" — extract by current need, not imagined future reuse.
+- **Extraction by current need:** Inline widget subtree that meets ANY of (a) used 2+ times in the file, (b) >40 lines / >3 parameters / has its own state, (c) has a clear conceptual name (e.g. `DhikrTile`, `AlertMark`), (d) sits inside a `BlocBuilder` and extracting it would narrow the rebuild. Extract into a named widget in `pages/**/widgets/`, or `presentation/widgets/` when several pages use it. Do NOT flag small 5-line subtrees just because "they might be reused" — extract by current need, not imagined future reuse.
 - **Promotion to `core/widgets/`:** Feature-scoped widget used by a second feature (checked via Agent #2). Promote only on the second real usage, and only if it has zero feature-specific imports (no entities, no cubits, no hardcoded strings/colors).
 - **Deep widget trees:** More than 5 nested levels without extraction into a named widget
+- **Large text and targets:** text without a `TextRole`, a fixed height around text, or a tap target under 48 px (per `rules/theming.md`)
 - **Logic in build():** API calls, data transformations, or business logic inside `build()` methods
 - **Missing state handling:** `BlocBuilder`/`BlocConsumer` that don't handle loading, error, or empty states
 
@@ -160,14 +160,15 @@ Return findings as JSON array:
 
 Scan `lib/features/`, `lib/config/router/`, `lib/core/` for:
 
-- **Naming mismatches:** File name doesn't match the primary class it contains (e.g., `contact_cubit.dart` should contain `ContactCubit`)
+- **Naming mismatches:** File name doesn't match the primary class it contains (e.g., `mushaf_cubit.dart` should contain `MushafCubit`)
 - **Folder structure deviations:** Features with data missing `data/datasources/`, `data/repositories/`, `domain/repositories/`, `domain/usecases/`, `presentation/cubit/`, `presentation/pages/`
-- **Enum localization:** Every enum used in UI must have a `.localized()` extension
-- **Enum colors:** Every status/type enum displayed in badges must have a `.color` getter
-- **Hardcoded routes:** Route strings must use `AppRouter.*Path` constants, no inline `'/mushaf'` etc. Every `GoRoute` uses `pageBuilder: GoTransitions…`
-- **Loading states:** Primary loading states use a skeleton (`AppListSkeleton`, `HomeSkeleton`, `Skeletonizer`), not a bare `CircularProgressIndicator` (per `rules/loading-states.md`)
-- **Hex colours:** No `Color(0x…)` outside `config/theme/` and `mushaf_paper_colors.dart` (per `rules/theming.md`)
-- **Localization access:** Inside `build`, use `S.of(context)`; `S.current` only where there is no `BuildContext` or inside callbacks (per `rules/localization.md`). Flag any Arabic/English user-facing string literals that should be localized.
+- **Enum localization:** Every enum shown in the UI gets its text from an extension or label function in `presentation/utils/`
+- **Hardcoded routes:** Route strings must use `AppRouter.*Path` constants, no inline `'/mushaf'` etc. Every `GoRoute` but onboarding uses `pageBuilder: _fadePage(…)` or `_dockedPage(…)`
+- **Loading states:** Primary loading states use a skeleton (`SkeletonRows`, `AppSkeleton`), not a bare `CircularProgressIndicator` (per `rules/loading-states.md`)
+- **Hex colours:** No `Color(0x…)` outside `config/theme/` (per `rules/theming.md`)
+- **Typography:** No `TextStyle(`, `fontSize:` or `fontWeight:` in a feature; use `AppText` or `AppType` (per `rules/theming.md`)
+- **Icons:** No `HugeIcon`, `HugeIcons.*` or `Icons.*` in a feature; use `AppIcon(AppIcons.x)` (per `rules/icons.md`)
+- **Localization access:** Where there is a `BuildContext`, use `PendingS.of(context)`; `PendingS.current` only where there is none (per `rules/localization.md`). Flag any Arabic/English user-facing string literals that should be localized, and any key missing from an ARB file.
 - **Model serialization:** `fromJson`/`toJson` are manual; the only code generation is Hive adapters for `*_model.dart` in `data/models/`
 
 Return findings as JSON array:
@@ -268,24 +269,24 @@ If an agent marks `autoFixable: true` for a rule not in the list, treat it as `a
 - Add missing `const` keywords (including `const` leaves inside `BlocBuilder` subtrees)
 - `EdgeInsets.only(left: X, right: Y)` --> `EdgeInsetsDirectional.only(start: X, end: Y)`
 - Remove `context.isArabic` ternaries that only guard layout spacing
-- Add missing `if (isClosed) return;` before `emit()`
-- Replace `S.current` inside a `build` method with `S.of(context)`
+- Add missing `if (isClosed) return;` before an `emit()` that follows an `await`
+- Replace `PendingS.current` inside a `build` method with `PendingS.of(context)`
 - Replace hardcoded route strings with `AppRouter.*Path`
 - Convert `BlocConsumer` with trivial/ignored builder --> `BlocListener`
 
 **Ask approval first** — structural, high-risk, or requiring judgement:
 - Convert `BlocBuilder` --> `BlocSelector` (requires picking the slice and verifying rebuild intent)
 - Split a wide `BlocBuilder` into narrower `BlocBuilder`s / `BlocSelector`s
-- Move side-effect calls (`showSnackBar`, `context.push`, `showDialog`, `showModalBottomSheet`) out of `BlocBuilder.builder` into a sibling `BlocListener` — requires picking the correct `listenWhen` predicate; wrong predicate = snackbar fires on every rebuild or never fires
+- Move side-effect calls (`showAppSnack`, `context.push`, `showDialog`, `showAppSheet`) out of `BlocBuilder.builder` into a sibling `BlocListener` — requires picking the correct `listenWhen` predicate; wrong predicate = snackbar fires on every rebuild or never fires
 - Swap `context.watch` --> `context.read` inside callbacks — subtle correctness risk (stale closure, missed rebuild); needs case-by-case review
-- Extract a reactive subtree into a new named widget in `features/<name>/presentation/widgets/`
+- Extract a reactive subtree into a new named widget in the feature
 - Promote a feature widget --> `core/widgets/` (only on verified second-feature usage, zero feature-specific imports)
 - Add `Equatable` to a state class and populate `props` (risk: changes equality semantics elsewhere)
 - Move ephemeral UI state (focus, toggles, transient form input) out of a cubit into local `StatefulWidget`/`ValueNotifier`
-- Move legacy enum extension files from `domain/entities/extensions/` to `presentation/utils/`
+- Move enum extensions from `domain/` to `presentation/utils/`
 - Move or rename files
 - Restructure state classes (`abstract` --> `sealed`)
-- Extract duplicated form sections into shared components
+- Extract duplicated sections into shared components
 - Change DI registration type (e.g., LazySingleton --> Factory)
 
 For approval items, present:
@@ -306,7 +307,7 @@ Findings within each category must be **sorted by severity DESC, then risk DESC,
 - Single file with line number: `` [`lib/path/to/file.dart:LINE`](../../lib/path/to/file.dart#LLINE) ``
 - Single file without line number: `` [`lib/path/to/file.dart`](../../lib/path/to/file.dart) ``
 - Short display name with full path: `` [`filename.dart`](../../lib/full/path/to/filename.dart) ``
-- Directory (no link): leave as plain backtick `` `lib/features/splash/domain/` ``
+- Directory (no link): leave as plain backtick `` `lib/features/search/domain/` ``
 
 Always use the full `lib/...` path in the link target, even when the display text is abbreviated.
 
@@ -371,7 +372,7 @@ Always use the full `lib/...` path in the link target, even when the display tex
 
 | Sev | Risk | Effort | Occurrences | Files | Issue | Fix |
 |-----|------|--------|-------------|-------|-------|-----|
-| 🟡  | 🟧   | M      | 4           | [`a.dart`](../../lib/full/path/a.dart), [`b.dart`](../../lib/full/path/b.dart), `+2` | duplicated address form | extract `AddressFormSection` into `core/widgets/` |
+| 🟡  | 🟧   | M      | 4           | [`a.dart`](../../lib/full/path/a.dart), [`b.dart`](../../lib/full/path/b.dart), `+2` | duplicated row | extract a shared row into `core/widgets/` |
 
 ### UI Quality & Performance
 
@@ -402,7 +403,7 @@ Always use the full `lib/...` path in the link target, even when the display tex
 | File | Line | Rule applied |
 |------|------|--------------|
 | [`lib/path/to/file.dart`](../../lib/path/to/file.dart) | L | `const` added on reactive leaf |
-| [`lib/path/to/file.dart`](../../lib/path/to/file.dart) | L | `S.current` → `S.of(context)` |
+| [`lib/path/to/file.dart`](../../lib/path/to/file.dart) | L | `PendingS.current` → `PendingS.of(context)` |
 | ...    | ... | ... |
 
 ---
@@ -457,7 +458,7 @@ Hotspots: file_a (N)  ·  file_b (N)  ·  file_c (N)
 
 - Do NOT run `flutter analyze`, `flutter test`, or any build commands. This is a static-reading-only audit.
 - Do NOT flag issues that linters or compilers would catch (import errors, type errors, formatting).
-- Pre-existing patterns that are intentionally accepted and work may be downgraded to **Suggestion** severity (e.g., `abstract class HomeState`) — do NOT flag as Critical or Warning unless the pattern is being newly introduced on this branch.
+- Pre-existing patterns that are intentionally accepted and work may be downgraded to **Suggestion** severity — do NOT flag as Critical or Warning unless the pattern is being newly introduced on this branch.
 - Each sub-agent must read actual file contents, not guess from file names.
 - All auto-fixes must be individually reversible via git.
 - When in doubt about a finding's validity, score it lower rather than higher.

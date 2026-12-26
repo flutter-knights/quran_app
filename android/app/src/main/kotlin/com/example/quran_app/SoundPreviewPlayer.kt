@@ -12,11 +12,11 @@ object SoundPreviewPlayer {
 
     private const val TAG = "SoundPreview"
     private var player: MediaPlayer? = null
-    private var onEnded: ((String) -> Unit)? = null
+    private var onEnded: ((String, Boolean) -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
 
     @Synchronized
-    fun play(context: Context, sound: String, prayer: String, onEnded: (String) -> Unit) {
+    fun play(context: Context, sound: String, prayer: String, onEnded: (sound: String, failed: Boolean) -> Unit) {
         stop()
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -38,9 +38,9 @@ object SoundPreviewPlayer {
                 }
                 else -> throw IllegalArgumentException("no preview for $sound")
             }
-            mp.setOnCompletionListener { finish(it, sound) }
+            mp.setOnCompletionListener { finish(it, sound, failed = false) }
             mp.setOnErrorListener { p, _, _ ->
-                finish(p, sound)
+                finish(p, sound, failed = true)
                 true
             }
             mp.setOnPreparedListener { start(it, sound) }
@@ -54,7 +54,7 @@ object SoundPreviewPlayer {
                 player = null
                 this.onEnded = null
             }
-            main.post { onEnded(sound) }
+            main.post { onEnded(sound, true) }
         }
     }
 
@@ -65,7 +65,7 @@ object SoundPreviewPlayer {
             mp.start()
         } catch (e: IllegalStateException) {
             Log.w(TAG, "start failed sound=$sound", e)
-            finish(mp, sound)
+            finish(mp, sound, failed = true)
         }
     }
 
@@ -77,12 +77,12 @@ object SoundPreviewPlayer {
     }
 
     @Synchronized
-    private fun finish(mp: MediaPlayer, sound: String) {
+    private fun finish(mp: MediaPlayer, sound: String, failed: Boolean) {
         mp.release()
         if (player !== mp) return
         player = null
         val callback = onEnded ?: return
         onEnded = null
-        main.post { callback(sound) }
+        main.post { callback(sound, failed) }
     }
 }

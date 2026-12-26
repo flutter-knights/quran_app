@@ -39,8 +39,12 @@ class ReliabilityCubit extends Cubit<ReliabilityState> {
     await load();
   }
 
-  Future<void> openSettings(SystemSettingsTarget target) async {
-    await _openSettings(target);
+  Future<bool> openSettings(
+    SystemSettingsTarget target, {
+    String? channel,
+  }) async {
+    final result = await _openSettings((target: target, channel: channel));
+    return result.isRight();
   }
 
   @override

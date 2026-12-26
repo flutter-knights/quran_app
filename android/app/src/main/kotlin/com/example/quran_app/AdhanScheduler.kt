@@ -15,7 +15,7 @@ object AdhanScheduler {
     const val USE_ALARM_CLOCK = true
 
     fun sync(context: Context, snapshot: AlertPlanner.AdhanSnapshot) {
-        AlertChannels.ensureAll(context)
+        AlertChannels.ensureAll(context, snapshot.localeCode)
         AlertStore.writeSnapshot(context, AlertStore.ADHAN_PREFS, AlertStore.ADHAN_SNAPSHOT, AlertPlanner.encodeAdhanSnapshot(snapshot))
         AlertStore.setIfUnset(context, AlertStore.LAST_CHECKED_AT, System.currentTimeMillis())
         armDays(context, snapshot)
@@ -82,30 +82,6 @@ object AdhanScheduler {
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
         }.timeInMillis
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, healIntent(context))
-    }
-
-    fun testExtras(localeCode: String, sound: String, ringInSilent: Boolean, triggerAt: Long): Map<String, Any> = mapOf(
-        AdhanAlarmReceiver.EXTRA_PRAYER to "dhuhr",
-        AdhanAlarmReceiver.EXTRA_LOCALE to localeCode,
-        AdhanAlarmReceiver.EXTRA_TRIGGER_AT to triggerAt,
-        AdhanAlarmReceiver.EXTRA_SOUND to sound,
-        AdhanAlarmReceiver.EXTRA_RING_IN_SILENT to ringInSilent,
-        AdhanAlarmReceiver.EXTRA_TEST to true,
-    )
-
-    fun armTest(context: Context, delaySeconds: Int, localeCode: String, sound: String, ringInSilent: Boolean) {
-        val trigger = System.currentTimeMillis() + delaySeconds * 1000L
-        val intent = Intent(context, AdhanAlarmReceiver::class.java)
-        for ((k, v) in testExtras(localeCode, sound, ringInSilent, trigger)) {
-            when (v) {
-                is String -> intent.putExtra(k, v)
-                is Boolean -> intent.putExtra(k, v)
-                is Long -> intent.putExtra(k, v)
-            }
-        }
-        val pi = PendingIntent.getBroadcast(context, AlertPlanner.TEST_REQUEST_CODE, intent, AlarmSlots.FLAGS)
-        AlarmSlots.schedule(context, trigger, pi, alarmClock = false)
-        Log.i(TAG, "armTest: in ${delaySeconds}s")
     }
 
     private fun healIntent(context: Context) = PendingIntent.getBroadcast(

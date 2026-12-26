@@ -8,12 +8,13 @@ import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/ayah_identifier.dart';
 import 'package:quran_app/features/quran_playback/domain/entities/reciter.dart';
+import 'package:quran_app/features/quran_playback/domain/entities/sleep_timer.dart';
 import 'package:quran_app/features/quran_playback/domain/repositories/quran_playback_repo.dart';
 import 'package:quran_app/features/quran_playback/domain/services/aya_sequence_service.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_cubit.dart';
 import 'package:quran_app/features/quran_playback/presentation/cubit/playback/playback_state.dart';
 import 'package:quran_app/features/settings/data/models/settings_model.dart';
-import 'package:quran_app/core/constants/color_palette.dart';
+import 'package:quran_app/core/constants/app_theme_choice.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
 class _MockRepo extends Mock implements QuranPlaybackRepo {}
@@ -32,7 +33,7 @@ class _FakeSettings extends Cubit<SettingsState> implements SettingsCubit {
   @override
   void updateSettings({bool? isFormat12Hours, bool? isArabic}) {}
   @override
-  void updatePalette(ColorPalette palette) {}
+  void updateTheme(AppThemeChoice theme) {}
   @override
   SettingsState? fromJson(Map<String, dynamic> json) => null;
   @override
@@ -371,19 +372,12 @@ void main() {
       await c.close();
     });
 
-    test('restartCurrent retries the requested ayah', () async {
-      final c = await failedReplace();
-      await c.restartCurrent();
-      verify(() => repo.notifyAyahChanged(ayah26)).called(1);
-      expect(c.state.error, isNull);
-      expect(states.where(playingWithError), isEmpty);
-      await c.close();
-    });
-
     test('skipNext steps from the requested ayah', () async {
       final c = await failedReplace();
       const ayah27 = AyahIdentifier(surah: 2, ayah: 7);
-      when(() => seq.getNextAyah(current: ayah26)).thenReturn(ayah27);
+      when(
+        () => seq.getNextAyah(current: ayah26, endSurah: 2, endAyah: 286),
+      ).thenReturn(ayah27);
       await c.skipNext();
       verify(() => repo.notifyAyahChanged(ayah27)).called(1);
       await c.close();
@@ -422,7 +416,7 @@ void main() {
     stubPrepareFails();
     final c = build();
     await c.playSelected(ayah25);
-    c.setEachAyahRepeat(2);
+    c.setSleepTimer(SleepTimer.hour);
     expect(c.state.error, isNotNull);
     await c.close();
   });
@@ -683,15 +677,15 @@ void main() {
 
     tearDown(() => ayahs.close());
 
-    test('a failed prepare of the next ayah feeds error naming it', () async {
+    test('a failed prepare of the next ayah only warns, naming it', () async {
       stubPrepareFails();
       final c = build();
       ayahs.add(ayah25);
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
       expect(c.state.currentAyah, ayah25);
-      expect(c.state.requestedAyah, ayah26);
-      expect(c.state.error, isNotNull);
+      expect(c.state.failedNext, ayah26);
+      expect(c.state.error, isNull);
       await c.close();
     });
 
@@ -998,32 +992,6 @@ void main() {
       await c.close();
     });
   });
-
-  // ── Task 8: restartCurrent ───────────────────────────────────────────────
-
-  blocTest<PlaybackCubit, PlaybackState>(
-    'restartCurrent seeks to 0 and resumes',
-    build: () {
-      when(() => repo.seek(any())).thenAnswer((_) async {});
-      when(() => repo.resume()).thenAnswer((_) async {});
-      return build()..emit(const PlaybackState(currentAyah: ayah25));
-    },
-    act: (c) => c.restartCurrent(),
-    verify: (_) {
-      verify(() => repo.seek(Duration.zero)).called(1);
-      verify(() => repo.resume()).called(1);
-    },
-  );
-
-  blocTest<PlaybackCubit, PlaybackState>(
-    'restartCurrent is a no-op when currentAyah is null',
-    build: () => build(),
-    act: (c) => c.restartCurrent(),
-    verify: (_) {
-      verifyNever(() => repo.seek(any()));
-      verifyNever(() => repo.resume());
-    },
-  );
 
   // ── Task 9: setSpeed ─────────────────────────────────────────────────────
 

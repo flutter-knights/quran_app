@@ -31,27 +31,36 @@ class Example extends Equatable {
 
 ## 2. Create the model in `data/models/`
 
-If caching with Hive:
+If caching with Hive, name the file `<name>_hive_model.dart`; `build.yaml` generates adapters only for `*_model.dart`:
 ```dart
-import 'package:hive/hive.dart';
-import '../../domain/entities/example.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:quran_app/features/<feature>/domain/entities/example.dart';
 
 part 'example_hive_model.g.dart';
 
 @HiveType(typeId: 10)
-class ExampleHiveModel extends Example {
+class ExampleHiveModel extends HiveObject {
+  ExampleHiveModel({required this.id, required this.name});
+
   @HiveField(0)
-  final int hiveId;
+  final int id;
 
   @HiveField(1)
-  final String hiveName;
+  final String name;
+}
 
-  const ExampleHiveModel({
-    required this.hiveId,
-    required this.hiveName,
-  }) : super(id: hiveId, name: hiveName);
+extension ExampleHiveMapper on ExampleHiveModel {
+  Example toEntity() => Example(id: id, name: name);
+}
+
+extension ExampleEntityMapper on Example {
+  ExampleHiveModel toHive() => ExampleHiveModel(id: id, name: name);
 }
 ```
+
+- Pick a `typeId` no model uses (`grep -rn "@HiveType" lib`), and never change or reuse one.
+- Run `dart run build_runner build --delete-conflicting-outputs`, then register the adapter and open the box in `lib/config/hive_config.dart`. Use `_openCacheBox` only for data the app can fetch again.
+- A field added later needs a `defaultValue` or a nullable type.
 
 If pure API Model:
 ```dart
@@ -74,7 +83,6 @@ class ExampleModel extends Example {
 ```
 
 ## Rules
-- Model extends Entity (not separate classes)
-- Use `super.field` syntax in model constructor when not using Hive.
-- When using Hive, use separate fields with `@HiveField` and pass to `super`.
+- An API model extends the entity, with `super.field` in its constructor, or maps to it with `toEntity()`.
+- A Hive model is its own class and maps with `toEntity()` / `toHive()`, so Hive never reaches domain/ or presentation/.
 - Handle nulls defensively in fromJson.

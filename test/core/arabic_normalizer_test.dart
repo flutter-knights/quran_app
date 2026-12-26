@@ -17,6 +17,10 @@ void main() {
       expect(normalizeArabic('إلى'), 'الي');
       expect(normalizeArabic('سورة'), 'سوره');
     });
+    test('takes the letters of a Persian keyboard', () {
+      expect(normalizeArabic('کتاب علی'), normalizeArabic('كتاب علي'));
+      expect(normalizeArabic('صلاۃ'), normalizeArabic('صلاة'));
+    });
     test('removes tatweel', () {
       expect(normalizeArabic('الـلـه'), 'الله');
     });
@@ -27,11 +31,14 @@ void main() {
     test('empty stays empty', () {
       expect(normalizeArabic('   '), '');
     });
-    test('is alef-tolerant: plene and conventional spellings collapse equally', () {
-      expect(normalizeArabic('الرحمان'), 'الرحمن');
-      expect(normalizeArabic('الرحمن'), 'الرحمن');
-      expect(normalizeArabic('العالمين'), 'العلمين');
-      expect(normalizeArabic('العلمين'), 'العلمين');
-    });
+    test(
+      'is alef-tolerant: plene and conventional spellings collapse equally',
+      () {
+        expect(normalizeArabic('الرحمان'), 'الرحمن');
+        expect(normalizeArabic('الرحمن'), 'الرحمن');
+        expect(normalizeArabic('العالمين'), 'العلمين');
+        expect(normalizeArabic('العلمين'), 'العلمين');
+      },
+    );
   });
 }

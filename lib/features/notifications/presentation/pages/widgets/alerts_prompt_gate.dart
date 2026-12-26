@@ -1,68 +1,53 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran_app/core/di/dependency_injection.dart';
+import 'package:quran_app/core/widgets/layout/tab_reselect.dart';
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 import 'package:quran_app/features/notifications/domain/services/alerts_prompt_picker.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_cubit.dart';
 import 'package:quran_app/features/notifications/presentation/cubit/reliability_state.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/missed_sheet.dart';
-import 'package:quran_app/features/notifications/presentation/pages/widgets/reload_status_on_sync.dart';
 import 'package:quran_app/features/notifications/presentation/pages/widgets/upgrade_sheet.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
-class AlertsPromptGate extends StatelessWidget {
+class AlertsPromptGate extends StatefulWidget {
   const AlertsPromptGate({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<ReliabilityCubit>(),
-      child: ReloadStatusOnSync(child: _PromptListener(child: child)),
-    );
-  }
+  State<AlertsPromptGate> createState() => _AlertsPromptGateState();
 }
 
-class _PromptListener extends StatefulWidget {
-  const _PromptListener({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_PromptListener> createState() => _PromptListenerState();
-}
-
-class _PromptListenerState extends State<_PromptListener> {
+class _AlertsPromptGateState extends State<AlertsPromptGate> {
   bool _open = false;
-  bool _pending = false;
-  bool _wasCurrent = false;
+  bool _visible = false;
   DateTime? _shownUpTo;
-
-  bool get _isCurrent => ModalRoute.of(context)?.isCurrent ?? true;
+  ReliabilityStatus? _fixing;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final current = _isCurrent;
-    if (current && !_wasCurrent && _pending) _recheck();
-    _wasCurrent = current;
+    final wasVisible = _visible;
+    _visible = TabReselectScope.isPageVisible(context);
+    if (_visible && !wasVisible) _recheck();
   }
 
   void _recheck() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final state = context.read<ReliabilityCubit>().state;
+      final reliability = context.read<ReliabilityCubit>();
+      final fixing = _fixing;
+      if (fixing != null && _visible) {
+        _fixing = null;
+        reliability.ackMissed(fixing);
+      }
+      final state = reliability.state;
       if (state is ReliabilityLoaded) _evaluate(state.status);
     });
   }
 
   Future<void> _evaluate(ReliabilityStatus status) async {
-    if (_open || !_isCurrent) {
-      _pending = true;
-      return;
-    }
-    _pending = false;
+    if (_open || !_visible) return;
     final settings = context.read<SettingsCubit>();
     final model = settings.state.settingsModel;
     final pick = pickAlertsPrompt(
@@ -73,7 +58,7 @@ class _PromptListenerState extends State<_PromptListener> {
     switch (pick) {
       case null:
         return;
-      case (prompt: AlertsPrompt.upgrade, prayer: _):
+      case (prompt: AlertsPrompt.upgrade, alert: _):
         settings.markAlertsIntroSeen();
         await _show(
           UpgradeSheet.show(
@@ -82,7 +67,7 @@ class _PromptListenerState extends State<_PromptListener> {
           ),
         );
         _recheck();
-      case (:final prompt, :final prayer?):
+      case (:final prompt, :final alert?):
         final newest = [
           ...status.missed,
           ...status.late,
@@ -90,24 +75,27 @@ class _PromptListenerState extends State<_PromptListener> {
         final shownUpTo = _shownUpTo;
         if (shownUpTo != null && !newest.isAfter(shownUpTo)) return;
         _shownUpTo = newest;
-        final sheet = MissedSheet.show(
-          context,
-          kind: prompt,
-          prayer: prayer,
-          isXiaomi: status.isXiaomi,
-        );
-        context.read<ReliabilityCubit>().ackMissed(status);
+        final reliability = context.read<ReliabilityCubit>();
         if (status.isXiaomi) settings.clearXiaomiConfirmations();
-        await _show(sheet);
+        final fixing = await _show(
+          MissedSheet.show(
+            context,
+            kind: prompt,
+            alert: alert,
+            isXiaomi: status.isXiaomi,
+          ),
+        );
+        fixing ? _fixing = status : await reliability.ackMissed(status);
       case _:
         return;
     }
   }
 
-  Future<void> _show(Future<void> sheet) async {
+  Future<T> _show<T>(Future<T> sheet) async {
     _open = true;
-    await sheet;
-    if (mounted) _open = false;
+    final answer = await sheet;
+    _open = false;
+    return answer;
   }
 
   @override

@@ -22,9 +22,7 @@ class MushafCubit extends Cubit<MushafState> {
     _notifier.addListener(_onPlayingAyahChanged);
     _onPlayingAyahChanged();
     final page = playingPage;
-    if (page != null && page != state.currentPage) {
-      emit(state.copyWith(followPlayback: false));
-    }
+    if (page != null && page != state.currentPage) stopFollow();
     _loadPageAyahs(args.page);
   }
 
@@ -70,14 +68,15 @@ class MushafCubit extends Cubit<MushafState> {
 
   void jumpTo(int page, {AyahIdentifier? focus}) {
     final f = focus == null || focus.ayah == 0 ? null : focus;
-    if (page == state.currentPage && f != null) {
-      select(f);
-      return;
+    if (page != state.currentPage || f == null && state.jumpFrom != null) {
+      final origin = state.jumpFrom ?? state.currentPage;
+      _turnByUser(page, origin: page == origin ? null : origin);
     }
-    if (page == state.currentPage && state.jumpFrom == null) return;
-    final origin = state.jumpFrom ?? state.currentPage;
-    _turnByUser(page, origin: page == origin ? null : origin);
-    if (f != null) emit(state.copyWith(selectedAyah: f));
+    if (f != null) emit(state.copyWith(selectedAyah: f, selectedByJump: true));
+  }
+
+  void stay() {
+    if (state.jumpFrom != null) emit(state.copyWith(clearJumpFrom: true));
   }
 
   void stepTo(AyahIdentifier ayah, {required int page}) {
@@ -128,9 +127,8 @@ class MushafCubit extends Cubit<MushafState> {
     });
   }
 
-  void select(AyahIdentifier ayah) {
-    if (state.selectedAyah != ayah) emit(state.copyWith(selectedAyah: ayah));
-  }
+  void select(AyahIdentifier ayah) =>
+      emit(state.copyWith(selectedAyah: ayah, selectedByJump: false));
 
   void clearSelection() {
     if (state.selectedAyah == null) return;
@@ -139,8 +137,15 @@ class MushafCubit extends Cubit<MushafState> {
 
   void resumeFollow() => emit(state.copyWith(followPlayback: true));
 
-  void stopFollow() {
-    if (state.followPlayback) emit(state.copyWith(followPlayback: false));
+  void stopFollow({bool keepSelection = false}) {
+    if (!state.followPlayback) return;
+    emit(
+      state.copyWith(
+        followPlayback: false,
+        clearSelected:
+            !keepSelection && state.selectedAyah == state.playingAyah,
+      ),
+    );
   }
 
   void followFrom(AyahIdentifier start) {
@@ -148,11 +153,12 @@ class MushafCubit extends Cubit<MushafState> {
     emit(state.copyWith(followPlayback: true));
   }
 
-  void cancelFollowTarget() => _followTarget = null;
+  void awaitAyah(AyahIdentifier? ayah) => _followTarget = ayah;
 
   Future<void> reloadPageAyahs() => _loadPageAyahs(state.currentPage);
 
   void _onPlayingAyahChanged() {
+    final asked = _followTarget != null;
     _followTarget = null;
     final next = _notifier.value;
     final prevPlaying = state.playingAyah;
@@ -160,15 +166,17 @@ class MushafCubit extends Cubit<MushafState> {
       if (state.playingAyah != null) emit(state.copyWith(clearPlaying: true));
       return;
     }
-    final wasFollowing =
-        state.selectedAyah != null && state.selectedAyah == prevPlaying;
-    if (wasFollowing) {
+    final goesAlong =
+        state.followPlayback &&
+        state.selectedAyah != null &&
+        state.selectedAyah == prevPlaying;
+    if (goesAlong) {
       emit(state.copyWith(playingAyah: next, selectedAyah: next));
     } else if (prevPlaying != next) {
       emit(
         state.copyWith(
           playingAyah: next,
-          followPlayback: prevPlaying == null ? true : null,
+          followPlayback: prevPlaying == null && !asked ? true : null,
         ),
       );
     }

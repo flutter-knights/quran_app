@@ -38,22 +38,16 @@ class HadithHiveModel extends HiveObject {
     required this.chapterId,
   });
 
-  Hadith toEntity() {
-    return Hadith(
-      hadithNumber: hadithNumber,
-      englishHadith: englishHadith,
-      arabicHadith: arabicHadith,
-      englishNarrator: englishNarrator,
-      englishHeader: englishHeader,
-      arabicHeader: arabicHeader,
-      chapterId: chapterId,
-
-      status: HadithStatus.values.firstWhere(
-        (e) => e.name == status,
-        orElse: () => HadithStatus.daeef,
-      ),
-    );
-  }
+  Hadith toEntity() => Hadith(
+    hadithNumber: hadithNumber,
+    englishHadith: englishHadith,
+    arabicHadith: arabicHadith,
+    englishNarrator: englishNarrator,
+    englishHeader: englishHeader,
+    arabicHeader: arabicHeader,
+    chapterId: chapterId,
+    status: HadithStatus.parse(status),
+  );
 
   factory HadithHiveModel.fromEntity(Hadith entity, int page, String slug) {
     return HadithHiveModel(
@@ -63,7 +57,7 @@ class HadithHiveModel extends HiveObject {
       englishNarrator: entity.englishNarrator,
       arabicHeader: entity.arabicHeader,
       englishHeader: entity.englishHeader,
-      status: entity.status.name,
+      status: entity.status?.name ?? '',
       pageNumber: page,
       bookSlug: slug,
       chapterId: entity.chapterId,

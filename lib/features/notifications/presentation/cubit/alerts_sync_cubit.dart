@@ -11,11 +11,12 @@ import 'package:quran_app/features/notifications/domain/usecases/disable_prayer_
 import 'package:quran_app/features/notifications/domain/usecases/enable_prayer_strip.dart';
 import 'package:quran_app/features/notifications/domain/usecases/get_cached_prayer_days.dart';
 import 'package:quran_app/features/notifications/domain/usecases/sync_daily_adhans.dart';
+import 'package:quran_app/features/notifications/presentation/cubit/alerts_sync_state.dart';
 import 'package:quran_app/features/notifications/presentation/utils/strip_style_colors.dart';
 import 'package:quran_app/features/settings/domain/entities/settings.dart';
 import 'package:quran_app/features/settings/presentation/cubit/settings_cubit.dart';
 
-class AlertsSyncCubit extends Cubit<DateTime?> {
+class AlertsSyncCubit extends Cubit<AlertsSyncState> {
   AlertsSyncCubit({
     required this.settingsCubit,
     required this.getCachedPrayerDays,
@@ -25,7 +26,7 @@ class AlertsSyncCubit extends Cubit<DateTime?> {
     required this.disablePrayerStrip,
     this.debounce = const Duration(milliseconds: 300),
     this.clock = DateTime.now,
-  }) : super(null);
+  }) : super(const AlertsSyncState());
 
   final SettingsCubit settingsCubit;
   final GetCachedPrayerDays getCachedPrayerDays;
@@ -50,8 +51,7 @@ class AlertsSyncCubit extends Cubit<DateTime?> {
   static bool needsStripRefresh(Settings prev, Settings curr) =>
       prev.stripStyle != curr.stripStyle ||
       prev.isPrayerStripPinned != curr.isPrayerStripPinned ||
-      prev.isFormat12Hours != curr.isFormat12Hours ||
-      prev.palette != curr.palette;
+      prev.isFormat12Hours != curr.isFormat12Hours;
 
   void requestSync() => _request(full: true);
 
@@ -107,12 +107,19 @@ class AlertsSyncCubit extends Cubit<DateTime?> {
         _logFailure('strip disable', await disablePrayerStrip(NoParams()));
       }
       if (days.isEmpty) return;
+      var synced = true;
       if (full) {
-        _logFailure(
+        final eve = await getCachedPrayerDays(
+          GetCachedPrayerDaysParams(
+            now: DateTime(now.year, now.month, now.day - 1),
+            maxDays: 1,
+          ),
+        );
+        synced = _logFailure(
           'adhan sync',
           await syncDailyAdhans(
             SyncDailyAdhansParams(
-              days: days,
+              days: [...eve, ...days],
               alerts: s.prayerAlerts,
               localeCode: localeCode,
             ),
@@ -130,7 +137,9 @@ class AlertsSyncCubit extends Cubit<DateTime?> {
             cachedDays: days,
             nextInLabel: strings.strip_nextIn,
             nextTag: strings.strip_next,
-            style: stripRenderStyle(s.stripStyle, s.palette),
+            tomorrowTag: strings.strip_tomorrow,
+            currentTag: strings.strip_current,
+            style: stripRenderStyle(s.stripStyle),
           ),
         );
         if (window != null) {
@@ -141,16 +150,20 @@ class AlertsSyncCubit extends Cubit<DateTime?> {
         }
       }
       if (!full || isClosed) return;
-      emit(clock());
+      emit(AlertsSyncState(syncedAt: clock(), failed: !synced));
     } catch (e, st) {
       debugPrint('[alerts-sync] failed: $e\n$st');
+      if (full && !isClosed) {
+        emit(AlertsSyncState(syncedAt: state.syncedAt, failed: true));
+      }
     }
   }
 
-  void _logFailure(String step, Either<Failure, Unit> result) => result.fold(
-    (f) => debugPrint('[alerts-sync] $step failed: ${f.message}'),
-    (_) {},
-  );
+  bool _logFailure(String step, Either<Failure, Unit> result) =>
+      result.fold((f) {
+        debugPrint('[alerts-sync] $step failed: ${f.message}');
+        return false;
+      }, (_) => true);
 
   @override
   Future<void> close() {

@@ -9,6 +9,7 @@ import 'package:quran_app/features/home/domain/entities/prayer_times.dart';
 import 'package:quran_app/features/notifications/data/datasources/notifications_local_data_source.dart';
 import 'package:quran_app/features/notifications/data/datasources/notifications_native_data_source.dart';
 import 'package:quran_app/features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'package:quran_app/features/notifications/domain/entities/alert_destination.dart';
 import 'package:quran_app/features/notifications/domain/entities/preview_sound.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_alert.dart';
 import 'package:quran_app/features/notifications/domain/entities/prayer_cell.dart';
@@ -16,6 +17,7 @@ import 'package:quran_app/features/notifications/domain/entities/prayer_strip_st
 import 'package:quran_app/features/notifications/domain/entities/prayer_strip_window.dart';
 import 'package:quran_app/features/notifications/domain/entities/reliability_status.dart';
 import 'package:quran_app/features/notifications/domain/entities/system_settings_target.dart';
+import 'package:quran_app/features/notifications/domain/entities/test_adhan_event.dart';
 import 'package:quran_app/features/settings/domain/entities/settings.dart';
 
 class _MockNative extends Mock implements NotificationsNativeDataSource {}
@@ -38,12 +40,10 @@ void main() {
         cells: [
           PrayerCell(label: 'Fajr', timeFormatted: '04:15', minutes: 255),
         ],
-        nextPrayerIndex: 0,
         dateKey: '22-05-2026',
         hijriDateLabel: '5 Dhul-Hijjah',
         weekdayLabel: '',
         localeCode: 'en',
-        isFriday: false,
       ),
     ],
   );
@@ -486,10 +486,11 @@ void main() {
   });
 
   group('scheduleTestAdhan', () {
-    test('scheduleTestAdhan sends Dhuhr sound', () async {
+    test('Android: sends the prayer and its sound', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       when(
         () => native.scheduleTestAdhan(
+          prayer: any(named: 'prayer'),
           delay: any(named: 'delay'),
           localeCode: any(named: 'localeCode'),
           sound: any(named: 'sound'),
@@ -497,12 +498,14 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       final r = await repo.scheduleTestAdhan(
+        prayer: PrayerName.asr,
         alert: const PrayerAlert(sound: PrayerSound.tone),
         localeCode: 'ar',
       );
       expect(r, const Right(unit));
       verify(
         () => native.scheduleTestAdhan(
+          prayer: 'asr',
           delay: const Duration(seconds: 5),
           localeCode: 'ar',
           sound: 'tone',
@@ -516,21 +519,82 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       when(
         () => scheduler.scheduleTestNotification(
+          prayer: any(named: 'prayer'),
           alert: any(named: 'alert'),
           localeCode: any(named: 'localeCode'),
           delay: any(named: 'delay'),
         ),
       ).thenAnswer((_) async {});
       const alert = PrayerAlert(sound: PrayerSound.vibrate);
-      final r = await repo.scheduleTestAdhan(alert: alert, localeCode: 'ar');
+      final r = await repo.scheduleTestAdhan(
+        prayer: PrayerName.isha,
+        alert: alert,
+        localeCode: 'ar',
+      );
       expect(r, const Right(unit));
       verify(
         () => scheduler.scheduleTestNotification(
+          prayer: PrayerName.isha,
           alert: alert,
           localeCode: 'ar',
           delay: const Duration(seconds: 5),
         ),
       ).called(1);
+      verifyZeroInteractions(native);
+    });
+
+    test(
+      'cancelling reaches native on Android and the scheduler on iOS',
+      () async {
+        when(() => native.cancelTestAdhan()).thenAnswer((_) async {});
+        when(() => scheduler.cancelTestNotification()).thenAnswer((_) async {});
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        expect(await repo.cancelTestAdhan(), const Right(unit));
+        verify(() => native.cancelTestAdhan()).called(1);
+        verifyNever(() => scheduler.cancelTestNotification());
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        expect(await repo.cancelTestAdhan(), const Right(unit));
+        verify(() => scheduler.cancelTestNotification()).called(1);
+      },
+    );
+
+    test('Android: test events are named and unknown ones dropped', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      when(
+        () => native.testAdhan,
+      ).thenAnswer((_) => Stream.fromIterable(['playing', 'bogus', 'ended']));
+      expect(await repo.testAdhanEvents().toList(), [
+        TestAdhanEvent.playing,
+        TestAdhanEvent.ended,
+      ]);
+    });
+  });
+
+  group('openedAlerts', () {
+    test('Android: the tap that opened the app comes first', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      when(() => native.takeOpened()).thenAnswer((_) async => 'status');
+      when(
+        () => native.opened,
+      ).thenAnswer((_) => Stream.fromIterable(['times', 'nowhere', 'today']));
+      expect(await repo.openedAlerts().toList(), [
+        AlertDestination.status,
+        AlertDestination.times,
+        AlertDestination.today,
+      ]);
+    });
+
+    test('Android: nothing waiting starts with the later taps', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      when(() => native.takeOpened()).thenAnswer((_) async => null);
+      when(() => native.opened).thenAnswer((_) => Stream.value('today'));
+      expect(await repo.openedAlerts().toList(), [AlertDestination.today]);
+    });
+
+    test('iOS: a tapped alert opens the prayer times', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      when(() => scheduler.openedAlerts).thenAnswer((_) => Stream.value(null));
+      expect(await repo.openedAlerts().toList(), [AlertDestination.times]);
       verifyZeroInteractions(native);
     });
   });
@@ -637,7 +701,9 @@ void main() {
 
     test('Android: settings, preview and ack calls reach native', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      when(() => native.openSystemSettings(any())).thenAnswer((_) async {});
+      when(
+        () => native.openSystemSettings(any()),
+      ).thenAnswer((_) async => true);
       when(
         () => native.previewSound(
           sound: any(named: 'sound'),
@@ -682,12 +748,16 @@ void main() {
       'Android: previewEnded maps native names and drops unknown ones',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        when(
-          () => native.previewEnded,
-        ).thenAnswer((_) => Stream.fromIterable(['tone', 'bogus', 'adhan']));
+        when(() => native.previewEnded).thenAnswer(
+          (_) => Stream.fromIterable([
+            (sound: 'tone', failed: true),
+            (sound: 'bogus', failed: false),
+            (sound: 'adhan', failed: false),
+          ]),
+        );
         expect(await repo.previewEnded().toList(), [
-          PreviewSound.tone,
-          PreviewSound.adhan,
+          (sound: PreviewSound.tone, failed: true),
+          (sound: PreviewSound.adhan, failed: false),
         ]);
       },
     );
@@ -696,6 +766,35 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       expect(await repo.previewEnded().toList(), isEmpty);
       verifyNever(() => native.previewEnded);
+    });
+
+    test('Android: a blocked category opens its own screen', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      when(
+        () => native.openSystemSettings(any(), channel: any(named: 'channel')),
+      ).thenAnswer((_) async => true);
+      expect(
+        await repo.openSystemSettings(
+          SystemSettingsTarget.channel,
+          channel: 'prayer_adhan_channel',
+        ),
+        const Right(unit),
+      );
+      verify(
+        () => native.openSystemSettings(
+          'channel',
+          channel: 'prayer_adhan_channel',
+        ),
+      ).called(1);
+    });
+
+    test('Android: a screen that did not open is a Left', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      when(
+        () => native.openSystemSettings(any()),
+      ).thenAnswer((_) async => false);
+      final r = await repo.openSystemSettings(SystemSettingsTarget.autostart);
+      expect(r.isLeft(), isTrue);
     });
 
     test('Android: openSystemSettings failure is a Left', () async {
@@ -735,26 +834,6 @@ void main() {
         await repo.ackMissedAlerts(upTo: DateTime(2026, 11, 15, 12)),
         const Right(unit),
       );
-      verifyZeroInteractions(native);
-    });
-  });
-
-  group('androidSdkInt', () {
-    test('Android: returns the native SDK level', () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      when(() => native.sdkInt()).thenAnswer((_) async => 30);
-      expect(await repo.androidSdkInt(), const Right(30));
-    });
-
-    test('Android: a native failure is a Left', () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      when(() => native.sdkInt()).thenThrow(Exception('boom'));
-      expect((await repo.androidSdkInt()).isLeft(), isTrue);
-    });
-
-    test('iOS: Right(null) without a native call', () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      expect(await repo.androidSdkInt(), const Right(null));
       verifyZeroInteractions(native);
     });
   });

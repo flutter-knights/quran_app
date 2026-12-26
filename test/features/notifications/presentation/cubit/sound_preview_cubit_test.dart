@@ -5,6 +5,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quran_app/core/constants/prayer_name.dart';
+import 'package:quran_app/core/errors/failure.dart';
 import 'package:quran_app/core/usecases/usecase.dart';
 import 'package:quran_app/features/notifications/domain/entities/preview_sound.dart';
 import 'package:quran_app/features/notifications/domain/usecases/preview_alert_sound.dart';
@@ -22,7 +23,7 @@ void main() {
   late _MockPreview preview;
   late _MockStop stop;
   late _MockWatchEnded watchEnded;
-  late StreamController<PreviewSound> ended;
+  late StreamController<PreviewEnd> ended;
 
   setUpAll(() {
     registerFallbackValue(NoParams());
@@ -46,14 +47,17 @@ void main() {
     when(() => stop(any())).thenAnswer((_) async => const Right(unit));
   });
 
-  blocTest<SoundPreviewCubit, PreviewSound?>(
+  blocTest<SoundPreviewCubit, SoundPreviewState>(
     'play then play same stops',
     build: () => SoundPreviewCubit(preview, stop, watchEnded),
     act: (c) {
       c.play(PreviewSound.adhan, PrayerName.fajr);
       c.play(PreviewSound.adhan, PrayerName.fajr);
     },
-    expect: () => [PreviewSound.adhan, null],
+    expect: () => const [
+      SoundPreviewState(playing: PreviewSound.adhan),
+      SoundPreviewState(),
+    ],
     verify: (_) {
       final p =
           verify(() => preview(captureAny())).captured.single
@@ -63,14 +67,30 @@ void main() {
     },
   );
 
-  blocTest<SoundPreviewCubit, PreviewSound?>(
+  blocTest<SoundPreviewCubit, SoundPreviewState>(
     'playing another sound switches to it',
     build: () => SoundPreviewCubit(preview, stop, watchEnded),
     act: (c) {
       c.play(PreviewSound.adhan, PrayerName.dhuhr);
       c.play(PreviewSound.tone, PrayerName.dhuhr);
     },
-    expect: () => [PreviewSound.adhan, PreviewSound.tone],
+    expect: () => const [
+      SoundPreviewState(playing: PreviewSound.adhan),
+      SoundPreviewState(playing: PreviewSound.tone),
+    ],
+  );
+
+  blocTest<SoundPreviewCubit, SoundPreviewState>(
+    'a preview that cannot play says so for its own sound',
+    setUp: () => when(
+      () => preview(any()),
+    ).thenAnswer((_) async => const Left(UnknownFailure('no player'))),
+    build: () => SoundPreviewCubit(preview, stop, watchEnded),
+    act: (c) => c.play(PreviewSound.adhan, PrayerName.fajr),
+    expect: () => const [
+      SoundPreviewState(playing: PreviewSound.adhan),
+      SoundPreviewState(failed: PreviewSound.adhan),
+    ],
   );
 
   test('SoundPreviewCubit.close stops the preview', () async {
@@ -79,24 +99,40 @@ void main() {
     verify(() => stop(any())).called(1);
   });
 
-  blocTest<SoundPreviewCubit, PreviewSound?>(
+  blocTest<SoundPreviewCubit, SoundPreviewState>(
     'a clip that ends by itself clears the playing sound',
     build: () => SoundPreviewCubit(preview, stop, watchEnded),
     act: (c) async {
       await c.play(PreviewSound.adhan, PrayerName.fajr);
-      ended.add(PreviewSound.adhan);
+      ended.add((sound: PreviewSound.adhan, failed: false));
     },
-    expect: () => [PreviewSound.adhan, null],
+    expect: () => const [
+      SoundPreviewState(playing: PreviewSound.adhan),
+      SoundPreviewState(),
+    ],
   );
 
-  blocTest<SoundPreviewCubit, PreviewSound?>(
+  blocTest<SoundPreviewCubit, SoundPreviewState>(
     'an end event for another sound is ignored',
     build: () => SoundPreviewCubit(preview, stop, watchEnded),
     act: (c) async {
       await c.play(PreviewSound.tone, PrayerName.fajr);
-      ended.add(PreviewSound.adhan);
+      ended.add((sound: PreviewSound.adhan, failed: false));
     },
-    expect: () => [PreviewSound.tone],
+    expect: () => const [SoundPreviewState(playing: PreviewSound.tone)],
+  );
+
+  blocTest<SoundPreviewCubit, SoundPreviewState>(
+    'a sound that breaks after it was accepted says so too',
+    build: () => SoundPreviewCubit(preview, stop, watchEnded),
+    act: (c) async {
+      await c.play(PreviewSound.tone, PrayerName.fajr);
+      ended.add((sound: PreviewSound.tone, failed: true));
+    },
+    expect: () => const [
+      SoundPreviewState(playing: PreviewSound.tone),
+      SoundPreviewState(failed: PreviewSound.tone),
+    ],
   );
 
   test('close cancels the end subscription', () async {

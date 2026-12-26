@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,33 @@ void main() {
     final cubit = SettingsCubit();
     expect(cubit.state.settingsModel.playbackSpeed, 1.0);
     expect(cubit.state.settingsModel.defaultReciter, Reciter.alafasy);
+  });
+
+  test('the first run on an English phone opens in English', () {
+    final cubit = SettingsCubit(device: const Locale('en', 'US'));
+    expect(cubit.state.settingsModel.isArabic, isFalse);
+  });
+
+  for (final language in ['ar', 'fr', 'ur']) {
+    test('a phone in $language opens in Arabic', () {
+      final cubit = SettingsCubit(device: Locale(language));
+      expect(cubit.state.settingsModel.isArabic, isTrue);
+    });
+  }
+
+  test('a stored language is kept whatever the phone speaks', () async {
+    final first = SettingsCubit(device: const Locale('ar'));
+    await first.close();
+    final next = SettingsCubit(device: const Locale('en'));
+    expect(next.state.settingsModel.isArabic, isTrue);
+  });
+
+  test('the setup step is stored, and a bad one starts from the first', () {
+    final cubit = SettingsCubit()..updateSetupStep(2);
+    final stored = cubit.toJson(cubit.state)!;
+    expect(SettingsModel.fromMap(stored).setupStep, 2);
+    expect(SettingsModel.fromMap({...stored, 'setupStep': 'x'}).setupStep, 0);
+    expect(SettingsModel.fromMap({...stored, 'setupStep': 9}).setupStep, 2);
   });
 
   blocTest<SettingsCubit, SettingsState>(

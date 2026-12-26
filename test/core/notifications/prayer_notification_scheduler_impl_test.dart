@@ -36,7 +36,6 @@ PrayerTimes _day(int day) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const timezoneChannel = MethodChannel('flutter_timezone');
   late _MockPlugin plugin;
   late PrayerNotificationSchedulerImpl scheduler;
 
@@ -53,23 +52,24 @@ void main() {
   });
 
   setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(timezoneChannel, (_) async => 'Etc/UTC');
     plugin = _MockPlugin();
     scheduler = PrayerNotificationSchedulerImpl(plugin: plugin);
     when(
-      () => plugin.initialize(settings: any(named: 'settings')),
+      () => plugin.initialize(
+        settings: any(named: 'settings'),
+        onDidReceiveNotificationResponse: any(
+          named: 'onDidReceiveNotificationResponse',
+        ),
+      ),
     ).thenAnswer((_) async => true);
+    when(
+      () => plugin.getNotificationAppLaunchDetails(),
+    ).thenAnswer((_) async => null);
     when(
       () => plugin.pendingNotificationRequests(),
     ).thenAnswer((_) async => []);
     when(() => plugin.cancel(id: any(named: 'id'))).thenAnswer((_) async {});
   });
-
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(timezoneChannel, null),
-  );
 
   void stubSchedule({bool Function(int id)? failWhen}) =>
       when(
@@ -85,6 +85,45 @@ void main() {
         final id = invocation.namedArguments[#id] as int;
         if (failWhen?.call(id) ?? false) throw PlatformException(code: 'x');
       });
+
+  test('a test before init fails instead of reporting an arrival', () async {
+    await expectLater(
+      scheduler.scheduleTestNotification(
+        prayer: PrayerName.fajr,
+        alert: const PrayerAlert(),
+        localeCode: 'ar',
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('alerts keep their instant whatever the phone calls its zone', () async {
+    await scheduler.init();
+    stubSchedule();
+    await scheduler.scheduleAlerts(
+      days: [_day(15)],
+      alerts: ishaOnly,
+      localeCode: 'en',
+    );
+    final at = verify(
+      () => plugin.zonedSchedule(
+        id: any(named: 'id'),
+        scheduledDate: captureAny(named: 'scheduledDate'),
+        notificationDetails: any(named: 'notificationDetails'),
+        androidScheduleMode: any(named: 'androidScheduleMode'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+      ),
+    ).captured.cast<tz.TZDateTime>();
+    expect(at.every((moment) => moment.location == tz.UTC), isTrue);
+    expect(
+      at.map(
+        (moment) =>
+            DateTime.fromMillisecondsSinceEpoch(moment.millisecondsSinceEpoch),
+      ),
+      contains(DateTime(2099, 11, 15, 18, 16)),
+    );
+  });
 
   test('scheduleAlerts before init throws a StateError', () async {
     await expectLater(
@@ -144,7 +183,7 @@ void main() {
         notificationDetails: any(named: 'notificationDetails'),
         androidScheduleMode: any(named: 'androidScheduleMode'),
         title: 'Isha',
-        body: "It's time for Isha prayer",
+        body: 'It is time for the Isha prayer',
       ),
     ]);
     final details =
@@ -212,6 +251,7 @@ void main() {
     await scheduler.init();
     stubSchedule();
     await scheduler.scheduleTestNotification(
+      prayer: PrayerName.maghrib,
       alert: const PrayerAlert(sound: PrayerSound.tone),
       localeCode: 'ar',
       delay: const Duration(seconds: 5),
@@ -227,16 +267,54 @@ void main() {
       ),
     ).captured;
     final details = captured[0] as NotificationDetails;
-    expect(captured[1], anyOf('الظهر', 'الجمعة'));
-    expect(captured[2], startsWith('حان موعد صلاة'));
+    expect(captured[1], 'المغرب');
+    expect(captured[2], 'حان وقت صلاة المغرب');
     expect(details.iOS?.sound, isNull);
     expect(details.iOS?.presentSound, isTrue);
+  });
+
+  test('a test alert names Friday by the day of the phone', () async {
+    for (final (night, name) in [
+      (DateTime(2026, 11, 20, 0, 30), 'الجمعة'),
+      (DateTime(2026, 11, 20, 23, 30), 'الجمعة'),
+      (DateTime(2026, 11, 21, 0, 30), 'الظهر'),
+    ]) {
+      scheduler = PrayerNotificationSchedulerImpl(
+        plugin: plugin,
+        now: () => night,
+      );
+      await scheduler.init();
+      stubSchedule();
+      await scheduler.scheduleTestNotification(
+        prayer: PrayerName.dhuhr,
+        alert: const PrayerAlert(),
+        localeCode: 'ar',
+      );
+      final [at, title] = verify(
+        () => plugin.zonedSchedule(
+          id: 9999,
+          scheduledDate: captureAny(named: 'scheduledDate'),
+          notificationDetails: any(named: 'notificationDetails'),
+          androidScheduleMode: any(named: 'androidScheduleMode'),
+          title: captureAny(named: 'title'),
+          body: any(named: 'body'),
+        ),
+      ).captured;
+      expect(title, name);
+      expect(
+        (at as tz.TZDateTime).isAtSameMomentAs(
+          night.add(const Duration(seconds: 30)),
+        ),
+        isTrue,
+      );
+    }
   });
 
   test('a silent alert sends a silent test notification', () async {
     await scheduler.init();
     stubSchedule();
     await scheduler.scheduleTestNotification(
+      prayer: PrayerName.isha,
       alert: const PrayerAlert(sound: PrayerSound.silent),
       localeCode: 'en',
     );
@@ -254,4 +332,37 @@ void main() {
             as NotificationDetails;
     expect(details.iOS?.presentSound, isFalse);
   });
+
+  test(
+    'a tap on an alert is heard, also the one that opened the app',
+    () async {
+      when(
+        () => plugin.getNotificationAppLaunchDetails(),
+      ).thenAnswer((_) async => const NotificationAppLaunchDetails(true));
+      await scheduler.init();
+      var taps = 0;
+      final sub = scheduler.openedAlerts.listen((_) => taps++);
+      await pumpEventQueue();
+      expect(taps, 1);
+      final onTap =
+          verify(
+                () => plugin.initialize(
+                  settings: any(named: 'settings'),
+                  onDidReceiveNotificationResponse: captureAny(
+                    named: 'onDidReceiveNotificationResponse',
+                  ),
+                ),
+              ).captured.single
+              as DidReceiveNotificationResponseCallback;
+      onTap(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+        ),
+      );
+      await pumpEventQueue();
+      expect(taps, 2);
+      await sub.cancel();
+    },
+  );
 }

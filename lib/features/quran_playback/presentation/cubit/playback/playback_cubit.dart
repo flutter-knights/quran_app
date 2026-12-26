@@ -2,99 +2,31 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../core/errors/failure.dart';
 import '../../../../../core/helper functions/basmala_helpers.dart';
 import '../../../../settings/presentation/cubit/settings_cubit.dart';
 import '../../../domain/entities/ayah_identifier.dart';
+import '../../../domain/entities/pause_cause.dart';
+import '../../../domain/entities/playback_failure.dart';
+import '../../../domain/entities/range_draft.dart';
 import '../../../domain/entities/reciter.dart';
+import '../../../domain/entities/repeat_pause.dart';
+import '../../../domain/entities/sleep_timer.dart';
 import '../../../domain/repositories/quran_playback_repo.dart';
 import '../../../domain/services/aya_sequence_service.dart';
 import 'playback_state.dart';
+import 'playback_step.dart';
 
-enum PlaybackStepKind { repeatAyah, advance, restartRange, stop }
-
-class PlaybackStep {
-  const PlaybackStep(
-    this.kind, {
-    this.ayah,
-    this.nextPlayCount = 1,
-    this.nextPass = 1,
-  });
-  final PlaybackStepKind kind;
-  final AyahIdentifier? ayah;
-  final int nextPlayCount;
-  final int nextPass;
-}
-
-/// Pure decision: given the current state, what plays next when the current
-/// ayah's audio completes? No side effects — the cubit applies the result.
-PlaybackStep nextPlaybackStep(PlaybackState s, AyahSequenceService seq) {
-  final current = s.currentAyah;
-  if (current == null) return const PlaybackStep(PlaybackStepKind.stop);
-
-  // 1) Repeat the same ayah if more plays remain (or each-ayah is infinite).
-  final eachInfinite =
-      s.infiniteRepeat && s.infiniteTarget == RepeatTarget.eachAyah;
-  if (eachInfinite || s.currentAyahPlayCount < s.eachAyahRepeat) {
-    return PlaybackStep(
-      PlaybackStepKind.repeatAyah,
-      ayah: current,
-      nextPlayCount: s.currentAyahPlayCount + 1,
-      nextPass: s.currentRangePass,
-    );
-  }
-
-  // 2) Try to advance within the range.
-  final next = seq.getNextAyah(
-    current: current,
-    endSurah: s.rangeEnd?.surah,
-    endAyah: s.rangeEnd?.ayah,
-  );
-  if (next != null) {
-    return PlaybackStep(
-      PlaybackStepKind.advance,
-      ayah: next,
-      nextPlayCount: 1,
-      nextPass: s.currentRangePass,
-    );
-  }
-
-  // 3) Hit the range end. Loop the range if repeats remain (or infinite range).
-  final rangeInfinite =
-      s.infiniteRepeat && s.infiniteTarget == RepeatTarget.range;
-  if (rangeInfinite || s.currentRangePass < s.rangeRepeat) {
-    final start = s.rangeStart ?? current;
-    return PlaybackStep(
-      PlaybackStepKind.restartRange,
-      ayah: start,
-      nextPlayCount: 1,
-      nextPass: s.currentRangePass + 1,
-    );
-  }
-
-  return const PlaybackStep(PlaybackStepKind.stop);
-}
+export 'playback_step.dart';
 
 class PlaybackCubit extends Cubit<PlaybackState> {
-  final AyahSequenceService ayahSequenceService;
-  final QuranPlaybackRepo repository;
-  final SettingsCubit settingsCubit;
-
-  late final StreamSubscription _ayahSub;
-  late final StreamSubscription _completeSub;
-
-  int? _endSurah;
-  int? _endAyah;
-
-  int _playGeneration = 0;
-  var _held = false;
-  var _readyGeneration = 0;
-  AyahIdentifier? _heldAyah;
-
   PlaybackCubit({
     required this.ayahSequenceService,
     required this.repository,
     required this.settingsCubit,
-  }) : super(
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       super(
          PlaybackState(
            speed: settingsCubit.state.settingsModel.playbackSpeed,
            reciter: settingsCubit.state.settingsModel.defaultReciter,
@@ -109,100 +41,169 @@ class PlaybackCubit extends Cubit<PlaybackState> {
           isPaused: false,
           isLoading: false,
           clearError: true,
+          clearPauseCause: true,
         ),
       );
       _preloadNextAyahs(ayah);
     });
-
     _completeSub = repository.onAudioCompleted.listen((_) {
-      if (isClosed) return;
-      _handleNextAyah();
+      if (!isClosed) _onCompleted();
     });
   }
 
-  Future<void> playSelected(AyahIdentifier ayah) async {
-    // (surah, 0) is the basmala header on the page — it has no per-ayah audio
-    // file in the API. Treat a tap on it as "play ayah 1 of this surah", which
-    // already prepends the basmala intro.
-    if (ayah.ayah == 0) {
-      ayah = AyahIdentifier(surah: ayah.surah, ayah: 1);
-    }
-    _endSurah = null;
-    _endAyah = null;
-    _release();
-    emit(
-      state.copyWith(
-        clearRange: true,
-        currentAyahPlayCount: 1,
-        currentRangePass: 1,
-        isAutoPlaying: true,
-        isLoading: true,
-        requestedAyah: ayah,
-        clearError: true,
-        playedFromNetwork: false,
-      ),
-    );
-    await _playAyah(ayah);
-  }
+  static const slowAfter = Duration(seconds: 10);
+  static const _basmala = AyahIdentifier(surah: 1, ayah: 1);
 
-  /// Plays [start]..[end] with the current repeat settings.
+  final AyahSequenceService ayahSequenceService;
+  final QuranPlaybackRepo repository;
+  final SettingsCubit settingsCubit;
+  final DateTime Function() _now;
+
+  late final StreamSubscription<AyahIdentifier> _ayahSub;
+  late final StreamSubscription<void> _completeSub;
+
+  var _playGeneration = 0;
+  var _readyGeneration = 0;
+  var _held = false;
+  AyahIdentifier? _heldAyah;
+  PlaybackStep? _pending;
+  Timer? _slowTimer;
+
+  Future<void> playSelected(AyahIdentifier ayah) =>
+      _start(ayah, RangeDraft.lastAyahOf(ayah.surah), openStart: true);
+
   Future<void> playRange({
     required AyahIdentifier start,
     required AyahIdentifier end,
+  }) => _start(start, end);
+
+  Future<void> _start(
+    AyahIdentifier start,
+    AyahIdentifier end, {
+    bool openStart = false,
+    bool held = false,
   }) async {
-    // (surah, 0) is the basmala header — normalize to ayah 1 before storing as
-    // rangeStart so that restartRange also uses the valid ayah number.
-    final normStart = start.ayah == 0
-        ? AyahIdentifier(surah: start.surah, ayah: 1)
-        : start;
-    _endSurah = end.surah;
-    _endAyah = end.ayah;
+    final first = AyahIdentifier(surah: start.surah, ayah: start.realAyah);
     _release();
+    if (held) _hold();
     emit(
-      state.copyWith(
-        rangeStart: normStart,
-        rangeEnd: end,
-        isAutoPlaying: true,
-        isLoading: true,
-        currentAyahPlayCount: 1,
-        currentRangePass: 1,
-        requestedAyah: normStart,
-        clearError: true,
-        playedFromNetwork: false,
-      ),
+      state
+          .copyWith(clearRange: true)
+          .copyWith(
+            rangeStart: first,
+            rangeEnd: end,
+            openStart: openStart,
+            isAutoPlaying: true,
+            isLoading: true,
+            isPaused: held,
+            currentAyahPlayCount: 1,
+            currentRangePass: 1,
+            requestedAyah: first,
+            clearError: true,
+            clearPauseCause: true,
+            playedFromNetwork: false,
+            sleepAt: state.sleepAt ?? _sleepTime(state.sleepTimer),
+          ),
     );
-    await _playAyah(normStart);
+    await _playAyah(first, cuts: true);
   }
 
-  Future<void> _playAyah(AyahIdentifier ayah) async {
+  bool applyRange(RangeDraft draft) {
+    final previous = state;
+    final next = previous.copyWith(
+      eachAyahRepeat: draft.eachAyah,
+      rangeRepeat: draft.passage,
+      infiniteRepeat: draft.endless != null,
+      infiniteTarget: draft.endless,
+      repeatPause: draft.pause,
+    );
+    final at = previous.skipOrigin;
+    if (at == null) {
+      emit(next);
+      return false;
+    }
+    final inside =
+        at.compareTo(draft.start) >= 0 && at.compareTo(draft.end) <= 0;
+    final sameStart = draft.start == (previous.rangeStart ?? draft.start);
+    if (inside && sameStart) {
+      emit(
+        next.copyWith(
+          rangeStart: draft.start,
+          rangeEnd: draft.end,
+          openStart: false,
+          currentAyahPlayCount: 1,
+          currentRangePass: 1,
+        ),
+      );
+      if (_pending != null) {
+        _pending = nextPlaybackStep(state, ayahSequenceService);
+      }
+      return false;
+    }
+    emit(next);
+    unawaited(
+      _start(
+        draft.start,
+        draft.end,
+        held: previous.isPaused && previous.error == null,
+      ),
+    );
+    return true;
+  }
+
+  Future<void> _playAyah(AyahIdentifier ayah, {bool cuts = false}) async {
     if (isClosed) return;
     final generation = ++_playGeneration;
     bool stale() => isClosed || generation != _playGeneration;
-    emit(state.copyWith(requestedAyah: ayah));
 
-    // Prepare the basmala when starting any surah other than Al-Fatiha (1) or
-    // At-Tawbah (9), so the canonical opening verse plays before ayah 1.
-    String? basmalaPath;
-    if (ayah.ayah == 1 && surahHasBasmala(ayah.surah)) {
-      final basmalaResult = await repository.prepareAyahAudio(
-        ayah: const AyahIdentifier(surah: 1, ayah: 1),
-        reciter: state.reciter,
-      );
+    final reciter = state.reciter;
+    final withBasmala = ayah.ayah == 1 && surahHasBasmala(ayah.surah);
+    final cached = repository.isAyahCached(ayah: ayah, reciter: reciter);
+    final waits =
+        !cached ||
+        (withBasmala &&
+            !repository.isAyahCached(ayah: _basmala, reciter: reciter));
+    final silences = cuts && waits && state.isSounding;
+    emit(
+      state.copyWith(
+        requestedAyah: ayah,
+        isWaiting: waits,
+        isSlow: false,
+        isRepeatPause: false,
+        clearFailedNext: true,
+      ),
+    );
+    _slowTimer?.cancel();
+    if (waits) {
+      _slowTimer = Timer(slowAfter, () {
+        if (!stale()) emit(state.copyWith(isSlow: true));
+      });
+    }
+    if (silences) {
+      await repository.playSilence(slowAfter);
       if (stale()) return;
-      basmalaPath = basmalaResult.fold((_) => null, (p) => p);
     }
 
-    final cached = repository.isAyahCached(ayah: ayah, reciter: state.reciter);
+    String? basmalaPath;
+    if (withBasmala) {
+      final prepared = await repository.prepareAyahAudio(
+        ayah: _basmala,
+        reciter: reciter,
+      );
+      if (stale()) return;
+      basmalaPath = prepared.fold((_) => null, (path) => path);
+    }
+
     final result = await repository.prepareAyahAudio(
       ayah: ayah,
-      reciter: state.reciter,
+      reciter: reciter,
     );
-
     if (stale()) return;
 
-    Future<void> fail(String message) async {
+    Future<void> fail(Failure failure) async {
       if (stale()) return;
       _readyGeneration = generation;
+      _slowTimer?.cancel();
       if (state.currentAyah != null) {
         await repository.stop();
         if (stale()) return;
@@ -212,99 +213,151 @@ class PlaybackCubit extends Cubit<PlaybackState> {
           isPlaying: false,
           isLoading: false,
           isPlayingBasmala: false,
-          error: message,
+          isWaiting: false,
+          isSlow: false,
+          error: failure.message,
+          failure: PlaybackFailure.of(failure),
         ),
       );
     }
 
-    await result.fold((failure) async => fail(failure.message), (path) async {
+    await result.fold(fail, (path) async {
       try {
         await repository.setSpeed(state.speed);
       } finally {
         if (!stale()) _readyGeneration = generation;
       }
       if (stale()) return;
+      _slowTimer?.cancel();
+      final ready = state.copyWith(
+        playedFromNetwork: !cached,
+        isPlayingBasmala: false,
+        isWaiting: false,
+        isSlow: false,
+      );
       if (_held) {
         _heldAyah = ayah;
         emit(
-          state.copyWith(
+          ready.copyWith(
             currentAyah: ayah,
             isPlaying: false,
             isPaused: true,
             isLoading: false,
-            isPlayingBasmala: false,
-            playedFromNetwork: !cached,
           ),
         );
         return;
       }
-      if (basmalaPath != null) {
-        // During basmala: set the target as currentAyah so the overlay
-        // shows pause/playing, but raise `isPlayingBasmala` so the page
-        // painter suppresses the highlight until basmala finishes. Once the
-        // player advances to the final track, drop the flag and notify so
-        // the verse lights up and preloads kick in.
-        emit(
-          state.copyWith(
-            currentAyah: ayah,
-            isPlaying: true,
-            isPaused: false,
-            isLoading: false,
-            isPlayingBasmala: true,
-            playedFromNetwork: !cached,
-          ),
-        );
-        final played = await repository.playPreparedAudioSequence(
-          [basmalaPath, path],
-          onAdvanceToFinalTrack: () {
-            if (stale()) return;
-            emit(state.copyWith(isPlayingBasmala: false));
-            repository.notifyAyahChanged(ayah);
-          },
-        );
-        await played.fold((failure) => fail(failure.message), (_) async {});
-      } else {
-        emit(
-          state.copyWith(playedFromNetwork: !cached, isPlayingBasmala: false),
-        );
+      if (basmalaPath == null) {
+        emit(ready);
         repository.notifyAyahChanged(ayah);
         final played = await repository.playPreparedAudio(path);
-        await played.fold((failure) => fail(failure.message), (_) async {});
+        return played.fold(fail, (_) async {});
       }
+      emit(
+        ready.copyWith(
+          currentAyah: ayah,
+          isPlaying: true,
+          isPaused: false,
+          isLoading: false,
+          isPlayingBasmala: true,
+        ),
+      );
+      final played = await repository.playPreparedAudioSequence(
+        [basmalaPath, path],
+        onAdvanceToFinalTrack: () {
+          if (stale()) return;
+          emit(state.copyWith(isPlayingBasmala: false));
+          repository.notifyAyahChanged(ayah);
+        },
+      );
+      return played.fold(fail, (_) async {});
     });
   }
 
-  void _handleNextAyah() {
+  void _onCompleted() {
     if (_readyGeneration != _playGeneration) return;
     if (!state.isAutoPlaying || state.currentAyah == null) return;
-    final step = nextPlaybackStep(state, ayahSequenceService);
-    switch (step.kind) {
-      case PlaybackStepKind.stop:
-        stop();
-        return;
-      case PlaybackStepKind.repeatAyah:
-        emit(state.copyWith(currentAyahPlayCount: step.nextPlayCount));
-        _playAyah(step.ayah!);
-        return;
-      case PlaybackStepKind.advance:
-        emit(
-          state.copyWith(
-            currentAyahPlayCount: step.nextPlayCount,
-            currentRangePass: step.nextPass,
-          ),
-        );
-        _playAyah(step.ayah!);
-        return;
-      case PlaybackStepKind.restartRange:
-        emit(
-          state.copyWith(
-            currentAyahPlayCount: step.nextPlayCount,
-            currentRangePass: step.nextPass,
-          ),
-        );
-        _playAyah(step.ayah!);
-        return;
+    final pending = _pending;
+    if (pending != null) {
+      if (state.isRepeatPause && !_held) _apply(pending);
+      return;
     }
+    final step = nextPlaybackStep(state, ayahSequenceService);
+    if (step.kind != PlaybackStepKind.stop) {
+      if (_sleepIsDue(step)) return _sleep(step);
+      if (state.repeatPause != RepeatPause.none) {
+        unawaited(_waitForRepeat(step));
+        return;
+      }
+    }
+    _apply(step);
+  }
+
+  void _apply(PlaybackStep step) {
+    _pending = null;
+    if (step.kind == PlaybackStepKind.stop) {
+      unawaited(stop());
+      return;
+    }
+    emit(
+      state.copyWith(
+        currentAyahPlayCount: step.nextPlayCount,
+        currentRangePass: step.nextPass,
+      ),
+    );
+    unawaited(_playAyah(step.ayah!));
+  }
+
+  Future<void> _waitForRepeat(PlaybackStep step) async {
+    final generation = ++_playGeneration;
+    _readyGeneration = generation;
+    _pending = step;
+    final length = state.repeatPause.lengthFor(
+      ayah: repository.trackDuration,
+      speed: state.speed,
+    );
+    if (length == Duration.zero) return _apply(step);
+    emit(state.copyWith(isRepeatPause: true));
+    final played = await repository.playSilence(length);
+    if (isClosed || generation != _playGeneration) return;
+    if (played.isLeft()) _apply(step);
+  }
+
+  bool _sleepIsDue(PlaybackStep step) {
+    final at = state.sleepAt;
+    if (at != null) return !_now().isBefore(at);
+    final current = state.currentAyah!;
+    return state.sleepTimer == SleepTimer.endOfSurah &&
+        step.kind != PlaybackStepKind.repeatAyah &&
+        current == RangeDraft.lastAyahOf(current.surah);
+  }
+
+  void _sleep(PlaybackStep step) {
+    _pending = step;
+    _hold();
+    emit(
+      state.copyWith(
+        isPlaying: false,
+        isPaused: true,
+        clearSleep: true,
+        pauseCause: const PauseCause(PauseReason.timer),
+      ),
+    );
+    unawaited(repository.pause());
+  }
+
+  void setSleepTimer(SleepTimer? timer) => emit(
+    state
+        .copyWith(clearSleep: true)
+        .copyWith(
+          sleepTimer: timer,
+          sleepAt: state.isActive ? _sleepTime(timer) : null,
+        ),
+  );
+
+  DateTime? _sleepTime(SleepTimer? timer) {
+    final length = timer?.length;
+    return length == null ? null : _now().add(length);
   }
 
   Future<void> _preloadNextAyahs(AyahIdentifier current) async {
@@ -313,8 +366,8 @@ class PlaybackCubit extends Cubit<PlaybackState> {
     final nextAyahs = ayahSequenceService.getNextAyahs(
       current: current,
       count: 5,
-      endSurah: _endSurah,
-      endAyah: _endAyah,
+      endSurah: state.rangeEnd?.surah,
+      endAyah: state.rangeEnd?.ayah,
     );
     await repository.preloadAyahs(ayahs: nextAyahs, reciter: reciter);
     if (nextAyahs.isEmpty) return;
@@ -326,54 +379,56 @@ class PlaybackCubit extends Cubit<PlaybackState> {
     if (isClosed || generation != _playGeneration || state.error != null) {
       return;
     }
-    prepared.fold(
-      (failure) =>
-          emit(state.copyWith(error: failure.message, requestedAyah: next)),
-      (_) {},
-    );
+    prepared.fold((_) => emit(state.copyWith(failedNext: next)), (_) {});
   }
 
   Future<void> retry() async {
     final ayah = state.requestedAyah;
     if (ayah == null) return;
     _release();
-    emit(state.copyWith(clearError: true, isLoading: true));
+    emit(
+      state.copyWith(
+        clearError: true,
+        clearPauseCause: true,
+        isLoading: true,
+        isPaused: false,
+      ),
+    );
     await _playAyah(ayah);
   }
 
   Future<void> skipNext() async {
-    if (!state.canSkipNext) return;
     final current = state.skipOrigin;
-    if (current == null) return;
+    if (current == null || !state.canSkipNext) return;
     final next = ayahSequenceService.getNextAyah(
       current: current,
       endSurah: state.rangeEnd?.surah,
       endAyah: state.rangeEnd?.ayah,
     );
-    if (next == null) return;
-    _release();
-    emit(state.copyWith(clearError: true));
-    await _playAyah(next);
+    if (next != null) await _skipTo(next);
   }
 
   Future<void> skipPrevious() async {
-    if (!state.canSkipPrevious) return;
     final current = state.skipOrigin;
-    if (current == null) return;
+    if (current == null || !state.canSkipPrevious) return;
     final prev = ayahSequenceService.getPreviousAyah(current: current);
-    if (prev == null) return;
-    _release();
-    emit(state.copyWith(clearError: true));
-    await _playAyah(prev);
+    if (prev != null) await _skipTo(prev);
   }
 
-  Future<void> restartCurrent() async {
-    if (state.currentAyah == null) return;
-    if (state.error != null) return retry();
+  Future<void> _skipTo(AyahIdentifier ayah) async {
+    final start = state.rangeStart;
     _release();
-    await repository.seek(Duration.zero);
-    await repository.resume();
-    emit(state.copyWith(isPlaying: true, isPaused: false));
+    emit(
+      state.copyWith(
+        rangeStart: start != null && ayah.compareTo(start) < 0 ? ayah : start,
+        clearError: true,
+        clearPauseCause: true,
+        isLoading: true,
+        isPaused: false,
+        currentAyahPlayCount: 1,
+      ),
+    );
+    await _playAyah(ayah, cuts: true);
   }
 
   Future<void> seek(Duration position) => repository.seek(position);
@@ -384,81 +439,81 @@ class PlaybackCubit extends Cubit<PlaybackState> {
     settingsCubit.updatePlaybackSpeed(speed);
   }
 
-  void setEachAyahRepeat(int value) =>
-      emit(state.copyWith(eachAyahRepeat: value));
-
-  void setRangeRepeat(int value) => emit(state.copyWith(rangeRepeat: value));
-
-  void setInfiniteRepeat(bool value, RepeatTarget target) =>
-      emit(state.copyWith(infiniteRepeat: value, infiniteTarget: target));
-
-  /// Updates the active range end live (used by the expanded panel).
-  void setRangeEnd(AyahIdentifier end) {
-    _endSurah = end.surah;
-    _endAyah = end.ayah;
-    emit(state.copyWith(rangeEnd: end));
-  }
-
   Future<void> setReciter(Reciter reciter) async {
-    final wasActive =
-        state.currentAyah != null && (state.isPlaying || state.isPaused);
-    final activeAyah = state.currentAyah;
-    if (wasActive) _release();
-    emit(state.copyWith(reciter: reciter, clearError: wasActive));
-    settingsCubit.updateDefaultReciter(reciter);
-    if (wasActive && activeAyah != null) {
-      await repository.stop();
-      await _playAyah(activeAyah);
+    if (reciter == state.reciter) return;
+    final ayah = state.skipOrigin;
+    if (ayah == null) {
+      emit(state.copyWith(reciter: reciter));
+      settingsCubit.updateDefaultReciter(reciter);
+      return;
     }
+    final paused = state.isPaused;
+    _release();
+    if (paused) _hold();
+    emit(
+      state.copyWith(reciter: reciter, clearError: true, isLoading: !paused),
+    );
+    settingsCubit.updateDefaultReciter(reciter);
+    await repository.stop();
+    await _playAyah(ayah);
   }
 
   Future<void> stop() async {
     final generation = ++_playGeneration;
     _release();
+    _slowTimer?.cancel();
     await repository.stop();
     if (isClosed || generation != _playGeneration) return;
-    _endSurah = null;
-    _endAyah = null;
-    emit(
-      state.copyWith(
-        clearRange: true,
-        isPlaying: false,
-        isPaused: false,
-        isAutoPlaying: false,
-        isLoading: false,
-        isPlayingBasmala: false,
-        clearCurrentAyah: true,
-        clearRequested: true,
-        clearError: true,
-        playedFromNetwork: false,
-      ),
-    );
+    emit(PlaybackState(reciter: state.reciter, speed: state.speed));
   }
 
   Future<void> pause() async {
-    _held = true;
-    repository.holdPlayback(true);
-    emit(state.copyWith(isPlaying: false, isPaused: true));
+    _hold();
+    emit(
+      state.copyWith(isPlaying: false, isPaused: true, clearPauseCause: true),
+    );
     await repository.pause();
+  }
+
+  void explainPause(PauseCause cause) {
+    if (state.isPaused) emit(state.copyWith(pauseCause: cause));
   }
 
   Future<void> resume() async {
     if (state.error != null) return retry();
     final heldAyah = _heldAyah;
+    final pending = _pending;
+    final sleepAt = state.sleepAt;
     _release();
-    emit(state.copyWith(isPlaying: true, isPaused: false));
+    emit(
+      state.copyWith(
+        isPlaying: true,
+        isPaused: false,
+        clearPauseCause: true,
+        clearSleep: sleepAt != null && !_now().isBefore(sleepAt),
+      ),
+    );
+    if (pending != null) return _apply(pending);
     if (heldAyah != null) return _playAyah(heldAyah);
+    if (_readyGeneration != _playGeneration) return;
     await repository.resume();
+  }
+
+  void _hold() {
+    _held = true;
+    repository.holdPlayback(true);
   }
 
   void _release() {
     _held = false;
     _heldAyah = null;
+    _pending = null;
     repository.holdPlayback(false);
   }
 
   @override
   Future<void> close() async {
+    _slowTimer?.cancel();
     await _ayahSub.cancel();
     await _completeSub.cancel();
     return super.close();

@@ -22,7 +22,7 @@ void main() {
     );
     expect(
       prayerNameLabel(PrayerName.dhuhr, arabic: false, friday: true),
-      "Jumu'ah",
+      "Jumu’ah",
     );
   });
 

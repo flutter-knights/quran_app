@@ -18,7 +18,7 @@ const mushafInkMargin = 60;
 const _riseLimit = 25;
 const _dropLimit = 10;
 
-typedef MushafLine = ({int page, int line});
+typedef GridLine = ({int page, int line});
 typedef RowEdges = ({double left, double right, bool leftOpen, bool rightOpen});
 
 int gridLineOf(NormalizedRect rect) =>
@@ -32,17 +32,7 @@ int gridLineOf(NormalizedRect rect) =>
   bottom: (mushafGridTop + (line + 1) * mushafLineHeight).floor(),
 );
 
-Rect headerBand(int line) {
-  final band = gridBand(line);
-  return Rect.fromLTRB(
-    0,
-    band.top - 3.0,
-    mushafPageSize.width,
-    band.bottom + 3.0,
-  );
-}
-
-MushafLine headerSlot({
+GridLine headerSlot({
   required int surah,
   required int startPage,
   required List<AyahBoundEntity> startPageBounds,

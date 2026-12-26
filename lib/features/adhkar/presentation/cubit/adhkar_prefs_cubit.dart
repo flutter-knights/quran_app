@@ -45,6 +45,16 @@ class AdhkarPrefsCubit extends HydratedCubit<AdhkarPrefs> {
     ),
   );
 
+  void restoreFavourite(String dhikrId, int index) {
+    if (state.favourites.contains(dhikrId)) return;
+    emit(
+      state.copyWith(
+        favourites: [...state.favourites]
+          ..insert(index.clamp(0, state.favourites.length), dhikrId),
+      ),
+    );
+  }
+
   void setTextStep(int step) => emit(state.copyWith(textStep: step));
 
   void setAutoAdvance(bool value) => emit(state.copyWith(autoAdvance: value));
